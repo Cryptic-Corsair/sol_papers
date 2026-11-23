@@ -1,0 +1,494 @@
+     1→     1→"""
+     2→     2→WPH11/01 January 2021 - solved paper generator.
+     3→     3→Layer: original vector QP pages + LXGW WenKai 'ink' aligned to the printed answer grid.
+     4→     4→Source of every answer point: WPH11_01_2101_MS (Pearson, January 2021).
+     5→     5→Quality standard (from June/Oct 2020 onward):
+     6→     6→  * coherent, linked worked solutions (principle -> equation -> substitution -> result with unit)
+     7→     7→  * explicit cross-part links ("From (a) ...", "using k from (a)")
+     8→     8→  * selective diagram ink only where it earns marks or unlocks understanding:
+     9→     9→      Q11(a) force arrows (the answer itself), Q13(b) goal-clearance mini-sketch,
+    10→    10→      Q15 'a = 0' stage note, Q16(b)(i) gradient guides + (b)(iv) area shading,
+    11→    11→      Q16(b)(iii) triangle shading on the printed mini-graph, Q17(b) force triangle,
+    12→    12→      Q18(a) scaled W/D arrows (the answer itself).
+    13→    13→"""
+    14→    14→import math
+    15→    15→import fitz
+    16→    16→
+    17→    17→SRC = '/home/z/my-project/work/sources/wph11-2021-jan-qp.pdf'
+    18→    18→OUT = '/home/z/my-project/download/wph11-2021-jan-solved.pdf'
+    19→    19→MED = '/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Medium.ttf'
+    20→    20→REG = '/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Regular.ttf'
+    21→    21→
+    22→    22→INK = (0.078, 0.161, 0.522)      # #142985 deep pen blue - student working
+    23→    23→LIGHT = (0.439, 0.510, 0.741)    # #7082bd lighter marker blue - alternatives / ecf notes
+    24→    24→
+    25→    25→doc = fitz.open(SRC)
+    26→    26→F = fitz.Font(fontfile=MED)
+    27→    27→
+    28→    28→def W(seg, size):
+    29→    29→    w = 0.0
+    30→    30→    for k, s in seg:
+    31→    31→        if k == 't':
+    32→    32→            w += F.text_length(s, size)
+    33→    33→        elif k in ('sup', 'sub'):
+    34→    34→            w += F.text_length(s, 8.3)
+    35→    35→        elif k == 'root':
+    36→    36→            w += F.text_length('\u221a', size) + F.text_length(s, size)
+    37→    37→        elif k == 'frac':
+    38→    38→            w += max(W(s[0], 8.6), W(s[1], 8.6)) + 7
+    39→    39→    return w
+    40→    40→
+    41→    41→def draw_seg(page, x, base, seg, size, color, fname='wkM', ffile=MED):
+    42→    42→    for k, s in seg:
+    43→    43→        if k == 't':
+    44→    44→            page.insert_text((x, base), s, fontsize=size, fontname=fname, fontfile=ffile, color=color)
+    45→    45→            x += F.text_length(s, size)
+    46→    46→        elif k == 'sup':
+    47→    47→            page.insert_text((x, base - 3.6), s, fontsize=8.3, fontname=fname, fontfile=ffile, color=color)
+    48→    48→            x += F.text_length(s, 8.3)
+    49→    49→        elif k == 'sub':
+    50→    50→            page.insert_text((x, base + 3.0), s, fontsize=8.3, fontname=fname, fontfile=ffile, color=color)
+    51→    51→            x += F.text_length(s, 8.3)
+    52→    52→        elif k == 'root':
+    53→    53→            r = F.text_length('\u221a', size)
+    54→    54→            page.insert_text((x, base), '\u221a', fontsize=size, fontname=fname, fontfile=ffile, color=color)
+    55→    55→            page.draw_line((x + r - 2.5, base - 9.8), (x + r + F.text_length(s, size) + 2.5, base - 9.8),
+    56→    56→                           color=color, width=0.8)
+    57→    57→            x += r
+    58→    58→            page.insert_text((x, base), s, fontsize=size, fontname=fname, fontfile=ffile, color=color)
+    59→    59→            x += F.text_length(s, size)
+    60→    60→        elif k == 'frac':
+    61→    61→            num, den = s
+    62→    62→            nw, dw = W(num, 8.6), W(den, 8.6)
+    63→    63→            bw = max(nw, dw)
+    64→    64→            draw_seg(page, x + (bw - nw) / 2, base - 6.6, num, 8.6, color, fname, ffile)
+    65→    65→            draw_seg(page, x + (bw - dw) / 2, base + 5.4, den, 8.6, color, fname, ffile)
+    66→    66→            page.draw_line((x - 1.5, base - 2.6), (x + bw + 1.5, base - 2.6), color=color, width=1.0)
+    67→    67→            x += bw + 7
+    68→    68→    return x
+    69→    69→
+    70→    70→# ---------- ink helpers ----------
+    71→    71→CHECKS = []
+    72→    72→
+    73→    73→def ink_line(pno, row_y, segs, size=11.5, x=47):
+    74→    74→    page = doc[pno]
+    75→    75→    if x + W(segs, size) > 551:
+    76→    76→        CHECKS.append((pno + 1, round(x + W(segs, size), 1)))
+    77→    77→    draw_seg(page, x, row_y - 2.2, segs, size, INK)
+    78→    78→
+    79→    79→def light_line(pno, row_y, text, x=47, size=9.5):
+    80→    80→    doc[pno].insert_text((x, row_y - 1.8), text, fontsize=size, fontname='wkR', fontfile=REG, color=LIGHT)
+    81→    81→
+    82→    82→def mcq_reason(page, y0, lines, x=414, size=9.5):
+    83→    83→    for i, ln in enumerate(lines):
+    84→    84→        if x + W([('t', ln)], size) > 551:
+    85→    85→            CHECKS.append((page.number + 1, round(x + W([('t', ln)], size), 1)))
+    86→    86→        page.insert_text((x, y0 + 1 + i * 12.6), ln, fontsize=size, fontname='wkR', fontfile=REG, color=INK)
+    87→    87→
+    88→    88→def cross(page, bx, by):
+    89→    89→    c = (bx + 3.4, by + 3.4); a = 3.05
+    90→    90→    page.draw_line((c[0] - a, c[1] - a), (c[0] + a, c[1] + a), color=INK, width=1.25)
+    91→    91→    page.draw_line((c[0] - a, c[1] + a), (c[0] + a, c[1] - a), color=INK, width=1.25)
+    92→    92→
+    93→    93→def tail_value(pno, tail_y0, segs):
+    94→    94→    page = doc[pno]
+    95→    95→    x = None
+    96→    96→    for b in page.get_text('dict')['blocks']:
+    97→    97→        for l in b.get('lines', []):
+    98→    98→            for s in l['spans']:
+    99→    99→                if s['text'].strip() == '=' and tail_y0 - 16 < s['origin'][1] < tail_y0 + 3:
+   100→   100→                    x = s['bbox'][2] + 5
+   101→   101→                    break
+   102→   102→    if x is None:
+   103→   103→        x = 442
+   104→   104→    draw_seg(page, x, tail_y0 - 1.5, segs, 11.5, INK)
+   105→   105→
+   106→   106→def arrow(page, x0, y0, x1, y1, color=INK, width=1.4, head=6.5):
+   107→   107→    """shaft + filled triangular head at (x1, y1)."""
+   108→   108→    page.draw_line((x0, y0), (x1, y1), color=color, width=width)
+   109→   109→    dx, dy = x1 - x0, y1 - y0
+   110→   110→    L = math.hypot(dx, dy)
+   111→   111→    ux, uy = dx / L, dy / L
+   112→   112→    px, py = -uy, ux
+   113→   113→    bx, by = x1 - ux * head, y1 - uy * head
+   114→   114→    h = head * 0.42
+   115→   115→    page.draw_polyline([(bx + px * h, by + py * h), (x1, y1), (bx - px * h, by - py * h)],
+   116→   116→                       color=color, fill=color, width=0.5, closePath=True)
+   117→   117→
+   118→   118→# ---------- dynamic row extraction ----------
+   119→   119→def rows_of(pno):
+   120→   120→    rows, tails = [], []
+   121→   121→    for b in doc[pno].get_text('dict')['blocks']:
+   122→   122→        for l in b.get('lines', []):
+   123→   123→            for s in l['spans']:
+   124→   124→                t = s['text']
+   125→   125→                if len(t) >= 8 and t.count('.') / len(t) > 0.8:
+   126→   126→                    (tails if s['bbox'][0] >= 60 else rows).append(s['origin'][1])
+   127→   127→    return sorted(rows), sorted(tails)
+   128→   128→
+   129→   129→ROWS, TAILS = {}, {}
+   130→   130→for p in range(len(doc)):
+   131→   131→    r, t = rows_of(p)
+   132→   132→    if r: ROWS[p] = r
+   133→   133→    if t: TAILS[p] = t
+   134→   134→
+   135→   135→def Rb(pno, y0, i=0):
+   136→   136→    ys = [y for y in ROWS.get(pno, []) if y >= y0 - 1.5]
+   137→   137→    return ys[i]
+   138→   138→
+   139→   139→T = lambda pno, i: TAILS[pno][i]
+   140→   140→
+   141→   141→def t_(s): return ('t', s)
+   142→   142→def sup(s): return ('sup', s)
+   143→   143→def sub(s): return ('sub', s)
+   144→   144→def rt(s): return ('root', s)
+   145→   145→MS1 = ('t', ' m s\u22121')
+   146→   146→
+   147→   147→# =====================================================================
+   148→   148→# SECTION A - crosses + reasons (MS pages 6)
+   149→   149→# =====================================================================
+   150→   150→MCQ = [
+   151→   151→    # (page-idx, box_x, box_tops, answer_idx, reason lines)
+   152→   152→    (1, 61.8, [231.8, 279.8, 327.8, 375.8], 2,
+   153→   153→     ['a = v\u00b2 \u00f7 2s = 25\u00b2 \u00f7 (2\u00d720)', '= 625/40 \u2192 C.',
+   154→   154→      'A, B forget the square;',
+   155→   155→      'D uses 20 m not 2\u00d720 m.']),
+   156→   156→    (1, 61.8, [519.8, 543.8, 567.8, 591.8], 2,
+   157→   157→     ['energy in = mgh;',
+   158→   158→      'energy kept = \u00bdmv\u00b2.',
+   159→   159→      'dissipated = mgh \u2212 \u00bdmv\u00b2',
+   160→   160→      '\u2192 C (D reverses it).']),
+   161→   161→    (2, 66.4, [435.8, 459.8, 483.8, 507.8], 3,
+   162→   162→     ['v\u2013t gradient is a: a begins',
+   163→   163→      'at 0 (v flat) and increases,',
+   164→   164→      'so v curves upward \u2192 D.',
+   165→   165→      'B: a falling; C: a constant.']),
+   166→   166→    (3, 61.8, [171.8, 195.8, 219.8, 243.8], 1,
+   167→   167→     ['from rest, s = \u00bdgt\u00b2 gives',
+   168→   168→      '2s = gt\u00b2: plot 2s against t\u00b2,',
+   169→   169→      'gradient = g \u2192 B.',
+   170→   170→      '(s v t\u00b2 would give g/2).']),
+   171→   171→    (3, 61.8, [363.8, 387.8, 411.8, 435.8], 2,
+   172→   172→     ['stress, density and Young',
+   173→   173→      'modulus: material props;',
+   174→   174→      'k = EA/L falls with L \u2192 C.']),
+   175→   175→    (3, 61.8, [579.8, 603.8, 627.8, 651.8], 0,
+   176→   176→     ['right +: p = 2\u00d73 \u2212 5\u00d72 = \u22124,',
+   177→   177→      'p is conserved \u2192 4 kg m s\u207b\u00b9',
+   178→   178→      'to the left \u2192 A.']),
+   179→   179→    (4, 66.4, [375.8, 399.8, 423.8, 447.8], 2,
+   180→   180→     ['terminal v is reached deep',
+   181→   181→      'in the oil: X and Y \u2192 C.',
+   182→   182→      'V not yet in oil; W only',
+   183→   183→      'just in \u2014 not yet terminal.']),
+   184→   184→    (5, 61.8, [87.8, 111.8, 135.8, 159.8], 2,
+   185→   185→     ['momentum has direction;',
+   186→   186→      'density, k.e., viscosity are',
+   187→   187→      'scalars \u2192 C.']),
+   188→   188→    (5, 61.8, [243.8, 267.8, 291.8, 315.8], 1,
+   189→   189→     ['an N3 pair acts on two',
+   190→   190→      'different bodies, so "same',
+   191→   191→      'body" is the wrong one \u2192 B.']),
+   192→   192→    (5, 61.8, [459.8, 507.8, 555.8, 603.8], 2,
+   193→   193→     ['v = P/F = 70 MW \u00f7 8400 kN',
+   194→   194→      '= 8.3 m s\u207b\u00b9; t = 1000 \u00f7 8.3',
+   195→   195→      '= 120 s \u2192 C (A, B drop a',
+   196→   196→      'power of ten).']),
+   197→   197→]
+   198→   198→for pno, bx, ys, idx, reason in MCQ:
+   199→   199→    cross(doc[pno], bx, ys[idx])
+   200→   200→    mcq_reason(doc[pno], ys[0], reason)
+   201→   201→
+   202→   202→# =====================================================================
+   203→   203→# SECTION B - written into the printed answer spaces (MS pages 7-13)
+   204→   204→# =====================================================================
+   205→   205→
+   206→   206→# ---- p8 / Q11 (5): plank in equilibrium ----
+   207→   207→p = 7
+   208→   208→# (a) add forces to the diagram: three downward + reaction at pivot
+   209→   209→pg = doc[p]
+   210→   210→for xarr, lab, ly, lx in [(188.0, '950 N', 302.0, 196.0),
+   211→   211→                          (278.2, '650 N', 296.0, 284.0),
+   212→   212→                          (300.8, '250 N', 312.0, 309.0)]:
+   213→   213→    arrow(pg, xarr, 285.0, xarr, 309.0, INK, 1.4)
+   214→   214→    pg.insert_text((lx, ly), lab, fontsize=9.5, fontname='wkR', fontfile=REG, color=INK)
+   215→   215→arrow(pg, 234.7, 346.0, 234.7, 331.0, INK, 1.4)
+   216→   216→pg.insert_text((241.5, 344.0), 'R', fontsize=9.5, fontname='wkR', fontfile=REG, color=INK)
+   217→   217→ink_line(p, Rb(p, 446.5, 0), [t_('Moments about the pivot. The plank is uniform, so its 250 N weight')])
+   218→   218→ink_line(p, Rb(p, 446.5, 1), [t_('acts at its centre: 2.0 \u2212 0.90 = 1.10 m from the pivot, other side.')])
+   219→   219→ink_line(p, Rb(p, 446.5, 2), [t_('clockwise = anticlockwise:   650x + 250 \u00d7 1.10 = 950 \u00d7 0.90')])
+   220→   220→ink_line(p, Rb(p, 446.5, 3), [t_('650x = 855 \u2212 275 = 580   \u2192   x = 580 \u00f7 650')])
+   221→   221→tail_value(p, T(p, 0), [t_('0.89 m')])
+   222→   222→
+   223→   223→# ---- p9 / Q12 (6): moving walkway, linked (a) -> (b) ----
+   224→   224→p = 8
+   225→   225→ink_line(p, Rb(p, 387.4, 0), [t_('Each second the passenger is carried 0.51 m along the slope, so she')])
+   226→   226→ink_line(p, Rb(p, 387.4, 1), [t_('is lifted h = 0.51 \u00d7 sin 30\u00b0 = 0.255 m per second.')])
+   227→   227→ink_line(p, Rb(p, 387.4, 2), [t_('Work done per second = \u0394E'), sub('grav'), t_(' = mg\u0394h = 72 \u00d7 9.81 \u00d7 0.255')])
+   228→   228→ink_line(p, Rb(p, 387.4, 3), [t_('P = 180 W')])
+   229→   229→ink_line(p, Rb(p, 387.4, 4), [t_('\u2248 200 W to 1 s. f., as the question states.')])
+   230→   230→ink_line(p, Rb(p, 602.3, 0), [t_('From (a), each passenger needs 180 W of useful power.')])
+   231→   231→ink_line(p, Rb(p, 602.3, 1), [t_('15 passengers: useful output = 15 \u00d7 180 = 2700 W.')])
+   232→   232→ink_line(p, Rb(p, 602.3, 2), [t_('efficiency = useful output \u00f7 input  \u2192  input = 2700 \u00f7 0.78 = 3460 W')])
+   233→   233→ink_line(p, Rb(p, 602.3, 3), [t_('\u2248 3500 W (2 s. f.)')])
+   234→   234→tail_value(p, T(p, 0), [t_('3500 W')])
+   235→   235→light_line(p, Rb(p, 602.3, 4), '3.4\u20133.5 kW accepted (e.c.f. from (a)).')
+   236→   236→
+   237→   237→# ---- p10 / Q13(a) (3): show u ≈ 17 m/s ----
+   238→   238→p = 9
+   239→   239→ink_line(p, Rb(p, 276.7, 0), [t_('At the top the vertical velocity is zero, so for the vertical motion:')])
+   240→   240→ink_line(p, Rb(p, 276.7, 1), [t_('0 = uv\u00b2 \u2212 2gh   \u2192   uv\u00b2 = 2 \u00d7 9.81 \u00d7 5.0 = 98.1')])
+   241→   241→ink_line(p, Rb(p, 276.7, 2), [t_('uv = '), rt('98.1'), t_(' = 9.90'), MS1, t_('  (vertical component of the launch speed)')])
+   242→   242→ink_line(p, Rb(p, 276.7, 3), [t_('uv = u sin 35\u00b0   \u2192   u = 9.90 \u00f7 sin 35\u00b0 = 17.3'), MS1])
+   243→   243→ink_line(p, Rb(p, 276.7, 4), [t_('\u2248 17'), MS1, t_(', as the question states.')])
+   244→   244→
+   245→   245→# ---- p11 / Q13(b) (5): deduce whether 17.0 m/s scores + mini sketch ----
+   246→   246→p = 10
+   247→   247→ink_line(p, Rb(p, 315.0, 0), [t_('"Deduce" means test the given value u = 17.0'), MS1, t_(' (not 17.3 from (a))')])
+   248→   248→ink_line(p, Rb(p, 315.0, 1), [t_('and compare the height at the goal with the 3.00 m bar.')])
+   249→   249→ink_line(p, Rb(p, 315.0, 2), [t_('Horizontal: u'), sub('H'), t_(' = 17.0 \u00d7 cos 35\u00b0 = 13.9'), MS1, t_(' (constant: no air resistance).')])
+   250→   250→ink_line(p, Rb(p, 315.0, 3), [t_('Time to cover the 22.0 m to the goal:  t = 22.0 \u00f7 13.9 = 1.58 s')])
+   251→   251→ink_line(p, Rb(p, 315.0, 4), [t_('Vertical at t = 1.58 s:  u'), sub('V'), t_(' = 17.0 \u00d7 sin 35\u00b0 = 9.75'), MS1])
+   252→   252→ink_line(p, Rb(p, 315.0, 5), [t_('s = u'), sub('V'), t_('t \u2212 \u00bdgt\u00b2 = 9.75 \u00d7 1.58 \u2212 \u00bd \u00d7 9.81 \u00d7 1.58\u00b2')])
+   253→   253→ink_line(p, Rb(p, 315.0, 6), [t_('s = 15.4 \u2212 12.2 = 3.2 m')])
+   254→   254→ink_line(p, Rb(p, 315.0, 7), [t_('3.2 m > 3.00 m, so the ball clears the bar (sketch at right):')])
+   255→   255→ink_line(p, Rb(p, 315.0, 8), [t_('an initial speed of 17.0'), MS1, t_(' is just sufficient to score.')])
+   256→   256→light_line(p, Rb(p, 315.0, 9), 'with u = 17.3 (a): height = 3.3 m \u2014 same conclusion.')
+   257→   257→# mini sketch: trajectory clearing the bar (vertical scale exaggerated)
+   258→   258→pg = doc[p]
+   259→   259→gx, gtop, gbar = 540.0, 402.0, 440.0   # goal post x, post top, bar y
+   260→   260→gy0 = 470.0                             # ground y
+   261→   261→pg.draw_line((gx, gy0), (gx, gtop), color=INK, width=1.0)
+   262→   262→pg.draw_line((478.0, gy0), (gx + 6, gy0), color=INK, width=1.0)
+   263→   263→pg.draw_line((478.0, gbar), (gx + 6, gbar), color=LIGHT, width=0.8, dashes='[2 2] 0')
+   264→   264→# quadratic trajectory from (482, 468) to ball at goal (gx, 436)
+   265→   265→bx0, by0 = 482.0, 467.0
+   266→   266→bx1, by1 = gx, 436.0
+   267→   267→peakx, peaky = 511.0, 421.0
+   268→   268→N = 14
+   269→   269→pts = []
+   270→   270→for i in range(N + 1):
+   271→   271→    u = i / N
+   272→   272→    xq = bx0 + (bx1 - bx0) * u
+   273→   273→    yq = (1 - u) ** 2 * by0 + 2 * u * (1 - u) * peaky + u ** 2 * by1
+   274→   274→    pts.append((xq, yq))
+   275→   275→for i in range(N):
+   276→   276→    pg.draw_line(pts[i], pts[i + 1], color=INK, width=1.2)
+   277→   277→pg.insert_text((483.0, 452.0), '3.00 m', fontsize=8.6, fontname='wkR', fontfile=REG, color=LIGHT)
+   278→   278→pg.insert_text((495.0, 415.0), 'ball: 3.2 m', fontsize=8.6, fontname='wkR', fontfile=REG, color=INK)
+   279→   279→
+   280→   280→# ---- p13 / Q14(a)(i) (4): show v ≈ 37 m/s ----
+   281→   281→p = 11
+   282→   282→ink_line(p, Rb(p, 523.0, 0), [t_('Volume pumped per second:  V/t = 300 kg \u00f7 1030 kg m'), sup('\u22123')])
+   283→   283→ink_line(p, Rb(p, 523.0, 1), [t_('V/t = 0.291 m'), sup('3'), t_(' s'), sup('\u22121')])
+   284→   284→ink_line(p, Rb(p, 523.0, 2), [t_('Cross-section of the 10.0 cm pipe:  A = \u03c0r\u00b2 = \u03c0 \u00d7 (0.050)\u00b2 = 7.85 \u00d7 10'), sup('\u22123'), t_(' m\u00b2')])
+   285→   285→ink_line(p, Rb(p, 523.0, 3), [t_('Each second that volume is pushed through A, so the speed is')])
+   286→   286→ink_line(p, Rb(p, 523.0, 4), [t_('v = (V/t) \u00f7 A = 0.291 \u00f7 7.85 \u00d7 10'), sup('\u22123')])
+   287→   287→ink_line(p, Rb(p, 523.0, 5), [t_('v = 37.1'), MS1])
+   288→   288→ink_line(p, Rb(p, 523.0, 6), [t_('\u2248 37'), MS1, t_(', as the question states.')])
+   289→   289→
+   290→   290→# ---- p13 / Q14(a)(ii) (2) + (b) (2) + (c) (3) ----
+   291→   291→p = 12
+   292→   292→ink_line(p, Rb(p, 126.9, 0), [t_('The pump takes 300 kg s'), sup('\u22121'), t_(' of stationary sea water and gives it the')])
+   293→   293→ink_line(p, Rb(p, 126.9, 1), [t_('speed from (a)(i).  Rate of change of momentum = 300 \u00d7 37.1')])
+   294→   294→tail_value(p, T(p, 0), [t_('1.1 \u00d7 10'), sup('4'), t_(' N')])
+   295→   295→ink_line(p, Rb(p, 301.5, 0), [t_('To project the water forwards, the pump must push the water')])
+   296→   296→ink_line(p, Rb(p, 301.5, 1), [t_('forwards (the force that accelerates it out of the pipe).')])
+   297→   297→ink_line(p, Rb(p, 301.5, 2), [t_('By Newton\u2019s third law the water pushes back on the pump with an')])
+   298→   298→ink_line(p, Rb(p, 301.5, 3), [t_('equal force in the opposite direction: backwards, against the flow.')])
+   299→   299→ink_line(p, Rb(p, 542.1, 0), [t_('Before the pump is switched on: engine thrust = drag, resultant zero,')])
+   300→   300→ink_line(p, Rb(p, 542.1, 1), [t_('so the boat moves at constant speed (Newton\u2019s 1st law).')])
+   301→   301→ink_line(p, Rb(p, 542.1, 2), [t_('From (b), switching on adds a new backward force (the water\u2019s')])
+   302→   302→ink_line(p, Rb(p, 542.1, 3), [t_('reaction): resultant is now backwards, so the boat slows down.')])
+   303→   303→ink_line(p, Rb(p, 542.1, 4), [t_('As it slows, the drag on the hull falls (drag grows with speed),')])
+   304→   304→ink_line(p, Rb(p, 542.1, 5), [t_('until thrust = drag + pump reaction again. Resultant zero: a new,')])
+   305→   305→ink_line(p, Rb(p, 542.1, 6), [t_('lower constant speed.')])
+   306→   306→
+   307→   307→# ---- p14 diagram note: where a = 0 (end of stage 2) ----
+   308→   308→pg = doc[13]
+   309→   309→pg.insert_text((338.0, 466.0), 'a = 0 here: cord pull = W, KE max',
+   310→   310→               fontsize=8.6, fontname='wkR', fontfile=REG, color=LIGHT)
+   311→   311→
+   312→   312→# ---- p15 / Q15 (6, starred): bungee KE in terms of work done ----
+   313→   313→p = 14
+   314→   314→lines15 = [
+   315→   315→    [t_('Stage 1 \u2014 free fall. The cord is slack, so the only force doing work on the')],
+   316→   316→    [t_('jumper is his weight. Gravity does work on him, transferring energy to him,')],
+   317→   317→    [t_('so his kinetic energy increases (by mg\u0394h for every metre fallen).')],
+   318→   318→    [t_('Stage 2 \u2014 cord stretching. His weight still does work on him, but some of')],
+   319→   319→    [t_('the energy is now also stored in the cord: work is done on the cord as it')],
+   320→   320→    [t_('stretches. He still gains kinetic energy, but at a decreasing rate, because')],
+   321→   321→    [t_('an increasing share of the work goes into the cord instead.')],
+   322→   322→    [t_('At the end of stage 2 the cord pull equals his weight: the resultant force')],
+   323→   323→    [t_('is zero, so his acceleration is zero and his kinetic energy is at its maximum.')],
+   324→   324→    [t_('Stage 3 \u2014 still stretching, now slowing. The cord pull is greater than his')],
+   325→   325→    [t_('weight, so work is done on the cord at a greater rate than gravity does work')],
+   326→   326→    [t_('on the jumper: his kinetic energy decreases (it is transferred to elastic')],
+   327→   327→    [t_('energy in the cord) until he is momentarily at rest.')],
+   328→   328→    [t_('Overall: for the whole fall, the total work done by gravity on the jumper')],
+   329→   329→    [t_('equals the total work done stretching the cord \u2014 his gravitational potential')],
+   330→   330→    [t_('energy has been transferred to elastic potential energy, and the KE he gained')],
+   331→   331→    [t_('and lost on the way is consistent with that energy account.')],
+   332→   332→]
+   333→   333→for i, segs in enumerate(lines15):
+   334→   334→    ink_line(p, Rb(p, 126.9, i), segs)
+   335→   335→
+   336→   336→# ---- p16 / Q16(a) (1) + graph annotations ----
+   337→   337→p = 15
+   338→   338→ink_line(p, Rb(p, 160.8, 0), [t_('A micrometer screw gauge (a digital calliper would also be suitable).')])
+   339→   339→light_line(p, 186.0, 'vernier calliper: not precise enough for a 5.05 mm diameter.')
+   340→   340→
+   341→   341→# ---- p17 / Q16(b)(i) (3): Young modulus + gradient guides on graph ----
+   342→   342→p = 16
+   343→   343→ink_line(p, Rb(p, 112.9, 0), [t_('The Young modulus is the gradient of the straight (linear) section.')])
+   344→   344→ink_line(p, Rb(p, 112.9, 1), [t_('Extending that straight section to a strain of 0.01 (guides drawn on')])
+   345→   345→ink_line(p, Rb(p, 112.9, 2), [t_('the graph) gives a stress of 1200 MPa at that point.')])
+   346→   346→tail_value(p, T(p, 0), [t_('1.2 \u00d7 10'), sup('11'), t_(' Pa')])
+   347→   347→light_line(p, 264.0, 'gradient = 1200 \u00d7 10\u2076 \u00f7 0.01; accepted 1.15\u20131.25 \u00d7 10\u00b9\u00b9 Pa.')
+   348→   348→# guides on the stress-strain graph, which is printed on page 16 (index 15)
+   349→   349→pg = doc[15]
+   350→   350→gx0, gy0 = 157.4, 602.2
+   351→   351→ex = gx0 + 0.01 * 5670          # 214.4  (strain 0.01)
+   352→   352→ey = gy0 - 1200 * 0.2851        # 260.1  (stress 1200 MPa)
+   353→   353→sx, sy = 185.9, 432.0           # end of the printed straight section (0.005, 600 MPa)
+   354→   354→pg.draw_line((sx, sy), (ex, ey), color=LIGHT, width=0.9, dashes='[3 2] 0')
+   355→   355→pg.draw_line((ex, gy0), (ex, ey), color=LIGHT, width=0.9, dashes='[3 2] 0')
+   356→   356→pg.draw_line((gx0, ey), (ex, ey), color=LIGHT, width=0.9, dashes='[3 2] 0')
+   357→   357→pg.draw_circle((ex, ey), 1.6, color=INK, width=1.0)
+   358→   358→pg.insert_text((ex + 5, ey - 4), '1200 MPa', fontsize=8.6, fontname='wkR', fontfile=REG, color=INK)
+   359→   359→
+   360→   360→# ---- p17 / Q16(b)(ii) (4): breaking force ----
+   361→   361→ink_line(p, Rb(p, 343.9, 0), [t_('The sample breaks at B, where the graph reads a breaking stress of')])
+   362→   362→ink_line(p, Rb(p, 343.9, 1), [t_('\u2248 1280 MPa.')])
+   363→   363→ink_line(p, Rb(p, 343.9, 2), [t_('Cross-section:  A = \u03c0r\u00b2 = \u03c0 \u00d7 (2.525 \u00d7 10'), sup('\u22123'), t_(')\u00b2 = 2.00 \u00d7 10'), sup('\u22125'), t_(' m\u00b2')])
+   364→   364→ink_line(p, Rb(p, 343.9, 3), [t_('\u03c3 = F/A  \u2192  F = \u03c3A = 1280 \u00d7 10'), sup('6'), t_(' \u00d7 2.00 \u00d7 10'), sup('\u22125')])
+   365→   365→tail_value(p, T(p, 1), [t_('2.6 \u00d7 10'), sup('4'), t_(' N')])
+   366→   366→light_line(p, 536.0, 'breaking stress 1260\u20131300 MPa read from graph; F in range 2.5\u20132.6 \u00d7 10\u2074 N.')
+   367→   367→
+   368→   368→# ---- p18 / Q16(b)(iii) (3): show area = work per unit volume + triangle shading ----
+   369→   369→p = 17
+   370→   370→pg = doc[p]
+   371→   371→# shade triangle under the printed straight line (origin (238.0,174.3) -> (372.5,88.6))
+   372→   372→pg.draw_polyline([(238.0, 174.3), (372.5, 88.6), (372.5, 174.3)],
+   373→   373→                 color=LIGHT, fill=LIGHT, width=0.6, fill_opacity=0.15, closePath=True)
+   374→   374→pg.draw_line((372.5, 88.6), (372.5, 174.3), color=LIGHT, width=0.9, dashes='[3 2] 0')
+   375→   375→pg.insert_text((284.0, 152.0), 'area = \u00bd\u03c3\u03b5', fontsize=8.6, fontname='wkR', fontfile=REG, color=INK)
+   376→   376→ink_line(p, Rb(p, 275.3, 0), [t_('For the straight-line graph the area is a triangle, so')])
+   377→   377→ink_line(p, Rb(p, 275.3, 1), [t_('area = \u00bd \u00d7 base \u00d7 height = \u00bd\u03c3\u03b5')])
+   378→   378→ink_line(p, Rb(p, 275.3, 2), [t_('Substitute \u03c3 = F/A and \u03b5 = \u0394x/x  (F = force, \u0394x = extension,')])
+   379→   379→ink_line(p, Rb(p, 275.3, 3), [t_('A = cross-sectional area, x = original length):')])
+   380→   380→ink_line(p, Rb(p, 275.3, 4), [t_('area = \u00bd \u00d7 (F/A) \u00d7 (\u0394x/x) = \u00bdF\u0394x \u00f7 (Ax)')])
+   381→   381→ink_line(p, Rb(p, 275.3, 5), [t_('Ax is the volume V of the sample, so area = \u00bdF\u0394x \u00f7 V = \u0394W/V:')])
+   382→   382→
+   383→   383→# ---- p18 / Q16(b)(iv) (4): work to break + area shading ----
+   384→   384→ink_line(p, Rb(p, 506.3, 0), [t_('One large grid square = 200 MPa \u00d7 0.01 = 2 \u00d7 10'), sup('6'), t_(' J m'), sup('\u22123')])
+   385→   385→ink_line(p, Rb(p, 506.3, 1), [t_('Counting squares under the graph up to B (shaded) gives \u2248 31, so')])
+   386→   386→ink_line(p, Rb(p, 506.3, 2), [t_('area \u2248 31 \u00d7 2 \u00d7 10'), sup('6'), t_(' = 62 \u00d7 10'), sup('6'), t_(' J m'), sup('\u22123')])
+   387→   387→ink_line(p, Rb(p, 506.3, 3), [t_('Volume: V = Ax = 2.00 \u00d7 10'), sup('\u22125'), t_(' \u00d7 0.400 = 8.0 \u00d7 10'), sup('\u22126'), t_(' m'), sup('3')])
+   388→   388→ink_line(p, Rb(p, 506.3, 4), [t_('(A from (b)(ii); the 40.0 cm length is from the stem.)')])
+   389→   389→ink_line(p, Rb(p, 506.3, 5), [t_('Work = area \u00d7 V = 62 \u00d7 10'), sup('6'), t_(' \u00d7 8.0 \u00d7 10'), sup('\u22126')])
+   390→   390→tail_value(p, T(p, 0), [t_('500 J')])
+   391→   391→light_line(p, 727.0, 'area 60\u201364 \u00d7 10\u2076 J m\u207b\u00b3 accepted; work 480\u2013520 J (e.c.f.).')
+   392→   392→
+   393→   393→# ---- p20 / Q17(a) (2): show k ≈ 2 N/cm ----
+   394→   394→p = 19
+   395→   395→ink_line(p, Rb(p, 515.4, 0), [t_('Hooke\u2019s law:  F = k\u0394x   \u2192   k = F \u00f7 \u0394x = 15 N \u00f7 8.0 cm')])
+   396→   396→ink_line(p, Rb(p, 515.4, 1), [t_('k = 1.875 N cm'), sup('\u22121')])
+   397→   397→ink_line(p, Rb(p, 515.4, 2), [t_('\u2248 2 N cm'), sup('\u22121'), t_(', as the question states.')])
+   398→   398→
+   399→   399→# ---- p21 / Q17(b) (6): θ and extension, with force triangle ----
+   400→   400→p = 20
+   401→   401→ink_line(p, Rb(p, 136.8, 0), [t_('Weight of the mass:  W = mg = 0.55 \u00d7 9.81 = 5.40 N.')])
+   402→   402→ink_line(p, Rb(p, 136.8, 1), [t_('The knot is in equilibrium, so the three forces F, P and W must')])
+   403→   403→ink_line(p, Rb(p, 136.8, 2), [t_('close to form a triangle (drawn at the right): F is the closing side.')])
+   404→   404→ink_line(p, Rb(p, 136.8, 3), [t_('Angle:  tan \u03b8 = W \u00f7 P = 5.40 \u00f7 8.5   \u2192   \u03b8 = tan'), sup('\u22121'), t_('(0.635)')])
+   405→   405→ink_line(p, Rb(p, 136.8, 4), [t_('\u03b8 = 32.4\u00b0 \u2248 32\u00b0')])
+   406→   406→tail_value(p, T(p, 0), [t_('32\u00b0')])
+   407→   407→ink_line(p, Rb(p, 136.8, 5), [t_('Tension in the upper string (hypotenuse):  F = '), rt('P\u00b2 + W\u00b2')])
+   408→   408→ink_line(p, Rb(p, 136.8, 6), [t_('F = '), rt('8.5\u00b2 + 5.40\u00b2'), t_(' = '), rt('101.4'), t_(' = 10.1 N')])
+   409→   409→ink_line(p, Rb(p, 136.8, 7), [t_('Extension of the force-meter spring, using k from (a):  \u0394x = F \u00f7 k')])
+   410→   410→ink_line(p, Rb(p, 136.8, 8), [t_('\u0394x = 10.1 \u00f7 1.875')])
+   411→   411→tail_value(p, T(p, 1), [t_('5.4 cm')])
+   412→   412→light_line(p, Rb(p, 136.8, 10), 'e.c.f.: with the show-that k = 2 N cm\u207b\u00b9, \u0394x = 5.0 cm; \u03b8 is unaffected.')
+   413→   413→# force triangle sketch (to scale: 6.4 pt per N)
+   414→   414→pg = doc[p]
+   415→   415→Ox, Oy = 474.0, 162.0
+   416→   416→sc = 6.4
+   417→   417→Px, Py = Ox + 8.5 * sc, Oy          # 528.4, 162
+   418→   418→Wx, Wy = Px, Oy + 5.4 * sc          # 528.4, 196.6
+   419→   419→pg.draw_line((Ox, Oy), (Px, Py), color=LIGHT, width=1.2)
+   420→   420→pg.draw_line((Px, Py), (Wx, Wy), color=LIGHT, width=1.2)
+   421→   421→pg.draw_line((Wx, Wy), (Ox, Oy), color=LIGHT, width=1.2)
+   422→   422→# mid-edge arrowheads
+   423→   423→arrow(pg, Ox + 18, Oy, Ox + 24, Oy, LIGHT, 1.0, 4.5)
+   424→   424→arrow(pg, Px, Oy + 10, Px, Oy + 16, LIGHT, 1.0, 4.5)
+   425→   425→arrow(pg, (Wx + Ox) / 2 + 6, (Wy + Oy) / 2 + 4.2, (Wx + Ox) / 2 - 6, (Wy + Oy) / 2 - 4.2, LIGHT, 1.0, 4.5)
+   426→   426→pg.insert_text((Ox + 2, Oy - 6), 'P = 8.5 N', fontsize=8.6, fontname='wkR', fontfile=REG, color=INK)
+   427→   427→pg.insert_text((Px - 40, Wy + 10), 'W = 5.4 N', fontsize=8.6, fontname='wkR', fontfile=REG, color=INK)
+   428→   428→pg.insert_text((Ox - 6, (Oy + Wy) / 2 + 14), 'F = 10.1 N', fontsize=8.6, fontname='wkR', fontfile=REG, color=INK)
+   429→   429→pg.insert_text((Ox + 12, Oy + 12), '\u03b8', fontsize=8.6, fontname='wkR', fontfile=REG, color=INK)
+   430→   430→
+   431→   431→# ---- p22 / Q18(a) (2): scaled W and D arrows on the bead ----
+   432→   432→p = 21
+   433→   433→pg = doc[p]
+   434→   434→# bead centre (298.3, 226.4), printed upthrust arrow 218 -> 169 (49 pt for 3.06e-4 N)
+   435→   435→arrow(pg, 293.0, 238.0, 293.0, 255.0, INK, 1.3)    # W: short (1.05e-5 N)
+   436→   436→arrow(pg, 304.0, 238.0, 304.0, 285.0, INK, 1.3)    # D: long (2.96e-4 N)
+   437→   437→pg.insert_text((277.0, 253.0), 'W', fontsize=9.5, fontname='wkR', fontfile=REG, color=INK)
+   438→   438→pg.insert_text((309.0, 270.0), 'D', fontsize=9.5, fontname='wkR', fontfile=REG, color=INK)
+   439→   439→pg.insert_text((238.0, 300.0), 'arrows to scale: moving up at constant v, so D + W = upthrust',
+   440→   440→               fontsize=8.6, fontname='wkR', fontfile=REG, color=LIGHT)
+   441→   441→# (b) show upthrust ≈ 3.1e-4 N
+   442→   442→ink_line(p, Rb(p, 409.4, 0), [t_('Upthrust = weight of the oil displaced by the bead.')])
+   443→   443→ink_line(p, Rb(p, 409.4, 1), [t_('V = \u2154\u03c0r\u00b3 = \u2154 \u00d7 \u03c0 \u00d7 (2.00 \u00d7 10'), sup('\u22123'), t_(')\u00b3 = 3.35 \u00d7 10'), sup('\u22128'), t_(' m'), sup('3')])
+   444→   444→ink_line(p, Rb(p, 409.4, 2), [t_('U = \u03c1Vg = 930 \u00d7 3.35 \u00d7 10'), sup('\u22128'), t_(' \u00d7 9.81 = 3.06 \u00d7 10'), sup('\u22124'), t_(' N')])
+   445→   445→ink_line(p, Rb(p, 409.4, 3), [t_('\u2248 3.1 \u00d7 10'), sup('\u22124'), t_(' N, as the question states.')])
+   446→   446→# (c)(i) laminar condition
+   447→   447→ink_line(p, Rb(p, 664.4, 0), [t_('Stokes\u2019 law assumes laminar flow: the oil must flow smoothly around')])
+   448→   448→ink_line(p, Rb(p, 664.4, 1), [t_('the bead, with no turbulence (eddies) behind it.')])
+   449→   449→
+   450→   450→# ---- p23 / Q18(c)(ii) (5): deduce Stokes' law validity ----
+   451→   451→p = 22
+   452→   452→ink_line(p, Rb(p, 243.3, 0), [t_('At constant velocity the resultant force is zero, so (see diagram in (a)):')])
+   453→   453→ink_line(p, Rb(p, 243.3, 1), [t_('U = W + D   \u2192   D = U \u2212 W')])
+   454→   454→ink_line(p, Rb(p, 243.3, 2), [t_('Using U from (b):  D = 3.06 \u00d7 10'), sup('\u22124'), t_(' \u2212 1.05 \u00d7 10'), sup('\u22125'), t_(' = 2.96 \u00d7 10'), sup('\u22124'), t_(' N')])
+   455→   455→ink_line(p, Rb(p, 243.3, 3), [t_('Stokes\u2019 law:  D = 6\u03c0\u03b7rv   \u2192   v = D \u00f7 (6\u03c0\u03b7r)')])
+   456→   456→ink_line(p, Rb(p, 243.3, 4), [t_('v = 2.96 \u00d7 10'), sup('\u22124'), t_(' \u00f7 (6\u03c0 \u00d7 4.90 \u00d7 10'), sup('\u22122'), t_(' \u00d7 2.00 \u00d7 10'), sup('\u22123'), t_(') = 0.16'), MS1])
+   457→   457→ink_line(p, Rb(p, 243.3, 5), [t_('Limiting speed:  v'), sub('R'), t_(' = 10\u03b7 \u00f7 (\u03c1d) = (10 \u00d7 4.90 \u00d7 10'), sup('\u22122'), t_(') \u00f7 (930 \u00d7 4.00 \u00d7 10'), sup('\u22123'), t_(')')])
+   458→   458→ink_line(p, Rb(p, 243.3, 6), [t_('v'), sub('R'), t_(' = 0.13'), MS1])
+   459→   459→ink_line(p, Rb(p, 243.3, 7), [t_('The bead rises at 0.16'), MS1, t_(', which is greater than v'), sub('R'), t_(' = 0.13'), MS1, t_(':')])
+   460→   460→ink_line(p, Rb(p, 243.3, 8), [t_('the flow would not be laminar, so Stokes\u2019 law cannot be applied')])
+   461→   461→ink_line(p, Rb(p, 243.3, 9), [t_('to this bead.')])
+   462→   462→
+   463→   463→# =====================================================================
+   464→   464→# Q16 (b)(iv) - shade area under stress-strain curve on p16 (index 15)
+   465→   465→# =====================================================================
+   466→   466→pg = doc[15]
+   467→   467→bezs = [((185.9, 432.0), (185.9, 432.0), (203.0, 343.6), (214.4, 318.6)),
+   468→   468→        ((214.4, 318.6), (225.7, 293.6), (251.9, 254.0), (327.5, 247.1)),
+   469→   469→        ((327.5, 247.1), (426.6, 238.0), (476.6, 237.3), (476.6, 237.3))]
+   470→   470→def bez(p0, p1, p2, p3, n=12):
+   471→   471→    out = []
+   472→   472→    for i in range(1, n + 1):
+   473→   473→        u = i / n
+   474→   474→        x = (1-u)**3*p0[0] + 3*u*(1-u)**2*p1[0] + 3*u*u*(1-u)*p2[0] + u**3*p3[0]
+   475→   475→        y = (1-u)**3*p0[1] + 3*u*(1-u)**2*p1[1] + 3*u*u*(1-u)*p2[1] + u**3*p3[1]
+   476→   476→        out.append((x, y))
+   477→   477→    return out
+   478→   478→poly = [(157.5, 602.2), (185.9, 432.0)]
+   479→   479→for b in bezs:
+   480→   480→    poly += bez(*b)
+   481→   481→poly += [(476.6, 602.2)]
+   482→   482→pg.draw_polyline(poly, color=LIGHT, fill=LIGHT, width=0.5, fill_opacity=0.13, closePath=True)
+   483→   483→pg.insert_text((330.0, 500.0), '\u2248 31 large squares', fontsize=8.6, fontname='wkR', fontfile=REG, color=INK)
+   484→   484→
+   485→   485→# =====================================================================
+   486→   486→# font subsetting + save
+   487→   487→# =====================================================================
+   488→   488→doc.subset_fonts()
+   489→   489→doc.save(OUT, garbage=3, deflate=True)
+   490→   490→print('width overflows:', CHECKS if CHECKS else 'none')
+   491→   491→print('saved', OUT)
+   492→   492→import os
+   493→   493→print('size:', os.path.getsize(OUT))
+   494→   494→

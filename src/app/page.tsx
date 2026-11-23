@@ -11,10 +11,17 @@ import {
 const PAPERS = [
   {
     code: 'WPH11/01',
+    session: 'June 2021',
+    href: '/papers/wph11-2021-june-solved.pdf',
+    scheme: 'WPH11_01_2106_MS',
+    fresh: true,
+  },
+  {
+    code: 'WPH11/01',
     session: 'January 2021',
     href: '/papers/wph11-2021-jan-solved.pdf',
     scheme: 'WPH11_01_2101_MS',
-    fresh: true,
+    fresh: false,
   },
   {
     code: 'WPH11/01',
@@ -225,7 +232,7 @@ export default function Home() {
           <div className="mt-8 rounded-xl border border-dashed border-[#c9bfa8] bg-[#f5efe2] p-5 text-[15px] text-[#5c574a]">
             <span className="font-semibold text-[#142985]">More sessions are being built</span>{' '}
             — each paper takes a full careful pass through its mark scheme before it
-            is published here. Working downwards from January 2021.
+            is published here. Working downwards from June 2021.
           </div>
         </section>
       </main>
