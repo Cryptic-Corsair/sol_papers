@@ -1,0 +1,787 @@
+                                         PMT
+
+
+
+
+Mark Scheme (Results)
+
+
+January 2020
+
+
+Pearson Edexcel International Advanced
+Subsidiary Level In Physics (WPH11)
+Paper 01 Mechanics and Materials
+                                                                                                 PMT
+
+
+
+
+Edexcel and BTEC Qualifications
+
+
+
+Edexcel and BTEC qualifications are awarded by Pearson, the UK’s largest awarding body.
+We provide a wide range of qualifications including academic, vocational, occupational and
+specific programmes for employers. For further information visit our qualifications websites
+at www.edexcel.com or www.btec.co.uk. Alternatively, you can get in touch with us using
+the details on our contact us page at www.edexcel.com/contactus.
+
+
+
+
+Pearson: helping people progress, everywhere
+
+
+
+Pearson aspires to be the world’s leading learning company. Our aim is to help everyone
+progress in their lives through education. We believe in every kind of learning, for all kinds
+of people, wherever they are in the world. We’ve been involved in education for over 150
+years, and by working across 70 countries, in 100 languages, we have built an international
+reputation for our commitment to high standards and raising achievement through innovation
+in education. Find out more about how we can help you and your students at:
+www.pearson.com/uk
+
+
+
+
+January 2020
+Publications Code WPH11_01_MS_2020
+All the material in this publication is copyright
+© Pearson Education Ltd 2020
+                                                                                                   PMT
+
+
+
+
+  General Marking Guidance
+
+
+• All candidates must receive the same treatment. Examiners must mark the first candidate in
+  exactly the same way as they mark the last.
+• Mark schemes should be applied positively. Candidates must be rewarded for what they have
+  shown they can do rather than penalised for omissions.
+• Examiners should mark according to the mark scheme not according to their perception of
+  where the grade boundaries may lie.
+• There is no ceiling on achievement. All marks on the mark scheme should be used appropriately.
+• All the marks on the mark scheme are designed to be awarded. Examiners should always award
+  full marks if deserved, i.e. if the answer matches the mark scheme. Examiners should also be
+  prepared to award zero marks if the candidate’s response is not worthy of credit according to
+  the mark scheme.
+• Where some judgement is required, mark schemes will provide the principles by which marks
+  will be awarded and exemplification may be limited.
+• When examiners are in doubt regarding the application of the mark scheme to a candidate’s
+  response, the team leader must be consulted.
+• Crossed out work should be marked UNLESS the candidate has replaced it with an alternative
+  response.
+                                                                                                                    PMT
+
+
+
+ Mark scheme notes
+
+
+
+ Underlying principle
+
+ The mark scheme will clearly indicate the concept that is being rewarded, backed up by examples. It is not a
+ set of model answers.
+
+ For example:
+
+(iii)   Horizontal force of hinge on table top
+
+
+
+        66.3 (N) or 66 (N) and correct indication of direction [no ue]                         1
+
+        [Some examples of direction: acting from right (to left) / to the left / West
+        / opposite direction to horizontal. May show direction by arrow. Do not
+        accept a minus sign in front of number as direction.]
+
+ This has a clear statement of the principle for awarding the mark, supported by some examples illustrating
+ acceptable boundaries.
+
+ 1. Mark scheme format
+    1.1 You will not see ‘wtte’ (words to that effect). Alternative correct wording should be credited in
+         every answer unless the ms has specified specific words that must be present. Such words will be
+         indicated by underlining e.g. ‘resonance’
+    1.2 Bold lower case will be used for emphasis.
+    1.3 Round brackets ( ) indicate words that are not essential e.g. “(hence) distance is increased”.
+    1.4 Square brackets [ ] indicate advice to examiners or examples e.g. [Do not accept gravity] [ecf].
+
+
+ 2. Unit error penalties
+    2.1 A separate mark is not usually given for a unit but a missing or incorrect unit will normally mean
+          that the final calculation mark will not be awarded.
+    2.2 Incorrect use of case e.g. ‘Watt’ or ‘w’ will not be penalised.
+    2.3 There will be no unit penalty applied in ‘show that’ questions or in any other question where the
+          units to be used have been given, for example in a spreadsheet.
+    2.4 The same missing or incorrect unit will not be penalised more than once within one question (one
+          clip in epen).
+    2.5 Occasionally, it may be decided not to penalise a missing or incorrect unit e.g. the candidate may
+          be calculating the gradient of a graph, resulting in a unit that is not one that should be known and is
+          complex.
+    2.6 The mark scheme will indicate if no unit error penalty is to be applied by means of [no ue].
+
+
+ 3. Significant figures
+    3.1 Use of an inappropriate number of significant figures in the theory papers will normally only be
+          penalised in ‘show that’ questions where use of too few significant figures has resulted in the
+          candidate not demonstrating the validity of the given answer.
+    3.2 The use of g = 10 m s-2 or 10 N kg-1 instead of 9.81 m s-2 or 9.81 N kg-1 will be penalised by one mark
+          (but not more than once per clip). Accept 9.8 m s-2 or 9.8 N kg-1
+                                                                                                                PMT
+
+
+
+4. Calculations
+   4.1 Bald (i.e. no working shown) correct answers score full marks unless in a ‘show that’ question.
+   4.2 If a ‘show that’ question is worth 2 marks then both marks will be available for a reverse working; if
+        it is worth 3 marks then only 2 will be available.
+   4.3 use of the formula means that the candidate demonstrates substitution of physically correct values,
+        although there may be conversion errors e.g. power of 10 error.
+   4.4 recall of the correct formula will be awarded when the formula is seen or implied by substitution.
+   4.5 The mark scheme will show a correctly worked answer for illustration only.
+   4.6 Example of mark scheme for a calculation:
+
+
+           ‘Show that’ calculation of weight
+
+           Use of L × W × H                                                                  
+
+           Substitution into density equation with a volume and density                      
+
+           Correct answer [49.4 (N)] to at least 3 sig fig. [No ue]                          
+
+           [If 5040 g rounded to 5000 g or 5 kg, do not give 3rd mark; if conversion to kg
+           is omitted and then answer fudged, do not give 3rd mark]
+
+           [Bald answer scores 0, reverse calculation 2/3]
+
+           Example of answer:
+
+           80 cm × 50 cm × 1.8 cm = 7200 cm3
+
+           7200 cm3 × 0.70 g cm-3 = 5040 g
+                                                                                                 3
+           5040 × 10-3 kg × 9.81 N/kg
+
+           = 49.4 N
+
+5. Quality of Written Communication
+   5.1 Indicated by QoWC in mark scheme. QWC – Work must be clear and organised in a logical manner
+        using technical wording where appropriate.
+   5.2 Usually it is part of a max mark, the final mark not being awarded unless the QoWC condition has
+        been satisfied.
+
+
+6. Graphs
+   6.1 A mark given for axes requires both axes to be labelled with quantities and units, and drawn the
+        correct way round.
+   6.2 Sometimes a separate mark will be given for units or for each axis if the units are complex. This will
+        be indicated on the mark scheme.
+   6.3 A mark given for choosing a scale requires that the chosen scale allows all points to be plotted,
+        spreads plotted points over more than half of each axis and is not an awkward scale e.g. multiples
+        of 3, 7 etc.
+   6.4 Points should be plotted to within 1 mm.
+           • Check the two points furthest from the best line. If both OK award mark.
+           • If either is 2 mm out do not award mark.
+           • If both are 1 mm out do not award mark.
+           • If either is 1 mm out then check another two and award mark if both of these OK, otherwise
+               no mark.
+           •    For a line mark there must be a thin continuous line which is the best-fit line for the
+                candidate’s results.
+                                                                                                                    PMT
+
+
+
+
+Question   Answer                                                                                            Mark
+Number
+1          C is the correct answer
+
+           A is not the correct answer as units would be kg m s-2
+           B is not the correct answer as units would be kg m s-1                                            (1)
+           D is not the correct answer as units would be kg m2 s-2
+2          B is the correct answer
+
+           A is not the correct answer as force per unit length has no meaning.
+           C is not the correct answer as this is the gravitational force.
+                                                                                                             (1)
+           D is not the correct answer as this is gravitational potential.
+3          B is the correct answer
+
+           A is not the correct answer as the magnitude of the final velocity would be greater and
+           a little less to the right.
+           C is not the correct answer as the final velocity would be greater and to the left of the
+           original velocity.
+           D is not the correct answer as the final velocity would be similar to C, but more to the
+           left and of a lesser magnitude.                                                                   (1)
+
+4          D is the correct answer
+
+           A is not the correct answer as the velocity is not constant at all times.
+           B is not the correct answer as the velocity is still not constant at all times.
+           C is not the correct answer as the air resistance does not act in the opposite direction to
+           gravity when an object travels upwards.                                                           (1)
+5          D is the correct answer
+
+           A is not the correct answer as the areas under the two graphs are not both zero.
+           B is not the correct answer as the areas under the two graphs are not equal.                      (1)
+           C is not the correct answer as P is at the initial position.
+6          A is the correct answer
+
+           B is not the correct answer as the change in velocity is not 2 m s-1.
+           C is not the correct answer as it gives a negative time, and the collision takes a positive
+           amount of time.
+           D is not the correct answer for the same reason that B is not.                                    (1)
+
+7          D is the correct answer
+
+           A is not the correct answer as it contradicts Newton’s Third Law.
+           B is not the correct answer as it also contradicts Newton’s Third Law.
+           C is not the correct answer as the force of Y on X is in the opposite direction to the velocity
+           of X.                                                                                             (1)
+
+8          D is the correct answer
+
+           A is not the correct answer as it gives units of J-1 which is not a unit for energy.
+           B is not the correct answer for the same reason that A is not.                                    (1)
+           C is not the correct answer as 68 ≠ 68%.
+9          C is the correct answer
+
+           A is not the correct answer as every column is wrong.
+           B is not the correct answer as the P and Q columns are the wrong way round.
+                                                                                                             (1)
+           D is not the correct answer as the Q and R columns are the wrong way round.
+                                                                                                                  PMT
+
+
+
+
+10         A is the correct answer
+
+           B is not the correct answer as the gravitational force does not increase.
+           C is not the correct answer as an increase in temperature would reduce the viscosity
+           which would not account for a decrease in acceleration.
+           D is not the correct answer as the upthrust depends on the density of the fluid and the         (1)
+           volume of the sphere, neither of which changes.
+
+
+Question   Answer                                                                                          Mark
+Number
+
+11         • Reference to s = ut + ½ at2 with u = 0                                                  (1)
+
+
+           • Correct variable labels on graph axes to give a straight line through origin.           (1)
+
+
+           • Reference to time in s and distance in m (this can be taken from the axes labels or a
+             suitable unit conversion)                                                               (1)
+                                                                                                     (1)
+           • Straight line through origin.
+
+
+           • Correct method to determine g using their graph.                                        (1)
+
+
+
+
+                                                                                                           (5)
+
+           Total for question 11                                                                            5
+                                                                                                         PMT
+
+
+
+
+Question   Answer                                                                                Mark
+Number
+
+12(a)          •    Laminar/non-turbulent flow
+                    Or Slow moving sphere
+                                                                                           (1)     (1)
+
+12(b)          •    Use of W = mg                                                          (1)
+
+               •    W=U+D
+                                                                                           (1)
+               •    Use of F = 6πrηv
+                                                                                           (1)
+               •    Use of W = U + D to obtain quantity to compare,
+                    e.g. D = (-) 7.8 x 10-3 (N)
+                                                                                           (1)
+               •    Comparison leading to valid conclusion from candidate’s calculation.
+                    e.g. F = 2.5 x 10-5 N ≠ D or v = 155 m s-1 ≠ 0.5 m s-1 et al.          (1)
+
+           Example of calculation
+           W = 9.1 × 10−4 kg × 9.81 N kg−1 = 9.0 × 10−3 N
+           ΣF = 9.0 × 10−3 N − 1.1 × 10−3 N − drag = 0
+           Drag = (−) 7.9 × 10−3 N
+           F = 6 × π × 3.0 × 10−3 m × 8.9 × 10−4 Pa s × 0.50 m s−1
+           F = 2.5 × 10−5 N
+
+
+
+
+                                                                                                   (5)
+
+           Total for question 12                                                                    6
+                                                                                               PMT
+
+
+
+
+Question Answer                                                                        Mark
+Number
+
+13(a)       •     Point at which weight is taken to act.
+                                                                                 (1)
+
+
+
+                                                                                         (1)
+
+13(b)       •     Gradient everywhere positive                                   (1)
+
+            •     Stops at R = weight/W/mg at l/2                                (1)
+
+                                                                                 (1)
+
+            •     Starts at R = ½ weight/0.5W/0.5mg etc.
+                    R
+                        W
+
+
+                    ½W
+
+
+                                                               x
+                                      𝑙𝑙          𝑙𝑙
+                                      4           2
+                                                                                         (3)
+
+13(c)       •     Centre of gravity/mass is not above the shelf.
+                  Or Line of action of weight does not pass through the shelf.
+                                                                                 (1)
+            •     There is a net moment clockwise.
+                  Or No anticlockwise moment to balance moment of weight.
+                                                                                 (1)
+                                                                                         (2)
+
+         Total for question 13                                                            6
+                                                                                                                        PMT
+
+
+Question   Answer                                                                                                Mark
+Number
+*14        This question assesses a student’s ability to show a coherent and logically structured
+           answer with linkages and fully-sustained reasoning.
+           Marks are awarded for indicative content and for how the answer is structured and
+           shows lines of reasoning.
+           The following table shows how the marks should be awarded for indicative content and
+           lines of reasoning.
+             IC points        IC mark       Max linkage             Max final
+                                           mark available            mark
+                   6             4                2                     6
+
+                   5             3                2                     5
+
+                   4             3                1                     4
+
+                   3             2                1                     3
+
+                   2             2                0                     2
+
+                   1             1                0                     1
+
+                   0             0                0                     0
+
+
+
+                                                                      Number of marks awarded for structure of
+                                                                      answer and sustained line of reasoning
+
+            Answer shows a coherent and logical structure with                           2
+            linkages and fully sustained lines of reasoning
+            demonstrated throughout
+
+            Answer is partially structured with some linkages and                        1
+            lines of reasoning
+
+            Answer has no linkages between points and is                                 0
+            unstructured
+
+
+
+           Indicative content
+
+               •       No change in properties at low strain/stress.
+                       Or A change in properties after a certain point/stress.
+
+
+               •       Energy absorbed by capsule concrete can be greater than plain concrete.
+
+               •       Area under graph for capsule concrete greater.
+
+               •       (At greater stress) capsule concrete is stiffer
+                       Or (at greater stress) capsule concrete has greater Young Modulus.
+
+               •       Graph is steeper for capsule concrete (at high stress)
+                       Or ratio of stress to strain is greater (at high stress).
+
+               •       Maximum stress/force greater for capsule concrete
+                       Or capsule concrete is stronger.
+                                                                                                                 (6)
+
+           Total for question 14                                                                                  6
+                                                                                                           PMT
+
+
+
+
+Question   Answer                                                                             Mark
+Number
+
+15(a)         •     Use of v2 = u2 + 2as AND u = 0                                      (1)
+                    Or mgh =½mv2
+
+              •     v = 3.4 (m s-1)                                                     (1)
+
+           Example of calculation
+           v2 = 2 × 9.81 m s−2 × 0.60 m
+           v = √11.77 m s−1
+                  v = 3.43 m s−1
+                                                                                                     (2)
+
+15(b)         •     Horizontal 3.4 × sin 70° Or 3.4 × cos 20° Or calculated value.      (1)
+
+              •     Vertical 3.4 × cos 70° Or 3.4 × sin 20° 1.16 Or calculated value.
+                                                                                        (1)
+                    Allow e.c.f. from part (a)
+                                                                                                     (2)
+                                                                                                       PMT
+
+
+
+
+15(c)   Use of v = s/t to determine time to end of ramp (0.38 s).
+                                                                                           (1)
+             •   Use of s = ut - ½ g t2 to determine drop in altitude after time t (0.27
+                 m).
+
+             •   Ball does not bounce on the ramp.                                         (1)
+
+             •   Justifies conclusion from numbers calculated.
+                 e.g. 0.86 – 0.27 > 0.00 means has not reached ground by end of            (1)
+                 ramp.
+
+        Example of calculation
+                                                                                           (1)
+                  1.23 m
+        t = 3.4 m s−1 × sin 70°
+
+        t = 0.39 s
+
+        s = (3.4 (m s−1) × cos70° × 0.39 s) + (½ × (−9.81 m s−2) ×(0.39 s)2)
+
+         s = − 0.28 m
+
+
+
+        Or
+
+             •   Use of s = ut - ½ g t2 to determine time to s = - 0.86
+
+
+             •   Use of s = vt to calculate s                                              (1)
+
+
+             •   Ball does not bounce on the ramp.                                         (1)
+
+             •   Justifies conclusion from numbers calculated.                             (1)
+                 e.g. 1.23 < 1.79
+        Or
+                                                                                           (1)
+             •   Use of v = u – gt1 with v = 0 to get time to max height (0.12s) and
+                 use of s = ½ g t12 to get gain in height (0.07m) and use of s = ut + ½
+                 g t22 with u = 0 and s = 0.93 to get time from there to the ground        (1)
+                 (0.44s) Total time t = t1 + t2 .
+
+
+             •   Use of s = vt to calculate s                                              (1)
+
+
+
+             •   Ball does not bounce on the ramp.                                         (1)
+
+
+             •   Justifies conclusion from numbers calculated.                             (1)
+                 e.g. 1.23 < 1.79                                                                (4)
+
+        Total for question 15                                                                    8
+                                                                                                 PMT
+
+
+
+
+Question    Answer                                                                        Mark
+Number
+
+16(a)(i)         •   Use measurement and scaling factor (1)                         (1)
+
+
+                 •   h = 3.4 ± 0.1 cm                                               (1)
+
+            OR
+
+                                   1
+                 •   Use of 𝑠𝑠 =     𝑎𝑎𝑎𝑎 2 with t = 0.083 s                        (1)
+                                   2
+
+
+                 •   h = 3.4 cm                                                     (1)
+                                                                                          (2)
+
+
+16(a)(ii)        •   Use of (average) speed = s/t with s = value from part (a)(i)   (1)
+
+                 •   Use of initial speed = 2 × average speed
+                                                                                    (1)
+                 •   Speed = 0.82 m s-1 ecf from (a)(i)
+                                                                                    (1)
+            OR
+                                                                                    (1)
+                 •   Use of Eg = mgh with h = value from (a)(i)
+
+                 •   Use of ½mv2 = Eg(initial)                                      (1)
+
+                 •   Speed = 0.82 m s-1        ecf from (a)(i)                      (1)
+
+            OR
+                                                                                    (1)
+                 •   Use of v = u + at with v = 0
+                                                                                    (1)
+                 •   Use of a = -g
+                                                                                    (1)
+                 •   Speed = 9.81 × 0.083 = 0.81 m s-1
+
+            OR
+
+                 •   Use of with s = ut + ½at2 with s = value from part (a)(i)
+                                                                                    (1)
+                 •   Use of a = - g                                                 (1)
+                                                                                    (1)
+                 •   Speed = 0.82 m s-1       ecf from (a)(i)
+
+            Example of calculation
+            u = s/t - ½at
+            u = 0.034/0.083 + ½ × 9.81 × 0.083
+
+            OR
+
+                 •   Use of v2 = u2 + 2as with s = value from (a)(i) and v = 0
+                                                                                    (1)
+                 •   Use of a = -g                                                  (1)
+                                                                                   PMT
+
+
+
+
+                                                                       (1)
+               •   Speed = 0.82 m s    -1
+                                             ecf from (a)(i)
+
+        Example of calculation
+        Actual distance travelled by popcorn = 6.2 cm ÷ 1.8 = 3.4 cm
+                                0.034 m
+        (average speed) =                 = 0.41 m s−1
+                               83 ×10−3 s
+        Initial speed = 2 × average speed = 0.82 m s−1                       (3)
+
+
+16(b)          •   Use of 14% to determine mass (of water/popcorn).    (1)
+
+                   Or
+                   mpopcorn/mwater = 86/14
+                                                                       (1)
+               •   Use of p = mv
+                                                                       (1)
+               •   Use of momentum conservation
+                                                                       (1)
+               •   v = (–) 9.2 m s-1
+
+        Example of calculation
+        0 = (0.0946 g × 1.5 m s−1) + (0.0154 g × v)
+               −0.0946 g × 1.5 m s−1
+        𝑣𝑣 =         0.0154 g
+        v = −9.21 m s−1
+
+                                                                             (4)
+
+
+        Total for question 16                                                9
+                                                                                        PMT
+
+
+
+
+Question Answer                                                                  Mark
+Number
+
+17(a)(i)       •   Eel = ½ k Δx2                                           (1)
+                   Or Use of Eel = ½ FΔx and use of F = k Δx.
+
+                                                                           (1)
+               •   Elastic PE is transferred into kinetic energy
+                   Or Eel = Ek
+                                                                           (1)
+               •   ½ m v2 = ½ k Δx2
+                                                                           (1)
+               •   States that m and k are constant so v ∝ Δx.
+                                         𝑘𝑘
+                   Or States that = � ∆𝑥𝑥 .
+                                         𝑚𝑚
+
+                                                                                 (4)
+
+17(a)(ii)      •   Gradient calculated.                                    (1)
+                   Or Use of a point on the line in a relevant equation.
+
+               •   Use of ½ k Δx2 = ½ m v2 or gradient = √(k/m)            (1)
+                   i.e. k = m × gradient2
+
+               •   k in range 22 – 26 N m-1
+                                                                           (1)
+             Example of calculation
+                        4.8 m s−1 − 2.2 m s−1
+             Gradient                           = 8.67 (s−1 )
+                               0.30 m
+             k = mass × gradient2
+             k = 3.0 × 10−1 kg × (8.67 s−1)2
+             k = 22.6 N m−1
+
+
+                                                                                 (3)
+
+17(b)          •   Limit of proportionality exceeded.                      (1)
+                   Or Extension no longer proportional to force.
+
+                                                                           (1)
+               •   Range of Hooke’s Law exceeded.
+                   Or Hooke’s Law no longer applies.                             (2)
+
+            Total for question 17                                                 9
+                                                                                        PMT
+
+
+
+
+Question    Answer                                                               Mark
+Number
+18(a)           •   Ratio of stress to strain (for a material).
+                    Or stress per unit strain.
+                    Or σ / ε with symbols defined.
+                        𝐹𝐹 𝑥𝑥
+                    Or        with symbols defined.                        (1)
+                         𝐴𝐴 𝛥𝛥𝛥𝛥
+
+                                                                                 (1)
+18(b)(i)        •   Mean diameter = 0.234 mm (rounds to)                   (1)
+
+                •   Use of A = π r2
+                                                                           (1)
+                •   A = 4.3 x 10-8 m2 or 0.043 mm2
+
+            Example of calculation
+            Mean diameter = ¼ (0.230 + 0.235 + 0.230 + 0.240) = 0.234 mm   (1)
+                        (0.234 ×10−3 𝑚𝑚)2
+            Area = 𝜋𝜋                       = 4.30 × 10−8 m2                     (3)
+                                   4
+18(b)(ii)       •   Use of W = m g                                         (1)
+
+                •   Use of gradient = m / Δx in Young Modulus formula
+                    i.e. E = gradient × g × x /A
+                                                                           (1)
+
+                •   E = 1.6 × 1011 Pa e.c.f. from (b)(i)
+                                                                           (1)
+            Example of calculation
+                                                               3.50 m
+            Young modulus = 195 × 9.81 N kg−1 × 4.30 ×10−8 m2
+                                   = 1.56 × 1011 Pa
+                                                                                 (3)
+
+18(b)(iii) Shorter wire gives greater gradient.                            (1)
+            Young modulus the same.                                        (1)
+
+
+                                                                                 (2)
+            Total for question 18                                                 9
+                                                                                                                    PMT
+
+
+
+
+Question     Answer                                                                                          Mark
+Number
+
+19(a)            •    Upthrust/U upwards                                                               (1)
+
+                 •    Tension/T upwards                                                                (1)
+
+
+                 •    Weight/W/mg downwards                                                            (1)
+
+
+                      (-1 for each extra force over three,
+                      -1 if any arrow does not touch the dot,
+                      -1 if any arrow is not close to vertical.
+                      Accept a single line up with two labelled arrowheads.)
+                                                                                                             (3)
+
+19(b)(i)         •    Water exerts upward force on sphere.                                             (1)
+                      Or Water exerts an upthrust on the sphere.
+
+                 •    Sphere exerts a downwards/opposite force on water by Newton’s Third Law.         (1)
+
+                 •    Extra downward force on water (increases reading on balance).
+
+
+                                                                                                       (1)   (3)
+19(b)(ii)        •    Mass of displaced water = 150 g                                                  (1)
+
+                 •    Use of V = m/ρ for water with ρ = 1 000 kg m-3 (150 ml)
+                                                                                                       (1)
+                 •    Use of m = ρ V for sphere WITH ρ = 2 000 kg m-3
+
+                 •    m = 0.30 kg                                                                      (1)
+
+
+                                                                                                       (1)
+             Example of calculation
+             Increase in weight of water = force of ball on water = upthrust on ball
+             Mass of displaced water = 465 g − 315 g = 150 g
+                                     0.150 kg × 𝑔𝑔
+             Volume of sphere = 1000 kg m−3 × 𝑔𝑔 = 1.5 × 10−4 m3
+
+             Mass of sphere = 2000 kg m−3× 1.5 × 10−4                                                        (4)
+19(b)(iii)       •    Upthrust less in oil or weight of displaced oil less or downward force of sphere (1)
+                      on oil less
+
+                 •    (Therefore increase in) balance reading less (than for water).                   (1)
+                      (MP2 dependent on MP1)
+
+                                                                                                             (2)
+
+             Total for question 19                                                                            12
+                                                                            PMT
+
+
+
+
+Pearson Education Limited. Registered company number 872828
+with its registered office at 80 Strand, London, WC2R 0RL, United Kingdom
+
