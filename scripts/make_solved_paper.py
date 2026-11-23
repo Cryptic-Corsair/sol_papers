@@ -116,6 +116,13 @@ for p in range(len(doc)):
 R = lambda pno, i: ROWS[pno][i]
 T = lambda pno, i: TAILS[pno][i]
 
+def Rb(pno, y0, i=0):
+    """i-th dotted row of the answer block on page pno starting at y >= y0.
+    Multi-part pages need band-scoped indices: a flat R(p, k) runs across
+    part boundaries and pushes later answers into the wrong sub-question."""
+    ys = [y for y in ROWS.get(pno, []) if y >= y0]
+    return ys[i]
+
 # =====================================================================
 # SECTION A — crosses and reasons (answers from MS pages 6-7)
 # =====================================================================
@@ -275,17 +282,17 @@ ink_line(p, R(p, 3), [t('With v = '), rt('k/m'), t(' × Δx, gradient = '), rt('
 ink_line(p, R(p, 4), [t('k = 0.300 kg × (8.7 s'), sup('\u22121'), t(')² = 22.6 N m'), sup('\u22121')])
 light_line(p, R(p, 5), 'k = 23 N m−1; values in the range 22–26 N m−1 are accepted.')
 tail_value(p, T(p, 0), [t('23 N m'), sup('\u22121')])
-ink_line(p, R(p, 6), [t('Beyond Δx ≈ 0.5 m the cord is stretched past its limit of proportionality:')])
-ink_line(p, R(p, 7), [t('the extension is no longer proportional to the force, so Hooke’s law (F = k Δx)')])
-ink_line(p, R(p, 8), [t('no longer applies and ½ k Δx² no longer gives the energy stored — the graph')])
-ink_line(p, R(p, 9), [t('curves away from the straight line (v now grows less than proportionally).')])
+ink_line(p, Rb(p, 450, 0), [t('Beyond Δx ≈ 0.5 m the cord is stretched past its limit of proportionality:')])
+ink_line(p, Rb(p, 450, 1), [t('the extension is no longer proportional to the force, so Hooke’s law (F = k Δx)')])
+ink_line(p, Rb(p, 450, 2), [t('no longer applies and ½ k Δx² no longer gives the energy stored — the graph')])
+ink_line(p, Rb(p, 450, 3), [t('curves away from the straight line (v now grows less than proportionally).')])
 
 # ---- p20 / Q18(a) (1) + Q18(b)(i) (3) ----
 p = 19
 ink_line(p, R(p, 0), [t('The Young modulus of a material is the ratio of stress to strain (stress ÷ strain).')])
-ink_line(p, R(p, 1), [t('Mean diameter: d = (0.230 + 0.235 + 0.230 + 0.240) ÷ 4 = 0.234 mm')])
-ink_line(p, R(p, 2), [t('r = 0.117 × 10'), sup('\u22123'), t(' m, and  A = π r²')])
-ink_line(p, R(p, 3), [t('A = π × (0.117 × 10'), sup('\u22123'), t(')² = 4.3 × 10'), sup('\u22128'), t(' m²')])
+ink_line(p, Rb(p, 375, 0), [t('Mean diameter: d = (0.230 + 0.235 + 0.230 + 0.240) ÷ 4 = 0.234 mm')])
+ink_line(p, Rb(p, 375, 1), [t('r = 0.117 × 10'), sup('\u22123'), t(' m, and  A = π r²')])
+ink_line(p, Rb(p, 375, 2), [t('A = π × (0.117 × 10'), sup('\u22123'), t(')² = 4.3 × 10'), sup('\u22128'), t(' m²')])
 tail_value(p, T(p, 0), [t('4.3 × 10'), sup('\u22128'), t(' m²')])
 
 # ---- p21 / Q18(b)(ii) (3) + Q18(b)(iii) (2) ----
@@ -322,18 +329,18 @@ pg.insert_text((303, 452), 'W', fontsize=10.5, fontname='wkM', fontfile=MED, col
 
 # ---- p23 / Q19(b) ----
 p = 22
-ink_line(p, R(p, 0), [t('The water exerts an upward force (an upthrust) on the suspended sphere.')])
-ink_line(p, R(p, 1), [t('By Newton’s third law, the sphere exerts an equal downward force on the water.')])
-ink_line(p, R(p, 2), [t('This extra downward force acts through the water onto the balance, so the')])
-ink_line(p, R(p, 3), [t('reading increases (315 g → 465 g).')])
-ink_line(p, R(p, 4), [t('Extra reading = 465 − 315 = 150 g = 0.150 kg: the mass of water displaced.')])
-ink_line(p, R(p, 5), [t('Volume of displaced water = volume of sphere:  V = '), fr([t('0.150')], [t('1000')]), t(' = 1.5 × 10'), sup('\u22124'), t(' m³')])
-ink_line(p, R(p, 6), [t('Mass of sphere:  m = ρ V = 2000 × 1.5 × 10'), sup('\u22124')])
-ink_line(p, R(p, 7), [t('m = 0.30 kg')])
+ink_line(p, Rb(p, 115, 0), [t('The water exerts an upward force (an upthrust) on the suspended sphere.')])
+ink_line(p, Rb(p, 115, 1), [t('By Newton’s third law, the sphere exerts an equal downward force on the water.')])
+ink_line(p, Rb(p, 115, 2), [t('This extra downward force acts through the water onto the balance, so the')])
+ink_line(p, Rb(p, 115, 3), [t('reading increases (315 g → 465 g).')])
+ink_line(p, Rb(p, 355, 0), [t('Extra reading = 465 − 315 = 150 g = 0.150 kg: the mass of water displaced.')])
+ink_line(p, Rb(p, 355, 1), [t('Volume of displaced water = volume of sphere:  V = '), fr([t('0.150')], [t('1000')]), t(' = 1.5 × 10'), sup('\u22124'), t(' m³')])
+ink_line(p, Rb(p, 355, 2), [t('Mass of sphere:  m = ρ V = 2000 × 1.5 × 10'), sup('\u22124')])
+ink_line(p, Rb(p, 355, 3), [t('m = 0.30 kg')])
 tail_value(p, T(p, 0), [t('0.30 kg')])
-ink_line(p, R(p, 8), [t('Oil is less dense than water, so the upthrust on the sphere is smaller.')])
-ink_line(p, R(p, 9), [t('The sphere therefore pushes down on the oil with a smaller force, and the final')])
-ink_line(p, R(p, 10), [t('balance reading increases less than it did with water (below 465 g).')])
+ink_line(p, Rb(p, 620, 0), [t('Oil is less dense than water, so the upthrust on the sphere is smaller.')])
+ink_line(p, Rb(p, 620, 1), [t('The sphere therefore pushes down on the oil with a smaller force, and the final')])
+ink_line(p, Rb(p, 620, 2), [t('balance reading increases less than it did with water (below 465 g).')])
 
 # =====================================================================
 # font subsetting + save

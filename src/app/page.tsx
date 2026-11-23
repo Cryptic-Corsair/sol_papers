@@ -9,15 +9,32 @@ import {
   Layers,
 } from 'lucide-react'
 
-const PAPER = {
-  code: 'WPH11/01',
-  session: 'January 2020',
-  title: 'Unit 1 — Mechanics and Materials',
-  pages: 24,
-  marks: 80,
-  size: '1.7 MB',
-  href: '/papers/wph11-2020-jan-solved.pdf',
-}
+const PAPERS = [
+  {
+    code: 'WPH11/01',
+    session: 'October 2020',
+    title: 'Unit 1 — Mechanics and Materials',
+    pages: 28,
+    marks: 80,
+    size: '1.9 MB',
+    href: '/papers/wph11-2020-oct-solved.pdf',
+    scheme: 'WPH11_01_2010_MS',
+    note: 'The June 2020 exams were cancelled — these papers were prepared for that series and sat in October 2020 (the cover keeps the May date). The next session after January 2020.',
+    fresh: true,
+  },
+  {
+    code: 'WPH11/01',
+    session: 'January 2020',
+    title: 'Unit 1 — Mechanics and Materials',
+    pages: 24,
+    marks: 80,
+    size: '1.7 MB',
+    href: '/papers/wph11-2020-jan-solved.pdf',
+    scheme: 'WPH11_01_MS_2020',
+    note: null,
+    fresh: false,
+  },
+]
 
 const FEATURES = [
   {
@@ -28,12 +45,12 @@ const FEATURES = [
   {
     icon: PenLine,
     title: 'Section B, in the spaces provided',
-    body: 'The marking points are turned into a coherent candidate answer and written onto the paper’s own dotted lines — working, units and final values completed onto the printed answer tails.',
+    body: 'The marking points are turned into a coherent candidate answer and written onto the paper’s own dotted lines — and the answers link up: later parts start “Using (a)…” and “From (b)(ii)…” the way a full-mark script flows.',
   },
   {
     icon: Sigma,
     title: 'Real mathematics, drawn in ink',
-    body: 'Stacked fractions that ride clear of the rules, square roots with true vinculum bars, superscripts and subscripts — plus the required sketches: graphs drawn on the printed axes and the free-body force diagram.',
+    body: 'Stacked fractions, square roots with true vinculum bars, superscripts and subscripts — and, where the answer itself is graphical, the drawing is done on the paper: trajectories, shifted load curves and gradient readings marked right on the printed diagrams.',
   },
   {
     icon: ScanSearch,
@@ -44,8 +61,9 @@ const FEATURES = [
 
 const PREVIEWS = [
   { src: '/previews/mcq.jpg', label: 'Section A — cross in the box, reason beside it' },
-  { src: '/previews/working.jpg', title: 'Q12', label: 'Section B — working on the printed lines' },
+  { src: '/previews/working.jpg', label: 'Section B — working on the printed lines' },
   { src: '/previews/fractions.jpg', label: 'Fractions and tails completed in ink' },
+  { src: '/previews/trajectory.jpg', label: 'Oct 2020 — the flare’s path drawn on the diagram' },
 ]
 
 const STEPS = [
@@ -102,53 +120,72 @@ export default function Home() {
             out. Print it, read it beside your own attempts, mark yourself honestly.
           </p>
 
-          {/* download card */}
-          <div className="mt-10 rounded-2xl border border-[#e2d9c6] bg-white shadow-[0_1px_2px_rgba(60,50,30,0.06),0_12px_32px_-12px_rgba(60,50,30,0.18)] overflow-hidden">
-            <div className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-6">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-semibold tracking-wide bg-[#142985]/10 text-[#142985] rounded-full px-2.5 py-1">
-                    {PAPER.code}
-                  </span>
-                  <span className="text-xs font-medium text-[#6b6455]">
-                    {PAPER.session} · Question paper + mark scheme (WPH11_01_MS_2020)
-                  </span>
+          {/* download cards */}
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            {PAPERS.map((p) => (
+              <div
+                key={p.href}
+                className="rounded-2xl border border-[#e2d9c6] bg-white shadow-[0_1px_2px_rgba(60,50,30,0.06),0_12px_32px_-12px_rgba(60,50,30,0.18)] overflow-hidden flex flex-col"
+              >
+                <div className="p-6 sm:p-7 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-semibold tracking-wide bg-[#142985]/10 text-[#142985] rounded-full px-2.5 py-1">
+                      {p.code}
+                    </span>
+                    <span className="text-xs font-semibold tracking-wide bg-[#8a5a00]/10 text-[#7a4f00] rounded-full px-2.5 py-1">
+                      {p.session}
+                    </span>
+                    {p.fresh && (
+                      <span className="text-xs font-semibold tracking-wide bg-[#0e6b3f]/10 text-[#0e6b3f] rounded-full px-2.5 py-1">
+                        New · linked answers + annotated diagrams
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="font-display text-xl font-semibold mt-3 tracking-tight">
+                    {p.title} — solved
+                  </h2>
+                  {p.note && (
+                    <p className="mt-2 text-[13.5px] text-[#6b6455] leading-relaxed">
+                      {p.note}
+                    </p>
+                  )}
+                  <p className="mt-3 text-[15px] text-[#5c574a] leading-relaxed">
+                    The full {p.marks}-mark paper worked in ink: Section A crossed with
+                    two-line reasons, Section B written onto the paper’s own answer
+                    lines, sketches drawn where the answer is graphical, and the
+                    scheme’s alternatives (allow / e.c.f.) noted in lighter ink.
+                  </p>
+                  <div className="mt-4 flex items-center gap-4 text-sm text-[#6b6455]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <FileText className="w-4 h-4" aria-hidden="true" /> {p.pages} pages
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Layers className="w-4 h-4" aria-hidden="true" /> {p.marks} marks
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Download className="w-4 h-4" aria-hidden="true" /> PDF · {p.size}
+                    </span>
+                  </div>
                 </div>
-                <h2 className="font-display text-2xl font-semibold mt-3 tracking-tight">
-                  {PAPER.title} — solved
-                </h2>
-                <p className="mt-2 text-[15px] text-[#5c574a] leading-relaxed max-w-xl">
-                  The full {PAPER.marks}-mark paper worked in ink: Section A crossed
-                  with two-line reasons, Section B written onto the paper’s own answer
-                  lines, sketches drawn on the printed axes, and the scheme’s
-                  alternatives (allow / e.c.f.) noted in lighter ink.
-                </p>
-                <div className="mt-4 flex items-center gap-4 text-sm text-[#6b6455]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <FileText className="w-4 h-4" aria-hidden="true" /> {PAPER.pages} pages
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Layers className="w-4 h-4" aria-hidden="true" /> {PAPER.marks} marks
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Download className="w-4 h-4" aria-hidden="true" /> PDF · {PAPER.size}
-                  </span>
+                <div className="px-6 sm:px-7 pb-6 sm:pb-7">
+                  <a
+                    href={p.href}
+                    download
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#142985] px-6 py-3.5 text-white font-semibold text-[15px] hover:bg-[#0f2069] transition-colors min-h-[48px]"
+                  >
+                    <Download className="w-5 h-5" aria-hidden="true" />
+                    Download the solved paper
+                  </a>
+                  <p className="mt-2 text-[11.5px] text-[#8a8271]">
+                    Scheme: {p.scheme}, Pearson Education Ltd 2020 · via Physics &amp; Maths Tutor
+                  </p>
                 </div>
               </div>
-              <a
-                href={PAPER.href}
-                download
-                className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-[#142985] px-6 py-3.5 text-white font-semibold text-[15px] hover:bg-[#0f2069] transition-colors min-h-[48px]"
-              >
-                <Download className="w-5 h-5" aria-hidden="true" />
-                Download the solved paper
-              </a>
-            </div>
+            ))}
           </div>
           <p className="mt-3 text-sm text-[#8a8271]">
-            Free, no sign-in. Source: WPH11/01 question paper and mark scheme
-            (WPH11_01_MS_2020), Pearson Education Ltd 2020, obtained via Physics
-            &amp; Maths Tutor. For private study.
+            Free, no sign-in. Sources: WPH11/01 question papers and their published
+            mark schemes, Pearson Education Ltd 2020. For private study.
           </p>
         </section>
 
@@ -157,7 +194,7 @@ export default function Home() {
           <h2 className="font-display text-2xl font-semibold tracking-tight">
             Look inside
           </h2>
-          <div className="mt-6 grid gap-6 sm:grid-cols-3">
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {PREVIEWS.map((pv) => (
               <figure
                 key={pv.src}
