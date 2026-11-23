@@ -11,10 +11,17 @@ import {
 const PAPERS = [
   {
     code: 'WPH11/01',
+    session: 'January 2022',
+    href: '/papers/wph11-2022-jan-solved.pdf',
+    scheme: 'WPH11_01_MS_2201',
+    fresh: true,
+  },
+  {
+    code: 'WPH11/01',
     session: 'June 2021',
     href: '/papers/wph11-2021-june-solved.pdf',
     scheme: 'WPH11_01_2106_MS',
-    fresh: true,
+    fresh: false,
   },
   {
     code: 'WPH11/01',
@@ -232,7 +239,7 @@ export default function Home() {
           <div className="mt-8 rounded-xl border border-dashed border-[#c9bfa8] bg-[#f5efe2] p-5 text-[15px] text-[#5c574a]">
             <span className="font-semibold text-[#142985]">More sessions are being built</span>{' '}
             — each paper takes a full careful pass through its mark scheme before it
-            is published here. Working downwards from June 2021.
+            is published here. Working downwards from January 2022.
           </div>
         </section>
       </main>
@@ -245,12 +252,12 @@ export default function Home() {
             papers and mark schemes © Pearson Education Ltd.
           </p>
           <a
-            href="https://www.physicsandmathstutor.com"
+            href="https://www.savemyexams.com/international-a-level/physics/edexcel/past-papers/unit-1/"
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-[#142985] font-medium hover:underline"
           >
-            Papers via Physics &amp; Maths Tutor <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            Papers via Pearson Education Ltd / Save My Exams <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
           </a>
         </div>
       </footer>
