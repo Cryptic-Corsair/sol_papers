@@ -50,6 +50,10 @@ def lint_pdf(path):
                     # only ink layer spans (LXGW WenKai); printed QP text is allowed
                     if 'wk' not in sp['font'].lower() and 'wenkai' not in sp['font'].lower():
                         continue
+                    # ALL ink must be pure black, one colour for everything
+                    if sp['color'] != 0:
+                        problems.append(
+                            f'page {i}: ink not black (color=#{sp["color"]:06x}) -> {sp["text"].strip()[:60]!r}')
                     check_text(sp['text'], f'page {i}', problems)
     return problems
 

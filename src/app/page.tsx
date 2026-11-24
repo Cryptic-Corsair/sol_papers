@@ -11,13 +11,23 @@ import {
 const PAPERS = [
   {
     code: 'WPH01/01',
-    session: 'January 2015',
-    href: '/papers/wph01-2015-jan-solved.pdf',
-    scheme: 'IA040640',
+    unit: 'Physics on the Go',
+    session: 'June 2015',
+    href: '/papers/wph01-2015-june-solved.pdf',
+    scheme: 'IA042386',
     fresh: true,
   },
   {
+    code: 'WPH01/01',
+    unit: 'Physics on the Go',
+    session: 'January 2015',
+    href: '/papers/wph01-2015-jan-solved.pdf',
+    scheme: 'IA040640',
+    fresh: false,
+  },
+  {
     code: 'WPH11/01',
+    unit: 'Mechanics and Materials',
     session: 'October 2023',
     href: '/papers/wph11-2023-oct-solved.pdf',
     scheme: 'WPH11_01_MS_2310',
@@ -25,6 +35,7 @@ const PAPERS = [
   },
   {
     code: 'WPH11/01',
+    unit: 'Mechanics and Materials',
     session: 'June 2023',
     href: '/papers/wph11-2023-june-solved.pdf',
     scheme: 'WPH11_01_MS_2306',
@@ -51,7 +62,7 @@ const FEATURES = [
   {
     icon: ScanSearch,
     title: 'Mark scheme wording, kept honest',
-    body: 'Allow / e.c.f. / acceptable ranges are noted in lighter ink exactly as the published mark scheme allows them, so you can see where the marks flex.',
+    body: 'Allow / e.c.f. / acceptable ranges are noted in ink exactly as the published mark scheme allows them, so you can see where the marks flex.',
   },
 ]
 
@@ -95,7 +106,7 @@ export default function Home() {
             </span>
           </div>
           <span className="text-sm text-[#6b6455] hidden sm:block">
-            Edexcel IAL Physics · WPH11
+            Edexcel IAL Physics · Unit 1
           </span>
         </div>
       </header>
@@ -135,7 +146,7 @@ export default function Home() {
                     )}
                   </div>
                   <p className="text-[12px] text-[#8a8271] mt-0.5">
-                    Unit 1 — Mechanics and Materials · scheme {p.scheme} · Pearson Education Ltd
+                    Unit 1 — {p.unit} · scheme {p.scheme} · Pearson Education Ltd
                   </p>
                 </div>
                 <a
@@ -150,8 +161,8 @@ export default function Home() {
             ))}
           </div>
           <p className="mt-3 text-sm text-[#8a8271]">
-            Free, no sign-in. Sources: WPH11/01 question papers and their published
-            mark schemes, Pearson Education Ltd. For private study.
+            Free, no sign-in. Sources: WPH11/01 and WPH01/01 question papers and
+            their published mark schemes, Pearson Education Ltd. For private study.
           </p>
         </section>
 
@@ -225,7 +236,7 @@ export default function Home() {
           <div className="mt-8 rounded-xl border border-dashed border-[#c9bfa8] bg-[#f5efe2] p-5 text-[15px] text-[#5c574a]">
             <span className="font-semibold text-[#142985]">More sessions are being built</span>{' '}
             — each paper takes a full careful pass through its mark scheme before it
-            is published here. Working through the remaining 2019 sessions next.
+            is published here. Working through the earlier sessions next.
           </div>
         </section>
       </main>
