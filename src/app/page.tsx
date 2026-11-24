@@ -23,62 +23,6 @@ const PAPERS = [
     scheme: 'WPH11_01_MS_2306',
     fresh: false,
   },
-  {
-    code: 'WPH11/01',
-    session: 'January 2023',
-    href: '/papers/wph11-2023-jan-solved.pdf',
-    scheme: 'WPH11_01_MS_2301',
-    fresh: false,
-  },
-  {
-    code: 'WPH11/01',
-    session: 'October 2022',
-    href: '/papers/wph11-2022-oct-solved.pdf',
-    scheme: 'WPH11_01_2210_MS',
-    fresh: false,
-  },
-  {
-    code: 'WPH11/01',
-    session: 'June 2022',
-    href: '/papers/wph11-2022-june-solved.pdf',
-    scheme: 'WPH11_01_2206_MS',
-    fresh: false,
-  },
-  {
-    code: 'WPH11/01',
-    session: 'January 2022',
-    href: '/papers/wph11-2022-jan-solved.pdf',
-    scheme: 'WPH11_01_MS_2201',
-    fresh: false,
-  },
-  {
-    code: 'WPH11/01',
-    session: 'June 2021',
-    href: '/papers/wph11-2021-june-solved.pdf',
-    scheme: 'WPH11_01_2106_MS',
-    fresh: false,
-  },
-  {
-    code: 'WPH11/01',
-    session: 'January 2021',
-    href: '/papers/wph11-2021-jan-solved.pdf',
-    scheme: 'WPH11_01_2101_MS',
-    fresh: false,
-  },
-  {
-    code: 'WPH11/01',
-    session: 'October 2020',
-    href: '/papers/wph11-2020-oct-solved.pdf',
-    scheme: 'WPH11_01_ms_20210',
-    fresh: false,
-  },
-  {
-    code: 'WPH11/01',
-    session: 'January 2020',
-    href: '/papers/wph11-2020-jan-solved.pdf',
-    scheme: 'WPH11_01_MS_2020',
-    fresh: false,
-  },
 ]
 
 const FEATURES = [
@@ -108,7 +52,7 @@ const PREVIEWS = [
   { src: '/previews/mcq.jpg', label: 'Section A — cross in the box, reason beside it' },
   { src: '/previews/working.jpg', label: 'Section B — working on the printed lines' },
   { src: '/previews/fractions.jpg', label: 'Fractions and tails completed in ink' },
-  { src: '/previews/trajectory.jpg', label: 'Oct 2020 — the flare’s path drawn on the diagram' },
+  { src: '/previews/trajectory.jpg', label: 'A projectile’s path drawn on the printed diagram' },
 ]
 
 const STEPS = [
