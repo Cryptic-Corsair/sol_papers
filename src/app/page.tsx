@@ -12,10 +12,18 @@ const PAPERS = [
   {
     code: 'WPH01/01',
     unit: 'Physics on the Go',
+    session: 'January 2016',
+    href: '/papers/wph01-2016-jan-solved.pdf',
+    scheme: 'IA043307',
+    fresh: true,
+  },
+  {
+    code: 'WPH01/01',
+    unit: 'Physics on the Go',
     session: 'June 2015',
     href: '/papers/wph01-2015-june-solved.pdf',
     scheme: 'IA042386',
-    fresh: true,
+    fresh: false,
   },
   {
     code: 'WPH01/01',
