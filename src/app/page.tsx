@@ -11,10 +11,38 @@ import {
 const PAPERS = [
   {
     code: 'WPH11/01',
+    session: 'June 2023',
+    href: '/papers/wph11-2023-june-solved.pdf',
+    scheme: 'WPH11_01_MS_2306',
+    fresh: true,
+  },
+  {
+    code: 'WPH11/01',
+    session: 'January 2023',
+    href: '/papers/wph11-2023-jan-solved.pdf',
+    scheme: 'WPH11_01_MS_2301',
+    fresh: false,
+  },
+  {
+    code: 'WPH11/01',
+    session: 'October 2022',
+    href: '/papers/wph11-2022-oct-solved.pdf',
+    scheme: 'WPH11_01_2210_MS',
+    fresh: false,
+  },
+  {
+    code: 'WPH11/01',
+    session: 'June 2022',
+    href: '/papers/wph11-2022-june-solved.pdf',
+    scheme: 'WPH11_01_2206_MS',
+    fresh: false,
+  },
+  {
+    code: 'WPH11/01',
     session: 'January 2022',
     href: '/papers/wph11-2022-jan-solved.pdf',
     scheme: 'WPH11_01_MS_2201',
-    fresh: true,
+    fresh: false,
   },
   {
     code: 'WPH11/01',
@@ -239,7 +267,7 @@ export default function Home() {
           <div className="mt-8 rounded-xl border border-dashed border-[#c9bfa8] bg-[#f5efe2] p-5 text-[15px] text-[#5c574a]">
             <span className="font-semibold text-[#142985]">More sessions are being built</span>{' '}
             — each paper takes a full careful pass through its mark scheme before it
-            is published here. Working downwards from January 2022.
+            is published here. Working through the remaining 2019 sessions next.
           </div>
         </section>
       </main>
