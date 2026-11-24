@@ -11,10 +11,17 @@ import {
 const PAPERS = [
   {
     code: 'WPH11/01',
+    session: 'October 2023',
+    href: '/papers/wph11-2023-oct-solved.pdf',
+    scheme: 'WPH11_01_MS_2310',
+    fresh: true,
+  },
+  {
+    code: 'WPH11/01',
     session: 'June 2023',
     href: '/papers/wph11-2023-june-solved.pdf',
     scheme: 'WPH11_01_MS_2306',
-    fresh: true,
+    fresh: false,
   },
   {
     code: 'WPH11/01',
