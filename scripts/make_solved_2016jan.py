@@ -4,9 +4,8 @@ Layer: original vector QP pages (P46951A) + LXGW WenKai 'ink' aligned to the
 printed answer grid (same pipeline as June 2015 / January 2015).
   * answers copied from the January 2016 mark scheme (IA043307) and linked
     with because / so / and so; nothing self-invented
-  * ALL ink in DARK KHAKI (0.741, 0.718, 0.420), one colour for main answers,
-    alternatives, notes, box marks and drawings (user choice of khaki vs
-    dark khaki, dark khaki being the readable one on white paper)
+  * ALL ink in DARK BLUE #142985, one colour for main answers, alternatives,
+    notes, box ticks and drawings (user choice of dark blue)
   * MCQ: ONE bold cross INSIDE the printed box of the correct option,
     exactly like the user's screenshot, with a short side note beside it
   * drawn ink where the paper asks for it:
@@ -22,7 +21,7 @@ OUT = '/home/z/my-project/download/wph01-2016-jan-solved.pdf'
 MED = '/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Medium.ttf'
 REG = '/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Regular.ttf'
 
-INK = (0.741, 0.718, 0.420)      # dark khaki #BDB76B, one colour for everything
+INK = (0.078, 0.161, 0.522)      # dark blue #142985, one colour for everything
 
 doc = fitz.open(SRC)
 F = fitz.Font(fontfile=MED)

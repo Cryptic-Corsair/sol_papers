@@ -18,8 +18,8 @@ import sys
 
 MINUS_OK = re.compile(r'\u2013\s*\d|\d\s*\u2013')  # en dash touching a digit = minus
 
-# the ONE ink colour for everything (dark khaki, user's choice)
-EXPECTED_INK = 0xBDB76B
+# the ONE ink colour for everything (dark blue #142985, user's choice)
+EXPECTED_INK = 0x142985
 
 def is_punct_dash(text, ch):
     for m in re.finditer(re.escape(ch), text):
@@ -53,10 +53,10 @@ def lint_pdf(path):
                     # only ink layer spans (LXGW WenKai); printed QP text is allowed
                     if 'wk' not in sp['font'].lower() and 'wenkai' not in sp['font'].lower():
                         continue
-                    # ALL ink must be the ONE dark khaki colour
+                    # ALL ink must be the ONE dark blue colour
                     if sp['color'] != EXPECTED_INK:
                         problems.append(
-                            f'page {i}: ink not dark khaki (color=#{sp["color"]:06x}) -> {sp["text"].strip()[:60]!r}')
+                            f'page {i}: ink not dark blue (color=#{sp["color"]:06x}) -> {sp["text"].strip()[:60]!r}')
                     check_text(sp['text'], f'page {i}', problems)
     return problems
 
