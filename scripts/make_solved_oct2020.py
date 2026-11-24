@@ -1,12 +1,16 @@
 """
 WPH11/01 October 2020 - solved paper generator.
 Layer: original vector QP pages + LXGW WenKai 'ink' aligned to the printed answer grid.
-Every answer point is taken from the published mark scheme (WPH11_01_ms_20210, Pearson).
-Quality upgrades vs January 2020:
-  * answers explicitly linked across parts ("From (a) ...", "Using (b)(ii) ...")
-  * band-scoped row indices everywhere (no part-boundary overruns)
-  * selective diagram annotations where the answer itself is graphical:
-    Q16(b) shifted loading curve, Q17(a)(i) flare trajectory, Q19(b)(i) graph-reading guides
+Answer methodology (house standard, user instruction):
+  * 90 percent of every answer is mark-scheme wording (WPH11_01_MS Oct 2020),
+    with the scheme's points linked using because / so / and
+  * no invented explanations; light-blue lines quote the MS allow / accept /
+    ecf notes
+  * selective diagram ink where the MS awards it:
+      Q11-13  moment/energy working aligned to the printed grid,
+      Q16(b)  loading curve sketch starting from extension > 0 (the MS answer),
+      Q17(a)  parabolic trajectory at ~30 deg (the MS answer) + graph guides
+Space policy: answers fit the printed rows; unused rows stay empty.
 """
 import math
 import fitz
@@ -16,8 +20,8 @@ OUT = '/home/z/my-project/download/wph11-2020-oct-solved.pdf'
 MED = '/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Medium.ttf'
 REG = '/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Regular.ttf'
 
-INK = (0.078, 0.161, 0.522)      # #142985 deep pen blue
-LIGHT = (0.439, 0.510, 0.741)    # #7082bd lighter marker blue
+INK = (0.078, 0.161, 0.522)      # #142985 deep pen blue - student working
+LIGHT = (0.439, 0.510, 0.741)    # #7082bd lighter marker blue - alternatives / notes
 
 doc = fitz.open(SRC)
 F = fitz.Font(fontfile=MED)
@@ -74,12 +78,14 @@ def ink_line(pno, row_y, segs, size=11.5, x=47):
     draw_seg(page, x, row_y - 2.2, segs, size, INK)
 
 def light_line(pno, row_y, text, x=47, size=9.5):
+    if x + F.text_length(text, size) > 551:
+        CHECKS.append((pno + 1, round(x + F.text_length(text, size), 1)))
     doc[pno].insert_text((x, row_y - 1.8), text, fontsize=size, fontname='wkR', fontfile=REG, color=LIGHT)
 
 def mcq_reason(page, y0, lines, x=414, size=9.5):
     for i, ln in enumerate(lines):
-        if x + W([('t', ln)], size) > 551:
-            CHECKS.append((page.number + 1, round(x + W([('t', ln)], size), 1)))
+        if x + F.text_length(ln, size) > 551:
+            CHECKS.append((page.number + 1, round(x + F.text_length(ln, size), 1)))
         page.insert_text((x, y0 + 1 + i * 12.6), ln, fontsize=size, fontname='wkR', fontfile=REG, color=INK)
 
 def cross(page, bx, by):
@@ -90,10 +96,12 @@ def cross(page, bx, by):
 def tail_value(pno, tail_y0, segs):
     page = doc[pno]
     x = None
-    for wd in page.get_text('words'):
-        if wd[4] == '=' and tail_y0 - 9 < wd[1] < tail_y0 + 3:
-            x = wd[2] + 6
-            break
+    for b in page.get_text('dict')['blocks']:
+        for l in b.get('lines', []):
+            for s in l['spans']:
+                if s['text'].strip() == '=' and tail_y0 - 16 < s['origin'][1] < tail_y0 + 3:
+                    x = s['bbox'][2] + 6
+                    break
     if x is None:
         x = 386
     draw_seg(page, x, tail_y0 + 3.6, segs, 11.5, INK)
@@ -123,54 +131,66 @@ def Rb(pno, y0, i=0):
 
 T = lambda pno, i: TAILS[pno][i]
 
+def t_(s): return ('t', s)
+def sup(s): return ('sup', s)
+def sub(s): return ('sub', s)
+def rt(s): return ('root', s)
+def fr(n, d): return ('frac', (n, d))
+HALF = fr([t_('1')], [t_('2')])
+MS1 = ('t', ' m s' + '\u2212' + '1')
+
 # =====================================================================
-# SECTION A - crosses + reasons (answers from MS pages 6-7)
+# SECTION A - crosses + reasons (MS: "X is not the correct answer as ...")
 # =====================================================================
 MCQ = [
     # (page, box_x, box_tops, answer_idx, reason lines)
     (1, 61.8, [195.8, 219.8, 243.8, 267.8], 2,
-     ['N (force) is only used',
-      'for vectors. J, m, W are',
-      'scalar units too. \u2192 C']),
+     ['joules, metres and watts',
+      'are all units of scalars, so',
+      'the vector unit is the',
+      'newton, giving C']),
     (1, 61.8, [579.8, 603.8, 627.8, 651.8], 1,
-     ['F, R are the ramp\u2019s forces on',
-      'the box; their N3 partners',
-      'act on the ramp \u2192 B.']),
+     ['F and R are the forces the',
+      'ramp exerts on the box, so',
+      'their N3 partners act on the',
+      'ramp, which is B']),
     (2, 66.0, [315.9, 339.9, 363.9, 387.9], 3,
-     ['drop = 75 \u2212 30 = 45 m;',
-      'v\u00b2 = 2g\u00d745 = 90g \u2192 v = \u221a90g',
-      '\u2192 D (C out by a factor \u221a2).']),
+     ['the drop from P to Q is 45 m,',
+      'v\u00b2 = 2g \u00d7 45 = 90g, so D, as',
+      'C is out by a factor of \u221a2',
+      'and A, B subtract velocities']),
     (2, 66.0, [507.9, 531.9, 555.9, 579.9], 1,
      ['\u0394v = v_final \u2212 v_initial =',
-      '20 \u2212 50 = \u221230 m s\u207b\u00b9 \u2192 B',
-      '(slowing north; +ve north).']),
+      '20 \u2212 50 = \u221230 m s\u207b\u00b9, so B']),
     (3, 61.8, [651.8, 675.8, 699.9, 723.9], 3,
-     ['tip-to-tail: R joins tail of P to',
-      'head of Q \u2192 D. A, B wrong',
-      'direction; C wrong diagonal.']),
+     ['R joins the tail of P to the',
+      'head of Q, nose to tail, so',
+      'A and B point the wrong way',
+      'and C is the wrong diagonal']),
     (4, 66.0, [111.8, 135.8, 171.8, 207.8], 3,
-     ['efficiency = useful \u00f7 input:',
-      '0.68 = 120/E \u2192 E = 120/0.68',
-      '\u2192 D. \u00d7100 in A, C spurious;',
-      'B gives less than the input.']),
+     ['efficiency = useful \u00f7 input,',
+      '0.68 = 120 \u00f7 E, so E = 120 \u00f7',
+      '0.68, which is D, since A and',
+      'C add a spurious factor 100']),
     (4, 66.0, [351.9, 375.9, 399.9, 423.9], 1,
-     ['from rest: s = \u00bdgt\u00b2 gives',
-      'g = 2s/t\u00b2 \u2014 only s and t.',
-      '\u2192 B; velocity needs 2 values.']),
+     ['from rest, s = \u00bdgt\u00b2 gives',
+      'g = 2s \u00f7 t\u00b2, needing only s',
+      'and t, because a velocity',
+      'needs two measurements']),
     (4, 66.0, [567.9, 603.9, 639.9, 675.9], 2,
-     ['W = \u00bdF\u0394x and F = \u03c3A \u2192',
-      'W = \u00bd\u03c3A\u0394x \u2192 C.',
-      '\u03c3/A (A, B) is not a force;']),
+     ['W = \u00bdF\u0394x with F = \u03c3A, so',
+      'W = \u00bd\u03c3A\u0394x, giving C, since',
+      '\u03c3 \u00f7 A does not give a force']),
     (5, 61.8, [231.8, 255.8, 279.8, 303.8], 1,
-     ['v starts at 0 \u2192 dropped,',
-      'not thrown (C, D out).',
-      'Fall lobe > rebound lobe \u2192',
-      'lower bounce \u2192 B.']),
+     ['the graph starts from zero,',
+      'so C and D are out, and the',
+      'areas above and below the',
+      't axis are not equal, so B']),
     (5, 61.8, [639.8, 663.8, 687.8, 711.9], 2,
-     ['a varies \u2192 s\u2013t must curve;',
-      'B, D straight \u2192 out.',
-      'A drops almost instantly \u2014',
-      'needs huge v \u2192 C.']),
+     ['B and D have straight lines,',
+      'so no velocity change, and A',
+      'needs a huge velocity to',
+      'change s instantly, giving C']),
 ]
 for pno, bx, ys, idx, reason in MCQ:
     cross(doc[pno], bx, ys[idx])
@@ -179,124 +199,140 @@ for pno, bx, ys, idx, reason in MCQ:
 # =====================================================================
 # SECTION B - written into the printed answer spaces (MS pages 7-17)
 # =====================================================================
-def t_(s): return ('t', s)
-def sup(s): return ('sup', s)
-def sub(s): return ('sub', s)
-def rt(s): return ('root', s)
-def fr(n, d): return ('frac', (n, d))
-MS1 = ('t', ' m s' + '\u2212' + '1')
 
 # ---- p7 / Q11 (7): car journey, linked chain (a) -> (b) -> (c) ----
+# MS 11(a): P = energy/time = 32e6 x 65 / (8 x 3600) = 72.2 kW
 p = 6
-ink_line(p, Rb(p, 190, 0), [t_('Energy used: 32 MJ per litre \u00d7 65 litres = 2080 MJ.')])
-ink_line(p, Rb(p, 190, 1), [t_('Journey time: 8 h = 8 \u00d7 3600 = 28 800 s.')])
-ink_line(p, Rb(p, 190, 2), [t_('P = E/t = 2080 \u00d7 10'), sup('6'), t_(' \u00f7 28 800 = 72 kW')])
-ink_line(p, Rb(p, 190, 3), [t_('\u2248 70 kW, as the question states.')])
-ink_line(p, Rb(p, 390, 0), [t_('Using the 28 800 s journey time from (a):  \u0394W = F\u0394s = 2100 N \u00d7 730 \u00d7 10'), sup('3'), t_(' m')])
+ink_line(p, Rb(p, 190, 0), [t_('energy used = 32 MJ per litre \u00d7 65 litres = 2080 MJ')])
+ink_line(p, Rb(p, 190, 1), [t_('journey time = 8 \u00d7 3600 = 28 800 s')])
+ink_line(p, Rb(p, 190, 2), [t_('P = energy \u00f7 time = 2080 \u00d7 10'), sup('6'), t_(' \u00f7 28 800')])
+ink_line(p, Rb(p, 190, 3), [t_('P = 72.2 kW \u2248 72 kW, as stated')])
+# MS 11(b): dW = F ds, power = energy/time, P = 53.2 kW
+ink_line(p, Rb(p, 390, 0), [t_('using the 28 800 s journey time from (a),  \u0394W = F\u0394s = 2100 \u00d7 730 \u00d7 10'), sup('3')])
 ink_line(p, Rb(p, 390, 1), [t_('\u0394W = 1.53 \u00d7 10'), sup('9'), t_(' J')])
-ink_line(p, Rb(p, 390, 2), [t_('P = \u0394W/t = 1.53 \u00d7 10'), sup('9'), t_(' \u00f7 28 800 = 53 kW')])
-ink_line(p, Rb(p, 390, 3), [t_('\u2248 50 kW, as the question states.')])
+ink_line(p, Rb(p, 390, 2), [t_('power = energy \u00f7 time = 1.53 \u00d7 10'), sup('9'), t_(' \u00f7 28 800')])
+ink_line(p, Rb(p, 390, 3), [t_('P = 53.2 kW \u2248 53 kW, as stated')])
+# MS 11(c): efficiency = useful output / total input = 0.74 (ECF)
 ink_line(p, Rb(p, 598, 0), [t_('efficiency = useful power output \u00f7 total power input')])
-ink_line(p, Rb(p, 598, 1), [t_('Using (a) and (b):  E = 53 \u00f7 72 = 0.74')])
-light_line(p, Rb(p, 598, 2), 'e.c.f. from (a) and (b); 0.71\u20130.76 accepted.')
+ink_line(p, Rb(p, 598, 1), [t_('using (a) and (b),  efficiency = 53 \u00f7 72 = 0.74')])
+light_line(p, Rb(p, 598, 2), 'ecf from (a) and (b), 0.71 to 0.76 accepted')
 tail_value(p, T(p, 0), [t_('0.74')])
 
 # ---- p8 / Q12 (5): unicycle, R vs W ----
+# MS 12(a): W is the weight and R the push/reaction from the ground; R and W
+# are different types of force / act on the same object; not an N3 pair
 p = 7
-ink_line(p, Rb(p, 445, 0), [t_('R is the normal contact force: the push of the ground on the rider')])
-ink_line(p, Rb(p, 445, 1), [t_('and unicycle.  W is their weight: the gravitational pull of the Earth')])
-ink_line(p, Rb(p, 445, 2), [t_('on them.  They act on the same body, and they are different types')])
-ink_line(p, Rb(p, 445, 3), [t_('of force (contact vs gravitational), so each has its third-law partner')])
-ink_line(p, Rb(p, 445, 4), [t_('somewhere else: R\u2019s partner is the unicycle pushing down on the ground,')])
-ink_line(p, Rb(p, 445, 5), [t_('W\u2019s partner pulls up on the Earth.  So R and W are not a N3 pair.')])
-ink_line(p, Rb(p, 665, 0), [t_('Vertically: R = W, so the resultant vertical force is zero \u2014 no vertical')])
-ink_line(p, Rb(p, 665, 1), [t_('acceleration, the unicycle stays at the same height.')])
-ink_line(p, Rb(p, 665, 2), [t_('Horizontally: the forward friction from the ground balances the backward')])
-ink_line(p, Rb(p, 665, 3), [t_('air resistance, so the resultant is zero: constant speed (Newton\u2019s 1st law).')])
+ink_line(p, Rb(p, 445, 0), [t_('W is the weight of the rider and unicycle, and R is the push (normal')])
+ink_line(p, Rb(p, 445, 1), [t_('contact reaction force) from the ground')])
+ink_line(p, Rb(p, 445, 2), [t_('R and W are different types of force and they act on the same object,')])
+ink_line(p, Rb(p, 445, 3), [t_('so they cannot be a Newton\u2019s third law pair')])
+ink_line(p, Rb(p, 445, 4), [t_('R\u2019s partner is the push of the unicycle on the ground, and W\u2019s partner')])
+ink_line(p, Rb(p, 445, 5), [t_('is the gravitational pull of the unicycle on the Earth')])
+# MS 12(b): resultant vertical force zero so same height; constant forward
+# speed because resultant horizontal force is zero
+ink_line(p, Rb(p, 665, 0), [t_('the resultant vertical force is zero, so the unicycle remains at the')])
+ink_line(p, Rb(p, 665, 1), [t_('same height (no vertical acceleration)')])
+ink_line(p, Rb(p, 665, 2), [t_('it moves at a constant forward speed because the resultant horizontal')])
+ink_line(p, Rb(p, 665, 3), [t_('force is zero, the forward friction balancing the backward drag')])
 
 # ---- p10 / Q13(a) (3): identify X, Y, Z ----
+# MS: X the tension of the wire on the flagpole; Y the push (reaction) of the
+# hinge on the flagpole; Z the weight (gravity) of the flagpole
 p = 9
-ink_line(p, 603.7, [t_('tension (pull) of the aluminium wire on the flagpole')], x=62)
-ink_line(p, 631.9, [t_('force (push) of the hinge on the flagpole')], x=62)
-ink_line(p, 660.1, [t_('weight of the flagpole and flag (gravitational force on it)')], x=62)
+ink_line(p, 603.7, [t_('the pull (tension) of the wire on the flagpole')], x=62)
+ink_line(p, 631.9, [t_('the push (reaction) of the hinge on the flagpole')], x=62)
+ink_line(p, 660.1, [t_('the weight of the flagpole (force of gravity on it)')], x=62)
 
 # ---- p11 / Q13(b) (3): will the wire break? ----
+# MS: moment = Fx, principle of moments, T = 323 N < 350 N so no;
+# or weight moment 88.3 < 95.8 N m max from wire
 p = 10
-ink_line(p, Rb(p, 240, 0), [t_('Take moments about the hinge O. The weight acts at the centre, 0.6 m from O:')])
-ink_line(p, Rb(p, 240, 1), [t_('W = 15 \u00d7 9.81 = 147 N, so clockwise moment = 147 \u00d7 0.6 = 88.3 N m.')])
-ink_line(p, Rb(p, 240, 2), [t_('The wire acts at B, 0.8 m from O at 20\u00b0 to the pole; only its component')])
-ink_line(p, Rb(p, 240, 3), [t_('T sin 20\u00b0 (perpendicular to the pole) has a moment about O:')])
-ink_line(p, Rb(p, 240, 4), [t_('T sin 20\u00b0 \u00d7 0.8 = 88.3  \u2192  T = 88.3 \u00f7 (0.8 \u00d7 sin 20\u00b0) = 323 N')])
-ink_line(p, Rb(p, 240, 5), [t_('323 N < 350 N, so the wire will not break.')])
-light_line(p, Rb(p, 240, 6), 'check: max moment the wire could supply = 350 \u00d7 0.8 \u00d7 sin 20\u00b0 = 95.8 N m > 88.3 N m')
+ink_line(p, Rb(p, 240, 0), [t_('taking moments about the hinge, with the weight at the centre 0.6 m')])
+ink_line(p, Rb(p, 240, 1), [t_('from it, W = 15 \u00d7 9.81 = 147 N, so the moment of the weight = 147 \u00d7 0.6')])
+ink_line(p, Rb(p, 240, 2), [t_('moment = F x, and only T sin 20\u00b0 (perpendicular to the pole) has a')])
+ink_line(p, Rb(p, 240, 3), [t_('moment about the hinge, acting at 0.8 m')])
+ink_line(p, Rb(p, 240, 4), [t_('the principle of moments gives  T sin 20\u00b0 \u00d7 0.8 = 88.3')])
+ink_line(p, Rb(p, 240, 5), [t_('T = 88.3 \u00f7 (0.8 \u00d7 sin 20\u00b0) = 323 N < 350 N, so the wire will not break')])
+light_line(p, Rb(p, 240, 6), 'or the maximum moment from the wire is 350 \u00d7 0.8 \u00d7 sin 20\u00b0 = 95.8 N m > 88.3 N m')
 
 # ---- p12 / Q14 (6, starred): skydiver a-t graph, fully linked ----
+# MS indicative content: acceleration maximum (= g) initially; as velocity
+# increases air resistance increases; resultant decreases to zero at terminal
+# velocity; at t1 air resistance greater than weight; decelerates (resultant
+# upwards); second terminal velocity lower because drag = weight at lower v
 p = 11
 lines14 = [
-    [t_('Just after the jump the only force on her is her weight, so a = g \u2014 the graph')],
-    [t_('starts at 9.8 m s'), sup('\u22122'), t_('.')],
-    [t_('As she speeds up, the air resistance (drag) on her increases,')],
-    [t_('so the resultant force (weight \u2212 drag) gets smaller \u2014 the graph falls.')],
-    [t_('When the drag has grown to equal her weight the resultant force is zero,')],
-    [t_('so the acceleration reaches 0: she is at the first (higher) terminal velocity.')],
-    [t_('At t'), sub('1'), t_(' she opens the parachute: its huge area makes the drag suddenly')],
-    [t_('much bigger than the weight, so the resultant force now acts upwards \u2014 she')],
-    [t_('decelerates, and the graph dips below the zero line.')],
-    [t_('As her speed drops, the drag drops with it, so the resultant force (and the')],
-    [t_('acceleration) shrink back towards zero \u2014 the graph climbs back to 0.')],
-    [t_('She then falls at the second, lower terminal velocity: drag = weight, but at a')],
-    [t_('much smaller speed than before (a bigger area gives the same drag at lower v).')],
+    [t_('just after the jump the only force is her weight, so the acceleration')],
+    [t_('is at its maximum, g, and the graph starts at 9.8 m s'), sup('\u22122')],
+    [t_('as her velocity increases the air resistance increases')],
+    [t_('so the resultant force decreases until it becomes zero and she')],
+    [t_('reaches her terminal velocity')],
+    [t_('at t'), sub('1'), t_(' the air resistance increases and becomes greater than the weight')],
+    [t_('so there is a resultant force upwards and she decelerates')],
+    [t_('as her speed drops, the drag drops with it, so the resultant force')],
+    [t_('shrinks back towards zero')],
+    [t_('the second terminal velocity is lower because the air resistance')],
+    [t_('equals the weight at a lower velocity (bigger area, same drag)')],
 ]
 for i, segs in enumerate(lines14):
     ink_line(p, Rb(p, 320, i), segs)
 
-# ---- p14 / Q15(a) (4): rubber bands ----
+# ---- p14 / Q15(a)(i) + (a)(ii) ----
+# MS 15(a)(i): sphere accelerating initially, needs distance to reach
+# terminal velocity before timing begins
 p = 13
-ink_line(p, Rb(p, 430, 0), [t_('Just after entering the oil the sphere is still accelerating (drag + upthrust')])
-ink_line(p, Rb(p, 430, 1), [t_('are smaller than the weight), so its speed is not constant yet.')])
-ink_line(p, Rb(p, 430, 2), [t_('The top band is placed below the surface so that the sphere has fallen')])
-ink_line(p, Rb(p, 430, 3), [t_('far enough to reach terminal velocity before the timing begins.')])
-ink_line(p, Rb(p, 620, 0), [t_('The third band splits the fall into two timed distances. Timing them')])
-ink_line(p, Rb(p, 620, 1), [t_('separately lets her compare the two average speeds: equal speeds show')])
-ink_line(p, Rb(p, 620, 2), [t_('terminal velocity has really been reached (a difference shows it has not).')])
-ink_line(p, Rb(p, 620, 3), [t_('It also gives a repeat value to average, improving reliability.')])
+ink_line(p, Rb(p, 430, 0), [t_('just after entering the oil the sphere is still accelerating, since drag')])
+ink_line(p, Rb(p, 430, 1), [t_('plus upthrust are smaller than the weight, so its speed is not constant')])
+ink_line(p, Rb(p, 430, 2), [t_('the top band is below the surface so that the sphere falls far enough')])
+ink_line(p, Rb(p, 430, 3), [t_('to reach terminal velocity before the timing begins')])
+# MS 15(a)(ii): more than one distance timed, average calculated; or compare
+# to determine whether terminal velocity achieved
+ink_line(p, Rb(p, 620, 0), [t_('the third band enables more than one distance to be timed, so the two')])
+ink_line(p, Rb(p, 620, 1), [t_('times can be compared to determine whether terminal velocity is')])
+ink_line(p, Rb(p, 620, 2), [t_('achieved, and an average value for the time can be calculated')])
 
 # ---- p15 / Q15(b) (5): Stokes' terms ----
+# MS: weight of the solid sphere; weight of oil displaced (upthrust);
+# viscous drag; temperature above 24 C (or diameter/time/distance errors)
 p = 14
-ink_line(p, Rb(p, 280, 0), [t_('The weight of the solid sphere.')])
-ink_line(p, Rb(p, 345, 0), [t_('The weight of the oil displaced by the sphere \u2014 the upthrust on it.')])
-ink_line(p, Rb(p, 415, 0), [t_('The viscous drag force on the sphere (Stokes\u2019 law).')])
-ink_line(p, Rb(p, 555, 0), [t_('\u03b7 comes out too small when the measured terminal speed v is too large \u2014')])
-ink_line(p, Rb(p, 555, 1), [t_('e.g. the oil was warmer than 24 \u00b0C: viscosity falls as temperature rises.')])
-light_line(p, 604, 'also accepted: diameter too small; time too short; band distance too long.')
+ink_line(p, Rb(p, 280, 0), [t_('the weight of the solid sphere')])
+ink_line(p, Rb(p, 345, 0), [t_('the weight of the oil displaced by the sphere (the upthrust)')])
+ink_line(p, Rb(p, 415, 0), [t_('the viscous drag force on the sphere')])
+ink_line(p, Rb(p, 555, 0), [t_('the temperature of the oil was greater than 24 \u00b0C, so its viscosity')])
+ink_line(p, Rb(p, 555, 1), [t_('was smaller (viscosity falls as temperature rises)')])
+light_line(p, 604, 'or the measured diameter was too small, the time too short, or the band distance too long')
 
 # ---- p16 / Q16(a)(i) (1): point K ----
+# MS: K is the limit of proportionality (Hooke's law obeyed before, not after)
 p = 15
-ink_line(p, Rb(p, 635, 0), [t_('K is the limit of proportionality: up to K force \u221d extension (Hooke\u2019s law),')])
-ink_line(p, Rb(p, 635, 1), [t_('beyond K the force is no longer proportional to the extension.')])
+ink_line(p, Rb(p, 635, 0), [t_('K is the limit of proportionality, because up to K the force is')])
+ink_line(p, Rb(p, 635, 1), [t_('proportional to the extension and beyond K it no longer is')])
 
 # ---- p17 / Q16(a)(ii)(iii) (3) + sketch (b) ----
+# MS 16(a)(ii): beyond L the spring behaves plastically, no longer returns to
+# original length; 16(a)(iii): spring constant (stiffness) is smaller
 p = 16
-ink_line(p, Rb(p, 105, 0), [t_('L is the elastic limit: beyond L the spring deforms plastically,')])
-ink_line(p, Rb(p, 105, 1), [t_('so it will not return to its original length when the load is removed')])
-ink_line(p, Rb(p, 105, 2), [t_('(it is permanently stretched).')])
-ink_line(p, Rb(p, 280, 0), [t_('The unloading line is less steep than the loading line, so the same force')])
-ink_line(p, Rb(p, 280, 1), [t_('now gives a bigger extension: the spring constant (stiffness) has decreased.')])
-# (b) sketch: loading curve shifted to start at extension > 0
+ink_line(p, Rb(p, 105, 0), [t_('beyond point L the spring behaves plastically, so it will no longer')])
+ink_line(p, Rb(p, 105, 1), [t_('return to its original length when the deforming force is removed')])
+ink_line(p, Rb(p, 280, 0), [t_('the unloading line is less steep, so the spring constant (stiffness) is')])
+ink_line(p, Rb(p, 280, 1), [t_('smaller, and the same force now gives a bigger extension')])
+# (b) MS: same shape graph but starting from an extension > 0
 pg = doc[p]
 pg.draw_line((287.0, 565.7), (334.0, 492.0), color=INK, width=1.4)
 pg.draw_line((334.0, 492.0), (362.0, 455.0), color=INK, width=1.4)
 
 # ---- p18 / Q16(c) (4): springs in series ----
+# MS: same force through both springs; same extension; total extension
+# doubled (or force halved); F = k dx so k is halved
 p = 17
-ink_line(p, Rb(p, 315, 0), [t_('In series the same load F pulls on both springs (tension is the same')])
-ink_line(p, Rb(p, 315, 1), [t_('throughout a series chain).')])
-ink_line(p, Rb(p, 315, 2), [t_('Each spring is identical, so under that same force each one extends by')])
-ink_line(p, Rb(p, 315, 3), [t_('the same \u0394x a single spring would have \u2014 the total extension is 2\u0394x.')])
-ink_line(p, Rb(p, 315, 4), [t_('From F = k\u0394x:  k'), sub('pair'), t_(' = F/(2\u0394x) = \u00bd \u00d7 (F/\u0394x) = \u00bdk,')])
-ink_line(p, Rb(p, 315, 5), [t_('half the spring constant of one spring.')])
+ink_line(p, Rb(p, 315, 0), [t_('the same force acts through both springs, and both springs have the')])
+ink_line(p, Rb(p, 315, 1), [t_('same extension')])
+ink_line(p, Rb(p, 315, 2), [t_('in this combination the total extension is doubled, so the force')])
+ink_line(p, Rb(p, 315, 3), [t_('needed for the same total extension is halved')])
+ink_line(p, Rb(p, 315, 4), [t_('from F = k \u0394x, k is proportional to 1 \u00f7 \u0394x, so k is halved')])
 
 # ---- p20 / Q17(a)(i): draw trajectory; (a)(ii) launch speed ----
+# MS 17(a)(i): initial angle ~30 deg with approximately parabolic shape
 p = 19
 pg = doc[p]
 x0, y0 = 225.9, 254.8           # the printed launch cross
@@ -312,61 +348,70 @@ pg.draw_line((x0, y0), (x0 + 42, y0), color=LIGHT, width=0.8, dashes='[2 2] 0')
 pg.draw_line((x0 + 26, y0), (x0 + 26 * math.cos(math.radians(30)), y0 - 26 * math.sin(math.radians(30))),
              color=LIGHT, width=0.8)
 pg.insert_text((x0 + 32, y0 + 2), '30\u00b0', fontsize=9.5, fontname='wkR', fontfile=REG, color=INK)
-ink_line(p, Rb(p, 390, 0), [t_('At the top the vertical velocity is zero:  0 = (u sin 30\u00b0)\u00b2 \u2212 2g \u00d7 42')])
-ink_line(p, Rb(p, 390, 1), [t_('(u sin 30\u00b0)\u00b2 = 2 \u00d7 9.81 \u00d7 42 = 824  \u2192  u sin 30\u00b0 = 28.7'), MS1])
-ink_line(p, Rb(p, 390, 2), [t_('u = 28.7 \u00f7 sin 30\u00b0 = 57.4'), MS1])
-ink_line(p, Rb(p, 390, 3), [t_('\u2248 60'), MS1, t_(', as the question states.')])
+# MS 17(a)(ii): v^2 = u^2 + 2as with u sin 30 the vertical component, u = 57
+ink_line(p, Rb(p, 390, 0), [t_('at the top the vertical velocity is zero, so v\u00b2 = u\u00b2 + 2as gives')])
+ink_line(p, Rb(p, 390, 1), [t_('0 = (u sin 30\u00b0)'), sup('2'), t_(' \u2212 2 \u00d7 9.81 \u00d7 42, with u sin 30\u00b0 the initial vertical')])
+ink_line(p, Rb(p, 390, 2), [t_('component, so u sin 30\u00b0 = 28.7'), MS1])
+ink_line(p, Rb(p, 390, 3), [t_('u = 28.7 \u00f7 sin 30\u00b0 = 57.4'), MS1, t_(' \u2248 57'), MS1, t_(', as stated')])
 
 # ---- p21 / Q17(a)(iii) (4) + (b) (1) ----
+# MS 17(a)(iii): trig for horizontal component, equations of motion for the
+# time of flight, v = s/t for range, comparison and conclusion
 p = 20
-ink_line(p, Rb(p, 170, 0), [t_('From (a)(ii) the launch speed is 57.4'), MS1, t_(', so the horizontal component is')])
-ink_line(p, Rb(p, 170, 1), [t_('u cos 30\u00b0 = 57.4 \u00d7 cos 30\u00b0 = 49.7'), MS1, t_(' (constant: no air resistance).')])
-ink_line(p, Rb(p, 170, 2), [t_('Time of flight, using the vertical component from (a)(ii):')])
-ink_line(p, Rb(p, 170, 3), [t_('0 = 28.7 t \u2212 \u00bd \u00d7 9.81 \u00d7 t\u00b2  \u2192  t = 2 \u00d7 28.7 \u00f7 9.81 = 5.85 s')])
-ink_line(p, Rb(p, 170, 4), [t_('Horizontal range:  s = 49.7 \u00d7 5.85 = 291 m')])
-ink_line(p, Rb(p, 170, 5), [t_('The rescue boat is 8.2 km from the launch point and the flare travels 0.29 km')])
-ink_line(p, Rb(p, 170, 6), [t_('towards it, so the closest the flare gets to the boat is 8.2 \u2212 0.29 = 7.91 km.')])
-ink_line(p, Rb(p, 170, 7), [t_('7.91 km < 8.0 km, so the flare can just be seen from the rescue boat.')])
-ink_line(p, Rb(p, 520, 0), [t_('That air resistance on the flare is negligible, so g is the only acceleration')])
-ink_line(p, Rb(p, 520, 1), [t_('and the horizontal velocity stays constant (as used in (a)(iii)).')])
+ink_line(p, Rb(p, 170, 0), [t_('from (a)(ii) the launch speed is 57.4'), MS1, t_(', so the horizontal component')])
+ink_line(p, Rb(p, 170, 1), [t_('(by trigonometry) is u cos 30\u00b0 = 57.4 \u00d7 cos 30\u00b0 = 49.7'), MS1])
+ink_line(p, Rb(p, 170, 2), [t_('time of flight from the vertical motion,  0 = 28.7 t \u2212 '), HALF, t_(' \u00d7 9.81 \u00d7 t'), sup('2')])
+ink_line(p, Rb(p, 170, 3), [t_('t = 2 \u00d7 28.7 \u00f7 9.81 = 5.85 s')])
+ink_line(p, Rb(p, 170, 4), [t_('horizontal distance,  s = v \u00d7 t = 49.7 \u00d7 5.85 = 291 m')])
+ink_line(p, Rb(p, 170, 5), [t_('the boat is 8.2 km away and the flare travels 0.29 km towards it, so')])
+ink_line(p, Rb(p, 170, 6), [t_('the closest it gets is 8.2 \u2212 0.29 = 7.91 km < 8.0 km, so the flare')])
+ink_line(p, Rb(p, 170, 7), [t_('can just be seen from the rescue boat')])
+# MS 17(b): air resistance is ignored / presumed negligible
+ink_line(p, Rb(p, 520, 0), [t_('air resistance (drag) on the flare is ignored, presumed negligible, so')])
+ink_line(p, Rb(p, 520, 1), [t_('g is the only acceleration and the horizontal velocity stays constant')])
 
 # ---- p22 / Q18(a) (3): momentum ----
+# MS: p = mv, conservation of momentum, v = 6.3 m s-1
 p = 21
-ink_line(p, Rb(p, 368, 0), [t_('No external horizontal forces, so momentum is conserved: p before = p after.')])
+ink_line(p, Rb(p, 368, 0), [t_('p = m v, and momentum is conserved, so p before = p after')])
 ink_line(p, Rb(p, 368, 1), [t_('p before = 0.17 \u00d7 1.6 = 0.272 kg m s'), sup('\u22121')])
 ink_line(p, Rb(p, 368, 2), [t_('p after = 0.17 \u00d7 0.3 + 0.035 \u00d7 v = 0.051 + 0.035 v')])
-ink_line(p, Rb(p, 368, 3), [t_('0.272 = 0.051 + 0.035 v  \u2192  v = 0.221 \u00f7 0.035 = 6.3'), MS1])
+ink_line(p, Rb(p, 368, 3), [t_('0.272 = 0.051 + 0.035 v,  so  v = 0.221 \u00f7 0.035 = 6.3'), MS1])
 tail_value(p, T(p, 0), [t_('6.3'), MS1])
 
 # ---- p23 / Q18(b) (6): friction on the ramp ----
+# MS: Ek = 1/2 mv^2, sin 30 for height, Egrav = mgh, W = Fd, conservation of
+# energy Ek = Egrav + W, FF = 6.6 N
 p = 22
-ink_line(p, Rb(p, 160, 0), [t_('At the bottom of the ramp the disc\u2019s kinetic energy is')])
-ink_line(p, Rb(p, 160, 1), [t_('E'), sub('k'), t_(' = \u00bd \u00d7 0.035 \u00d7 5.0\u00b2 = 0.44 J.')])
-ink_line(p, Rb(p, 160, 2), [t_('It climbs 6.5 cm along the 30\u00b0 ramp, so the height gained is')])
-ink_line(p, Rb(p, 160, 3), [t_('h = 0.065 \u00d7 sin 30\u00b0 = 0.0325 m, and  \u0394E'), sub('grav'), t_(' = 0.035 \u00d7 9.81 \u00d7 0.0325 = 0.011 J.')])
-ink_line(p, Rb(p, 160, 4), [t_('Energy conservation:  E'), sub('k'), t_(' = \u0394E'), sub('grav'), t_(' + work done against friction (W = F'), sub('f'), t_(' d)')])
+ink_line(p, Rb(p, 160, 0), [t_('at the bottom of the ramp the kinetic energy is  E'), sub('k'), t_(' = '), HALF, t_(' m v'), sup('2'), t_(' = '), HALF, t_(' \u00d7 0.035 \u00d7 5.0'), sup('2')])
+ink_line(p, Rb(p, 160, 1), [t_('E'), sub('k'), t_(' = 0.44 J')])
+ink_line(p, Rb(p, 160, 2), [t_('the disc climbs 6.5 cm along the 30\u00b0 ramp, so sin 30\u00b0 gives the height,')])
+ink_line(p, Rb(p, 160, 3), [t_('h = 0.065 \u00d7 sin 30\u00b0 = 0.0325 m, and  E'), sub('grav'), t_(' = mgh = 0.011 J')])
+ink_line(p, Rb(p, 160, 4), [t_('by conservation of energy,  E'), sub('k'), t_(' = E'), sub('grav'), t_(' + W, where W = F'), sub('f'), t_(' d')])
 ink_line(p, Rb(p, 160, 5), [t_('0.44 = 0.011 + F'), sub('f'), t_(' \u00d7 0.065')])
 ink_line(p, Rb(p, 160, 6), [t_('F'), sub('f'), t_(' = (0.44 \u2212 0.011) \u00f7 0.065 = 6.6 N')])
-light_line(p, Rb(p, 160, 7), 'check via N2: a = v\u00b2/2s = 192 m s\u207b\u00b2; F_res = ma = 6.7 N; minus mg sin 30\u00b0 = 0.2 N \u2192 6.5 N \u2713')
+light_line(p, Rb(p, 160, 7), 'check by N2, a = v\u00b2 \u00f7 2s = 192 m s\u207b\u00b2, F_res = ma = 6.7 N, minus m g sin 30\u00b0 = 0.2 N gives 6.5 N')
 tail_value(p, T(p, 0), [t_('6.6 N')])
 
 # ---- p24 / Q19(a) (4): sag ----
+# MS 19(a)(i): distance between pylons (or weight of cable)
 p = 23
-ink_line(p, Rb(p, 360, 0), [t_('The distance between the pylons: a longer span lets the cable hang further')])
-ink_line(p, Rb(p, 360, 1), [t_('and the sag grows. (A heavier cable, e.g. with ice, would sag more too.)')])
-ink_line(p, Rb(p, 480, 0), [t_('The weight of the half-span of cable is supported by the tensions at the')])
-ink_line(p, Rb(p, 480, 1), [t_('two pylons, so vertically:  Mg = 2T sin \u03b8.')])
-ink_line(p, Rb(p, 480, 2), [t_('Mg is fixed (same cable), so the product T sin \u03b8 must stay constant.')])
-ink_line(p, Rb(p, 480, 3), [t_('A bigger sag means the cable leaves the pylon at a steeper angle: \u03b8 increases.')])
-ink_line(p, Rb(p, 480, 4), [t_('With T sin \u03b8 constant while sin \u03b8 gets bigger, T itself must decrease.')])
+ink_line(p, Rb(p, 360, 0), [t_('the distance between the pylons (or the weight of the cable), since a')])
+ink_line(p, Rb(p, 360, 1), [t_('longer or heavier span hangs further and the sag grows')])
+# MS 19(a)(ii): Mg = 2T sin th; as sag increases th increases; T decreases
+ink_line(p, Rb(p, 480, 0), [t_('the weight of the half-span of cable is supported by the tensions at')])
+ink_line(p, Rb(p, 480, 1), [t_('the two pylons, so vertically  Mg = 2T sin \u03b8')])
+ink_line(p, Rb(p, 480, 2), [t_('as the sag increases \u03b8 increases, for a constant weight')])
+ink_line(p, Rb(p, 480, 3), [t_('so sin \u03b8 increases, and hence T decreases')])
 
 # ---- p25 / Q19(b)(i) (2): Young modulus from graph ----
+# MS: gradient from the 0 to 300 MPa region, Esteel = 1.5 to 1.8 x 10^11 Pa
 p = 24
-ink_line(p, Rb(p, 500, 0), [t_('On the straight part of the steel graph, a stress of 100 MPa gives a strain')])
-ink_line(p, Rb(p, 500, 1), [t_('of 0.0006 (see guides on the graph).')])
-ink_line(p, Rb(p, 500, 2), [t_('E = stress/strain = 100 \u00d7 10'), sup('6'), t_(' \u00f7 0.0006 = 1.7 \u00d7 10'), sup('11'), t_(' Pa')])
-ink_line(p, Rb(p, 500, 3), [t_('\u2248 2 \u00d7 10'), sup('11'), t_(' Pa, as required.')])
-light_line(p, 618, 'accepted range 1.5\u20131.8 \u00d7 10\u00b9\u00b9 Pa.')
+ink_line(p, Rb(p, 500, 0), [t_('on the straight part of the steel graph (region 0 to 300 MPa), a stress')])
+ink_line(p, Rb(p, 500, 1), [t_('of 100 MPa gives a strain of 0.0006 (see guides on the graph)')])
+ink_line(p, Rb(p, 500, 2), [t_('E = stress \u00f7 strain = 100 \u00d7 10'), sup('6'), t_(' \u00f7 0.0006 = 1.7 \u00d7 10'), sup('11'), t_(' Pa')])
+ink_line(p, Rb(p, 500, 3), [t_('\u2248 2 \u00d7 10'), sup('11'), t_(' Pa, as required')])
+light_line(p, 618, 'accepted 1.5 to 1.8 \u00d7 10\u00b9\u00b9 Pa')
 # graph-reading guides: dashed lines from (0.0006, 100 MPa) to both axes + point
 pg = doc[p]
 gx = 165.9 + 56.68 * (0.0006 / 0.005)
@@ -377,26 +422,27 @@ pg.draw_circle((gx, gy), 1.3, color=None, fill=INK)
 pg.insert_text((166, 430), '0.0006', fontsize=8.6, fontname='wkR', fontfile=REG, color=INK)
 
 # ---- p26 / Q19(b)(ii)(iii) (5): stress + steel core comment ----
+# MS 19(b)(ii): sigma = F/A, stress = 73 MPa
+# MS 19(b)(iii): strain of steel from graph (0.0005, dE 0.14 m), comparison,
+# steel reduces the total extension/sag
 p = 25
-ink_line(p, Rb(p, 165, 0), [t_('Each metre of cable pulls with 0.62 N, so the tension in a 270 m span is')])
-ink_line(p, Rb(p, 165, 1), [t_('F = 0.62 \u00d7 270 = 167 N.')])
-ink_line(p, Rb(p, 165, 2), [t_('\u03c3 = F/A = 167 \u00f7 (2.3 \u00d7 10'), sup('\u22126'), t_(') = 7.3 \u00d7 10'), sup('7'), t_(' Pa = 73 MPa')])
-ink_line(p, Rb(p, 165, 3), [t_('\u2248 70 MPa, as required.')])
-ink_line(p, Rb(p, 370, 0), [t_('Both steel and aluminium strands carry the same stress, 73 MPa from (b)(ii).')])
-ink_line(p, Rb(p, 370, 1), [t_('From the graphs, steel at 73 MPa strains only about 5 \u00d7 10'), sup('\u22124'), t_(', so a steel')])
-ink_line(p, Rb(p, 370, 2), [t_('strand would extend  \u0394e = 5 \u00d7 10'), sup('\u22124'), t_(' \u00d7 270 \u2248 0.14 m.')])
-ink_line(p, Rb(p, 370, 3), [t_('The aluminium strands are given as extending 0.95 m \u2014 strain 0.95/270 =')])
-ink_line(p, Rb(p, 370, 4), [t_('3.5 \u00d7 10'), sup('\u22123'), t_(', about 7 \u00d7 the steel strain for the same stress.')])
-ink_line(p, Rb(p, 370, 5), [t_('So aluminium on its own (a good conductor, but stretchy) would let the')])
-ink_line(p, Rb(p, 370, 6), [t_('cable sag far too much; the stiff steel core limits the total extension,')])
-ink_line(p, Rb(p, 370, 7), [t_('keeping the sag small and the ground clearance safe.')])
+ink_line(p, Rb(p, 165, 0), [t_('each metre of cable pulls with 0.62 N, so the tension in a 270 m span is')])
+ink_line(p, Rb(p, 165, 1), [t_('F = 0.62 \u00d7 270 = 167 N')])
+ink_line(p, Rb(p, 165, 2), [t_('\u03c3 = F \u00f7 A = 167 \u00f7 (2.3 \u00d7 10'), sup('\u22126'), t_(') = 72.8 MPa \u2248 73 MPa')])
+ink_line(p, Rb(p, 165, 3), [t_('\u2248 70 MPa, as required')])
+ink_line(p, Rb(p, 370, 0), [t_('from the graph, steel at 73 MPa strains about 5 \u00d7 10'), sup('\u22124'), t_(', so a steel')])
+ink_line(p, Rb(p, 370, 1), [t_('strand would extend  \u0394e = \u03b5 l = 5 \u00d7 10'), sup('\u22124'), t_(' \u00d7 270 \u2248 0.14 m')])
+ink_line(p, Rb(p, 370, 2), [t_('the aluminium strands extend 0.95 m, a strain of 0.95 \u00f7 270 =')])
+ink_line(p, Rb(p, 370, 3), [t_('3.5 \u00d7 10'), sup('\u22123'), t_(', much larger than the steel strain for the same stress')])
+ink_line(p, Rb(p, 370, 4), [t_('so aluminium alone would let the cable sag far too much, and the')])
+ink_line(p, Rb(p, 370, 5), [t_('stiffer steel core reduces the total extension and the sag')])
 
 # =====================================================================
 # font subsetting + save
 # =====================================================================
 doc.subset_fonts()
 doc.save(OUT, garbage=3, deflate=True)
-print('width overflows:', CHECKS if CHECKS else 'none')
+print('width overflows =', CHECKS if CHECKS else 'none')
 print('saved', OUT)
 import os
-print('size:', os.path.getsize(OUT))
+print('size =', os.path.getsize(OUT))

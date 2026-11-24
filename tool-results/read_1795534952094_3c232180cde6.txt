@@ -1,0 +1,1477 @@
+     1→ 
+     2→ 
+     3→ 
+     4→ 
+     5→ 
+     6→ 
+     7→ 
+     8→ 
+     9→ 
+    10→ 
+    11→ 
+    12→ 
+    13→ 
+    14→ 
+    15→ 
+    16→Mark Scheme (Final) 
+    17→ 
+    18→ 
+    19→Summer 2023 
+    20→ 
+    21→Pearson Edexcel International Advanced 
+    22→Subsidiary Level In Physics (WPH11) 
+    23→Paper 01 
+    24→Unit 1: Mechanics and Materials 
+    25→ 
+    26→  
+    27→ 
+    28→ 
+    29→PMT
+    30→
+    31→  
+    32→ 
+    33→Edexcel and BTEC Qualifications 
+    34→ 
+    35→Edexcel and BTEC qualifications come from Pearson, the world’s leading 
+    36→learning company. We provide a wide range of qualifications including 
+    37→academic, vocational, occupational and specific programmes for employers. 
+    38→For further information visit our qualifications websites at www.edexcel.com or 
+    39→www.btec.co.uk for our BTEC qualifications. 
+    40→Alternatively, you can get in touch with us using the details on our contact us 
+    41→page at www.edexcel.com/contactus. 
+    42→ 
+    43→ 
+    44→If you have any subject specific questions about this specification that require 
+    45→the help of a subject specialist, you can speak directly to the subject team at 
+    46→Pearson.  
+    47→Their contact details can be found on this link: 
+    48→www.edexcel.com/teachingservices. 
+    49→ 
+    50→ 
+    51→You can also use our online Ask the Expert service at www.edexcel.com/ask. 
+    52→You will need an Edexcel username and password to access this service. 
+    53→ 
+    54→Pearson: helping people progress, everywhere 
+    55→Our aim is to help everyone progress in their lives through education. We 
+    56→believe in every kind of learning, for all kinds of people, wherever they are in 
+    57→the world. We’ve been involved in education for over 150 years, and by 
+    58→working across 70 countries, in 100 languages, we have built an international 
+    59→reputation for our commitment to high standards and raising achievement 
+    60→through innovation in education. Find out more about how we can help you 
+    61→and your students at: www.pearson.com/uk 
+    62→ 
+    63→ 
+    64→ 
+    65→ 
+    66→ 
+    67→ 
+    68→ 
+    69→ 
+    70→ 
+    71→ 
+    72→ 
+    73→ 
+    74→ 
+    75→ 
+    76→ 
+    77→Summer 2034 
+    78→Question Paper Log Number: P71945A 
+    79→Publications Code: WPH11_01_2306_MS 
+    80→All the material in this publication is copyright 
+    81→© Pearson Education Ltd 2023 
+    82→ 
+    83→ 
+    84→PMT
+    85→
+    86→  
+    87→ 
+    88→ 
+    89→General Marking Guidance  
+    90→ 
+    91→• 
+    92→All candidates must receive the same treatment. Examiners must mark 
+    93→the first candidate in exactly the same way as they mark the last. 
+    94→• 
+    95→Mark schemes should be applied positively. Candidates must be 
+    96→rewarded for what they have shown they can do rather than penalised 
+    97→for omissions.  
+    98→• 
+    99→Examiners should mark according to the mark scheme not according to 
+   100→their perception of where the grade boundaries may lie.  
+   101→• 
+   102→There is no ceiling on achievement. All marks on the mark scheme 
+   103→should be used appropriately.  
+   104→• 
+   105→All the marks on the mark scheme are designed to be awarded. 
+   106→Examiners should always award full marks if deserved, i.e. if the answer 
+   107→matches the mark scheme. Examiners should also be prepared to award 
+   108→zero marks if the candidate’s response is not worthy of credit according 
+   109→to the mark scheme. 
+   110→• 
+   111→Where some judgement is required, mark schemes will provide the 
+   112→principles by which marks will be awarded and exemplification may be 
+   113→limited. 
+   114→• 
+   115→When examiners are in doubt regarding the application of the mark 
+   116→scheme to a candidate’s response, the team leader must be consulted. 
+   117→• 
+   118→Crossed out work should be marked UNLESS the candidate has replaced 
+   119→it with an alternative response. 
+   120→• 
+   121→Mark schemes will indicate within the table where, and which strands of 
+   122→QWC, are being assessed. The strands are as follows: 
+   123→ 
+   124→i) ensure that text is legible and that spelling, punctuation and grammar 
+   125→are accurate so that meaning is clear 
+   126→ii) select and use a form and style of writing appropriate to purpose and 
+   127→to complex subject matter 
+   128→iii) organise information clearly and coherently, using specialist 
+   129→vocabulary when appropriate. 
+   130→ 
+   131→ 
+   132→PMT
+   133→
+   134→  
+   135→Mark scheme notes  
+   136→  
+   137→Underlying principle  
+   138→The mark scheme will clearly indicate the concept that is being rewarded, backed up 
+   139→by examples. It is not a set of model answers.  
+   140→  
+   141→1. Mark scheme format  
+   142→1.1 You will not see ‘wtte’ (words to that effect).  Alternative correct wording 
+   143→should be credited in every answer unless the MS has specified 
+   144→specific words that must be present. Such words will be indicated 
+   145→by underlining e.g. ‘resonance’  
+   146→1.2 Bold lower case will be used for emphasis e.g. ‘and’ when two pieces of 
+   147→information are needed for 1 mark.  
+   148→1.3 Round brackets ( ) indicate words that are not essential e.g. “(hence) 
+   149→distance is increased”.   
+   150→1.4 Square brackets [ ] indicate advice to examiners or examples e.g. [Do 
+   151→not accept gravity] [ecf].  
+   152→  
+   153→2. Unit error penalties  
+   154→2.1 A separate mark is not usually given for a unit but a missing or incorrect 
+   155→unit will normally mean that the final calculation mark will not be 
+   156→awarded.    
+   157→2.2 This does not apply in ‘show that’ questions or in any other question 
+   158→where the units to be used have been given, for example in a 
+   159→spreadsheet.     
+   160→2.3 The mark will not be awarded for the same missing or incorrect unit only 
+   161→once within one clip in epen.  
+   162→2.4 Occasionally, it may be decided not to insist on a unit e.g the candidate 
+   163→may be calculating the gradient of a graph, resulting in a unit 
+   164→that is not one that should be known and is complex.   
+   165→2.5 The mark scheme will indicate if no unit error is to be applied by means of [no 
+   166→ue].     
+   167→  
+   168→3. Significant figures  
+   169→3.1 Use of too many significant figures in the theory questions will not be 
+   170→prevent a mark being awarded if the answer given rounds to the 
+   171→answer in the MS.  
+   172→3.2 Too few significant figures will mean that the final mark cannot be 
+   173→awarded in ‘show that’ questions where one more significant 
+   174→figure than the value in the question is needed for the candidate 
+   175→to demonstrate the validity of the given answer.   
+   176→3.3 The use of one significant figure might be inappropriate in the context of 
+   177→the question e.g. reading a value off a graph. If this is the case, 
+   178→there will be a clear indication in the MS.  
+   179→3.4 The use of g = 10 m s-2 or 10 N kg-1 instead of 9.81 m s-2 or 9.81 N kg-1 
+   180→will mean that one mark will not be awarded. (but not more than 
+   181→once per clip). Accept 9.8 m s-2 or 9.8 N kg-1  
+   182→3.5 In questions assessing practical skills, a specific number of significant 
+   183→figures will be required e.g. determining a constant from the 
+   184→gradient of a graph or in uncertainty calculations. The MS will 
+   185→clearly identify the number of significant figures required.  
+   186→  
+   187→PMT
+   188→
+   189→  
+   190→4. Calculations  
+   191→4.1 Bald (i.e. no working shown) correct answers score full marks unless in a 
+   192→‘show that’ question.  
+   193→4.2 If a ‘show that’ question is worth 2 marks. then both marks will be 
+   194→available for a reverse working; if it is worth 3 marks then only 2 
+   195→will be available.  
+   196→4.3 use of the formula means that the candidate demonstrates substitution 
+   197→of physically correct values, although there may be conversion 
+   198→errors e.g. power of 10 error.  
+   199→4.4 recall of the correct formula will be awarded when the formula is seen 
+   200→or implied by substitution.  
+   201→4.5 The mark scheme will show a correctly worked answer for illustration 
+   202→only.  
+   203→ 
+   204→5. Quality of Written Communication 
+   205→5.1 Indicated by QoWC in mark scheme. QWC – Work must be clear and 
+   206→organised in a logical manner using technical wording where appropriate. 
+   207→5.2 Usually it is part of a max mark, the final mark not being awarded unless 
+   208→the QoWC condition has been satisfied. 
+   209→ 
+   210→6. Graphs 
+   211→6.1 A mark given for axes requires both axes to be labelled with quantities and 
+   212→units, and drawn the correct way round. 
+   213→6.2 Sometimes a separate mark will be given for units or for each axis if the 
+   214→units are complex.  This will be indicated on the mark scheme. 
+   215→6.3 A mark given for choosing a scale requires that the chosen scale allows all 
+   216→points to be plotted, spreads plotted points over more than half of each 
+   217→axis and is not an awkward scale e.g. multiples of 3, 7 etc. 
+   218→6.4 Points should be plotted to within 1 mm. 
+   219→• 
+   220→Check the two points furthest from the best line.  If both OK award 
+   221→mark. 
+   222→• 
+   223→If either is 2 mm out do not award mark. 
+   224→• 
+   225→If both are 1 mm out do not award mark. 
+   226→• 
+   227→If either is 1 mm out then check another two and award mark if both 
+   228→of these OK, otherwise no mark. 
+   229→For a line mark there must be a thin continuous line which is the best-
+   230→fit line for the candidate’s results.  
+   231→ 
+   232→ 
+   233→PMT
+   234→
+   235→  
+   236→ 
+   237→Question 
+   238→Number 
+   239→Answer 
+   240→Mark 
+   241→1 
+   242→D is the correct answer 
+   243→A is incorrect because efficiency is not a vector quantity 
+   244→B is incorrect because energy is not a vector quantity 
+   245→C is incorrect because power is not a vector quantity 
+   246→ 
+   247→1 
+   248→2 
+   249→B is the correct answer 
+   250→A is incorrect because the force is not acting in the direction of motion 
+   251→D is incorrect because tan 40° does not give parallel component of force 
+   252→C is incorrect because sin 40° does not give parallel component of force 
+   253→ 
+   254→1 
+   255→3 
+   256→C is the correct answer 
+   257→A is incorrect because shorter wire gives less extension 
+   258→B is incorrect because shorter and thicker wire gives less extension 
+   259→D is incorrect because thicker wire gives less extension 
+   260→ 
+   261→1 
+   262→4 
+   263→B is the correct answer 
+   264→Ais incorrect because area under graph is not a rectangle 
+   265→B is incorrect because work done is not the gradient of the graph 
+   266→C is incorrect because work done is not the gradient−1 of the graph 
+   267→ 
+   268→1 
+   269→5 
+   270→A is the correct answer 
+   271→B is incorrect because N3 pairs must have the same magnitude 
+   272→C is incorrect because N3 pairs must act at the same time 
+   273→D is incorrect because N3 pairs must be of the same type 
+   274→ 
+   275→1 
+   276→6 
+   277→B is the correct answer 
+   278→A is incorrect because the gradient gives a quarter of the acceleration 
+   279→C is incorrect because the gradient gives the wrong units 
+   280→D is incorrect because the gradient gives the wrong units 
+   281→ 
+   282→1 
+   283→7 
+   284→D is the correct answer 
+   285→A is incorrect because 15 is not the time taken 
+   286→B is incorrect because 2 ×15 is not the time taken 
+   287→C is incorrect because the displacement has not been doubled 
+   288→ 
+   289→1 
+   290→8 
+   291→C is the correct answer 
+   292→Because KE gained is GPE lost and the height lost is 20 m × sin 23° 
+   293→ 
+   294→1 
+   295→9 
+   296→B is the correct answer  
+   297→A is incorrect because viscosity decreases 
+   298→C is incorrect because viscosity decreases 
+   299→D is incorrect because weight of the ball bearing is constant 
+   300→ 
+   301→1 
+   302→10 
+   303→D is the correct answer 
+   304→A is incorrect because it would give a result in mm N−1  
+   305→B is incorrect because two such springs in series would give an extension 
+   306→of 60 mm for a tension of 45 N, not 15 mm 
+   307→C is incorrect because it would give a result in mm N−1 
+   308→ 
+   309→1 
+   310→ 
+   311→ 
+   312→ 
+   313→ 
+   314→PMT
+   315→
+   316→  
+   317→Question 
+   318→Number 
+   319→Answer 
+   320→Mark 
+   321→11 
+   322→ 
+   323→Use of v2 = u2 + 2 a s with u = 0  
+   324→ 
+   325→Substitutes a = 0.38 g 
+   326→ 
+   327→𝑣M
+   328→𝑣E
+   329→ = 0.62  
+   330→ 
+   331→Example calculation 
+   332→ v M 2 = 0 + 2 × 0.38 g  s  
+   333→v E 2 = 0 + 2 × g  s  
+   334→(𝑣M
+   335→𝑣E
+   336→)
+   337→2
+   338→= 0.38𝑔𝑠
+   339→𝑔𝑠
+   340→= 0.38 
+   341→ 
+   342→𝑣M
+   343→𝑣E = √0.38 = 0.62 
+   344→ 
+   345→ 
+   346→(1) 
+   347→ 
+   348→(1) 
+   349→ 
+   350→(1) 
+   351→ 
+   352→ 
+   353→ 
+   354→ 
+   355→ 
+   356→ 
+   357→3 
+   358→ 
+   359→Total for question 11 
+   360→ 
+   361→3 
+   362→ 
+   363→ 
+   364→ 
+   365→ 
+   366→PMT
+   367→
+   368→  
+   369→Question 
+   370→Number 
+   371→Answer 
+   372→Mark 
+   373→12(a)(i) 
+   374→ 
+   375→(Initial) gradient = 0  
+   376→Or  
+   377→Tangent horizontal (at t = 0)  
+   378→ 
+   379→ 
+   380→ 
+   381→ 
+   382→(1) 
+   383→ 
+   384→ 
+   385→ 
+   386→1 
+   387→12(a)(ii) 
+   388→ 
+   389→EITHER 
+   390→Draws tangent at (1.5, 0.0)  
+   391→ 
+   392→(−)14 ± 1 m s−1 by graphical method  
+   393→ 
+   394→ 
+   395→OR 
+   396→suvat method using quantities read from the graph and/or a = ±g.  
+   397→ 
+   398→Correct answer from suvat calculation  
+   399→ 
+   400→ 
+   401→ 
+   402→(1) 
+   403→ 
+   404→(1) 
+   405→ 
+   406→ 
+   407→ 
+   408→(1) 
+   409→ 
+   410→(1) 
+   411→ 
+   412→ 
+   413→ 
+   414→ 
+   415→ 
+   416→ 
+   417→ 
+   418→ 
+   419→ 
+   420→ 
+   421→2 
+   422→12(b) 
+   423→ 
+   424→Straight line from 0 to (1.5, − [magnitude from (a)(ii)])  
+   425→ 
+   426→Second straight line from end of first line to (2.1, 0.0) 
+   427→ 
+   428→[Ignore lines beyond 2.1 s] 
+   429→ 
+   430→ 
+   431→ 
+   432→ 
+   433→(1) 
+   434→ 
+   435→(1) 
+   436→ 
+   437→ 
+   438→ 
+   439→2 
+   440→ 
+   441→Total for question 12 
+   442→ 
+   443→5 
+   444→ 
+   445→ 
+   446→ 
+   447→ 
+   448→ 
+   449→PMT
+   450→
+   451→  
+   452→Question 
+   453→Number 
+   454→Answer 
+   455→Mark 
+   456→13(a) 
+   457→ 
+   458→Use of Ek = ½ m v2  
+   459→ 
+   460→Ek = 2.1 × 109 (J)  
+   461→ 
+   462→Example calculation 
+   463→Ek = 0.5 × 7.2 × 105 kg × (76 m s−1)2 = 2.08 × 109 J 
+   464→ 
+   465→ 
+   466→(1) 
+   467→ 
+   468→(1) 
+   469→ 
+   470→ 
+   471→ 
+   472→ 
+   473→2 
+   474→13(b) 
+   475→ 
+   476→Use of P = W / t 
+   477→ 
+   478→D = 8.0 × 108 J (ecf from (a)) 
+   479→ 
+   480→Example calculation 
+   481→W = 16 × 106 W × 180 s = 2.9 × 109 J 
+   482→D = 2.9 × 109 J – 2.1 × 109 J = 8.0 × 108 J  
+   483→ 
+   484→ 
+   485→(1) 
+   486→ 
+   487→(1) 
+   488→ 
+   489→ 
+   490→ 
+   491→ 
+   492→2 
+   493→ 
+   494→Total for question 13 
+   495→ 
+   496→4 
+   497→ 
+   498→ 
+   499→ 
+   500→ 
+   501→Question 
+   502→Number 
+   503→Answer 
+   504→Mark 
+   505→14 
+   506→ 
+   507→ 
+   508→Resolves horizontal and vertical component of velocity 
+   509→ 
+   510→Use of s = u t + ½ a t2 with a = −g and u = uv 
+   511→ 
+   512→Use of s = u t + ½ a t2 with a = 0 and u = uh 
+   513→ 
+   514→Horizontal distance = 130 m  
+   515→ 
+   516→Example calculation 
+   517→uv = 37 m s−1 × sin 53° = 29.5 m s−1  
+   518→t = 2 × 29.5 m s−1 ÷ 9.81 = 6.02 s  
+   519→uh = 37 m s−1 × cos 53° = 22.3 m s−1  
+   520→sh = 22.3 m s−1 × 6.02 s = 134.1 m 
+   521→ 
+   522→ 
+   523→(1)  
+   524→ 
+   525→(1)  
+   526→ 
+   527→(1) 
+   528→ 
+   529→(1)  
+   530→ 
+   531→ 
+   532→ 
+   533→ 
+   534→ 
+   535→ 
+   536→ 
+   537→ 
+   538→4 
+   539→ 
+   540→Total for question 14 
+   541→ 
+   542→4 
+   543→ 
+   544→ 
+   545→ 
+   546→PMT
+   547→
+   548→  
+   549→Question 
+   550→Number 
+   551→Answer 
+   552→Mark 
+   553→15(a) 
+   554→ 
+   555→Total momentum is conserved (because no external forces act) 
+   556→Or 
+   557→Total momentum before is equal to total momentum after (because no  
+   558→external forces act) 
+   559→Or 
+   560→Momentum of system is conserved (because no external forces act) 
+   561→ 
+   562→Total/system/initial momentum is zero 
+   563→ 
+   564→(Final momentum of machine is not zero because) final ball momentum is 
+   565→not zero  
+   566→Or 
+   567→Machine and ball have (equal but) opposite momenta 
+   568→ 
+   569→ 
+   570→ 
+   571→ 
+   572→ 
+   573→ 
+   574→ 
+   575→(1) 
+   576→ 
+   577→(1) 
+   578→ 
+   579→ 
+   580→ 
+   581→ 
+   582→(1) 
+   583→ 
+   584→ 
+   585→ 
+   586→ 
+   587→ 
+   588→ 
+   589→ 
+   590→ 
+   591→ 
+   592→ 
+   593→ 
+   594→ 
+   595→ 
+   596→3 
+   597→15(b) 
+   598→ 
+   599→Use of p = mv  
+   600→ 
+   601→Use of conservation of momentum 
+   602→ 
+   603→Velocity of machine = (−)0.087 m s−1  
+   604→ 
+   605→Example calculation 
+   606→2.9 kg × v + 0.056 kg  × 4.5 m s−1 = 0 
+   607→v = −0.252 m kg s−1 ÷ 2.9 kg = −0.0869 m s−1 
+   608→ 
+   609→ 
+   610→(1) 
+   611→ 
+   612→(1) 
+   613→ 
+   614→(1) 
+   615→ 
+   616→ 
+   617→ 
+   618→ 
+   619→ 
+   620→ 
+   621→3 
+   622→ 
+   623→Total for question 15 
+   624→ 
+   625→6 
+   626→ 
+   627→ 
+   628→ 
+   629→ 
+   630→ 
+   631→ 
+   632→ 
+   633→PMT
+   634→
+   635→  
+   636→Question 
+   637→Number 
+   638→Answer 
+   639→Mark 
+   640→16(a) 
+   641→ 
+   642→Flow (around sphere must be) laminar 
+   643→Or 
+   644→Flow (around sphere is) not turbulent 
+   645→ 
+   646→ 
+   647→ 
+   648→ 
+   649→(1) 
+   650→ 
+   651→ 
+   652→ 
+   653→ 
+   654→1 
+   655→16(b)(i) 
+   656→ 
+   657→Use of upthrust = weight of displaced fluid 
+   658→ 
+   659→U = 5.2 × 10−7 (N)  
+   660→ 
+   661→Example calculation 
+   662→U = 5.3 × 10−11 m3 × 998 kg m−3 × 9.81 N kg−1 
+   663→= 5.19 × 10−7 N 
+   664→ 
+   665→ 
+   666→(1) 
+   667→ 
+   668→(1) 
+   669→ 
+   670→ 
+   671→ 
+   672→ 
+   673→2 
+   674→16(b)(ii) 
+   675→ 
+   676→Use of V = 
+   677→4
+   678→3πr3 
+   679→ 
+   680→Use of F = 6πηrv 
+   681→ 
+   682→F = 1.5 × 10−7 N  
+   683→Or 
+   684→Required v = 0.12 m s−1  
+   685→Or 
+   686→Required V = 2.4 × 10−9 m3  
+   687→Or 
+   688→Required r = 8.3 × 10−4 m and r = 2.3 × 10−4 m  
+   689→Or 
+   690→Required η = 3.4 × 10−3 Pa s  
+   691→ 
+   692→Valid conclusion by comparison of relevant student values (ecf from (b)(i)) 
+   693→ 
+   694→Example calculation 
+   695→5.3 × 10−11 m3 = 
+   696→4
+   697→3πr3 
+   698→r = √3×5.3 × 10−11 m3 
+   699→4π
+   700→ 
+   701→3
+   702→= 2.33 × 10−4 m 
+   703→If Stokes' law applies, F = U 
+   704→F = 6π × 9.5 × 10−4 Pa s × 2.33 × 10−4 m × 3.50 × 10−2 m s−1  
+   705→ 
+   706→= 1.46 × 10−7 N ≠ 5.19 × 10−7 N  
+   707→⸫ Stokes' law does not apply 
+   708→   
+   709→ 
+   710→(1) 
+   711→ 
+   712→(1) 
+   713→ 
+   714→ 
+   715→ 
+   716→ 
+   717→ 
+   718→ 
+   719→ 
+   720→ 
+   721→ 
+   722→(1) 
+   723→ 
+   724→(1) 
+   725→ 
+   726→ 
+   727→ 
+   728→ 
+   729→ 
+   730→ 
+   731→ 
+   732→ 
+   733→ 
+   734→ 
+   735→ 
+   736→ 
+   737→ 
+   738→ 
+   739→ 
+   740→4 
+   741→ 
+   742→Total for question 16 
+   743→ 
+   744→7 
+   745→ 
+   746→ 
+   747→ 
+   748→ 
+   749→ 
+   750→PMT
+   751→
+   752→  
+   753→ 
+   754→Question 
+   755→Number 
+   756→Answer 
+   757→Mark 
+   758→17(a)(i) 
+   759→ 
+   760→Equates horizontal component with force from current 
+   761→ 
+   762→F = 480 (N) 
+   763→ 
+   764→Example calculation 
+   765→F sin 33° = 260 N  
+   766→F = 260 N ÷ sin 33° = 477 N 
+   767→ 
+   768→ 
+   769→(1)  
+   770→ 
+   771→(1) 
+   772→ 
+   773→ 
+   774→ 
+   775→ 
+   776→2 
+   777→17(a)(ii) 
+   778→ 
+   779→Resolves vertical component of F  
+   780→ 
+   781→Equates vertical forces  
+   782→ 
+   783→Weight of buoy = 2500 N (ecf from (a)(i)) 
+   784→ 
+   785→Example calculation 
+   786→477 N cos 33° = 400 N  
+   787→400 N + Weight of buoy = 2.9 × 103 N   
+   788→Weight of buoy = 2900 N − 400 N = 2500 N 
+   789→ 
+   790→ 
+   791→(1) 
+   792→ 
+   793→(1) 
+   794→ 
+   795→(1) 
+   796→ 
+   797→ 
+   798→ 
+   799→ 
+   800→ 
+   801→ 
+   802→3 
+   803→ 
+   804→17(b) 
+   805→ 
+   806→EITHER  
+   807→ 
+   808→Horizontal component of F increases (to maintain equilibrium) 
+   809→and 
+   810→Vertical component of F remains the same (because vertical forces do not 
+   811→change, upthrust and weight are constant)  
+   812→ 
+   813→F2 = Fh2 + Fv2 so F increases [dependent on MP1] 
+   814→ 
+   815→tan θ = Fh/Fv so θ increases [dependent on MP1] 
+   816→ 
+   817→OR  
+   818→  
+   819→Horizontal component of F increases (to maintain equilibrium) 
+   820→and 
+   821→Vertical component of F remains the same (because vertical forces do not 
+   822→change, upthrust and weight are constant)  
+   823→ 
+   824→F2 = Fh2 + Fv2 so F increases [dependent on MP1] 
+   825→Or 
+   826→tan θ = Fh/Fv so θ increases [dependent on MP1] 
+   827→ 
+   828→F cos θ is constant so increase in either F or θ implies an increase in the 
+   829→other [dependent on MP2] 
+   830→ 
+   831→ 
+   832→ 
+   833→ 
+   834→ 
+   835→ 
+   836→(1)  
+   837→ 
+   838→ 
+   839→(1) 
+   840→ 
+   841→(1) 
+   842→ 
+   843→ 
+   844→ 
+   845→ 
+   846→ 
+   847→ 
+   848→(1) 
+   849→ 
+   850→ 
+   851→ 
+   852→(1) 
+   853→ 
+   854→(1) 
+   855→ 
+   856→ 
+   857→ 
+   858→ 
+   859→ 
+   860→ 
+   861→ 
+   862→ 
+   863→ 
+   864→ 
+   865→ 
+   866→ 
+   867→ 
+   868→ 
+   869→ 
+   870→ 
+   871→ 
+   872→ 
+   873→ 
+   874→ 
+   875→ 
+   876→ 
+   877→ 
+   878→ 
+   879→3 
+   880→ 
+   881→Total for question 17 
+   882→ 
+   883→8 
+   884→ 
+   885→ 
+   886→ 
+   887→ 
+   888→PMT
+   889→
+   890→  
+   891→Question 
+   892→Number 
+   893→Answer 
+   894→Mark 
+   895→*18 
+   896→ 
+   897→This question assesses a student’s ability to show a coherent and logically 
+   898→structured answer with linkages and fully-sustained reasoning. 
+   899→ 
+   900→Marks are awarded for indicative content and for how the answer is 
+   901→structured and shows lines of reasoning. 
+   902→ 
+   903→The following table shows how the marks should be awarded for 
+   904→indicative content and lines of reasoning. 
+   905→ 
+   906→IC points 
+   907→IC mark 
+   908→Max linkage 
+   909→mark available 
+   910→Max final 
+   911→mark 
+   912→6 
+   913→4 
+   914→2 
+   915→6 
+   916→5 
+   917→3 
+   918→2 
+   919→5 
+   920→4 
+   921→3 
+   922→1 
+   923→4 
+   924→3 
+   925→2 
+   926→1 
+   927→3 
+   928→2 
+   929→2 
+   930→0 
+   931→2 
+   932→1 
+   933→1 
+   934→0 
+   935→1 
+   936→0 
+   937→0 
+   938→0 
+   939→0 
+   940→ 
+   941→Indicative content: 
+   942→ 
+   943→IC1 
+   944→Balloon exerts a (backwards) force on the air  
+   945→ 
+   946→IC2 
+   947→By N3 the air exerts an opposite (forwards) force on balloon 
+   948→ 
+   949→IC3 
+   950→The forward force on the balloon is greater than resistive forces  
+   951→ 
+   952→IC4 
+   953→By N2 the resultant force causes acceleration  
+   954→ 
+   955→IC5 
+   956→As speed increases forces change until resistive force equals 
+   957→ 
+   958→forward force  
+   959→ 
+   960→IC6 
+   961→By N1 resultant force equals zero so acceleration equals zero (at  
+   962→             maximum speed) 
+   963→ 
+   964→ 
+   965→Marks 
+   966→Answer shows a coherent and logical structure with linkages 
+   967→and fully sustained lines of reasoning demonstrated 
+   968→throughout 
+   969→2 
+   970→Answer is partially structured with some linkages and lines of 
+   971→reasoning 
+   972→1 
+   973→Answer has no linkages between points and is unstructured 
+   974→0 
+   975→ 
+   976→ 
+   977→ 
+   978→ 
+   979→ 
+   980→ 
+   981→ 
+   982→ 
+   983→ 
+   984→ 
+   985→ 
+   986→ 
+   987→ 
+   988→ 
+   989→ 
+   990→ 
+   991→ 
+   992→ 
+   993→ 
+   994→ 
+   995→ 
+   996→ 
+   997→ 
+   998→ 
+   999→ 
+  1000→ 
+  1001→ 
+  1002→ 
+  1003→ 
+  1004→ 
+  1005→ 
+  1006→ 
+  1007→ 
+  1008→ 
+  1009→ 
+  1010→ 
+  1011→ 
+  1012→ 
+  1013→ 
+  1014→ 
+  1015→ 
+  1016→6 
+  1017→ 
+  1018→ 
+  1019→Total for question 18 
+  1020→ 
+  1021→6 
+  1022→ 
+  1023→ 
+  1024→ 
+  1025→ 
+  1026→PMT
+  1027→
+  1028→  
+  1029→Question 
+  1030→Number 
+  1031→Answer 
+  1032→Mark 
+  1033→19(a) 
+  1034→ 
+  1035→Use of ΔW = F Δx or ΔEgrav = mgΔh  
+  1036→ 
+  1037→Use of P = W / t  
+  1038→ 
+  1039→Use of efficiency = useful power output / total power input  
+  1040→Or 
+  1041→Use of efficiency = useful energy output / total energy input  
+  1042→ 
+  1043→Total power input = 2.0 × 104 W  
+  1044→ 
+  1045→ 
+  1046→Example of calculation  
+  1047→ΔW = 4.4 × 104 × 15 m = 6.6 × 105 J 
+  1048→Output power = 6.6 × 105 J ÷ 70 s = 9.4 × 103 W 
+  1049→Efficiency =
+  1050→9.4×103 W
+  1051→Total power input = 0.47  
+  1052→Total power input = 
+  1053→9.4 × 103 𝑊
+  1054→0.47
+  1055→=  2.0 × 104 W 
+  1056→ 
+  1057→ 
+  1058→ 
+  1059→(1) 
+  1060→ 
+  1061→(1) 
+  1062→ 
+  1063→ 
+  1064→ 
+  1065→(1) 
+  1066→ 
+  1067→(1) 
+  1068→ 
+  1069→ 
+  1070→ 
+  1071→ 
+  1072→ 
+  1073→ 
+  1074→ 
+  1075→ 
+  1076→ 
+  1077→4 
+  1078→19(b)(i) 
+  1079→ 
+  1080→Total clockwise must balance total anticlockwise moment (about tower)  
+  1081→Or 
+  1082→Net/resultant/total moment (about tower) must be zero. 
+  1083→ 
+  1084→Total anticlockwise moment is due to counterweight 
+  1085→and 
+  1086→Total clockwise moment is due to sum of moment from beam and load 
+  1087→  
+  1088→Increasing the distance of the load increases the (cw) moment (distance of 
+  1089→CoG remains the same) 
+  1090→ 
+  1091→Distance of counterweight needs to be increased [dependent on MP3] 
+  1092→ 
+  1093→ 
+  1094→ 
+  1095→ 
+  1096→(1) 
+  1097→ 
+  1098→ 
+  1099→ 
+  1100→(1) 
+  1101→ 
+  1102→ 
+  1103→(1) 
+  1104→ 
+  1105→(1) 
+  1106→ 
+  1107→ 
+  1108→ 
+  1109→ 
+  1110→ 
+  1111→ 
+  1112→ 
+  1113→ 
+  1114→ 
+  1115→ 
+  1116→ 
+  1117→ 
+  1118→4 
+  1119→ 
+  1120→ 
+  1121→PMT
+  1122→
+  1123→  
+  1124→19(b)(ii) 
+  1125→ 
+  1126→Use of moment = F x 
+  1127→ 
+  1128→Position of centre of mass of beam identified  
+  1129→ 
+  1130→Use of principle of moments  
+  1131→ 
+  1132→Maximum distance of load = 15 m  
+  1133→Or, for load at 22 m … 
+  1134→CW moment =1.18×106 Nm and max ASW moment =  8.8 ×105 Nm 
+  1135→Or  
+  1136→Required distance of counterweight = 11 m  
+  1137→Or 
+  1138→Required counterweight = 1.5 ×105 N  
+  1139→Or 
+  1140→Maximum load = 3.0 ×104 N  
+  1141→Or 
+  1142→Required distance to CoG = 2.9 m  
+  1143→Or 
+  1144→Required weight of beam = 1.3 ×104 N  
+  1145→Or 
+  1146→Resultant moment = 3.0 × 105 Nm (cw)  
+  1147→ 
+  1148→Valid conclusion by comparison of relevant student values  
+  1149→ 
+  1150→Example of calculation 
+  1151→For equilibrium: 
+  1152→3.0 ×104 N × 7.0 m + 4.4 ×104 N × x = 1.1×105 N × 8.0 m 
+  1153→where x is the maximum distance of the load from the tower. 
+  1154→x = (8.8×105 Nm − 2.1 × 105 Nm) ÷ 4.4 ×104 N  
+  1155→ 
+  1156→= 6.7 × 105 Nm ÷ 4.4 ×104 N = 15.2 m 
+  1157→15.2 m < 22.0 m so crane would topple if  load moved to end of beam 
+  1158→ 
+  1159→ 
+  1160→ 
+  1161→(1) 
+  1162→ 
+  1163→(1) 
+  1164→ 
+  1165→(1) 
+  1166→ 
+  1167→ 
+  1168→ 
+  1169→ 
+  1170→ 
+  1171→ 
+  1172→ 
+  1173→ 
+  1174→ 
+  1175→ 
+  1176→ 
+  1177→ 
+  1178→ 
+  1179→ 
+  1180→ 
+  1181→(1) 
+  1182→ 
+  1183→(1) 
+  1184→ 
+  1185→ 
+  1186→ 
+  1187→ 
+  1188→ 
+  1189→ 
+  1190→ 
+  1191→ 
+  1192→ 
+  1193→ 
+  1194→ 
+  1195→ 
+  1196→ 
+  1197→ 
+  1198→ 
+  1199→ 
+  1200→ 
+  1201→ 
+  1202→ 
+  1203→ 
+  1204→ 
+  1205→ 
+  1206→ 
+  1207→ 
+  1208→ 
+  1209→ 
+  1210→ 
+  1211→ 
+  1212→ 
+  1213→ 
+  1214→5 
+  1215→ 
+  1216→Total for question 19 
+  1217→ 
+  1218→13 
+  1219→ 
+  1220→ 
+  1221→ 
+  1222→ 
+  1223→ 
+  1224→ 
+  1225→Question 
+  1226→Number 
+  1227→Answer 
+  1228→Mark 
+  1229→20(a) 
+  1230→ 
+  1231→Stress (or strain) value at/beyond which a material/object undergoes a 
+  1232→sudden or large plastic deformation 
+  1233→ 
+  1234→ 
+  1235→(1) 
+  1236→ 
+  1237→ 
+  1238→ 
+  1239→1 
+  1240→20(b)(i) 
+  1241→ 
+  1242→The force/tension from/in the cable (on the actor) is greater than the 
+  1243→weight of the actor  
+  1244→ 
+  1245→(So) there is a resultant/net/unbalanced force (upwards)  
+  1246→ 
+  1247→ 
+  1248→(1) 
+  1249→ 
+  1250→(1) 
+  1251→ 
+  1252→ 
+  1253→ 
+  1254→ 
+  1255→2 
+  1256→ 
+  1257→ 
+  1258→PMT
+  1259→
+  1260→  
+  1261→20(b)(ii) 
+  1262→ 
+  1263→Use of W = m g  
+  1264→ 
+  1265→Use of ΣF = m a  
+  1266→ 
+  1267→Tension = 917 (N) 
+  1268→ 
+  1269→Example calculation 
+  1270→W= 77 kg × 9.81 N kg−1 = 755 N 
+  1271→T – 755 N = 77 kg × 2.1 m s−2    
+  1272→T = 162 N + 755 N = 917 N 
+  1273→ 
+  1274→ 
+  1275→(1) 
+  1276→ 
+  1277→(1) 
+  1278→ 
+  1279→(1) 
+  1280→ 
+  1281→ 
+  1282→ 
+  1283→ 
+  1284→ 
+  1285→ 
+  1286→3 
+  1287→20(b)(iii) 
+  1288→ 
+  1289→Use of A = π r2 
+  1290→ 
+  1291→Use of σ = F ÷ A (ecf from (b)(ii))  
+  1292→ 
+  1293→Allowed stress (15% yield stress of steel) = 3.8 × 107 Pa  
+  1294→and σ = 2.0 × 107 Pa 
+  1295→Or 
+  1296→(15%)−1 of cable stress = 1.3 × 108 Pa  
+  1297→Or 
+  1298→Max safe tension = 1.7 × 103 N  
+  1299→Or 
+  1300→Min safe diameter = 5.6 × 10−3 m  
+  1301→Or 
+  1302→Percentage of yield stress = 8%  
+  1303→Or 
+  1304→Max safe acceleration = 12.3 m s−2  
+  1305→ 
+  1306→Valid conclusion by comparison of relevant student values  
+  1307→ 
+  1308→Example calculation 
+  1309→A = 
+  1310→𝜋𝑑2
+  1311→4 =
+  1312→𝜋×(7.6×10−3m)
+  1313→2
+  1314→4
+  1315→= 4.54 × 10−5 m2 
+  1316→𝜎=
+  1317→917 N
+  1318→4.54×10−5m2 = 2.02 × 107 Pa (show that value gives 2.03 × 107 Pa) 
+  1319→0.15 × 2.5 × 108 Pa = 3.75 × 107 Pa 
+  1320→2.03 × 107 Pa < 3.75 × 107 Pa so it is safe. 
+  1321→ 
+  1322→ 
+  1323→(1) 
+  1324→ 
+  1325→(1) 
+  1326→ 
+  1327→ 
+  1328→ 
+  1329→ 
+  1330→ 
+  1331→ 
+  1332→ 
+  1333→ 
+  1334→ 
+  1335→ 
+  1336→ 
+  1337→ 
+  1338→(1) 
+  1339→ 
+  1340→(1) 
+  1341→ 
+  1342→ 
+  1343→ 
+  1344→ 
+  1345→ 
+  1346→ 
+  1347→ 
+  1348→ 
+  1349→ 
+  1350→ 
+  1351→ 
+  1352→ 
+  1353→ 
+  1354→ 
+  1355→ 
+  1356→ 
+  1357→ 
+  1358→ 
+  1359→ 
+  1360→ 
+  1361→4 
+  1362→20(c) 
+  1363→ 
+  1364→New cable has a greater cross sectional area, (but same breaking stress) so 
+  1365→a greater force is required  
+  1366→ 
+  1367→Because new cable has smaller Young modulus, there is a greater strain for 
+  1368→the same stress  
+  1369→ 
+  1370→So (at breaking stress) there will be a greater extension (because cables are 
+  1371→the same length) [dependent on MP2] 
+  1372→Or 
+  1373→Smaller Young modulus implies greater extension (at breaking stress, 
+  1374→because cables are the same length) [independent mark] 
+  1375→ 
+  1376→(And as) force and extension both increase, work done to break the new 
+  1377→cable is greater than that for the original cable [independent mark] 
+  1378→ 
+  1379→ 
+  1380→ 
+  1381→(1) 
+  1382→ 
+  1383→ 
+  1384→(1) 
+  1385→ 
+  1386→ 
+  1387→ 
+  1388→ 
+  1389→ 
+  1390→(1) 
+  1391→ 
+  1392→ 
+  1393→(1) 
+  1394→ 
+  1395→ 
+  1396→ 
+  1397→ 
+  1398→ 
+  1399→ 
+  1400→ 
+  1401→ 
+  1402→ 
+  1403→ 
+  1404→ 
+  1405→ 
+  1406→ 
+  1407→ 
+  1408→4 
+  1409→  
+  1410→Total for question 20 
+  1411→ 
+  1412→14 
+  1413→ 
+  1414→ 
+  1415→ 
+  1416→PMT
+  1417→
+  1418→  
+  1419→ 
+  1420→ 
+  1421→ 
+  1422→ 
+  1423→ 
+  1424→ 
+  1425→ 
+  1426→ 
+  1427→ 
+  1428→ 
+  1429→ 
+  1430→ 
+  1431→ 
+  1432→ 
+  1433→ 
+  1434→ 
+  1435→ 
+  1436→ 
+  1437→ 
+  1438→ 
+  1439→ 
+  1440→ 
+  1441→ 
+  1442→ 
+  1443→ 
+  1444→ 
+  1445→ 
+  1446→ 
+  1447→ 
+  1448→ 
+  1449→ 
+  1450→ 
+  1451→ 
+  1452→ 
+  1453→ 
+  1454→ 
+  1455→ 
+  1456→ 
+  1457→ 
+  1458→ 
+  1459→ 
+  1460→ 
+  1461→ 
+  1462→ 
+  1463→ 
+  1464→ 
+  1465→ 
+  1466→ 
+  1467→ 
+  1468→ 
+  1469→ 
+  1470→ 
+  1471→ 
+  1472→ 
+  1473→ 
+  1474→Pearson Education Limited. Registered company number 872828  
+  1475→with its registered office at 80 Strand, London, WC2R 0RL, United Kingdom 
+  1476→PMT
+  1477→

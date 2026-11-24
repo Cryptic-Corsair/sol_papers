@@ -1,0 +1,1023 @@
+===== PAGE 1 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  39.8 x 146.1] Please check the examination details below before entering your candidate information
+[y  57.6 x 119.5] Candidate surname
+[y  57.6 x 367.5] Other names
+[y  88.1 x 113.2] Centre Number
+[y  88.1 x 244.3] Candidate Number
+[y 137.5 x 111.7] Pearson Edexcel International Advanced Level
+[y 170.3 x 374.9] WPH11/01
+[y 172.7 x 309.0] Paper
+[y 180.1 x 119.1] Time 1 hour 30 minutes
+[y 186.7 x 309.0] reference
+[y 205.8 x 119.5] Physics
+[y 207.8 x 488.6] 
+[y 207.8 x 505.6] 
+[y 237.0 x 119.5] International Advanced Subsidiary/Advanced Level
+[y 254.0 x 119.5] UNIT 1: Mechanics and Materials
+[y 306.1 x 118.4] You must have:
+[y 309.4 x 468.3] Total Marks
+[y 320.5 x 118.4] Scientific calculator, ruler, protractor
+[y 366.1 x  96.4] Instructions
+[y 376.2 x  96.4] •	Use black ink or ball‑point pen.
+[y 391.2 x  96.4] •	Fill in the boxes at the top of this page with your name,  
+[y 419.0 x 111.4] centre number and candidate number.
+[y 421.2 x  96.4] •	Answer all questions.
+[y 436.2 x  96.4] •	Answer the questions in the spaces provided  
+[y 463.9 x 111.4] – there may be more space than you need.
+[y 466.2 x  96.4] •	Show all your working out in calculations and includeunits where appropriate.
+[y 506.8 x  96.4] Information
+[y 516.8 x  96.4] •	The total mark for this paper is 80.
+[y 531.8 x  96.4] •	The marks for each question are shown in brackets 
+[y 559.6 x 111.4] – use this as a guide as to how much time to spend on each question.
+[y 561.8 x  96.4] •	In the question marked with an asterisk (*), marks will be awarded for your ability 
+[y 589.6 x 111.4] to structure your answers logically, showing how the points that you make are 
+[y 604.6 x 111.4] related or follow on from each other where appropriate.
+[y 606.8 x  96.4] •	The list of data, formulae and relationships is printed at the end of this booklet.
+[y 647.4 x  96.4] Advice
+[y 657.5 x  96.4] •	Read each question carefully before you start to answer it.
+[y 672.5 x  96.4] •	Try to answer every question.
+[y 687.5 x  96.4] •	Check your answers if you have time at the end.
+[y 730.0 x 493.5] Turn over    
+[y 756.1 x 189.6] *P70968A0128*
+[y 763.7 x  36.0] P70968A
+[y 788.0 x  36.0] ©2022 Pearson Education Ltd.
+[y 799.1 x  36.0] Q:1/1/1/1/1
+--- INK (our answers) ---
+===== PAGE 2 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  57.8 x 265.5] SECTION A
+[y  86.0 x 237.9] Answer ALL questions.
+[y 114.2 x  45.1] For questions 1–10, in Section A, select one answer from A to D and put a cross in the box  . If you 
+[y 128.2 x  50.3] change your mind, put a line through the box 
+[y 128.2 x 296.3]  and then mark your new answer with a cross  .
+[y 156.3 x  42.5] 1	 A machine has a power of 750 W and transfers 150 kJ of energy during a time t.
+[y 180.5 x  60.9] Which of the following expressions gives t in seconds?
+[y 208.8 x  86.5] A	750
+[y 225.8 x 106.5] 150
+[y 257.0 x  86.5] B	750
+[y 257.0 x 128.4] ×
+[y 257.0 x 137.2] 150
+[y 274.6 x 118.5] 1000
+[y 305.0 x  86.5] C	150
+[y 305.0 x 127.2] ×
+[y 305.0 x 135.9] 1000
+[y 322.5 x 124.6] 750
+[y 353.0 x 124.6] 750
+[y 358.9 x  86.5] D	
+[y 370.5 x 106.0] 150
+[y 370.5 x 127.2] ×
+[y 370.5 x 135.9] 1000
+[y 384.9 x 348.3] (Total for Question 1 = 1 mark)
+[y 418.9 x  42.5] 2	 A sphere falls through a viscous liquid as shown.
+[y 460.7 x 369.1] sphere
+[y 525.2 x 369.1] viscous 
+[y 539.2 x 369.1] liquid
+[y 582.9 x  60.9] Which row of the table describes the upthrust and the viscous drag on the sphere as it 
+[y 596.9 x  60.9] accelerates downwards?
+[y 635.1 x 131.1] Upthrust
+[y 635.1 x 212.1] Viscous drag
+[y 658.9 x  86.5] A	
+[y 659.4 x 129.8] increasing
+[y 659.4 x 220.5] increasing
+[y 682.9 x  86.5] B	
+[y 683.4 x 134.5] constant
+[y 683.4 x 220.5] increasing
+[y 706.9 x  86.5] C	
+[y 707.4 x 129.8] increasing
+[y 707.4 x 225.2] constant
+[y 730.9 x  86.5] D	
+[y 731.4 x 134.5] constant
+[y 731.4 x 225.2] constant
+[y 768.2 x 348.3] (Total for Question 2 = 1 mark)
+[y 798.4 x  52.1] 2
+[y 799.4 x 189.7] *P70968A0228*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 210.7 x 414.0 MAIN 9.5] t = E ÷ P with the kJ
+[y 223.3 x 414.0 MAIN 9.5] changed to J, so 150 × 1000
+[y 235.9 x 414.0 MAIN 9.5] ÷ 750, which is C
+[y 654.7 x 414.0 MAIN 9.5] the upthrust is constant and
+[y 667.3 x 414.0 MAIN 9.5] the viscous drag increases
+[y 679.9 x 414.0 MAIN 9.5] with speed, so B
+===== PAGE 3 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  42.5] 3	 Which of the following is a scalar quantity?
+[y  82.9 x  91.0] A	 force
+[y 106.9 x  91.0] B	 momentum
+[y 130.9 x  91.0] C	 velocity
+[y 154.9 x  91.0] D	 work
+[y 180.9 x 348.3] (Total for Question 3 = 1 mark)
+[y 214.9 x  42.5] 4	 The graph shows the relationship between tensile stress and tensile strain for a material.
+[y 265.3 x 364.1] breaking point
+[y 311.5 x 112.9] Tensile stress
+[y 315.6 x 233.7] elastic limit
+[y 397.6 x 263.1] Tensile strain
+[y 428.8 x  60.9] Which of the following gives the Young modulus of the material?
+[y 454.9 x  91.0] A	 the area under the line up to the breaking point
+[y 478.9 x  91.0] B	 the area under the line up to the elastic limit
+[y 502.9 x  91.0] C	 the gradient of the tangent to the line at the origin
+[y 526.9 x  91.0] D	 the stress divided by the strain at the breaking point
+[y 552.9 x 348.3] (Total for Question 4 = 1 mark)
+[y 798.9 x 537.7] 3
+[y 799.4 x 189.7] *P70968A0328*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+[y  78.7 x 414.0 MAIN 9.5] work is the scalar, so D,
+[y  91.3 x 414.0 MAIN 9.5] because force, momentum
+[y 103.9 x 414.0 MAIN 9.5] and velocity are vectors
+[y 450.7 x 414.0 MAIN 9.5] E is stress ÷ strain, the
+[y 463.3 x 414.0 MAIN 9.5] gradient of the linear region,
+[y 475.9 x 414.0 MAIN 9.5] so C, because the areas give
+[y 488.5 x 414.0 MAIN 9.5] work done per unit volume
+===== PAGE 4 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  42.5] 5	 A student determined a value for g by dropping a metal sphere from rest. The student 
+[y  72.2 x  60.9] measured the distance fallen and the time taken for the sphere to fall.
+[y  96.0 x  60.9] The student obtained a value for g of 11.2 m s–2.
+[y 120.2 x  60.9] Which of the following could explain the difference between the student’s value and the 
+[y 134.2 x  60.9] accepted value?
+[y 166.9 x  86.5] A	 The air resistance was not negligible.
+[y 190.9 x  86.5] B	 The student’s measured distance was greater than the actual distance.
+[y 214.9 x  86.5] C	 The sphere did not fall vertically.
+[y 238.9 x  86.5] D	 The student’s measured time was greater than the actual time taken.
+[y 264.9 x 348.3] (Total for Question 5 = 1 mark)
+[y 298.9 x  42.5] 6	 A rocket is accelerating horizontally due to a constant resultant force.
+[y 323.0 x  60.9] The mass of the rocket decreases steadily as it uses up its fuel.
+[y 347.0 x  60.9] Which graph shows how the acceleration of the rocket could change?
+[y 374.5 x 215.6] A
+[y 374.5 x 387.8] B
+[y 405.5 x 142.9] Acceleration
+[y 405.5 x 315.1] Acceleration
+[y 478.0 x 249.9] Time
+[y 478.0 x 422.1] Time
+[y 510.6 x 215.2] C
+[y 510.6 x 387.4] D
+[y 541.5 x 142.9] Acceleration
+[y 541.5 x 315.1] Acceleration
+[y 614.1 x 249.9] Time
+[y 614.1 x 422.1] Time
+[y 646.9 x  86.5] A	
+[y 670.9 x  86.5] B	
+[y 694.9 x  86.5] C	
+[y 718.9 x  86.5] D	
+[y 744.9 x 348.3] (Total for Question 6 = 1 mark)
+[y 798.4 x  52.1] 4
+[y 799.4 x 189.7] *P70968A0428*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 162.7 x 414.0 MAIN 9.5] g = 2d ÷ t², so a measured
+[y 175.3 x 414.0 MAIN 9.5] distance above the real one
+[y 187.9 x 414.0 MAIN 9.5] makes g too big, while air
+[y 200.5 x 414.0 MAIN 9.5] resistance would reduce a
+[y 642.7 x 414.0 MAIN 9.5] with a constant resultant
+[y 655.3 x 414.0 MAIN 9.5] force the acceleration
+[y 667.9 x 414.0 MAIN 9.5] increases as the mass
+[y 680.5 x 414.0 MAIN 9.5] decreases, which is B
+===== PAGE 5 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  42.5] 7	 Two arrangements, P and Q, of identical springs are subjected to the same tensile 
+[y  72.2 x  60.9] force F as shown.
+[y  99.7 x 380.6] Q
+[y 132.3 x 221.1] P
+[y 144.1 x 160.5] F
+[y 144.1 x 285.2] F
+[y 144.1 x 341.9] F
+[y 144.1 x 429.1] F
+[y 219.1 x  61.0] When one spring is subjected to a tensile force F, the elastic strain energy for the spring 
+[y 233.1 x  61.0] is E.
+[y 257.0 x  61.0] Which row of the table gives the total elastic strain energy for each arrangement?
+[y 299.1 x 141.2] P
+[y 299.1 x 210.8] Q
+[y 322.9 x  91.0] A	
+[y 323.4 x 136.4] ½E
+[y 323.4 x 208.8] 2E
+[y 346.9 x  91.0] B	
+[y 347.4 x 136.4] ½E
+[y 347.4 x 207.3] ½E
+[y 370.9 x  91.0] C	
+[y 371.4 x 137.9] 2E
+[y 371.4 x 208.8] 2E
+[y 394.9 x  91.0] D	
+[y 395.4 x 137.9] 2E
+[y 395.4 x 207.3] ½E
+[y 432.2 x 348.3] (Total for Question 7 = 1 mark)
+[y 466.2 x  42.5] 8	 The velocity‑time graph shows the motion of a particle with a constant acceleration. 
+[y 480.4 x  60.9] P, Q and R represent the magnitudes of each area shown.
+[y 512.3 x 168.0] Velocity
+[y 544.5 x 248.4] P
+[y 554.4 x 315.6] R
+[y 568.6 x 205.0] 0
+[y 577.2 x 220.3] Q
+[y 577.2 x 353.2] Time
+[y 642.6 x  60.9] Which of the following expressions gives the total displacement of the particle?
+[y 670.9 x  91.0] A	 P + Q
+[y 694.9 x  91.0] B	 P + Q – R
+[y 718.9 x  91.0] C	 R + Q
+[y 742.9 x  91.0] D	 R – Q
+[y 768.9 x 348.3] (Total for Question 8 = 1 mark)
+[y 798.9 x 537.7] 5
+[y 799.4 x 189.7] *P70968A0528*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+[y 318.7 x 414.0 MAIN 9.5] in series each spring takes F
+[y 331.3 x 414.0 MAIN 9.5] so P stores E + E = 2E, and
+[y 343.9 x 414.0 MAIN 9.5] in parallel each takes F/2, so
+[y 356.5 x 414.0 MAIN 9.5] Q stores E/4 + E/4 = E/2, D
+[y 666.7 x 414.0 MAIN 9.5] displacement is the sum of
+[y 679.3 x 414.0 MAIN 9.5] the areas, taking the area
+[y 691.9 x 414.0 MAIN 9.5] below the t axis as negative,
+[y 704.5 x 414.0 MAIN 9.5] which gives D
+===== PAGE 6 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  42.5] 9	 A cyclist rode along a slope at a constant speed. The increase in vertical height of the 
+[y  72.2 x  60.9] cyclist was Δh. The slope was at an angle θ to the horizontal as shown.
+[y 166.9 x 388.9] Δh
+[y 179.7 x 280.4] θ
+[y 220.2 x  60.9] The forward force of the road on the bicycle was F and air resistance was negligible.
+[y 244.2 x  60.9] Which of the following gives the work done by the cyclist?
+[y 274.9 x  86.5] A	 F Δh cos θ
+[y 302.4 x 105.6] F
+[y 302.4 x 123.2] h
+[y 302.7 x 115.5] Δ
+[y 310.9 x  86.5] B	
+[y 319.2 x 123.4] θ
+[y 319.4 x 105.4] cos
+[y 346.9 x  86.5] C	 F Δh sin θ
+[y 374.4 x 104.8] F
+[y 374.4 x 122.6] h
+[y 374.7 x 114.9] Δ
+[y 382.9 x  86.5] D	
+[y 391.2 x 122.0] θ
+[y 391.4 x 105.3] sin
+[y 408.9 x 348.3] (Total for Question 9 = 1 mark)
+[y 442.9 x  42.5] 10	 When compressed by a force of 50 N, a spring had a length of 12.0 cm. 
+[y 457.0 x  60.9] When compressed by a force of 70 N, the same spring had a length of 7.1 cm.
+[y 480.8 x  60.9] Which of the following expressions gives the stiffness k of the spring in N cm–1?
+[y 508.0 x 111.0] 70
+[y 508.0 x 143.1] 50
+[y 514.9 x  86.5] A	
+[y 515.3 x 131.3] −
+[y 525.0 x 106.0] 12 0
+[y 525.0 x 118.0] .
+[y 525.0 x 142.1] 7 1
+[y 525.0 x 148.1] .
+[y 554.7 x 131.6] −
+[y 555.0 x 112.1] (
+[y 555.0 x 116.3] 70
+[y 555.0 x 141.4] 50
+[y 555.0 x 153.4] )
+[y 562.9 x  86.5] B	
+[y 571.7 x 134.5] −
+[y 572.0 x 107.1] (
+[y 572.0 x 110.1] 12 0
+[y 572.0 x 122.1] .
+[y 572.0 x 144.4] 7 1
+[y 572.0 x 150.4] . )
+[y 603.6 x 108.0] 50
+[y 603.6 x 140.3] 70
+[y 610.9 x  86.5] C	
+[y 610.9 x 125.5] −
+[y 620.5 x 107.1] 7 1
+[y 620.5 x 113.1] .
+[y 620.5 x 135.2] 12 0
+[y 620.5 x 147.2] .
+[y 651.2 x 132.2] −
+[y 651.5 x 112.7] (
+[y 651.5 x 116.8] 70
+[y 651.5 x 142.0] 50
+[y 651.5 x 154.0] )
+[y 658.9 x  86.5] D	
+[y 668.2 x 134.5] −
+[y 668.4 x 110.1] 12 0
+[y 668.4 x 144.6] 4 9
+[y 668.5 x 107.1] (
+[y 668.5 x 122.1] .
+[y 668.5 x 150.6] . )
+[y 693.4 x 342.3] (Total for Question 10 = 1 mark)
+[y 725.0 x 291.3] TOTAL FOR SECTION A = 10 MARKS
+[y 798.4 x  52.1] 6
+[y 799.4 x 189.7] *P70968A0628*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 270.7 x 414.0 MAIN 9.5] the force moves along the
+[y 283.3 x 414.0 MAIN 9.5] slope, a distance s = Δh ÷
+[y 295.9 x 414.0 MAIN 9.5] sin θ, so W = FΔh ÷ sin θ, D
+[y 510.7 x 414.0 MAIN 9.5] the spring constant is
+[y 523.3 x 414.0 MAIN 9.5] ΔF ÷ Δx = (70 − 50) ÷
+[y 535.9 x 414.0 MAIN 9.5] (12.0 − 7.1) N cm⁻¹, so B
+===== PAGE 7 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y 414.8 x 256.9] BLANK PAGE
+[y 798.9 x 537.7] 7
+[y 799.4 x 189.7] *P70968A0728*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+===== PAGE 8 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  57.8 x 265.1] SECTION B
+[y  86.4 x 179.7] Answer ALL questions in the spaces provided.
+[y 114.6 x  42.5] 11	 A disc of mass m is held stationary by a force F exerted by a magnetic base, as shown.
+[y 152.3 x 209.6] disc
+[y 173.6 x 110.3] magnetic base
+[y 214.9 x 470.3] table
+[y 289.7 x  60.9] (a)	 The free‑body force diagram for the disc is shown below.
+[y 317.8 x 294.0] F
+[y 390.1 x 290.3] mg
+[y 421.0 x  79.4] The two forces shown are equal in magnitude and opposite in direction.
+[y 444.8 x  79.4] Give two reasons why these forces are not a Newton’s 3rd law pair.
+[y 458.8 x 496.0] (2)
+[y 493.4 x  42.5] ..................................................................................................................................................................................................................................................
+[y 521.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 549.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 577.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 798.4 x  52.1] 8
+[y 799.4 x 189.7] *P70968A0828*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 486.8 x  47.0 MAIN 11.5] the forces act on the same object (the disc)
+[y 514.9 x  47.0 MAIN 11.5] they are different types of force, one magnetic and one gravitational
+===== PAGE 9 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.2 x  60.9] (b)	The magnetic base has weight W and rests on a horizontal table.
+[y  82.2 x  79.4] Complete the free‑body force diagram below for the magnetic base.
+[y  96.0 x 496.0] (2)
+[y 277.4 x 292.6] W
+[y 391.0 x 338.3] (Total for Question 11 = 4 marks)
+[y 798.9 x 537.7] 9
+[y 799.4 x 189.7] *P70968A0928*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+[y 181.2 x 320.0 MAIN 9.5] R, the normal reaction from the table
+[y 234.2 x 128.0 MAIN 9.5] F, the magnetic force from the disc
+[y 296.2 x 120.0 ALT 9.5] R = W + F, so R is drawn longer than W, and F is the disc’s downward pull on the base.
+===== PAGE 10 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  42.5] 12	 When an increasing force is applied to a steel cable it will eventually reach its 
+[y  72.2 x  60.9] elastic limit.
+[y  96.2 x  60.9] (a)	 State what is meant by the elastic limit.
+[y 110.0 x 496.0] (1)
+[y 144.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 172.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 194.5 x  60.9] (b)	The elastic limit of a steel cable was reached when a force of 13.4 × 106 N was 
+[y 208.7 x  79.4] applied. The extension of the cable was 0.126 m.
+[y 232.7 x  79.4] length of cable = 6.00 m 
+[y 246.5 x  79.4] cross‑sectional area of cable = 9.60 × 10–3 m2
+[y 270.7 x  79.2] (i)	 Calculate the strain of the cable at its elastic limit.
+[y 284.5 x 496.0] (2)
+[y 319.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 347.2 x  42.5] ..................................................................................................................................................................................................................................................
+[y 375.4 x  42.5] ..................................................................................................................................................................................................................................................
+[y 397.3 x 397.9] Strain = ......................................................
+[y 425.5 x  75.9] (ii)	 Calculate the stress in the cable at its elastic limit.
+[y 439.3 x 496.0] (2)
+[y 473.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 502.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 530.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 552.2 x 397.9] Stress = ......................................................
+[y 578.0 x 337.6] (Total for Question 12 = 5 marks)
+[y 798.4 x  49.3] 10
+[y 799.4 x 181.4] *P70968A01028*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 138.0 x  47.0 MAIN 11.5] the elastic limit is the stress beyond which the cable does not return to
+[y 166.1 x  47.0 MAIN 11.5] its original length when the stress is removed
+[y 312.4 x  47.0 MAIN 11.5] strain is extension per unit original length,  ε = Δx ÷ x = 0.126 ÷ 6.00
+[y 340.6 x  47.0 MAIN 11.5] ε = 0.021
+[y 397.7 x 442.0 MAIN 11.5] 0.021
+[y 466.7 x  47.0 MAIN 11.5] stress is force per unit cross‑sectional area,  σ = F ÷ A = 13.4 × 106 ÷ 9.60 × 10−3
+[y 494.8 x  47.0 MAIN 11.5] σ = 1.40 × 109 Pa
+[y 551.9 x 442.0 MAIN 11.5] 1.4 × 109 Pa
+===== PAGE 11 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y 414.8 x 256.9] BLANK PAGE
+[y 798.9 x 534.9] 11
+[y 799.4 x 181.4] *P70968A01128*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+===== PAGE 12 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  42.5] 13	 A coat hook is attached to a smooth door by a screw as shown.
+[y 237.4 x  60.9] (a)	 The diagram below shows three of the forces that act on the coat hook when a coat 
+[y 251.4 x  79.4] is hung from it. The weight of the coat hook may be neglected.
+[y 289.1 x 378.1] NOT TO SCALE
+[y 324.8 x 179.6] vertical force 
+[y 338.8 x 179.6] from screw
+[y 348.3 x 299.5] horizontal force 
+[y 362.3 x 299.5] from screw
+[y 388.2 x 151.9] coat hook
+[y 409.5 x 265.2] door
+[y 443.6 x 210.7] weight 
+[y 457.6 x 210.4] of coat
+[y 523.1 x  79.4] Add a labelled arrow to the diagram to show the additional force required for the 
+[y 537.1 x  79.4] coat hook to be in equilibrium.
+[y 550.9 x 496.0] (2)
+[y 798.4 x  49.3] 12
+[y 799.4 x 181.4] *P70968A01228*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 377.2 x  96.0 MAIN 9.5] reaction (force from the
+[y 389.2 x  96.0 MAIN 9.5] wall on the hook)
+===== PAGE 13 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.2 x  60.9] (b)	If too many coats are hung on the coat hook, the hook will rotate and pull the screw 
+[y  72.2 x  79.4] out of the door. Point P is the position of the pivot as shown.
+[y 103.6 x 401.5] NOT TO SCALE
+[y 113.7 x 200.1] vertical force 
+[y 127.7 x 200.1] from screw
+[y 144.3 x 315.8] horizontal force 
+[y 158.3 x 315.8] from screw
+[y 167.6 x 284.9] 0.9 cm
+[y 174.0 x 260.8] P
+[y 217.0 x 259.9] 2.5 cm
+[y 233.2 x 238.4] weight 
+[y 247.2 x 235.7] of coats
+[y 296.4 x  79.4] The maximum horizontal force from the screw is 150 N.
+[y 320.4 x  79.4] The mass of one coat is 2.6 kg.
+[y 344.4 x  79.4] Deduce whether a person could hang more than two of these coats from the hook.
+[y 358.2 x 496.0] (4)
+[y 392.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 421.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 449.2 x  42.5] ..................................................................................................................................................................................................................................................
+[y 477.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 505.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 533.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 561.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 590.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 609.6 x 337.6] (Total for Question 13 = 6 marks)
+[y 798.9 x 534.9] 13
+[y 799.4 x 181.4] *P70968A01328*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+[y 386.2 x  47.0 MAIN 11.5] moment = F x, so taking moments about the pivot P, the weight of the coats
+[y 414.3 x  47.0 MAIN 11.5] turns the hook out and the horizontal force from the screw holds it
+[y 442.5 x  47.0 MAIN 11.5] largest screw moment = 150 N × 0.009 m = 1.35 N m
+[y 470.7 x  47.0 MAIN 11.5] at the limit the moments balance, so W × 0.025 = 1.35 N m
+[y 498.9 x  47.0 MAIN 11.5] W = 1.35 ÷ 0.025 = 54.0 N, and W = m g gives m = 54.0 ÷ 9.81 = 5.50 kg
+[y 527.0 x  47.0 MAIN 11.5] 5.50 kg ÷ 2.6 kg = 2.12, so two coats maximum
+[y 555.2 x  47.0 MAIN 11.5] three coats would exceed it, so no
+===== PAGE 14 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  42.5] 14	 A regenerative braking system allows an electric car to use its kinetic energy to charge a 
+[y  72.2 x  60.9] battery as the car decelerates.
+[y  96.0 x  60.9] (a)	 A car travelling at 13.0 m s–1 decelerated to rest.
+[y 120.2 x  79.4] The energy transferred to the car’s battery during the deceleration was 73.9 kJ.
+[y 144.1 x  79.4] Calculate the efficiency of the regenerative braking system.
+[y 168.1 x  79.4] mass of car = 1560 kg
+[y 181.9 x 496.0] (3)
+[y 216.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 244.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 272.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 301.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 329.2 x  42.5] ..................................................................................................................................................................................................................................................
+[y 357.4 x  42.5] ..................................................................................................................................................................................................................................................
+[y 385.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 407.5 x 376.8] Efficiency = ......................................................
+[y 798.4 x  49.3] 14
+[y 799.4 x 181.4] *P70968A01428*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 206.0 x  47.0 MAIN 11.5] kinetic energy before braking,  Ek = 1
+[y 206.0 x 244.7 MAIN 8.6] 2 m v2 = 1
+[y 209.3 x 299.8 MAIN 8.6] 2 × 1560 × (13.0)2
+[y 237.4 x  47.0 MAIN 11.5] Ek = 1.32 × 105 J, which is the total energy input to the braking system
+[y 266.2 x  47.0 MAIN 11.5] efficiency = useful energy output ÷ total energy input
+[y 293.8 x  47.0 MAIN 11.5] efficiency = 73.9 × 103 ÷ 1.32 × 105 = 0.56
+[y 407.8 x 442.0 MAIN 11.5] 0.56  (56%)
+===== PAGE 15 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.2 x  60.9] (b)	(i)	 Drag forces act on the car as it moves through the air.
+[y  82.2 x  90.5] 	 State how the drag forces vary with the velocity of the car.
+[y  92.0 x 496.0] (1)
+[y 126.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 154.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 176.7 x  75.9] (ii)	 The graph shows how the efficiency of the regenerative braking  
+[y 190.7 x  97.8] system depends upon the initial velocity of the car for initial velocities  
+[y 204.5 x  97.8] in the range 20 m s–1 to 40 m s–1.
+[y 236.7 x 114.0] Efficiency
+[y 412.0 x 354.5] Initial velocity
+[y 441.9 x  90.5] 	 Explain why the efficiency of the regenerative braking system varies as shown 
+[y 455.9 x  97.8] in the graph.
+[y 465.7 x 496.0] (4)
+[y 500.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 528.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 556.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 584.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 613.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 641.2 x  42.5] ..................................................................................................................................................................................................................................................
+[y 669.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 697.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 725.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 753.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 769.1 x 337.6] (Total for Question 14 = 8 marks)
+[y 798.9 x 534.9] 15
+[y 799.4 x 181.4] *P70968A01528*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+[y 120.0 x  47.0 MAIN 11.5] as the velocity increases the drag forces increase
+[y 493.7 x  47.0 MAIN 11.5] at higher speeds more work is done against air resistance
+[y 521.8 x  47.0 MAIN 11.5] so more energy is dissipated
+[y 550.0 x  47.0 MAIN 11.5] so a smaller proportion of the kinetic energy is available to charge
+[y 578.2 x  47.0 MAIN 11.5] the battery
+[y 606.4 x  47.0 MAIN 11.5] hence the efficiency of the system is lower, which is the fall shown by
+[y 634.5 x  47.0 MAIN 11.5] the graph as the initial velocity increases
+===== PAGE 16 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  37.0] *
+[y  58.0 x  42.5] 15
+[y  58.2 x  60.9] A Galilean thermometer consists of a closed glass cylinder containing a liquid. In the 
+[y  72.2 x  60.9] liquid there are several identical sealed glass bulbs, as shown. Attached to each bulb is a 
+[y  86.2 x  60.9] metal disc labelled with a temperature. Each disc has a different mass.
+[y 144.8 x 349.1] glass bulbs
+[y 177.1 x 189.7] metal discs
+[y 185.0 x 274.6] 26°C
+[y 194.9 x 295.2] 25°C
+[y 214.4 x 283.0] 24°C
+[y 231.9 x 214.9] liquid
+[y 247.5 x 352.4] glass cylinder
+[y 315.0 x 276.3] 23°C
+[y 325.9 x 294.0] 22°C
+[y 376.5 x  61.0] As the temperature increases, the density of the liquid decreases. This can cause the 
+[y 390.5 x  61.0] bulbs to move within the liquid.
+[y 798.4 x  49.3] 16
+[y 799.4 x 181.4] *P70968A01628*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+===== PAGE 17 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.2 x  60.9] Explain why a particular bulb will float until the temperature of the liquid exceeds a 
+[y  72.2 x  60.9] certain value.
+[y 106.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 134.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 163.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 191.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 219.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 247.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 275.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 303.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 332.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 360.2 x  42.5] ..................................................................................................................................................................................................................................................
+[y 388.4 x  42.5] ..................................................................................................................................................................................................................................................
+[y 416.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 444.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 472.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 492.4 x 337.6] (Total for Question 15 = 6 marks)
+[y 798.9 x 534.9] 17
+[y 799.4 x 181.4] *P70968A01728*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+[y 100.0 x  47.0 MAIN 11.5] the upthrust on a bulb is equal to the weight of liquid displaced
+[y 128.2 x  47.0 MAIN 11.5] when the upthrust equals or exceeds the weight of the bulb and disc,
+[y 156.3 x  47.0 MAIN 11.5] the bulb floats
+[y 184.5 x  47.0 MAIN 11.5] the weight of a bulb and its disc is constant
+[y 212.7 x  47.0 MAIN 11.5] as the temperature increases the density of the liquid decreases, so
+[y 240.9 x  47.0 MAIN 11.5] the weight of displaced liquid decreases, and so does the upthrust
+[y 269.0 x  47.0 MAIN 11.5] this continues until the weight of the bulb and disc exceeds the upthrust
+[y 297.2 x  47.0 MAIN 11.5] there is then a resultant downward force and the bulb will sink
+[y 325.4 x  47.0 MAIN 11.5] so each bulb floats only up to the temperature shown on its disc
+===== PAGE 18 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  42.5] 16	 A student is flying a kite. The kite is held in equilibrium by a string as shown.
+[y  86.0 x 273.0] kite
+[y 126.3 x 244.3] string
+[y 254.5 x 196.5] (Source: © CAROL & MIKE WERNER/SCIENCE PHOTO LIBRARY)
+[y 280.6 x  60.9] The weight of the kite is 24 N, and the wind exerts a force of 70 N at an angle of 43° to 
+[y 294.6 x  60.9] the vertical, as shown below.
+[y 319.6 x 311.0] 70 N
+[y 323.2 x 388.0] NOT TO 
+[y 337.2 x 390.6] SCALE
+[y 349.1 x 289.6] 43°
+[y 374.4 x 279.9] kite
+[y 425.9 x 277.8] 24 N
+[y 457.0 x  60.9] (a)	 Determine the magnitude of the tension in the string by using a scaled 
+[y 471.0 x  79.3] vector diagram.
+[y 480.8 x 496.0] (4)
+[y 770.0 x 388.7] Tension = ......................................................
+[y 798.4 x  49.3] 18
+[y 799.4 x 181.4] *P70968A01828*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 531.2 x 100.0 MAIN 9.5] scale, 1 cm to 10 N
+[y 547.2 x 100.0 ALT 9.5] accepted answer 55 ± 2 N, and a trig‑only value of 54.9 N scores the final mark only.
+[y 643.2 x 258.0 MAIN 9.5] 24 N
+[y 681.2 x 205.0 MAIN 9.5] 70 N
+[y 724.2 x 150.0 MAIN 9.5] T
+[y 726.2 x 125.0 MAIN 9.5] 43°
+[y 770.3 x 442.0 MAIN 11.5] 55 N
+===== PAGE 19 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.2 x  60.9] (b)	The student wants to determine the tension T in the string. She attaches a mass 
+[y  72.2 x  79.4] holder to the string. The student adds known masses to the mass holder until the kite 
+[y  86.2 x  79.4] is in equilibrium and part of the string becomes horizontal, as shown.
+[y 166.8 x 345.5] T
+[y 353.9 x 248.2] mass holder 
+[y 367.9 x 249.9] and masses
+[y 399.1 x  79.4] The student takes a photograph of the arrangement.
+[y 423.1 x  79.4] Describe how the student can use the photograph to determine T.
+[y 436.9 x 496.0] (5)
+[y 471.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 499.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 527.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 556.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 584.2 x  42.5] ..................................................................................................................................................................................................................................................
+[y 612.4 x  42.5] ..................................................................................................................................................................................................................................................
+[y 640.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 668.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 696.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 725.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 744.6 x 337.6] (Total for Question 16 = 9 marks)
+[y 798.9 x 534.9] 19
+[y 799.4 x 181.4] *P70968A01928*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+[y 464.9 x  47.0 MAIN 11.5] measure the angle θ that the string makes with the vertical,
+[y 493.1 x  47.0 MAIN 11.5] using a protractor
+[y 521.2 x  47.0 MAIN 11.5] calculate the weight of the mass holder and masses using W = m g
+[y 549.4 x  47.0 MAIN 11.5] the vertical component of the tension T is equal to W
+[y 577.6 x  47.0 MAIN 11.5] the vertical component is T cos θ, so T can be calculated,
+[y 605.8 x  47.0 MAIN 11.5] T = W ÷ cos θ = m g ÷ cos θ
+===== PAGE 20 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  42.5] 17	 The diagram shows two bumper cars, P and Q, at an amusement park.
+[y 144.1 x 229.2] P
+[y 144.1 x 352.3] Q
+[y 170.8 x  60.9] Q was stationary. P was moving at a speed of 2.10 m s–1 towards Q.
+[y 195.0 x  60.9] P collided with Q. After the collision, P and Q moved off in the same direction. P moved 
+[y 208.8 x  60.9] with a speed of 1.15 m s–1. Q moved with a speed of 1.57 m s–1.
+[y 237.2 x  60.9] (a)	 (i)	 Show that the total mass of Q was about 150 kg.
+[y 261.2 x  90.5] 	 total mass of P = 250 kg
+[y 271.0 x 496.0] (3)
+[y 305.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 333.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 361.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 390.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 418.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 446.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 468.4 x  75.9] (ii)	 State one assumption you made in your calculation in (a)(i).
+[y 479.2 x 496.0] (1)
+[y 513.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 542.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 563.9 x  60.9] 	 (iii)	 The collision lasted a total time of 1.35 s.
+[y 587.9 x  90.5] 	 Calculate the average horizontal force on Q during the collision.
+[y 598.7 x 496.0] (3)
+[y 633.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 661.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 689.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 717.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 746.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 767.9 x 306.9] Average horizontal force = ......................................................
+[y 798.4 x  49.3] 20
+[y 799.4 x 181.4] *P70968A02028*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 298.9 x  47.0 MAIN 11.5] no external horizontal force acts, so momentum is conserved
+[y 327.1 x  47.0 MAIN 11.5] p = m v gives  250 × 2.10 + 0 = 250 × 1.15 + mQ × 1.57
+[y 355.3 x  47.0 MAIN 11.5] 525 = 287.5 + 1.57 mQ
+[y 383.5 x  47.0 MAIN 11.5] mQ = (525 − 287.5) ÷ 1.57 = 237.5 ÷ 1.57
+[y 411.7 x  47.0 MAIN 11.5] mQ = 151.3 kg ≈ 151 kg ≈ 150 kg, as stated
+[y 507.2 x  47.0 MAIN 11.5] no external horizontal forces acted on either car during the collision
+[y 626.7 x  47.0 MAIN 11.5] Q speeds up from rest to 1.57 m s−1 in 1.35 s, so a = Δv ÷ Δt = 1.57 ÷ 1.35
+[y 654.2 x  47.0 MAIN 11.5] a = 1.16 m s−2
+[y 683.0 x  47.0 MAIN 11.5] ΣF = m a = 151.3 × 1.16, with m from (a)(i)
+[y 710.6 x  47.0 MAIN 11.5] ΣF = 176 N = 1.76 × 102 N
+[y 741.6 x  47.0 ALT 9.5] ecf with m = 150 kg, ΣF = 1.74 × 10² N
+[y 767.6 x 442.0 MAIN 11.5] 1.76 × 102 N
+===== PAGE 21 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.2 x  60.9] (b)	Explain why P decelerates during the collision. Your answer should make reference 
+[y  72.2 x  79.3] to Newton’s laws of motion.
+[y  86.0 x 496.0] (3)
+[y 120.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 148.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 177.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 205.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 233.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 261.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 281.0 x 331.6] (Total for Question 17 = 10 marks)
+[y 798.9 x 534.9] 21
+[y 799.4 x 181.4] *P70968A02128*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+[y 114.0 x  47.0 MAIN 11.5] P exerts a force on Q, so Q exerts a force on P
+[y 142.2 x  47.0 MAIN 11.5] due to Newton’s third law these forces are equal and opposite in direction
+[y 170.3 x  47.0 MAIN 11.5] so there is a resultant force on P opposite to its direction of motion
+[y 198.5 x  47.0 MAIN 11.5] so according to Newton’s second law P decelerates
+===== PAGE 22 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  42.5] 18	 A golfer hit a golf ball into the air at a speed of 52 m s–1 and an angle of 41° to the 
+[y  72.2 x  60.9] horizontal, as shown.
+[y 104.4 x 181.7] 52 m s–1
+[y 125.1 x 453.4] hole
+[y 133.6 x 417.6] 11 m
+[y 145.0 x 158.4] 41°
+[y 176.1 x  60.9] The ball landed on the ground near a hole. The ground was 11 m higher than the starting 
+[y 190.1 x  60.9] point of the ball.
+[y 218.1 x  60.9] (a)	 Show that the vertical component of the ball’s initial velocity was about 30 m s–1.
+[y 232.1 x 496.0] (2)
+[y 266.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 294.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 323.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 351.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 373.2 x  60.9] (b)	Show that the time taken by the ball to reach the ground was about 7 s. You should 
+[y 387.2 x  79.4] ignore the effects of air resistance.
+[y 401.0 x 496.0] (3)
+[y 435.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 463.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 491.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 520.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 548.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 576.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 604.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 632.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 798.4 x  49.3] 22
+[y 799.4 x 181.4] *P70968A02228*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 260.1 x  47.0 MAIN 11.5] resolving with trigonometry,  uy = u sin θ = 52 × sin 41°
+[y 288.3 x  47.0 MAIN 11.5] uy = 34.1 m s−1 ≈ 34 m s−1
+[y 318.7 x  47.0 ALT 9.5] the mark scheme accepts 34 m s⁻¹
+[y 429.0 x  47.0 MAIN 11.5] horizontal component (constant, as air resistance is ignored),
+[y 457.1 x  47.0 MAIN 11.5] ux = 52 × cos 41° = 39.2 m s−1
+[y 485.3 x  47.0 MAIN 11.5] s = ux × t with t = 6.62 s from (b), so s = 39.2 × 6.62 = 260 m
+[y 513.5 x  47.0 MAIN 11.5] to land within 5.0 m of the hole the ball must land between 245 m and
+[y 541.7 x  47.0 MAIN 11.5] 255 m from the start
+[y 569.8 x  47.0 MAIN 11.5] 260 m > 255 m, so no, the ball lands about 10 m past the hole
+===== PAGE 23 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.2 x  60.9] (c)	 The hole is a horizontal distance of 250 m from the starting point of the ball, 
+[y  72.2 x  79.4] as shown.
+[y 104.4 x 181.7] 52 m s–1
+[y 125.1 x 453.4] hole
+[y 145.0 x 158.4] 41°
+[y 170.9 x 284.2] 250 m
+[y 205.0 x  79.4] Deduce whether the ball landed within 5.0 m of the hole. You should ignore the 
+[y 219.0 x  79.4] effects of air resistance.
+[y 232.8 x 496.0] (3)
+[y 267.4 x  42.5] ..................................................................................................................................................................................................................................................
+[y 295.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 323.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 352.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 380.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 408.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 436.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 464.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 484.2 x 337.6] (Total for Question 18 = 8 marks)
+[y 798.9 x 534.9] 23
+[y 799.4 x 181.4] *P70968A02328*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+[y 260.2 x  47.0 MAIN 11.5] upwards positive, with s = 11 m, u = 34.1 m s−1 from (a) and a = −9.81 m s−2,
+[y 285.1 x  47.0 MAIN 11.5] s = u t + 1
+[y 288.3 x  97.7 MAIN 8.6] 2 a t2 gives  11 = 34.1 t − 4.905 t2
+[y 316.5 x  47.0 MAIN 11.5] 4.905 t2 − 34.1 t + 11 = 0
+[y 345.3 x  47.0 MAIN 11.5] the quadratic formula gives  t = (34.1 ± √34.1 × 34.1 − 4 × 11 × 4.905) ÷ 9.81
+[y 373.5 x  47.0 MAIN 11.5] t = (34.1 ± 30.8) ÷ 9.81
+[y 401.7 x  47.0 MAIN 11.5] t = 6.62 s, the 0.34 s root being the ball passing 11 m on the way up
+[y 429.9 x  47.0 MAIN 11.5] t = 6.6 s ≈ 7 s, as stated
+===== PAGE 24 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.0 x  42.5] 19	 A falling sphere viscometer is a device used to determine the viscosity of a liquid. 
+[y  72.2 x  60.9] A sphere falls through a cylinder containing a liquid, and the terminal velocity of the 
+[y  86.2 x  60.9] sphere is measured.
+[y 114.2 x  60.9] (a)	 State why the temperature of the liquid should not increase during the measurement.
+[y 128.2 x 496.0] (1)
+[y 162.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 191.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 212.9 x  60.9] (b)	A scientist measured the terminal velocity of an aluminium sphere as it fell 
+[y 226.9 x  79.4] through glycerol.
+[y 250.7 x  79.2] (i)	 Show that the weight of the sphere is about 4.8 × 10–3 N.
+[y 274.7 x  90.5] 	 density of aluminium = 2.70 × 103 kg m–3 
+[y 288.7 x  97.8] diameter of sphere = 7.00 × 10–3 m
+[y 302.7 x 496.0] (4)
+[y 337.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 365.4 x  42.5] ..................................................................................................................................................................................................................................................
+[y 393.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 421.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 450.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 478.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 506.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 534.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 798.4 x  49.3] 24
+[y 799.4 x 181.4] *P70968A02428*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 156.2 x  47.0 MAIN 11.5] the viscosity decreases as the temperature rises, which would change the
+[y 184.3 x  47.0 MAIN 11.5] terminal velocity and so the result
+[y 326.7 x  47.0 MAIN 11.5] r = d ÷ 2 = 3.50 × 10−3 m, and  V = 4
+[y 326.7 x 245.3 MAIN 8.6] 3 π r3 = 4
+[y 330.0 x 297.0 MAIN 8.6] 3 π (3.50 × 10−3)3
+[y 358.2 x  47.0 MAIN 11.5] V = 1.80 × 10−7 m3
+[y 386.4 x  47.0 MAIN 11.5] ρ = m ÷ V gives m = ρ V = 2.70 × 103 × 1.80 × 10−7 = 4.85 × 10−4 kg
+[y 414.5 x  47.0 MAIN 11.5] W = m g = 4.85 × 10−4 × 9.81
+[y 442.7 x  47.0 MAIN 11.5] W = 4.76 × 10−3 N ≈ 4.8 × 10−3 N, as stated
+===== PAGE 25 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  60.4 x  75.9] (ii)	 The terminal velocity of the sphere was 4.05 × 10–2 m s–1.
+[y  84.6 x  90.5] 	 Deduce whether Stokes’ law applied to the falling sphere.
+[y 110.4 x  90.5] 	 density of glycerol = 1.26 × 103 kg m–3 
+[y 126.4 x  97.8] viscosity of glycerol = 9.50 × 10–1 Pa s
+[y 140.4 x 496.0] (3)
+[y 175.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 203.2 x  42.5] ..................................................................................................................................................................................................................................................
+[y 231.4 x  42.5] ..................................................................................................................................................................................................................................................
+[y 259.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 287.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 315.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 344.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 372.2 x  42.5] ..................................................................................................................................................................................................................................................
+[y 390.0 x  60.9] 	 (iii)	 State one condition that must be met for Stokes’ law to apply.
+[y 403.8 x 496.0] (1)
+[y 438.4 x  42.5] ..................................................................................................................................................................................................................................................
+[y 466.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 798.9 x 534.9] 25
+[y 799.4 x 181.4] *P70968A02528*
+[y 816.5 x 498.8] Turn over    
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+[y 168.4 x  47.0 MAIN 11.5] at terminal velocity the resultant force is zero, so the drag balances
+[y 196.5 x  47.0 MAIN 11.5] the weight minus the upthrust,  D = W − U
+[y 224.1 x  47.0 MAIN 11.5] Stokes’ drag,  D = 6 π η r v = 6π × 0.950 × 3.50 × 10−3 × 4.05 × 10−2
+[y 252.3 x  47.0 MAIN 11.5] D = 2.54 × 10−3 N
+[y 281.1 x  47.0 MAIN 11.5] the upthrust is the weight of glycerol displaced,  U = ρglyc V g
+[y 308.6 x  47.0 MAIN 11.5] U = 1.26 × 103 × 1.80 × 10−7 × 9.81 = 2.22 × 10−3 N, with V from (b)(i)
+[y 336.8 x  47.0 MAIN 11.5] W − U = 4.76 × 10−3 − 2.22 × 10−3 = 2.54 × 10−3 N = D, so Stokes’ law does apply
+[y 431.7 x  47.0 MAIN 11.5] the flow around the sphere must be laminar, which needs a low speed and
+[y 459.9 x  47.0 MAIN 11.5] a small sphere in a wide cylinder
+===== PAGE 26 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  58.2 x  60.9] (c)	 A scientist used the viscometer to measure the viscosity of blood. The viscosity of 
+[y  72.0 x  79.4] blood is typically in the range 3 × 10–3 Pa s to 4 × 10–3 Pa s.
+[y  96.2 x  79.4] Explain why the scientist should use an aluminium sphere with a much smaller 
+[y 110.2 x  79.4] diameter than the sphere used with the glycerol. Do not include calculations in 
+[y 124.2 x  79.4] your answer.
+[y 148.0 x  79.4] viscosity of glycerol = 9.50 × 10–1 Pa s
+[y 162.0 x  42.5] .
+[y 162.0 x 496.0] (5)
+[y 196.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 224.7 x  42.5] ..................................................................................................................................................................................................................................................
+[y 252.9 x  42.5] ..................................................................................................................................................................................................................................................
+[y 281.1 x  42.5] ..................................................................................................................................................................................................................................................
+[y 309.3 x  42.5] ..................................................................................................................................................................................................................................................
+[y 337.5 x  42.5] ..................................................................................................................................................................................................................................................
+[y 365.6 x  42.5] ..................................................................................................................................................................................................................................................
+[y 393.8 x  42.5] ..................................................................................................................................................................................................................................................
+[y 422.0 x  42.5] ..................................................................................................................................................................................................................................................
+[y 450.2 x  42.5] ..................................................................................................................................................................................................................................................
+[y 469.7 x 331.6] (Total for Question 19 = 14 marks)
+[y 501.3 x 290.7] TOTAL FOR SECTION B = 70 MARKS 
+[y 517.3 x 325.6] TOTAL FOR PAPER = 80 MARKS
+[y 798.4 x  49.3] 26
+[y 799.4 x 181.4] *P70968A02628*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---
+[y 189.9 x  47.0 MAIN 11.5] the viscosity of blood is much lower than that of glycerol
+[y 218.1 x  47.0 MAIN 11.5] so the drag on the sphere would be much lower for a given velocity,
+[y 246.3 x  47.0 MAIN 11.5] since the drag is proportional to the diameter
+[y 274.5 x  47.0 MAIN 11.5] reducing the diameter gives much less weight, because the weight is
+[y 302.6 x  47.0 MAIN 11.5] proportional to the cube of the diameter but the drag only to the diameter
+[y 330.8 x  47.0 MAIN 11.5] so shrinking the sphere reduces its weight far more than its drag
+[y 359.0 x  47.0 MAIN 11.5] the forces then balance at a lower speed, so the terminal velocity is lower
+[y 387.2 x  47.0 MAIN 11.5] and laminar flow needs a low speed, which a small sphere provides
+===== PAGE 27 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y  57.8 x 196.4] List of data, formulae and relationships
+[y  83.3 x 223.5] g = 9.81 m s–2
+[y  83.3 x 372.5] (close to Earth’s surface)
+[y  83.4 x  42.5] Acceleration of free fall	
+[y 104.3 x  42.5] Gravitational field strength	
+[y 104.3 x 226.5] g = 9.81 N kg–1
+[y 104.3 x 372.5] (close to Earth’s surface)
+[y 126.4 x  42.5] Unit 1
+[y 142.5 x  42.5] Mechanics
+[y 151.0 x 271.1] u
+[y 151.0 x 291.1] v t
+[y 151.2 x 281.0] +
+[y 151.5 x 245.8] s =(
+[y 151.5 x 296.8] )
+[y 159.3 x  67.5] Kinematic equations of motion	
+[y 168.4 x 283.1] 2
+[y 183.3 x 245.9] v = u + at
+[y 204.5 x 246.6] s = ut + 1
+[y 208.9 x 291.2] 2at 2
+[y 234.7 x 241.8] v2= u2 + 2as
+[y 252.6 x 236.6] ΣF = ma
+[y 253.7 x  67.5] Forces
+[y 271.1 x 245.7] g =F
+[y 288.1 x 267.4] m
+[y 305.7 x 241.7] W = mg
+[y 324.7 x  67.5] Momentum
+[y 324.7 x 232.8]  p = mv
+[y 343.7 x  67.5] Moment of force
+[y 343.7 x 211.9] moment= Fx
+[y 361.6 x 232.9] ΔW = FΔs
+[y 362.7 x  67.5] Work and energy	
+[y 384.5 x 240.6] Ek=1
+[y 388.9 x 267.2] 2mv2
+[y 413.6 x 223.6] ΔEgrav= mgΔh
+[y 432.1 x 244.1] P =E
+[y 440.7 x  67.5] Power
+[y 449.1 x 269.3] t
+[y 466.1 x 244.1] P =W
+[y 483.1 x 269.4] t
+[y 503.2 x  67.5] Efficiency	
+[y 506.5 x 315.9] useful energy output
+[y 514.7 x 244.5] efficiency =
+[y 522.8 x 322.9] total energy input
+[y 543.1 x 317.1] useful power output
+[y 551.3 x 244.5] efficiency =
+[y 559.5 x 324.1] total power input
+[y 571.9 x  42.5] Materials
+[y 584.1 x 245.0] ρ=m
+[y 592.7 x  66.5] Density
+[y 601.1 x 266.6] V
+[y 617.9 x 245.1] F =6ηrv
+[y 618.7 x  66.5] Stokes’ law	
+[y 638.7 x 234.9] ΔF= kΔx
+[y 639.7 x  66.5] Hooke’s law
+[y 661.7 x 230.5] ΔEel=1
+[y 664.8 x 267.2] 2FΔx
+[y 665.9 x  66.5] Elastic strain energy	
+[y 689.4 x 245.1] E =σ
+[y 697.7 x  66.5] Young modulus
+[y 697.7 x 268.1] ε where
+[y 722.6 x 212.8]  Stress σ=F
+[y 739.5 x 268.7] A
+[y 754.8 x 212.9] Strainε=∆x
+[y 771.7 x 271.5] x
+[y 798.9 x 534.9] 27
+[y 799.4 x 181.4] *P70968A02728*
+[y 818.6 x  42.3]  
+[y 818.6 x  69.0]  
+--- INK (our answers) ---
+===== PAGE 28 =====
+--- PRINTED (question paper) ---
+[y   1.1 x 569.9] PMT
+[y 414.4 x 253.5] BLANK PAGE
+[y 798.4 x  49.3] 28
+[y 799.4 x 181.4] *P70968A02828*
+[y 818.9 x 517.1]  
+[y 818.9 x 543.8]  
+--- INK (our answers) ---

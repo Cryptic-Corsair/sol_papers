@@ -1,0 +1,192 @@
+p02 y= 209.0 x=300.0 sz= 9.3 MM | A, B and C are incorrect because efficiency, energy and
+p02 y= 226.0 x=300.0 sz= 9.3 MM | power are not vector quantities, so D
+p02 y= 545.0 x=262.0 sz= 9.3 MM | work done = force × distance moved along the direction
+p02 y= 562.0 x=262.0 sz= 9.3 MM | of the force, so cos 40°, giving B
+p03 y= 183.0 x=330.0 sz= 8.7 MM | a longer wire gives more extension and a thicker wire
+p03 y= 200.0 x=330.0 sz= 9.3 MM | gives less extension, so C
+p03 y= 648.0 x=300.0 sz= 9.3 MM | work done = area under the graph, and the area is a
+p03 y= 665.0 x=300.0 sz= 9.3 MM | triangle, 0.5 × 0.30 × 2.5, so B
+p04 y= 127.0 x=340.0 sz= 8.4 MM | N3 pairs have the same magnitude, act at the same
+p04 y= 144.0 x=340.0 sz= 8.7 MM | time and act on different objects, so A is not true
+p04 y= 385.0 x=300.0 sz= 9.3 MM | s = ½gt² so 2s/t² = g, and a graph of 2s against t²
+p04 y= 402.0 x=300.0 sz= 9.3 MM | has gradient g, giving B
+p04 y= 596.0 x=280.0 sz= 9.3 MM | v² = u² + 2as, so a = (5² − 3²)/(2 × 15),
+p04 y= 613.0 x=280.0 sz= 9.3 MM | which gives D
+p05 y= 258.0 x=290.0 sz= 9.3 MM | KE gained is GPE lost and the height lost is 20 m ×
+p05 y= 275.0 x=290.0 sz= 9.3 MM | sin 23°, so v² = 2 × g × 20 sin 23°, giving C
+p05 y= 510.0 x=395.0 sz= 9.3 MM | drag still balances the weight
+p05 y= 527.0 x=395.0 sz= 9.3 MM | and viscosity decreases, so B
+p06 y= 428.0 x=280.0 sz= 9.3 MM | in series each spring carries the same force, so
+p06 y= 441.7 x=379.8 sz= 5.8 MM | −1
+p06 y= 445.0 x=280.0 sz= 9.3 MM | k = 2 × 45/15 in N mm, giving D
+p07 y= 269.7 x= 55.6 sz= 7.1 MM | 22
+p07 y= 273.7 x= 50.0 sz=11.5 MM | v = u + 2as, and u = 0 for both rocks, so
+p07 y= 297.9 x= 61.7 sz= 7.1 MM | 22
+p07 y= 301.9 x= 50.0 sz=11.5 MM | v = 2 × 0.38g × s and v = 2 × g × s
+p07 y= 304.8 x= 55.6 sz= 7.1 MM | ME
+p07 y= 326.1 x= 84.0 sz= 7.1 MM | 2
+p07 y= 330.1 x= 50.0 sz=11.5 MM | (v/v) = 0.38, so v/v = √0.38 = 0.62
+p07 y= 333.0 x= 59.7 sz= 7.1 MM | MEME
+p07 y= 414.6 x=440.0 sz=11.5 MM | 0.62
+p09 y= 111.9 x= 50.0 sz=11.5 MM | the initial gradient is zero, so the tangent to the curve is horizontal at t = 0
+p09 y= 206.2 x= 50.0 sz=11.5 MM | tangent drawn at (1.5 s, 0.0 m)
+p09 y= 234.4 x= 50.0 sz=11.5 MM | along the tangent Δs = 10 m while Δt = 0.72 s
+p09 y= 255.9 x=165.3 sz= 8.6 MM | Δs
+p09 y= 258.5 x=302.7 sz= 7.1 MM | −1
+p09 y= 262.5 x= 50.0 sz=11.5 MM | velocity = gradient =  = 10 ÷ 0.72 = 14 m s downwards
+p09 y= 267.9 x=165.9 sz= 8.6 MM | Δt 
+p09 y= 286.7 x=484.0 sz= 7.1 MM | −1
+p09 y= 290.7 x=440.0 sz=11.5 MM | −14 m s
+p09 y= 396.0 x=230.0 sz= 9.5 LR | [lines beyond 2.1 s are ignored]
+p09 y= 408.7 x=464.8 sz= 5.9 LR | −1
+p09 y= 412.0 x=230.0 sz= 9.5 LR | or suvat with a = g gives v = 9.81 × 1.5 ≈ 14.7 m s
+p09 y= 601.0 x=252.0 sz= 9.5 MM | −14
+p10 y= 179.8 x=102.4 sz= 7.1 MM | 252
+p10 y= 183.8 x= 50.0 sz=11.5 MM | E = ½mv = 0.5 × 7.2 × 10 × 76
+p10 y= 186.7 x= 57.3 sz= 7.1 MM | k
+p10 y= 208.0 x=129.4 sz= 7.1 MM | 9
+p10 y= 212.0 x= 50.0 sz=11.5 MM | E = 2.08 × 10 J ≈ 2.1 GJ, which is about 2 GJ
+p10 y= 214.9 x= 57.3 sz= 7.1 MM | k
+p10 y= 368.4 x=205.6 sz= 7.1 MM | 69
+p10 y= 372.4 x= 50.0 sz=11.5 MM | work input = P × t = 16 × 10 × 180 = 2.9 × 10 J
+p10 y= 396.6 x=289.4 sz= 7.1 MM | 998
+p10 y= 400.6 x= 50.0 sz=11.5 MM | work done against air resistance = 2.9 × 10 − 2.1 × 10 = 8.0 × 10 J
+p10 y= 428.8 x= 54.0 sz= 9.5 LR | ecf from (a)
+p10 y= 453.0 x=486.6 sz= 7.1 MM | 8
+p10 y= 457.0 x=440.0 sz=11.5 MM | 8.0 × 10 J
+p11 y= 197.0 x=183.0 sz= 8.0 MM | u
+p11 y= 199.0 x=187.7 sz= 5.0 MM | v
+p11 y= 232.0 x=158.0 sz= 8.0 MM | u
+p11 y= 234.0 x=162.7 sz= 5.0 MM | h
+p11 y= 332.7 x=193.2 sz= 7.1 MM | −1−1
+p11 y= 336.7 x= 50.0 sz=11.5 MM | u = 37 sin 53° = 29.5 m s    u = 37 cos 53° = 22.3 m s
+p11 y= 339.6 x= 56.8 sz= 7.1 MM | vh
+p11 y= 358.3 x=203.7 sz= 8.6 MM | 2 × 29.5
+p11 y= 364.9 x= 50.0 sz=11.5 MM | time up = time down, so t =  = 6.02 s
+p11 y= 370.3 x=211.8 sz= 8.6 MM | 9.81
+p11 y= 393.1 x= 50.0 sz=11.5 MM | horizontal distance = ut = 22.3 × 6.02 = 134 m
+p11 y= 396.0 x=174.9 sz= 7.1 MM | h
+p11 y= 421.3 x= 54.0 sz= 9.5 LR | allow 130 m to 134 m
+p11 y= 562.1 x=440.0 sz=11.5 MM | 134 m ≈ 130 m
+p12 y= 209.0 x=240.0 sz= 8.0 MM | 2.9 kg × v (backwards)
+p12 y= 316.1 x= 50.0 sz=11.5 MM | no external forces act on the machine‑ball system, so total momentum is conserved
+p12 y= 344.3 x= 50.0 sz=11.5 MM | the total momentum before the launch is zero
+p12 y= 372.4 x= 50.0 sz=11.5 MM | the momentum of the ball after the launch is not zero, so the machine and ball
+p12 y= 400.6 x= 50.0 sz=11.5 MM | have equal but opposite momenta, and the machine starts to move backwards
+p13 y= 163.8 x= 50.0 sz=11.5 MM | p = mv and momentum is conserved, so 2.9v + 0.056 × 4.5 = 0
+p13 y= 185.4 x= 70.6 sz= 8.6 MM | −0.252
+p13 y= 188.0 x=183.2 sz= 7.1 MM | −1
+p13 y= 192.0 x= 50.0 sz=11.5 MM | v =  = −0.087 m s (backwards)
+p13 y= 197.4 x= 78.3 sz= 8.6 MM | 2.9
+p13 y= 328.9 x=501.8 sz= 7.1 MM | −1
+p13 y= 332.9 x=440.0 sz=11.5 MM | −0.087 m s
+p14 y= 149.8 x= 50.0 sz=11.5 MM | the flow of water around the bubble must be laminar (not turbulent)
+p14 y= 316.1 x= 50.0 sz=11.5 MM | U = ρVg (upthrust = weight of displaced water)
+p14 y= 340.3 x=155.3 sz= 7.1 MM | −11−7−7
+p14 y= 344.3 x= 50.0 sz=11.5 MM | U = 998 × 5.3 × 10 × 9.81 = 5.19 × 10 N ≈ 5 × 10 N
+p14 y= 560.3 x= 72.1 sz= 8.6 MM | 4
+p14 y= 562.9 x= 95.8 sz= 7.1 MM | 3−4
+p14 y= 566.9 x= 50.0 sz=11.5 MM | V = πr, so r = 2.33 × 10 m
+p14 y= 572.3 x= 72.1 sz= 8.6 MM | 3 
+p14 y= 591.0 x=535.0 sz= 7.1 MM | −7
+p14 y= 595.0 x= 50.0 sz=11.5 MM | at constant velocity the drag equals the upthrust, so if Stokes’ law applies F = 5.19 × 10 N
+p14 y= 619.2 x=192.0 sz= 7.1 MM | −4−4−7
+p14 y= 623.2 x= 50.0 sz=11.5 MM | F = 6πηrv = 6π × 9.5 × 10 × 2.33 × 10 × 0.035 = 1.5 × 10 N
+p14 y= 647.4 x= 96.6 sz= 7.1 MM | −7−7
+p14 y= 651.4 x= 50.0 sz=11.5 MM | 1.5 × 10 N ≠ 5.2 × 10 N, so Stokes’ law does not apply
+p14 y= 679.6 x= 54.0 sz= 9.5 LR | valid conclusion by comparison of relevant student values (ecf from (b)(i))
+p16 y= 470.0 x=301.0 sz= 8.0 MM | F cos 33°
+p16 y= 511.0 x=252.0 sz= 8.0 MM | F sin 33°
+p16 y= 618.5 x= 50.0 sz=11.5 MM | the horizontal component of F balances the water force, so F sin 33° = 260 N
+p16 y= 640.1 x= 77.8 sz= 8.6 MM | 260
+p16 y= 646.7 x= 50.0 sz=11.5 MM | F =  = 477 N ≈ 480 N, which is about 500 N
+p16 y= 652.1 x= 71.6 sz= 8.6 MM | sin 33° 
+p17 y= 149.8 x= 50.0 sz=11.5 MM | vertical component of F is F cos 33° = 477 × cos 33° = 400 N
+p17 y= 178.0 x= 50.0 sz=11.5 MM | upthrust = weight of buoy + F cos 33°, and the upthrust is the 2.9 kN of displaced water
+p17 y= 206.2 x= 50.0 sz=11.5 MM | weight of buoy = 2900 − 400 = 2500 N
+p17 y= 234.4 x= 54.0 sz= 9.5 LR | ecf from (a)(i)
+p17 y= 290.7 x=440.0 sz=11.5 MM | 2500 N
+p18 y= 185.0 x=302.0 sz= 8.0 MM | θ bigger, F bigger
+p18 y= 215.0 x=301.0 sz= 8.0 MM | F cos θ
+p18 y= 258.0 x=222.0 sz= 8.0 MM | F sin θ
+p18 y= 377.5 x= 50.0 sz=11.5 MM | the horizontal component of F increases, to balance the larger force from the water
+p18 y= 405.7 x= 50.0 sz=11.5 MM | the vertical component F cos θ stays the same, because the upthrust and the weight of
+p18 y= 433.9 x= 50.0 sz=11.5 MM | the buoy do not change
+p18 y= 458.1 x= 56.7 sz= 7.1 MM | 222
+p18 y= 462.1 x= 50.0 sz=11.5 MM | F = F + F so F increases, and tan θ = F/F so θ increases too
+p18 y= 465.0 x= 82.6 sz= 7.1 MM | hvhv
+p19 y= 188.0 x=140.0 sz= 8.0 MM | air (backwards)
+p19 y= 222.0 x=336.0 sz= 8.0 MM | equal force forwards
+p19 y= 391.7 x= 50.0 sz=11.5 MM | the balloon pushes the air backwards out of the straw
+p19 y= 419.9 x= 50.0 sz=11.5 MM | by Newton’s third law, the air pushes the balloon forwards with an equal
+p19 y= 448.1 x= 50.0 sz=11.5 MM | force in the opposite direction
+p19 y= 476.2 x= 50.0 sz=11.5 MM | while this forward force is greater than the resistive forces (drag) on the
+p19 y= 504.4 x= 50.0 sz=11.5 MM | balloon, there is a resultant force forwards
+p19 y= 532.6 x= 50.0 sz=11.5 MM | by Newton’s second law, the resultant force causes the balloon to accelerate
+p19 y= 560.8 x= 50.0 sz=11.5 MM | as the speed increases the drag increases, so the resultant force falls and
+p19 y= 588.9 x= 50.0 sz=11.5 MM | the acceleration falls, until the resistive force equals the forward force
+p19 y= 617.1 x= 50.0 sz=11.5 MM | by Newton’s first law the resultant force is then zero, so the acceleration
+p19 y= 645.3 x= 50.0 sz=11.5 MM | is zero and the velocity is at its maximum
+p20 y= 415.1 x=283.8 sz= 7.1 MM | 45
+p20 y= 419.1 x= 50.0 sz=11.5 MM | useful work per lift is ΔW = FΔx = 4.4 × 10 × 15 = 6.6 × 10 J
+p20 y= 441.0 x=253.3 sz= 7.1 MM | 53
+p20 y= 445.0 x= 50.0 sz=11.5 MM | useful output power = W/t = 6.6 × 10 ÷ 70 = 9.4 × 10 W
+p20 y= 471.4 x=485.4 sz= 7.1 MM | 4
+p20 y= 475.4 x= 50.0 sz=11.5 MM | efficiency = useful power output ÷ total power input = 0.47, so input = 2.0 × 10 W
+p20 y= 612.3 x=486.6 sz= 7.1 MM | 4
+p20 y= 616.3 x=440.0 sz=11.5 MM | 2.0 × 10 W
+p21 y= 153.0 x=322.0 sz= 8.0 MM | W at 7.0 m
+p21 y= 197.0 x=352.0 sz= 8.0 MM | x = 22 m
+p21 y= 371.1 x= 50.0 sz=11.5 MM | take moments about the tower, where for balance the total clockwise moment equals
+p21 y= 399.3 x= 50.0 sz=11.5 MM | the total anticlockwise moment
+p21 y= 427.4 x= 50.0 sz=11.5 MM | the total clockwise moment is due to the load and the beam, and the total
+p21 y= 455.6 x= 50.0 sz=11.5 MM | anticlockwise moment is due to the counterweight
+p21 y= 483.8 x= 50.0 sz=11.5 MM | moving the load away from the tower increases its moment arm, so the clockwise
+p21 y= 512.0 x= 50.0 sz=11.5 MM | moment grows, so the counterweight must be moved further from the tower
+p21 y= 540.2 x= 50.0 sz=11.5 MM | to make its anticlockwise moment grow enough to rebalance the crane
+p22 y= 180.3 x= 50.0 sz=11.5 MM | the beam’s weight acts at its centre of gravity, 7.0 m from the tower on the load side
+p22 y= 204.4 x=257.9 sz= 7.1 MM | 55
+p22 y= 208.4 x= 50.0 sz=11.5 MM | total anticlockwise moment = 1.1 × 10 × 8.0 = 8.8 × 10 N m
+p22 y= 232.6 x=271.3 sz= 7.1 MM | 445
+p22 y= 236.6 x= 50.0 sz=11.5 MM | at the greatest load distance x, 3.0 × 10 × 7.0 + 4.4 × 10 x = 8.8 × 10
+p22 y= 255.2 x=105.5 sz= 5.3 MM | 55
+p22 y= 258.2 x= 70.7 sz= 8.6 MM | 8.8 × 10 − 2.1 × 10
+p22 y= 264.8 x= 50.0 sz=11.5 MM | x =  = 15.2 m
+p22 y= 267.2 x=130.1 sz= 5.3 MM | 4
+p22 y= 270.2 x= 95.3 sz= 8.6 MM | 4.4 × 10
+p22 y= 293.0 x= 50.0 sz=11.2 MM | the beam reaches 22 m from the tower, and 15.2 m < 22.0 m, so the crane would topple before
+p22 y= 321.1 x= 50.0 sz=11.5 MM | the load reached the end
+p22 y= 346.0 x=295.3 sz= 5.9 LR | 4565
+p22 y= 349.3 x= 54.0 sz= 9.5 LR | or for the load at 22 m, clockwise moment = 4.4 × 10 × 22 + 2.1 × 10 = 1.18 × 10 N m > 8.8 × 10 N m
+p23 y= 125.2 x=343.6 sz= 5.0 MM | −2
+p23 y= 128.0 x=300.0 sz= 8.0 MM | a = 2.1 m s
+p23 y= 158.0 x=271.0 sz= 8.0 MM | T
+p23 y= 304.0 x=274.0 sz= 8.0 MM | W = mg
+p23 y= 422.0 x= 50.0 sz=11.5 MM | the stress at which the material begins to undergo sudden, large plastic deformation
+p23 y= 568.4 x= 50.0 sz=11.5 MM | the tension from the cable is greater than the actor’s weight
+p23 y= 596.6 x= 50.0 sz=11.5 MM | so there is a resultant force upwards, and by ΣF = ma he accelerates upwards
+p24 y= 149.8 x= 50.0 sz=11.5 MM | W = mg = 77 × 9.81 = 755 N
+p24 y= 178.0 x= 50.0 sz=11.5 MM | ΣF = ma, so T − 755 = 77 × 2.1
+p24 y= 206.2 x= 50.0 sz=11.5 MM | T = 162 + 755 = 917 N, which is about 920 N
+p24 y= 461.4 x= 82.8 sz= 5.3 MM | 2−32
+p24 y= 464.4 x= 72.9 sz= 8.6 MM | πdπ × (7.6 × 10)
+p24 y= 467.0 x=250.0 sz= 7.1 MM | −52
+p24 y= 471.0 x= 50.0 sz=11.5 MM | A =  =  = 4.54 × 10 m
+p24 y= 476.4 x= 76.9 sz= 8.6 MM | 44
+p24 y= 492.5 x= 72.0 sz= 8.6 MM | F917
+p24 y= 495.1 x=214.3 sz= 7.1 MM | 7
+p24 y= 499.1 x= 50.0 sz=11.5 MM | σ =  =  Pa
+p24 y= 501.5 x=139.4 sz= 5.3 MM | −5  = 2.0 × 10
+p24 y= 504.5 x= 71.5 sz= 8.6 MM | A 4.54 × 10
+p24 y= 523.3 x=228.5 sz= 7.1 MM | 87
+p24 y= 527.3 x= 50.0 sz=11.5 MM | allowed stress = 0.15 × 2.5 × 10 = 3.75 × 10 Pa
+p24 y= 551.5 x= 96.6 sz= 7.1 MM | 77
+p24 y= 555.5 x= 50.0 sz=11.5 MM | 2.0 × 10 Pa < 3.75 × 10 Pa, and the stress is about 8% of the yield stress, so it is safe
+p24 y= 580.4 x=182.3 sz= 5.9 LR | 7
+p24 y= 583.7 x= 54.0 sz= 9.5 LR | using 920 N gives 2.03 × 10 Pa, which gives the same conclusion
+p25 y= 239.8 x= 50.0 sz=11.5 MM | the new cable has a greater cross‑sectional area with the same breaking stress, so a greater
+p25 y= 268.0 x= 50.0 sz=11.5 MM | force is needed to break it
+p25 y= 296.1 x= 50.0 sz=11.5 MM | its material has a lower Young modulus, so for the same stress the strain is greater
+p25 y= 324.3 x= 50.0 sz=11.5 MM | over the same length, the greater strain means a greater extension at the breaking point
+p25 y= 352.5 x= 50.0 sz=11.2 MM | both the force and the extension at breaking are larger, so the work done to break the new cable
+p25 y= 380.7 x= 50.0 sz=11.5 MM | is greater, and the work done is the area under its force‑extension graph

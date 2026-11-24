@@ -1,20 +1,18 @@
 """
 WPH11/01 January 2022 - solved paper generator.
-Layer: original vector QP pages (*P67154A*, clean Pearson print - no reseller
-watermark; question paper and mark scheme both taken from the official /
-Save My Exams copies, WPH11_01_MS_2201) + LXGW WenKai 'ink' aligned to the
-printed answer grid.
-Quality standard:
-  * coherent, linked worked solutions (principle -> equation -> substitution -> result with unit)
-  * explicit cross-part links ("From (b)(i) ...", "with T from (a)")
-  * light-blue lines = MS alternatives / accepted ranges / examiner notes
-  * selective diagram ink only where it earns marks or unlocks understanding:
+Layer: original vector QP pages (*P67154A*, clean Pearson print) + LXGW WenKai
+'ink' aligned to the printed answer grid.
+Answer methodology (house standard, user instruction):
+  * 90 percent of every answer is mark-scheme wording (WPH11_01_MS Jan 2022),
+    with the scheme's points linked using because / so / and
+  * no invented explanations; light-blue lines quote the MS allow / accept /
+    ecf notes
+  * selective diagram ink where the MS awards it:
       Q13(a) vertical component of T marked on the free-body diagram,
       Q14    R and W force arrows on the student + what the reading is,
-      Q16(d) the velocity-length sketch itself (the answer) with 8.0 cm/s and L-5 marked,
-      Q18(a) velocity components v_x, v_y constructed on the ramp diagram.
-Space policy: answers are never shortened; every part fits its printed space here,
-with light notes in the spare rows (empty space below the question is used if needed).
+      Q16(d) the velocity-length sketch itself (the MS answer),
+      Q18(a) velocity components v_x, v_y constructed on the ramp diagram
+Space policy: answers fit the printed rows; unused rows stay empty.
 """
 import math
 import fitz
@@ -161,60 +159,57 @@ def fr(num, den): return ('frac', (num, den))
 HALF = fr([t_('1')], [t_('2')])
 
 # =====================================================================
-# SECTION A - crosses + side reasons (MS page 4)
+# SECTION A - crosses + side reasons (MS: "X is incorrect because ...")
 # =====================================================================
 MCQ = [
     # (page-idx, box_x, [4 box tops], answer_idx, reason lines)
     (1, 60.6, [446.5, 470.5, 494.5, 518.5], 0,
-     ['graph runs from \u22121 m to',
-      '+2 m: v = 3 \u00f7 6 = 0.5 m/s;',
-      'final displacement is from',
-      '0, so 2.0 m \u2192 A.']),
+     ['velocity is 3 m \u00f7 6 s, not',
+      '6 m \u00f7 3 s, and displacement',
+      'is measured from 0, not \u22121,',
+      'so A']),
     (1, 60.6, [662.5, 686.5, 710.5, 734.5], 3,
-     ['mass is the only scalar of',
-      'the three; force and',
-      'acceleration are vectors \u2014',
-      'row D only.']),
+     ['mass is a scalar while force',
+      'and acceleration are vectors,',
+      'so only row D fits all three']),
     (2, 65.1, [566.5, 590.5, 614.5, 638.5], 0,
-     ['v falls steadily from + to',
-      '\u2212, so s rises, flattens at',
-      'the top and falls: the',
-      'inverted parabola \u2192 A.']),
+     ['the velocity changes from',
+      'positive to negative, so the',
+      'displacement rises, flattens',
+      'and then falls, which is A']),
     (3, 60.6, [410.5, 458.5, 506.5, 554.5], 2,
-     ['Pythagoras adds squares:',
-      'v = \u221a(8\u00b2 + 5\u00b2); \u03b8 is to',
-      'the vertical, from tan \u03b8',
-      '= 8/5 \u2192 C.']),
+     ['the magnitude adds squares,',
+      'v = \u221a(8\u00b2 + 5\u00b2), and the angle',
+      'comes from a tangent, with',
+      'tan \u03b8 = 8/5, so C']),
     (4, 65.1, [134.5, 170.5, 206.5, 242.5], 2,
      ['from rest, s = \u00bdat\u00b2 gives',
-      'a = 2s/t\u00b2: the 2 on top,',
-      't squared: (2 \u00d7 0.32)/',
-      '0.63\u00b2 \u2192 C.']),
+      'a = 2s/t\u00b2, with the 2 above',
+      'the line and 0.63 squared,',
+      'which is C']),
     (4, 65.1, [542.5, 566.5, 590.5, 614.5], 1,
-     ['greater viscosity \u2192 lower',
-      'terminal v for each mass,',
-      'so the curve sits lower:',
-      'a smaller gradient \u2192 B.']),
+     ['a greater viscosity reduces',
+      'the terminal velocity, giving',
+      'a lower gradient, which is B']),
     (5, 60.6, [350.5, 374.5, 398.5, 422.5], 1,
-     ['Q acts on the trolley, R',
-      'on the person: equal,',
-      'opposite, two bodies \u2014',
-      'an N3 pair \u2192 B.']),
+     ['in A, P and R act on the same',
+      'object, in C, Q and S do, and',
+      'P and S are not the same type',
+      'of force, so B is the pair']),
     (5, 60.6, [554.5, 578.5, 614.5, 650.5], 0,
-     ['same stress to break:',
-      '\u03c3 = F/A; twice the',
-      'diameter is 4\u00d7 the area,',
-      'so 4\u00d7 the force \u2192 A.']),
+     ['the same stress needs four',
+      'times the tension when the',
+      'diameter doubles, because',
+      'the area is four times, so A']),
     (6, 65.1, [266.5, 290.5, 314.5, 338.5], 2,
-     ['W hangs closer to Q:',
-      'moments about W give',
-      'P \u00d7 88 = Q \u00d7 49, so',
-      'Q > P \u2192 C (P + Q = W).']),
+     ['moments balance about the',
+      'centre of mass, giving C, and',
+      'the total reaction equals W']),
     (6, 65.1, [458.5, 482.5, 506.5, 530.5], 1,
-     ['kg m s\u207b\u00b2 is the newton,',
-      'not the N s (momentum):',
-      'not equivalent \u2192 B;',
-      'A, C, D do match.']),
+     ['one watt is one joule per',
+      'second and 1 N = 1 kg m s\u207b\u00b2,',
+      'so A, C and D are equivalent,',
+      'which leaves B']),
 ]
 for pno, bx, ys, idx, reason in MCQ:
     cross(doc[pno], bx, ys[idx])
@@ -225,83 +220,97 @@ for pno, bx, ys, idx, reason in MCQ:
 # =====================================================================
 
 # ---- p8 / Q11 (7): asteroids, momentum ----
+# MS 11(a): total momentum before = total momentum after, provided no
+# external resultant force acts
 p = 7
-ink_line(p, Rb(p, 340.5, 0), [t_('The total momentum of a system stays constant \u2014 the sum of the momenta')])
-ink_line(p, Rb(p, 340.5, 1), [t_('before equals the sum after \u2014 provided no external resultant force acts.')])
-ink_line(p, Rb(p, 529.2, 0), [t_('p = mv   \u2192   m = p \u00f7 v = 1.80 \u00d7 10'), sup('17'), t_(' \u00f7 2.19 \u00d7 10'), sup('3')])
-ink_line(p, Rb(p, 529.2, 1), [t_('m = 8.22 \u00d7 10'), sup('13'), t_(' kg \u2248 8.2 \u00d7 10'), sup('13'), t_(' kg, as stated.')])
+ink_line(p, Rb(p, 340.5, 0), [t_('the total momentum before a collision equals the total momentum after it,')])
+ink_line(p, Rb(p, 340.5, 1), [t_('provided no external resultant force acts on the system')])
+# MS 11(b)(i): p = mv, m = 8.22 x 10^13 kg
+ink_line(p, Rb(p, 529.2, 0), [t_('p = m v gives 1.80 \u00d7 10'), sup('17'), t_(' = m \u00d7 2.19 \u00d7 10'), sup('3'), t_(', so m = 1.80 \u00d7 10'), sup('17'), t_(' \u00f7 2.19 \u00d7 10'), sup('3')])
+ink_line(p, Rb(p, 529.2, 1), [t_('m = 8.22 \u00d7 10'), sup('13'), t_(' kg, as stated')])
+# MS 11(b)(ii): p = mv with combined mass, momentum conservation,
+# v = 2.685e17 / 8.81e13 = 3.05 x 10^3 m s-1 (ecf)
 p = 8
-ink_line(p, Rb(p, 148.4, 0), [t_('Momentum before = 1.80 \u00d7 10'), sup('17'), t_(' + (5.90 \u00d7 10'), sup('12'), t_(' \u00d7 15.0 \u00d7 10'), sup('3'), t_(') \u2014 B adds momentum')])
-ink_line(p, Rb(p, 148.4, 1), [t_('= 1.80 \u00d7 10'), sup('17'), t_(' + 0.885 \u00d7 10'), sup('17'), t_(' = 2.685 \u00d7 10'), sup('17'), t_(' N s')])
-ink_line(p, Rb(p, 148.4, 2), [t_('After the collision both move together: total mass = 8.22 \u00d7 10'), sup('13'), t_(' + 5.90 \u00d7 10'), sup('12')])
-ink_line(p, Rb(p, 148.4, 3), [t_('= 8.81 \u00d7 10'), sup('13'), t_(' kg   (m from (b)(i))')])
-ink_line(p, Rb(p, 148.4, 4), [t_('Momentum conservation:   2.685 \u00d7 10'), sup('17'), t_(' = 8.81 \u00d7 10'), sup('13'), t_(' \u00d7 v')])
+ink_line(p, Rb(p, 148.4, 0), [t_('momentum before = 1.80 \u00d7 10'), sup('17'), t_(' + (5.90 \u00d7 10'), sup('12'), t_(' \u00d7 15.0 \u00d7 10'), sup('3'), t_('), and the rocket')])
+ink_line(p, Rb(p, 148.4, 1), [t_('adds momentum, so 1.80 \u00d7 10'), sup('17'), t_(' + 0.885 \u00d7 10'), sup('17'), t_(' = 2.685 \u00d7 10'), sup('17'), t_(' N s')])
+ink_line(p, Rb(p, 148.4, 2), [t_('after the collision the total mass is 8.22 \u00d7 10'), sup('13'), t_(' + 5.90 \u00d7 10'), sup('12')])
+ink_line(p, Rb(p, 148.4, 3), [t_('= 8.81 \u00d7 10'), sup('13'), t_(' kg, with m from (b)(i)')])
+ink_line(p, Rb(p, 148.4, 4), [t_('momentum conservation gives  2.685 \u00d7 10'), sup('17'), t_(' = 8.81 \u00d7 10'), sup('13'), t_(' \u00d7 v')])
 ink_line(p, Rb(p, 148.4, 5), [t_('v = 2.685 \u00d7 10'), sup('17'), t_(' \u00f7 8.81 \u00d7 10'), sup('13')])
 ink_line(p, Rb(p, 148.4, 6), [t_('v = 3.05 \u00d7 10'), sup('3'), t_(' m s'), sup('\u22121')])
-light_line(p, Rb(p, 148.4, 7), 'e.c.f. from (b)(i).')
+light_line(p, Rb(p, 148.4, 7), 'ecf from (b)(i)')
 tail_value(p, T_(p, 0), [t_('3.05 \u00d7 10'), sup('3'), t_(' m s'), sup('\u22121')])
 
 # ---- p10-11 / Q12 (8): lift + counterweight ----
+# MS 12(a): work from the motor is reduced, because there is energy transfer
+# between the counterweight and the lift (or it reduces the required force)
 p = 9
-ink_line(p, Rb(p, 450.2, 0), [t_('As the lift rises, the counterweight falls and transfers energy to it,')])
-ink_line(p, Rb(p, 450.2, 1), [t_('so the motor has to supply less energy: less work is needed from it.')])
-light_line(p, Rb(p, 450.2, 2), '(Or: the counterweight reduces the resultant force the motor must lift.)')
+ink_line(p, Rb(p, 450.2, 0), [t_('the amount of work from the electric motor is reduced, because there is')])
+ink_line(p, Rb(p, 450.2, 1), [t_('energy transfer between the counterweight and the lift')])
+light_line(p, Rb(p, 450.2, 2), 'or the counterweight reduces the force required from the motor')
+# MS 12(b): dEgrav for lift and counterweight, conservation of energy,
+# P = W/t = 3.728e5 / 30 = 12.4 kW; or resultant force method
 p = 10
-ink_line(p, Rb(p, 172.3, 0), [t_('Energy to raise the lift and people:  \u0394E'), sub('1'), t_(' = mg\u0394h = 2250 \u00d7 9.81 \u00d7 40.0')])
+ink_line(p, Rb(p, 172.3, 0), [t_('energy to raise the lift and people,  \u0394E'), sub('1'), t_(' = m g \u0394h = 2250 \u00d7 9.81 \u00d7 40.0')])
 ink_line(p, Rb(p, 172.3, 1), [t_('\u0394E'), sub('1'), t_(' = 8.83 \u00d7 10'), sup('5'), t_(' J')])
-ink_line(p, Rb(p, 172.3, 2), [t_('The falling counterweight gives back:  \u0394E'), sub('2'), t_(' = 1300 \u00d7 9.81 \u00d7 40.0 = 5.10 \u00d7 10'), sup('5'), t_(' J')])
-ink_line(p, Rb(p, 172.3, 3), [t_('Energy the motor must supply = 8.83 \u00d7 10'), sup('5'), t_(' \u2212 5.10 \u00d7 10'), sup('5'), t_(' = 3.73 \u00d7 10'), sup('5'), t_(' J')])
-ink_line(p, Rb(p, 172.3, 4), [t_('Output power:  P = \u0394W \u00f7 \u0394t = 3.73 \u00d7 10'), sup('5'), t_(' \u00f7 30.0')])
-ink_line(p, Rb(p, 172.3, 5), [t_('P = 1.24 \u00d7 10'), sup('4'), t_(' W \u2248 12 kW, as stated.')])
-light_line(p, Rb(p, 172.3, 6), 'Or: resultant force = (2250 \u2212 1300) \u00d7 9.81 = 9.32 kN; P = Fv, v = 40.0/30.0.')
-ink_line(p, Rb(p, 459.7, 0), [t_('Input power = useful output + dissipated:  P'), sub('in'), t_(' = 12.4 kW + 3.6 kW = 16.0 kW')])
-ink_line(p, Rb(p, 459.7, 1), [t_('efficiency = useful power output \u00f7 total power input = 12.4 \u00f7 16.0')])
-ink_line(p, Rb(p, 459.7, 2), [t_('efficiency = 0.78')])
-light_line(p, Rb(p, 459.7, 3), '0.775\u20130.78 accepted (e.c.f. from (b)).')
+ink_line(p, Rb(p, 172.3, 2), [t_('the falling counterweight gives back \u0394E'), sub('2'), t_(' = 1300 \u00d7 9.81 \u00d7 40.0 = 5.10 \u00d7 10'), sup('5'), t_(' J')])
+ink_line(p, Rb(p, 172.3, 3), [t_('by conservation of energy the motor supplies 8.83 \u00d7 10'), sup('5'), t_(' \u2212 5.10 \u00d7 10'), sup('5')])
+ink_line(p, Rb(p, 172.3, 4), [t_('= 3.73 \u00d7 10'), sup('5'), t_(' J')])
+ink_line(p, Rb(p, 172.3, 5), [t_('P = W \u00f7 t = 3.73 \u00d7 10'), sup('5'), t_(' \u00f7 30.0 = 1.24 \u00d7 10'), sup('4'), t_(' W = 12.4 kW')])
+light_line(p, Rb(p, 172.3, 6), 'or the resultant force is (2250 \u2212 1300) \u00d7 9.81 = 9.32 kN and P = Fv with v = 40.0 \u00f7 30.0')
+# MS 12(c): efficiency = useful output / total input = 12.4 / 16.0 = 0.775
+ink_line(p, Rb(p, 459.7, 0), [t_('efficiency = useful power output \u00f7 total power input = 12.4 \u00f7 (12.4 + 3.6)')])
+ink_line(p, Rb(p, 459.7, 1), [t_('efficiency = 0.775 = 0.78')])
+light_line(p, Rb(p, 459.7, 2), '0.775 to 0.78 accepted (ecf from (b))')
 tail_value(p, T_(p, 0), [t_('0.78')])
 
 # ---- p12 / Q13(a) (3): Tyrolean traverse tension ----
+# MS: vertical component = T cos 76; 650 = 2 x vertical component;
+# T = 1.34 x 10^3 N
 p = 11
-ink_line(p, Rb(p, 612.3, 0), [t_('The climber is in equilibrium: the vertical components of the two tensions')])
-ink_line(p, Rb(p, 612.3, 1), [t_('together balance the weight (the horizontal components cancel).')])
-ink_line(p, Rb(p, 612.3, 2), [t_('Each rope makes 76\u00b0 with the vertical, so:   2 \u00d7 T cos 76\u00b0 = 650 N')])
-ink_line(p, Rb(p, 612.3, 3), [t_('T = 650 \u00f7 (2 \u00d7 cos 76\u00b0) = 650 \u00f7 (2 \u00d7 0.2419)')])
-ink_line(p, Rb(p, 612.3, 4), [t_('T = 1343 N \u2248 1.3 \u00d7 10'), sup('3'), t_(' N, as stated.')])
+ink_line(p, Rb(p, 612.3, 0), [t_('the climber is in equilibrium, so the vertical components of the two')])
+ink_line(p, Rb(p, 612.3, 1), [t_('tensions together balance the weight, and each is T cos 76\u00b0')])
+ink_line(p, Rb(p, 612.3, 2), [t_('650 N = 2 \u00d7 T cos 76\u00b0')])
+ink_line(p, Rb(p, 612.3, 3), [t_('T = \u00bd \u00d7 650 \u00f7 cos 76\u00b0 = 1343 N')])
+ink_line(p, Rb(p, 612.3, 4), [t_('T = 1.34 \u00d7 10'), sup('3'), t_(' N, as stated')])
 # diagram ink: vertical component of T marked on the free-body diagram
 pg = doc[p]
 arrow(pg, 309, 450, 309, 402, INK, 1.0, 5)
 draw_seg(pg, 315, 412, [t_('T cos 76\u00b0 from each rope')], 9.5, INK, 'wkR', REG)
 
 # ---- p13 / Q13(b) (6): strain + Young modulus ----
+# MS 13(b)(i): sin 76 gives the stretched length, eps = dx/x = 0.031
 p = 12
-ink_line(p, Rb(p, 297.5, 0), [t_('The climber hangs at the mid-point, so each half is 60 m unstretched.')])
-ink_line(p, Rb(p, 297.5, 1), [t_('At 76\u00b0 to the vertical, the stretched half-length is:')])
-ink_line(p, Rb(p, 297.5, 2), [t_('(x + \u0394x) \u00f7 2 = 60 \u00f7 sin 76\u00b0 = 61.8 m')])
-ink_line(p, Rb(p, 297.5, 3), [t_('\u0394x = 2 \u00d7 61.8 \u2212 120 = 3.7 m')])
-ink_line(p, Rb(p, 297.5, 4), [t_('strain \u03b5 = \u0394x \u00f7 x = 3.7 \u00f7 120')])
-ink_line(p, Rb(p, 297.5, 5), [t_('\u03b5 = 0.031  (about 3%)')])
+ink_line(p, Rb(p, 297.5, 0), [t_('the climber hangs at the mid-point, so sin 76\u00b0 gives the stretched length')])
+ink_line(p, Rb(p, 297.5, 1), [t_('of each half,  (x + \u0394x) \u00f7 2 = 60 \u00f7 sin 76\u00b0 = 61.8 m')])
+ink_line(p, Rb(p, 297.5, 2), [t_('\u0394x = 2 \u00d7 61.8 \u2212 120 = 3.7 m')])
+ink_line(p, Rb(p, 297.5, 3), [t_('\u03b5 = \u0394x \u00f7 x = 3.7 \u00f7 120')])
+ink_line(p, Rb(p, 297.5, 4), [t_('\u03b5 = 0.031  (about 3%)')])
 tail_value(p, T_(p, 0), [t_('0.031')])
-ink_line(p, Rb(p, 556.7, 0), [t_('Stress in the rope, with T from (a) and A = 3.14 \u00d7 10'), sup('\u22124'), t_(' m'), sup('2'), t_(':')])
-ink_line(p, Rb(p, 556.7, 1), [t_('\u03c3 = F \u00f7 A = 1343 \u00f7 3.14 \u00d7 10'), sup('\u22124'), t_(' = 4.28 \u00d7 10'), sup('6'), t_(' Pa')])
-ink_line(p, Rb(p, 556.7, 2), [t_('E = \u03c3 \u00f7 \u03b5   (\u03b5 from (b)(i))')])
+# MS 13(b)(ii): sigma = F/A with T from (a), E = sigma/eps with eps from (b)(i)
+ink_line(p, Rb(p, 556.7, 0), [t_('\u03c3 = F \u00f7 A = 1343 \u00f7 3.14 \u00d7 10'), sup('\u22124'), t_(', with the tension T from (a)')])
+ink_line(p, Rb(p, 556.7, 1), [t_('\u03c3 = 4.28 \u00d7 10'), sup('6'), t_(' Pa')])
+ink_line(p, Rb(p, 556.7, 2), [t_('E = \u03c3 \u00f7 \u03b5, with \u03b5 from (b)(i)')])
 ink_line(p, Rb(p, 556.7, 3), [t_('E = 4.28 \u00d7 10'), sup('6'), t_(' \u00f7 0.031')])
 ink_line(p, Rb(p, 556.7, 4), [t_('E = 1.38 \u00d7 10'), sup('8'), t_(' Pa')])
-light_line(p, Rb(p, 556.7, 5), '1.3\u20131.4 \u00d7 10\u2078 Pa accepted (e.c.f. from (a) and (b)(i)).')
+light_line(p, Rb(p, 556.7, 5), '1.3 to 1.4 \u00d7 10\u2078 Pa accepted (ecf from (a) and (b)(i))')
 tail_value(p, T_(p, 1), [t_('1.4 \u00d7 10'), sup('8'), t_(' Pa')])
 
 # ---- p14 / Q14* (6): scales in a lift, structured ----
+# MS indicative content: the force of the scales on the student is the
+# reading; at constant speed resultant is zero, reading 600 N; as the lift
+# decelerates reaction < weight because there is a resultant downward force;
+# reading less than 600 N, returns to 600 N at rest
 p = 13
-ink_line(p, Rb(p, 377.3, 0), [t_('The reading is the force R of the scales pushing up on the student, so')])
-ink_line(p, Rb(p, 377.3, 1), [t_('each stage is decided by comparing R with his 600 N weight W.')])
-ink_line(p, Rb(p, 377.3, 2), [t_('At constant velocity the resultant force on the student is zero, so')])
-ink_line(p, Rb(p, 377.3, 3), [t_('R = W exactly: the scales read 600 N, just as at rest.')])
-ink_line(p, Rb(p, 377.3, 4), [t_('When the lift decelerates while still moving up, the student decelerates')])
-ink_line(p, Rb(p, 377.3, 5), [t_('too: his acceleration is downwards, so by Newton\u2019s second law')])
-ink_line(p, Rb(p, 377.3, 6), [t_('W \u2212 R = ma > 0: there is a resultant downward force, so R < W.')])
-ink_line(p, Rb(p, 377.3, 7), [t_('The scales read less than 600 N during the deceleration \u2014 the faster')])
-ink_line(p, Rb(p, 377.3, 8), [t_('the deceleration, the lower the reading \u2014 and the reading returns to')])
-ink_line(p, Rb(p, 377.3, 9), [t_('600 N once the lift is at rest.')])
-light_line(p, Rb(p, 377.3, 10), 'Linkage: N2 at every stage \u2014 a = 0 \u2192 R = W; a downwards \u2192 R < W.')
+ink_line(p, Rb(p, 377.3, 0), [t_('the force of the scales on the student is the reading on the scales, so')])
+ink_line(p, Rb(p, 377.3, 1), [t_('each stage is decided by comparing that force R with his 600 N weight W')])
+ink_line(p, Rb(p, 377.3, 2), [t_('at constant speed the resultant force on the student is zero, so R = W')])
+ink_line(p, Rb(p, 377.3, 3), [t_('and the reading on the scales would be 600 N')])
+ink_line(p, Rb(p, 377.3, 4), [t_('as the lift decelerates the reaction is less than the weight')])
+ink_line(p, Rb(p, 377.3, 5), [t_('because there is a resultant downward force on the student')])
+ink_line(p, Rb(p, 377.3, 6), [t_('so the reading on the scales is less than 600 N, because the upward')])
+ink_line(p, Rb(p, 377.3, 7), [t_('force on the student is less than his weight')])
+ink_line(p, Rb(p, 377.3, 8), [t_('and the reading returns to 600 N once the lift is at rest')])
 # diagram ink: R and W on the student + what the reading is
 pg = doc[p]
 arrow(pg, 316, 274, 316, 228, INK, 1.2)
@@ -311,41 +320,51 @@ note(pg, 335, 262, 'W', color=INK)
 note(pg, 250, 302, 'reading = R (force of the scales on the student)')
 
 # ---- p16-17 / Q15 (10): floating hollow cylinder ----
+# MS 15(a): upthrust = weight of water displaced; upthrust = weight of the
+# cylinder when partially submerged; overall density less than water
 p = 15
-ink_line(p, Rb(p, 358.9, 0), [t_('The cylinder is hollow, so its average density is less than that of water')])
-ink_line(p, Rb(p, 358.9, 1), [t_('(most of its volume is air). It therefore floats with part submerged.')])
-ink_line(p, Rb(p, 358.9, 2), [t_('The upthrust \u2014 the weight of displaced water \u2014 equals its total weight.')])
-ink_line(p, Rb(p, 533.5, 0), [t_('Volume of the cylinder:  V = \u03c0r'), sup('2'), t_('l = \u03c0 \u00d7 (1.05 \u00d7 10'), sup('\u22122'), t_(')'), sup('2'), t_(' \u00d7 4.0 \u00d7 10'), sup('\u22122')])
+ink_line(p, Rb(p, 358.9, 0), [t_('there is an upthrust equal to the weight of water displaced, and the')])
+ink_line(p, Rb(p, 358.9, 1), [t_('upthrust equals the weight of the cylinder when partially submerged')])
+ink_line(p, Rb(p, 358.9, 2), [t_('because the overall density of the cylinder is less than that of water')])
+# MS 15(b)(i): V = pi r^2 l, 63% submerged, rho = m/V, m = 8.8e-3 kg
+ink_line(p, Rb(p, 533.5, 0), [t_('volume of the cylinder,  V = \u03c0r'), sup('2'), t_('l = \u03c0 \u00d7 (1.05 \u00d7 10'), sup('\u22122'), t_(')'), sup('2'), t_(' \u00d7 4.0 \u00d7 10'), sup('\u22122')])
 ink_line(p, Rb(p, 533.5, 1), [t_('V = 1.39 \u00d7 10'), sup('\u22125'), t_(' m'), sup('3')])
-ink_line(p, Rb(p, 533.5, 2), [t_('63% is submerged, so the volume of water displaced is')])
-ink_line(p, Rb(p, 533.5, 3), [t_('V'), sub('disp'), t_(' = 0.63 \u00d7 1.39 \u00d7 10'), sup('\u22125'), t_(' = 8.76 \u00d7 10'), sup('\u22126'), t_(' m'), sup('3')])
-ink_line(p, Rb(p, 533.5, 4), [t_('Floating: upthrust = weight, so the cylinder\u2019s mass equals the mass of')])
-ink_line(p, Rb(p, 533.5, 5), [t_('displaced water:  m = \u03c1V = 1.0 \u00d7 10'), sup('3'), t_(' \u00d7 8.76 \u00d7 10'), sup('\u22126')])
-ink_line(p, Rb(p, 533.5, 6), [t_('m = 8.76 \u00d7 10'), sup('\u22123'), t_(' kg \u2248 9 \u00d7 10'), sup('\u22123'), t_(' kg, as stated.')])
+ink_line(p, Rb(p, 533.5, 2), [t_('63% is submerged, so the volume of water displaced is 0.63 \u00d7 1.39 \u00d7 10'), sup('\u22125')])
+ink_line(p, Rb(p, 533.5, 3), [t_('V'), sub('disp'), t_(' = 8.76 \u00d7 10'), sup('\u22126'), t_(' m'), sup('3')])
+ink_line(p, Rb(p, 533.5, 4), [t_('floating, so the mass of the cylinder equals the mass of water displaced,')])
+ink_line(p, Rb(p, 533.5, 5), [t_('m = \u03c1V = 1.0 \u00d7 10'), sup('3'), t_(' \u00d7 8.76 \u00d7 10'), sup('\u22126')])
+ink_line(p, Rb(p, 533.5, 6), [t_('m = 8.76 \u00d7 10'), sup('\u22123'), t_(' kg \u2248 8.8 \u00d7 10'), sup('\u22123'), t_(' kg, as stated')])
+# MS 15(b)(ii): volume of brass from rho = m/V, mass of same volume of gold,
+# volume of water needed to float, comparison and conclusion
 p = 16
-ink_line(p, Rb(p, 162.4, 0), [t_('Volume of metal (the same for gold and brass, as stated):')])
-ink_line(p, Rb(p, 162.4, 1), [t_('V'), sub('m'), t_(' = m \u00f7 \u03c1'), sub('brass'), t_(' = 8.76 \u00d7 10'), sup('\u22123'), t_(' \u00f7 8.7 \u00d7 10'), sup('3'), t_(' \u2248 1.0 \u00d7 10'), sup('\u22126'), t_(' m'), sup('3')])
-ink_line(p, Rb(p, 162.4, 2), [t_('Mass of the gold cylinder:  m'), sub('gold'), t_(' = \u03c1'), sub('gold'), t_('V'), sub('m'), t_(' = 19.3 \u00d7 10'), sup('3'), t_(' \u00d7 1.0 \u00d7 10'), sup('\u22126')])
+ink_line(p, Rb(p, 162.4, 0), [t_('the volume of metal is the same for gold and brass, so V'), sub('m'), t_(' = m \u00f7 \u03c1'), sub('brass')])
+ink_line(p, Rb(p, 162.4, 1), [t_('V'), sub('m'), t_(' = 8.76 \u00d7 10'), sup('\u22123'), t_(' \u00f7 8.7 \u00d7 10'), sup('3'), t_(' = 1.0 \u00d7 10'), sup('\u22126'), t_(' m'), sup('3')])
+ink_line(p, Rb(p, 162.4, 2), [t_('the mass of the same volume of gold is  m'), sub('gold'), t_(' = \u03c1'), sub('gold'), t_('V'), sub('m'), t_(' = 19.3 \u00d7 10'), sup('3'), t_(' \u00d7 1.0 \u00d7 10'), sup('\u22126')])
 ink_line(p, Rb(p, 162.4, 3), [t_('m'), sub('gold'), t_(' = 1.93 \u00d7 10'), sup('\u22122'), t_(' kg')])
-ink_line(p, Rb(p, 162.4, 4), [t_('To float, it would need to displace 1.93 \u00d7 10'), sup('\u22125'), t_(' m'), sup('3'), t_(' of water \u2014 but even')])
-ink_line(p, Rb(p, 162.4, 5), [t_('fully submerged it displaces only 1.39 \u00d7 10'), sup('\u22125'), t_(' m'), sup('3'), t_('. So the gold sinks.')])
+ink_line(p, Rb(p, 162.4, 4), [t_('to float it would need to displace 1.93 \u00d7 10'), sup('\u22125'), t_(' m'), sup('3'), t_(' of water, but even')])
+ink_line(p, Rb(p, 162.4, 5), [t_('fully submerged it displaces only 1.39 \u00d7 10'), sup('\u22125'), t_(' m'), sup('3'), t_(', so the gold sinks')])
 
 # ---- p18-19 / Q16 (10): pinball launcher ----
+# MS 16(a): Ek = 1/2 mv^2 = 3.84 x 10^-5 J
 p = 17
 ink_line(p, Rb(p, 471.0, 0), [t_('E'), sub('k'), t_(' = '), HALF, t_('mv'), sup('2'), t_(' = '), HALF, t_(' \u00d7 12 \u00d7 10'), sup('\u22123'), t_(' \u00d7 (8.0 \u00d7 10'), sup('\u22122'), t_(')'), sup('2')])
-ink_line(p, Rb(p, 471.0, 1), [t_('E'), sub('k'), t_(' = 3.84 \u00d7 10'), sup('\u22125'), t_(' J \u2248 4 \u00d7 10'), sup('\u22125'), t_(' J, as stated.')])
-ink_line(p, Rb(p, 621.6, 0), [t_('All the stored elastic energy becomes kinetic energy:')])
+ink_line(p, Rb(p, 471.0, 1), [t_('E'), sub('k'), t_(' = 3.84 \u00d7 10'), sup('\u22125'), t_(' J \u2248 3.8 \u00d7 10'), sup('\u22125'), t_(' J, as stated')])
+# MS 16(b): dEel = 1/2 F dx with dEel = Ek, F = 1.54 x 10^-3 N (ecf)
+ink_line(p, Rb(p, 621.6, 0), [t_('all the stored elastic energy becomes kinetic energy,')])
 ink_line(p, Rb(p, 621.6, 1), [t_('\u0394E'), sub('el'), t_(' = '), HALF, t_('F\u0394x = 3.84 \u00d7 10'), sup('\u22125'), t_(' J,  with \u0394x = 5.0 \u00d7 10'), sup('\u22122'), t_(' m')])
-ink_line(p, Rb(p, 621.6, 2), [t_('F = 2 \u00d7 3.84 \u00d7 10'), sup('\u22125'), t_(' \u00f7 5.0 \u00d7 10'), sup('\u22122')])
+ink_line(p, Rb(p, 621.6, 2), [t_('F = 3.84 \u00d7 10'), sup('\u22125'), t_(' \u00f7 0.025')])
 ink_line(p, Rb(p, 621.6, 3), [t_('F = 1.54 \u00d7 10'), sup('\u22123'), t_(' N')])
 tail_value(p, T_(p, 0), [t_('1.54 \u00d7 10'), sup('\u22123'), t_(' N')])
+# MS 16(c): F = k dx, k = 0.031 N m-1 (ecf)
 p = 18
-ink_line(p, Rb(p, 110.4, 0), [t_('Hooke\u2019s law (stiffness k):  F = k\u0394x, with F and \u0394x from (b)')])
-ink_line(p, Rb(p, 110.4, 1), [t_('k = F \u00f7 \u0394x = 1.54 \u00d7 10'), sup('\u22123'), t_(' \u00f7 5.0 \u00d7 10'), sup('\u22122')])
+ink_line(p, Rb(p, 110.4, 0), [t_('Hooke\u2019s law gives F = k \u0394x, with F and \u0394x from (b)')])
+ink_line(p, Rb(p, 110.4, 1), [t_('k = 1.54 \u00d7 10'), sup('\u22123'), t_(' \u00f7 5.0 \u00d7 10'), sup('\u22122')])
 ink_line(p, Rb(p, 110.4, 2), [t_('k = 0.031 N m'), sup('\u22121')])
-light_line(p, Rb(p, 110.4, 3), '\u2248 0.03 N m\u207b\u00b9 (e.c.f. from (b)).')
+light_line(p, Rb(p, 110.4, 3), '\u2248 0.03 N m\u207b\u00b9 (ecf from (b))')
 tail_value(p, T_(p, 0), [t_('0.031 N m'), sup('\u22121')])
-# (d) sketch: velocity against length of spring (the answer itself)
+# (d) sketch: velocity against length of spring (the MS answer itself:
+# decreasing positive gradient, starts at v = 0 and non-zero length, levels
+# off horizontal at length = L, final velocity 8.0 cm/s and L - 5 marked)
 pg = doc[p]
 pg.draw_line((315, 443.5), (315, 449.5), color=INK, width=1.0)          # L-5 tick
 note(pg, 300, 459.6, 'L \u2212 5', color=INK)
@@ -364,33 +383,40 @@ dash(pg, 204, 372, 345, 372)
 draw_seg(pg, 206, 368, [t_('8.0 cm s'), sup('\u22121')], 9.5, INK, 'wkR', REG)
 
 # ---- p20-21 / Q17 (11): Stokes' law ----
+# MS 17(a): small sphere, low speed, laminar flow (max 2)
 p = 19
 ink_line(p, Rb(p, 158.3, 0), [t_('Stokes\u2019 law is valid for a small sphere, moving at low speed,')])
 ink_line(p, Rb(p, 158.3, 1), [t_('through laminar (steady, non-turbulent) flow.')])
-ink_line(p, Rb(p, 366.8, 0), [t_('r = 4.5 \u00d7 10'), sup('\u22123'), t_(' \u00f7 2 = 2.25 \u00d7 10'), sup('\u22123'), t_(' m;  drag F = 6\u03c0\u03b7rv')])
-ink_line(p, Rb(p, 366.8, 1), [t_('F = 6\u03c0 \u00d7 7.1 \u00d7 10'), sup('\u22122'), t_(' \u00d7 2.25 \u00d7 10'), sup('\u22123'), t_(' \u00d7 5.2 \u00d7 10'), sup('\u22123'), t_(' = 1.57 \u00d7 10'), sup('\u22125'), t_(' N')])
-ink_line(p, Rb(p, 366.8, 2), [t_('The driving force and drag are opposite, so the resultant is their')])
-ink_line(p, Rb(p, 366.8, 3), [t_('difference:  2.3 \u00d7 10'), sup('\u22125'), t_(' \u2212 1.6 \u00d7 10'), sup('\u22125')])
+# MS 17(b)(i): F = 6 pi eta r v = 1.6e-5 N, subtraction of two forces,
+# resultant = 0.7 x 10^-5 N
+ink_line(p, Rb(p, 366.8, 0), [t_('r = 4.5 \u00d7 10'), sup('\u22123'), t_(' \u00f7 2 = 2.25 \u00d7 10'), sup('\u22123'), t_(' m, and the drag is F = 6\u03c0\u03b7rv')])
+ink_line(p, Rb(p, 366.8, 1), [t_('F = 6\u03c0 \u00d7 7.1 \u00d7 10'), sup('\u22122'), t_(' \u00d7 2.25 \u00d7 10'), sup('\u22123'), t_(' \u00d7 5.2 \u00d7 10'), sup('\u22123'), t_(' = 1.6 \u00d7 10'), sup('\u22125'), t_(' N')])
+ink_line(p, Rb(p, 366.8, 2), [t_('the driving force and drag are opposite, so the resultant is their')])
+ink_line(p, Rb(p, 366.8, 3), [t_('difference,  2.3 \u00d7 10'), sup('\u22125'), t_(' \u2212 1.6 \u00d7 10'), sup('\u22125')])
 ink_line(p, Rb(p, 366.8, 4), [t_('resultant = 0.7 \u00d7 10'), sup('\u22125'), t_(' N = 7 \u00d7 10'), sup('\u22126'), t_(' N')])
 tail_value(p, T_(p, 0), [t_('7 \u00d7 10'), sup('\u22126'), t_(' N')])
-ink_line(p, Rb(p, 602.0, 0), [t_('At the maximum speed the resultant force is zero, so drag = 2.3 \u00d7 10'), sup('\u22125'), t_(' N:')])
+# MS 17(b)(ii): F = 6 pi eta rv with F = 2.3e-5 N, v = 7.6 x 10^-3 m s-1
+ink_line(p, Rb(p, 602.0, 0), [t_('at the maximum speed the resultant force is zero, so the drag is 2.3 \u00d7 10'), sup('\u22125'), t_(' N')])
 ink_line(p, Rb(p, 602.0, 1), [t_('2.3 \u00d7 10'), sup('\u22125'), t_(' = 6\u03c0 \u00d7 7.1 \u00d7 10'), sup('\u22122'), t_(' \u00d7 2.25 \u00d7 10'), sup('\u22123'), t_(' \u00d7 v'), sub('max')])
 ink_line(p, Rb(p, 602.0, 2), [t_('v'), sub('max'), t_(' = 2.3 \u00d7 10'), sup('\u22125'), t_(' \u00f7 3.01 \u00d7 10'), sup('\u22123')])
 ink_line(p, Rb(p, 602.0, 3), [t_('v'), sub('max'), t_(' = 7.6 \u00d7 10'), sup('\u22123'), t_(' m s'), sup('\u22121')])
 tail_value(p, T_(p, 1), [t_('7.6 \u00d7 10'), sup('\u22123'), t_(' m s'), sup('\u22121')])
+# MS 17(c): larger diameter gives larger drag at given speed; lower
+# temperature so viscosity greater, greater viscosity larger drag; maximum
+# speed decreases
 p = 20
-ink_line(p, Rb(p, 148.3, 0), [t_('Larger diameter: a bigger radius pushes through more liquid, so at any')])
-ink_line(p, Rb(p, 148.3, 1), [t_('given speed the drag 6\u03c0\u03b7rv is larger. The same driving force then')])
-ink_line(p, Rb(p, 148.3, 2), [t_('balances the drag at a lower speed.')])
-ink_line(p, Rb(p, 148.3, 3), [t_('Lower temperature: a liquid is more viscous when colder, which again')])
-ink_line(p, Rb(p, 148.3, 4), [t_('means a larger drag force at a given speed.')])
-ink_line(p, Rb(p, 148.3, 5), [t_('Both changes act the same way, so the maximum speed the sphere can')])
-ink_line(p, Rb(p, 148.3, 6), [t_('reach will decrease.')])
+ink_line(p, Rb(p, 148.3, 0), [t_('a larger diameter gives a larger drag force at a given speed')])
+ink_line(p, Rb(p, 148.3, 1), [t_('a lower temperature makes the liquid more viscous, so a greater')])
+ink_line(p, Rb(p, 148.3, 2), [t_('viscosity gives a larger drag force at a given speed')])
+ink_line(p, Rb(p, 148.3, 3), [t_('with the same constant driving force the larger drag is balanced at a')])
+ink_line(p, Rb(p, 148.3, 4), [t_('lower speed')])
+ink_line(p, Rb(p, 148.3, 5), [t_('so the maximum speed will decrease')])
 
 # ---- p22-23 / Q18 (9): motorcyclist projectile ----
+# MS 18(a): trigonometry, vx = 31.7 and vy = 14.8 m s-1
 p = 21
-ink_line(p, Rb(p, 342.4, 0), [t_('Resolve the 35 m s'), sup('\u22121'), t_(' velocity at 25\u00b0 to the horizontal (marked on the')])
-ink_line(p, Rb(p, 342.4, 1), [t_('diagram):  v'), sub('x'), t_(' = 35 cos 25\u00b0,  v'), sub('y'), t_(' = 35 sin 25\u00b0')])
+ink_line(p, Rb(p, 342.4, 0), [t_('using trigonometry on the 35 m s'), sup('\u22121'), t_(' velocity at 25\u00b0 to the horizontal')])
+ink_line(p, Rb(p, 342.4, 1), [t_('(marked on the diagram),  v'), sub('x'), t_(' = 35 cos 25\u00b0,  v'), sub('y'), t_(' = 35 sin 25\u00b0')])
 tail_value(p, T_(p, 0), [t_('31.7 m s'), sup('\u22121')])
 tail_value(p, T_(p, 1), [t_('14.8 m s'), sup('\u22121')])
 # diagram ink: components constructed on the ramp diagram
@@ -399,26 +425,26 @@ arrow(pg, 209.3, 127.7, 269.7, 127.7, INK, 1.0, 5)
 arrow(pg, 269.7, 127.7, 269.7, 111.7, INK, 1.0, 5)
 draw_seg(pg, 214, 142, [t_('v'), sub('x'), t_(' = 31.7 m s'), sup('\u22121')], 9.5, INK, 'wkR', REG)
 draw_seg(pg, 275, 122, [t_('v'), sub('y'), t_(' = 14.8 m s'), sup('\u22121')], 9.5, INK, 'wkR', REG)
+# MS 18(b): s = ux t for the 100 m crossing, s = uy t + 1/2 at^2 with a = -g,
+# distance fallen 2.1 m, conclusion 2.1 < 3.0 so lands on the other side
 p = 22
-ink_line(p, Rb(p, 134.3, 0), [t_('Horizontal: v'), sub('x'), t_(' is constant (no air resistance), so the time to cross')])
-ink_line(p, Rb(p, 134.3, 1), [t_('the 100 m river is  t = 100 \u00f7 31.7 = 3.15 s   (v'), sub('x'), t_(' from (a))')])
-ink_line(p, Rb(p, 134.3, 2), [t_('Vertical in this time (down positive):')])
-ink_line(p, Rb(p, 134.3, 3), [t_('s = \u2212v'), sub('y'), t_('t + '), HALF, t_('gt'), sup('2'), t_(' = \u221214.8 \u00d7 3.15 + '), HALF, t_(' \u00d7 9.81 \u00d7 3.15'), sup('2')])
-ink_line(p, Rb(p, 134.3, 4), [t_('s = \u221246.6 + 48.7 = +2.1 m')])
-ink_line(p, Rb(p, 134.3, 5), [t_('So the rider is 2.1 m BELOW the launch level when he reaches the far bank.')])
-ink_line(p, Rb(p, 134.3, 6), [t_('The landing side is 3.0 m lower, and 2.1 m < 3.0 m, so he is still about')])
-ink_line(p, Rb(p, 134.3, 7), [t_('0.9 m above the ground: he lands on the other side of the river.')])
-light_line(p, Rb(p, 134.3, 8), 'Or: time to drop 3.0 m below launch level is 3.21 s, giving a range of')
-light_line(p, Rb(p, 134.3, 9), '31.7 \u00d7 3.21 \u2248 102 m > 100 m \u2014 the same conclusion.')
-ink_line(p, Rb(p, 454.0, 0), [t_('Air resistance acts opposite to the motion, so it has a component')])
-ink_line(p, Rb(p, 454.0, 1), [t_('against the horizontal motion: the horizontal speed decreases.')])
-ink_line(p, Rb(p, 454.0, 2), [t_('The rider also does not rise as high, so the time in the air is shorter.')])
-ink_line(p, Rb(p, 454.0, 3), [t_('Less time at a lower horizontal speed means the horizontal distance')])
-ink_line(p, Rb(p, 454.0, 4), [t_('travelled is reduced, so he falls short of the far bank \u2014 the jump no')])
-ink_line(p, Rb(p, 454.0, 5), [t_('longer reaches the other side of the river.')])
+ink_line(p, Rb(p, 134.3, 0), [t_('horizontal, v'), sub('x'), t_(' is constant, so the time to cross the 100 m river is')])
+ink_line(p, Rb(p, 134.3, 1), [t_('t = 100 \u00f7 31.7 = 3.15 s,  with v'), sub('x'), t_(' from (a)')])
+ink_line(p, Rb(p, 134.3, 2), [t_('vertical in this time (down positive),  s = \u2212v'), sub('y'), t_('t + '), HALF, t_(' g t'), sup('2')])
+ink_line(p, Rb(p, 134.3, 3), [t_('s = \u221214.8 \u00d7 3.15 + '), HALF, t_(' \u00d7 9.81 \u00d7 3.15'), sup('2')])
+ink_line(p, Rb(p, 134.3, 4), [t_('s = \u221246.6 + 48.7 = +2.1 m fallen')])
+ink_line(p, Rb(p, 134.3, 5), [t_('2.1 m < 3.0 m, so the rider lands on the other side of the river')])
+light_line(p, Rb(p, 134.3, 6), 'or the time to descend 3.0 m is 3.21 s, and 3.15 s < 3.21 s, so he lands on the other side')
+# MS 18(c): air resistance opposes the motion, decreases the time in the air
+# (or horizontal deceleration / reduced height), horizontal distance reduced
+ink_line(p, Rb(p, 454.0, 0), [t_('air resistance acts to oppose the motion of the motorcyclist')])
+ink_line(p, Rb(p, 454.0, 1), [t_('so it decreases the time for which he is in the air, and it decelerates')])
+ink_line(p, Rb(p, 454.0, 2), [t_('him in the horizontal direction, so his horizontal speed is reduced')])
+ink_line(p, Rb(p, 454.0, 3), [t_('the horizontal distance travelled is therefore reduced, so he falls')])
+ink_line(p, Rb(p, 454.0, 4), [t_('short of the far bank')])
 
 # ---------- save ----------
 doc.subset_fonts()
 doc.save(OUT, garbage=3, deflate=True)
 print('saved', OUT)
-print('overflow checks:', CHECKS if CHECKS else 'none - all lines fit')
+print('overflow checks =', CHECKS if CHECKS else 'none - all lines fit')
