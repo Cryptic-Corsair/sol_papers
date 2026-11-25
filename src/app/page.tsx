@@ -12,10 +12,18 @@ const PAPERS = [
   {
     code: 'WPH01/01',
     unit: 'Physics on the Go',
+    session: 'June 2017',
+    href: '/papers/wph01-2017-june-solved.pdf',
+    scheme: 'WPH01_01_MS_1706',
+    fresh: true,
+  },
+  {
+    code: 'WPH01/01',
+    unit: 'Physics on the Go',
     session: 'January 2017',
     href: '/papers/wph01-2017-jan-solved.pdf',
     scheme: 'WPH01_01_MS_1701',
-    fresh: true,
+    fresh: false,
   },
   {
     code: 'WPH01/01',
@@ -265,12 +273,12 @@ export default function Home() {
             papers and mark schemes © Pearson Education Ltd.
           </p>
           <a
-            href="https://www.savemyexams.com/international-a-level/physics/edexcel/past-papers/unit-1/"
+            href="https://papermunch.org/edexcel/ial/physics/"
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-[#142985] font-medium hover:underline"
           >
-            Papers via Pearson Education Ltd / Save My Exams <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            Papers via Pearson Education Ltd / papermunch <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
           </a>
         </div>
       </footer>
