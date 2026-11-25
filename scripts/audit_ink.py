@@ -18,6 +18,10 @@ import sys
 import fitz
 
 PATH = sys.argv[1] if len(sys.argv) > 1 else '/home/z/my-project/download/wph01-2017-june-solved.pdf'
+RIGHT_EDGE = 556.5                     # June 2017 boundary; --right for wider papers
+for i, a in enumerate(sys.argv):
+    if a == '--right' and i + 1 < len(sys.argv):
+        RIGHT_EDGE = float(sys.argv[i + 1])
 doc = fitz.open(PATH)
 problems = []
 info = []
@@ -41,7 +45,7 @@ for pno, page in enumerate(doc, 1):
 
     for s in ink:
         r = fitz.Rect(s['bbox'])
-        if r.x1 > 556.5:
+        if r.x1 > RIGHT_EDGE:
             problems.append(f'page {pno}: ink past right edge x1={round(r.x1,1)} -> {s["text"][:40]!r}')
         if r.y0 < 20 or r.y1 > 830:
             problems.append(f'page {pno}: ink outside page vertically -> {s["text"][:40]!r}')
