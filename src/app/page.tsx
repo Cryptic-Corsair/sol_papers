@@ -15,7 +15,7 @@ const PAPERS = [
     session: 'October 2017',
     href: '/papers/wph01-2017-oct-solved.pdf',
     scheme: 'WPH01_01_MS_1710',
-    fresh: true,
+    fresh: false,
   },
   {
     code: 'WPH01/01',
@@ -32,6 +32,14 @@ const PAPERS = [
     href: '/papers/wph01-2017-jan-solved.pdf',
     scheme: 'WPH01_01_MS_1701',
     fresh: false,
+  },
+  {
+    code: 'WPH01/01',
+    unit: 'Physics on the Go',
+    session: 'June 2016',
+    href: '/papers/wph01-2016-june-solved.pdf',
+    scheme: 'WPH01_01_MS_1606',
+    fresh: true,
   },
   {
     code: 'WPH01/01',
