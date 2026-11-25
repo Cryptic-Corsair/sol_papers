@@ -64,9 +64,10 @@ def tail(pno, baseline, text, x):
     ink(pno, baseline, text, x=x, size=11.5)
 
 def mcq_mark(pno, bx, by):
-    """Bold cross inside the printed option box of the CORRECT option."""
+    """Bold cross inside the printed option box of the CORRECT option, at the
+    box's exact centre (printed box = 8.8 pt square with top-left at (bx, by))."""
     page = doc[pno]
-    cx, cy = bx + 3.15, by + 3.15
+    cx, cy = bx + 4.4, by + 4.4
     a = 2.9
     page.draw_line((cx - a, cy - a), (cx + a, cy + a), color=INK, width=1.45)
     page.draw_line((cx - a, cy + a), (cx + a, cy - a), color=INK, width=1.45)
