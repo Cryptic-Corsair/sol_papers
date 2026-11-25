@@ -10,6 +10,14 @@ import {
 
 const PAPERS = [
   {
+    code: '6PH01/01',
+    unit: 'Physics on the Go',
+    session: 'June 2016',
+    href: '/papers/6ph01-2016-june-solved.pdf',
+    scheme: '46646_MS',
+    fresh: true,
+  },
+  {
     code: 'WPH01/01',
     unit: 'Physics on the Go',
     session: 'October 2017',
@@ -39,7 +47,7 @@ const PAPERS = [
     session: 'June 2016',
     href: '/papers/wph01-2016-june-solved.pdf',
     scheme: 'WPH01_01_MS_1606',
-    fresh: true,
+    fresh: false,
   },
   {
     code: 'WPH01/01',
@@ -146,7 +154,7 @@ export default function Home() {
             </span>
           </div>
           <span className="text-sm text-[#6b6455] hidden sm:block">
-            Edexcel IAL Physics · Unit 1
+            Edexcel Physics · Unit 1
           </span>
         </div>
       </header>
@@ -201,8 +209,8 @@ export default function Home() {
             ))}
           </div>
           <p className="mt-3 text-sm text-[#8a8271]">
-            Free, no sign-in. Sources: WPH11/01 and WPH01/01 question papers and
-            their published mark schemes, Pearson Education Ltd. For private study.
+            Free, no sign-in. Sources: WPH11/01, WPH01/01 and 6PH01/01 question papers
+            and their published mark schemes, Pearson Education Ltd. For private study.
           </p>
         </section>
 
