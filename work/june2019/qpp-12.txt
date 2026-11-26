@@ -1,0 +1,38 @@
+PMT
+
+14 A Galilean thermometer consists of a set of glass spheres suspended in a column of
+ethanol. Each sphere is filled with a quantity of water and is attached to a metal disc to
+give each sphere a different mass. The masses have been adjusted so that each sphere ie]
+would float, at rest, when fully submerged in ethanol at the temperature marked on the
+disc. Hence the temperature can be deduced from the positions of the spheres. (oe)
+
+glass sphere ps
+
+filled with water
+— glass tube filled =z
+|_—~ with ethanol un
+
+metal disc each a
+
+of differing mass
+
+On one occasion the sphere marked 23 was seen to be stationary between the top and Es
+bottom of the column, as shown in the diagram. 3
+
+The graph of density against temperature for ethanol is shown below.
+
+80075
+
+Density / kgm?
+
+790 =
+
+780
+
+T
+10 20 30
+
+Temperature / °C
+
+P5614 2 A011 2 2 4
+

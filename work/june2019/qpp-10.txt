@@ -1,0 +1,25 @@
+PMT
+
+13 The velocity-time graph shows the motion of two vehicles, X and Y, along a track.
+At time = 0 seconds, the two vehicles are side by side.
+
+18 =
+
+16 =
+
+14 ¥ =
+
+12 im
+
+10 m
+
+Velocity / ms"!
+
+0 1 2 3. 4 5 6 =
+
+Time / s m
+
+(a) Describe the motion of vehicle X between 0 and 6 s. =
+(3) a
+
+P5 6142 A011 0 2 4

@@ -1,0 +1,46 @@
+PMT
+
+4 a
+
+5 Quantities can be either scalars or vectors.
+
+Which row of the table correctly describes work and time? a
+
+Work Time 9
+
+OA vector vector a
+
+OB vector scalar =
+
+Oc scalar vector =
+
+OD scalar scalar 5
+
+(Total for Question 5 = 1 mark)
+
+6 Aman ata gym lifted a 150N weight through a height of 2.1m. He did this 36 times in
+122 seconds.
+
+Which of the following gives the minimum average power P, in watts, developed by the man?
+
+150 x 2.1 122
+Oo A P= 5
+36 iS)
+
+150 x 2.1 x 36 |
+
+O BP=
+122 =
+
+150 x 36 a
+
+DC Pe KDI 5
+
+150 x 122
+36x 2.1
+
+O DP=
+
+(Total for Question 6 = 1 mark)
+
+P 56142 A0 4 2 4
