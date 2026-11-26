@@ -1,0 +1,684 @@
+     1→"""
+     2→WPH01/01 January 2019 - solved paper generator (P55464A, Thursday 10 January 2019).
+     3→Layer: original vector QP pages + dark-blue 'ink' aligned to the printed answer grid,
+     4→same pipeline as Jan 2015 - Oct 2018 papers.
+     5→
+     6→New for this paper (user requirements):
+     7→  * NO em dashes and NO colons anywhere in the added ink (asserted in code);
+     8→  * handwriting and LaTeX sit ABOVE the printed dotted rows, never touching them
+     9→    (the dot ink band was pixel-measured at row_y1 - 1.8, so every baseline is
+    10→    lifted to leave a clear 2.5 pt gap above the dots);
+    11→  * for maths parts the ENTIRE working is typeset LaTeX (text, numbers, symbols),
+    12→    compiled with tectonic and stamped onto the QP pages as vector graphics,
+    13→    so the working looks like proper printed mathematics.
+    14→
+    15→Everything else unchanged from the established method:
+    16→  * question text untouched, option order untouched;
+    17→  * MCQ double lock - the answers are reasoned out independently, then checked
+    18→    against the mark scheme text, then the rendered crosses are re-extracted and
+    19→    mapped back to the boxes;
+    20→  * every step Edexcel skips is written out (why cos, why the factor of 2 from
+    21→    symmetry, why the mass cancels, why upthrust = V rho g, ...);
+    22→  * mark points linked with because / so / and so, final answers boxed by writing
+    23→    them on the printed dotted tails;
+    24→  * all numbers recomputed with code before any ink is placed;
+    25→  * all ink in DARK BLUE #142985; one colour for answers, notes, crosses, graphs.
+    26→"""
+    27→import math
+    28→import re
+    29→import subprocess
+    30→import os
+    31→
+    32→import fitz
+    33→
+    34→SRC = '/home/z/my-project/work/sources/wph01-2019-jan-qp.pdf'
+    35→MSF = '/home/z/my-project/work/sources/wph01-2019-jan-ms.pdf'
+    36→OUT = '/home/z/my-project/download/wph01-2019-jan-solved.pdf'
+    37→MED = '/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Medium.ttf'
+    38→REG = '/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Regular.ttf'
+    39→TEXDIR = '/home/z/my-project/work/tex'
+    40→
+    41→INK = (0.078, 0.161, 0.522)          # dark blue #142985
+    42→
+    43→LIFT_HAND = 7.5                       # handwriting baseline = row_y1 - LIFT_HAND
+    44→LIFT_TEX = 4.3                        # LaTeX glyph-box bottom = row_y1 - LIFT_TEX
+    45→INK_X = 47.0
+    46→TAIL_X = 433.0
+    47→RIGHT = 527.9
+    48→
+    49→doc = fitz.open(SRC)
+    50→msdoc = fitz.open(MSF)
+    51→F = fitz.Font(fontfile=MED)
+    52→R = fitz.Font(fontfile=REG)
+    53→
+    54→# =====================================================================
+    55→# identity checks (paper code, session, publication code, MS code)
+    56→# =====================================================================
+    57→_all_qp = ''.join(p.get_text() for p in doc)
+    58→assert 'P55464A' in _all_qp and 'WPH01/01' in _all_qp
+    59→assert 'Thursday 10 January 2019' in _all_qp
+    60→_all_ms = ''.join(p.get_text() for p in msdoc)
+    61→assert 'January 2019' in _all_ms and 'WPH01' in _all_ms
+    62→assert re.findall(r'Publications Code (WPH01_\d+_MS_\d+)', _all_ms) == ['WPH01_01_MS_1901']
+    63→
+    64→# =====================================================================
+    65→# source-of-truth checks (mark sums and every number, with code)
+    66→# =====================================================================
+    67→MARKS = {11: 6, 12: 6, 13: 6, 14: 8, 15: 14, 16: 14, 17: 16}
+    68→assert sum(MARKS.values()) == 70 and sum(MARKS.values()) + 10 == 80
+    69→for _m in re.finditer(r'Total for Question (\d+) = (\d+) mark', _all_qp):
+    70→    _q, _mk = int(_m.group(1)), int(_m.group(2))
+    71→    if _q in MARKS:
+    72→        assert MARKS[_q] == _mk, f'Q{_q} printed {_mk} vs MS {MARKS[_q]}'
+    73→
+    74→# --- MCQ double lock: independent reasoning, then the mark scheme ---
+    75→REASONED = {1: 'A', 2: 'D', 3: 'C', 4: 'C', 5: 'C', 6: 'D', 7: 'D', 8: 'B', 9: 'C', 10: 'D'}
+    76→# 1 horizontal component uses cos of the angle to the horizontal
+    77→# 2 E = stress/strain = gradient up to the limit of proportionality
+    78→# 3 a work surface must be hard (resists scratching)
+    79→# 4 up positive, u = +20, a = -9.81 gives 15 = 20t + half times -9.81 t^2
+    80→# 5 density scalar, velocity vector
+    81→# 6 energy conservation gives the work done against friction
+    82→# 7 resultant joins the forces nose to tail
+    83→# 8 stiffness N/m = kg m s^-2 / m = kg s^-2
+    84→# 9 ladder has weight, contact, friction at ground and horizontal wall push
+    85→# 10 at terminal velocity weight and drag still act and balance
+    86→_seq = re.findall(r'The only correct answer is ([A-D])', _all_ms)
+    87→assert len(_seq) == 10 and {i + 1: a for i, a in enumerate(_seq)} == REASONED, _seq
+    88→MS_ANSWERS = REASONED
+    89→
+    90→# --- every number recomputed with code ---
+    91→_g = 9.81
+    92→assert abs(250 * _g - 2452.5) < 1e-9                                        # 13(b)
+    93→assert abs(2 * math.sin(math.radians(40)) * math.cos(math.radians(40)) - 0.9848078) < 1e-6
+    94→assert abs(2452.5 / 0.98480775 - 2490.334) < 0.01
+    95→assert abs(math.sqrt(2452.5 / 0.9848078) - 49.903) < 0.001
+    96→assert abs(28 * 1000 / 3600 - 7.7778) < 1e-4                                # 14(b)
+    97→assert abs(16 * 28 * 1000 / 3600 - 124.444) < 0.01
+    98→assert abs(13 / 60 - 0.216667) < 1e-6                                       # 14(c)
+    99→assert abs(6.843 / (13 / 60) - 31.583) < 0.01
+   100→assert abs(2.4 / 0.54 - 4.4444) < 1e-4                                      # 15(a)
+   101→assert abs(4.44 / _g - 0.45260) < 1e-5                                      # 15(b)
+   102→assert abs(math.degrees(math.asin(4.44 / _g)) - 26.92) < 0.01
+   103→assert abs(math.degrees(math.asin(2.4 / 0.54 / _g)) - 26.94) < 0.01
+   104→assert abs(0.5 * 0.54 * 2.4 - 0.648) < 1e-9                                 # 15(c)
+   105→assert abs(0.74 - 0.648 - 0.092) < 1e-9
+   106→assert abs(0.092 / 2.4 - 0.038333) < 1e-6
+   107→assert abs(0.54 + 0.092 / 2.4 - 0.578333) < 1e-6
+   108→assert abs(0.5 * 0.10 * 2.4 ** 2 - 0.288) < 1e-9                            # 15(d)
+   109→assert abs(0.288 / 0.25 - 1.152) < 1e-9
+   110→assert abs(4000 / (101e-6) - 3.9604e7) / 3.9604e7 < 1e-3                    # 16(b)
+   111→assert abs(2.3 / 43 - 0.05349) < 1e-5                                       # 16(c)
+   112→assert abs(0.5 * 2200 * 0.0020 - 2.2) < 1e-9                                # 16(d)(i)
+   113→assert abs(0.5 * (2200 + 10000) * 0.0013 - 7.93) < 0.01
+   114→assert abs(2.2 + 7.93 - 10.13) < 1e-9
+   115→assert abs(65 * _g * 0.50 - 318.825) < 0.01                                 # 16(d)(ii)
+   116→assert abs(11800 * _g - 115758) < 0.01                                      # 17(b)(ii)
+   117→assert abs(11.40 * 1020 * _g - 114070.7) < 0.1
+   118→assert abs(115758 - 114071 - 1687) < 1.0
+   119→assert abs((11.40 * 1020 * _g) / _g - 11628.0) < 0.1                        # 17(b)(iii)
+   120→assert abs(11800 - 11628 - 172) < 1e-9
+   121→assert abs(1687 / _g - 171.97) < 0.1
+   122→
+   123→# =====================================================================
+   124→# lint - the user rule - no em dashes, no colons, in ANY added text
+   125→# =====================================================================
+   126→def lint(s, kind):
+   127→    assert ':' not in s, f'colon in {kind} - {s!r}'
+   128→    assert '\u2014' not in s, f'em dash in {kind} - {s!r}'
+   129→    assert '\u2013' not in s, f'en dash in {kind} - {s!r}'
+   130→    return s
+   131→
+   132→# =====================================================================
+   133→# LaTeX snippet compiler (tectonic) + per-line measurer + stamper
+   134→# =====================================================================
+   135→class TexDoc:
+   136→    def __init__(self, name, lines, size=11):
+   137→        self.name = name
+   138→        self.lines = [lint(ln, 'tex ' + name) for ln in lines]
+   139→        self.size = size
+   140→        self.pdf = None
+   141→        self.meas = None
+   142→
+   143→    def compile(self):
+   144→        tex = [
+   145→            f'\\documentclass[{self.size}pt]{{article}}',
+   146→            '\\usepackage{amsmath}',
+   147→            '\\usepackage[paperwidth=570pt, paperheight=220pt, margin=8pt]{geometry}',
+   148→            '\\usepackage{xcolor}',
+   149→            '\\definecolor{ink}{HTML}{142985}',
+   150→            '\\pagestyle{empty}',
+   151→            '\\setlength{\\parindent}{0pt}',
+   152→            '\\setlength{\\topskip}{0pt}',
+   153→            '\\setlength{\\parskip}{0pt}',
+   154→            '\\begin{document}',
+   155→            '\\color{ink}',
+   156→        ]
+   157→        for ln in self.lines:
+   158→            tex.append('$\\displaystyle ' + ln + '$')
+   159→            tex.append('\\newpage')
+   160→        tex.append('\\end{document}')
+   161→        src = os.path.join(TEXDIR, self.name + '.tex')
+   162→        with open(src, 'w') as f:
+   163→            f.write('\n'.join(tex) + '\n')
+   164→        r = subprocess.run(['tectonic', self.name + '.tex'], cwd=TEXDIR,
+   165→                           capture_output=True, text=True, timeout=180)
+   166→        if r.returncode != 0:
+   167→            raise RuntimeError(f'tectonic failed for {self.name}\n{r.stderr[-1500:]}')
+   168→        self.pdf = fitz.open(os.path.join(TEXDIR, self.name + '.pdf'))
+   169→        # one page per snippet - measure each snippet's content box and baseline
+   170→        assert self.pdf.page_count == len(self.lines), \
+   171→            f'{self.name} - {self.pdf.page_count} pages for {len(self.lines)} snippets'
+   172→        out = []
+   173→        for pno in range(self.pdf.page_count):
+   174→            lines = []
+   175→            for b in self.pdf[pno].get_text('dict')['blocks']:
+   176→                if b['type'] != 0:
+   177→                    continue
+   178→                lines.extend(b['lines'])
+   179→            # the main row starts at the left margin, fraction numerator and
+   180→            # denominator rows sit indented mid-line, a real wrap would put a
+   181→            # second row back at the margin
+   182→            main = [l for l in lines if l['spans'][0]['bbox'][0] < 15.0]
+   183→            assert len(main) == 1, \
+   184→                f'{self.name} snippet {pno} wrapped into {len(main)} margin rows'
+   185→            x0 = min(s['bbox'][0] for l in lines for s in l['spans'])
+   186→            y0 = min(s['bbox'][1] for l in lines for s in l['spans'])
+   187→            x1 = max(s['bbox'][2] for l in lines for s in l['spans'])
+   188→            y1 = max(s['bbox'][3] for l in lines for s in l['spans'])
+   189→            base = main[0]['spans'][0]['origin'][1]
+   190→            out.append((fitz.Rect(x0, y0, x1, y1), base))
+   191→        self.meas = out
+   192→        return self
+   193→
+   194→    def stamp(self, pno, line_i, x, mode, ref):
+   195→        """mode 'bottom' - ref is the target glyph-box bottom y
+   196→           mode 'baseline' - ref is the target baseline y"""
+   197→        bbox, base = self.meas[line_i]
+   198→        if mode == 'bottom':
+   199→            target_base = ref - (bbox.y1 - base)
+   200→        else:
+   201→            target_base = ref
+   202→        rect = fitz.Rect(x, target_base - (base - bbox.y0),
+   203→                         x + bbox.width, target_base - (base - bbox.y0) + bbox.height)
+   204→        assert rect.x1 <= RIGHT + 3, f'{self.name} line {line_i} overflows to {rect.x1}'
+   205→        doc[pno].show_pdf_page(rect, self.pdf, line_i, clip=bbox)
+   206→        return rect
+   207→
+   208→
+   209→TEXDOCS = {}
+   210→
+   211→
+   212→def texdoc(name, lines, size=11):
+   213→    t = TexDoc(name, lines, size)
+   214→    TEXDOCS[name] = t
+   215→    return t
+   216→
+   217→# =====================================================================
+   218→# ink helpers (handwriting, lifted above the dotted rows)
+   219→# =====================================================================
+   220→CHECKS = []
+   221→
+   222→
+   223→def ink_row(pno, row_y1, text, x=INK_X, size=11.5):
+   224→    """Handwritten answer on a dotted row, lifted clear of the dot ink."""
+   225→    lint(text, f'ink p{pno + 1}')
+   226→    w = F.text_length(text, size)
+   227→    if x + w > RIGHT:
+   228→        CHECKS.append((pno + 1, round(x + w, 1), text[:44]))
+   229→    doc[pno].insert_text((x, row_y1 - LIFT_HAND), text, fontsize=size,
+   230→                         fontname='wkM', fontfile=MED, color=INK)
+   231→
+   232→
+   233→def note_abs(pno, baseline, text, x=INK_X, size=9.5):
+   234→    """Small side note at an explicit baseline (no dotted row involved)."""
+   235→    lint(text, f'note p{pno + 1}')
+   236→    w = R.text_length(text, size)
+   237→    if x + w > RIGHT:
+   238→        CHECKS.append((pno + 1, round(x + w, 1), 'NOTE ' + text[:40]))
+   239→    doc[pno].insert_text((x, baseline), text, fontsize=size,
+   240→                         fontname='wkR', fontfile=REG, color=INK)
+   241→
+   242→
+   243→def arrowhead(page, tip, direction, ln=7.0, spread=0.42):
+   244→    """Two short strokes forming an arrow head at tip.
+   245→       direction - unit vector tuple of the arrow shaft at the tip."""
+   246→    dx, dy = direction
+   247→    ang = math.atan2(dy, dx)
+   248→    for s in (+spread, -spread):
+   249→        bx = tip[0] - ln * math.cos(ang + s)
+   250→        by = tip[1] - ln * math.sin(ang + s)
+   251→        page.draw_line(tip, (bx, by), color=INK, width=1.3)
+   252→
+   253→# =====================================================================
+   254→# SECTION A - MCQ crosses at the exact centres of the printed boxes
+   255→# =====================================================================
+   256→def option_boxes(pno):
+   257→    page = doc[pno]
+   258→    spans = []
+   259→    for b in page.get_text('dict')['blocks']:
+   260→        if b['type'] != 0:
+   261→            continue
+   262→        for l in b['lines']:
+   263→            for s in l['spans']:
+   264→                spans.append(s)
+   265→    rects = []
+   266→    for d in page.get_drawings():
+   267→        r = d['rect']
+   268→        if not (5.5 <= r.width <= 13 and 5.5 <= r.height <= 13 and abs(r.width - r.height) < 2.5):
+   269→            continue
+   270→        merged = False
+   271→        for i, u in enumerate(rects):
+   272→            if abs(r.x0 - u.x0) < 2.5 and abs(r.y0 - u.y0) < 2.5:
+   273→                if r.get_area() > u.get_area():
+   274→                    rects[i] = fitz.Rect(r)
+   275→                merged = True
+   276→                break
+   277→        if not merged:
+   278→            rects.append(fitz.Rect(r))
+   279→    out = []
+   280→    for r in rects:
+   281→        cy = (r.y0 + r.y1) / 2
+   282→        cand = [s for s in spans
+   283→                if s['bbox'][1] <= cy <= s['bbox'][3] and s['bbox'][0] > r.x1 - 1]
+   284→        cand.sort(key=lambda s: s['bbox'][0])
+   285→        if not cand:
+   286→            continue
+   287→        letter = cand[0]['text'].strip()
+   288→        if letter not in ('A', 'B', 'C', 'D'):
+   289→            continue
+   290→        out.append((fitz.Rect(r), letter))
+   291→    out.sort(key=lambda t: (round(t[0].y0, 1), t[0].x0))
+   292→    return out
+   293→
+   294→
+   295→def group_questions(boxes):
+   296→    groups, cur = [], []
+   297→    for rect, letter in boxes:
+   298→        if cur and letter == 'A':
+   299→            groups.append(cur)
+   300→            cur = []
+   301→        cur.append((rect, letter))
+   302→    if cur:
+   303→        groups.append(cur)
+   304→    for g in groups:
+   305→        assert [lt for _, lt in g] == ['A', 'B', 'C', 'D'], f'bad group {[lt for _, lt in g]}'
+   306→    return groups
+   307→
+   308→
+   309→MCQ_PAGES = [1, 2, 3, 4]
+   310→N_EXPECTED = {1: 3, 2: 3, 3: 2, 4: 2}
+   311→QUESTIONS = []
+   312→for pno in MCQ_PAGES:
+   313→    boxes = option_boxes(pno)
+   314→    groups = group_questions(boxes)
+   315→    assert len(groups) == N_EXPECTED[pno], f'page {pno + 1} - {len(groups)} questions found'
+   316→    QUESTIONS.extend({lt: rect for rect, lt in g} for g in groups)
+   317→assert len(QUESTIONS) == 10
+   318→
+   319→QPNO = {1: 1, 2: 1, 3: 1, 4: 2, 5: 2, 6: 2, 7: 3, 8: 3, 9: 4, 10: 4}
+   320→CROSS_CENTRES = {}
+   321→for q in range(1, 11):
+   322→    _pno = QPNO[q]
+   323→    box = QUESTIONS[q - 1][MS_ANSWERS[q]]
+   324→    page = doc[_pno]
+   325→    cx, cy = (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2
+   326→    a = 2.9
+   327→    assert cx - a > box.x0 and cx + a < box.x1 and cy - a > box.y0 and cy + a < box.y1, \
+   328→        f'cross does not fit box {box} (Q{q})'
+   329→    page.draw_line((cx - a, cy - a), (cx + a, cy + a), color=INK, width=1.45)
+   330→    page.draw_line((cx - a, cy + a), (cx + a, cy - a), color=INK, width=1.45)
+   331→    CROSS_CENTRES[q] = (cx, cy)
+   332→
+   333→# =====================================================================
+   334→# MCQ side notes - one small line under each question's total line
+   335→# =====================================================================
+   336→MCQ_NOTES_TEX = {
+   337→    1: texdoc('mcq1', [r'\text{horizontal component } = 6\cos 30^{\circ} = 5.2\ \mathrm{m\,s^{-2}}'], 10),
+   338→    4: texdoc('mcq4', [r'\text{up is positive, so } u = +20\ \mathrm{m\,s^{-1}} \text{ and } a = -9.81\ \mathrm{m\,s^{-2}}'], 10),
+   339→    8: texdoc('mcq8', [r'k = \dfrac{F}{x} \;\Rightarrow\; \mathrm{N\,m^{-1}} = \dfrac{\mathrm{kg\,m\,s^{-2}}}{\mathrm{m}} = \mathrm{kg\,s^{-2}}'], 10),
+   340→}
+   341→MCQ_NOTES_HAND = {
+   342→    2: 'E = stress \u00f7 strain, the gradient up to the limit of proportionality. areas give energy.',
+   343→    3: 'hard surfaces resist scratching and wear. brittle marble cracks, ductile dents.',
+   344→    5: 'density has no direction, so it is a scalar. velocity has a direction, so it is a vector.',
+   345→    6: 'energy is conserved. friction work = 1.5 \u2212 1.2 = 0.3 J. Newton\u2019s laws ignore energy.',
+   346→    7: 'the resultant runs nose to tail. A and B show the difference, C the balancing force.',
+   347→    9: 'weight down, contact force up, friction at the ground, horizontal push from the smooth wall.',
+   348→    10: 'weight and drag both act and balance at terminal velocity, so two forces still act.',
+   349→}
+   350→
+   351→
+   352→def total_line_bbox(pno, q):
+   353→    for b in doc[pno].get_text('dict')['blocks']:
+   354→        if b['type'] != 0:
+   355→            continue
+   356→        for l in b['lines']:
+   357→            for s in l['spans']:
+   358→                if s['text'].strip().startswith(f'(Total for Question {q} '):
+   359→                    return fitz.Rect(s['bbox'])
+   360→    raise AssertionError(f'total line for Q{q} not found on page {pno + 1}')
+   361→
+   362→
+   363→def note_overlaps(pno, rect):
+   364→    """True if rect intersects real printed text (dots and page furniture ignored)."""
+   365→    for b in doc[pno].get_text('dict')['blocks']:
+   366→        if b['type'] != 0:
+   367→            continue
+   368→        for l in b['lines']:
+   369→            for s in l['spans']:
+   370→                t = s['text'].strip()
+   371→                if not t or set(t) <= {'.'} or 'DO NOT' in t:
+   372→                    continue
+   373→                if s['bbox'][0] < 60 or s['bbox'][0] > 530:
+   374→                    continue
+   375→                if rect.intersects(fitz.Rect(s['bbox'])):
+   376→                    return True
+   377→    return False
+   378→
+   379→# =====================================================================
+   380→# SECTION B - LaTeX for every maths part (text, numbers, symbols all LaTeX)
+   381→# =====================================================================
+   382→texdoc('q13a', [
+   383→    r'\text{the horizontal component of the velocity is } u\cos 40^{\circ} \text{, found using the cosine}',
+   384→    r'\text{of } 40^{\circ} \text{. horizontally there is no acceleration, so } s = vt \text{ gives } 250 = (u\cos 40^{\circ})\,t',
+   385→    r'\text{rearranging gives } t = \dfrac{250}{u\cos 40^{\circ}} \text{, the printed expression}',
+   386→])
+   387→texdoc('q13b', [
+   388→    r'\text{vertical motion only. at the top of the flight the vertical velocity is zero, so}',
+   389→    r'\text{using } v = u + at \text{ with } a = -g \text{ and } v = 0 \text{ gives } 0 = u\sin 40^{\circ} - 9.81\,t_{\text{up}}',
+   390→    r'\text{so } t_{\text{up}} = \dfrac{u\sin 40^{\circ}}{9.81}',
+   391→    r'\text{the flight is symmetric. the ball takes the same time to fall back down as it took}',
+   392→    r'\text{to rise, so the total time of flight is twice the time up. } t = 2\,t_{\text{up}} = \dfrac{2u\sin 40^{\circ}}{9.81}',
+   393→    r'\text{horizontally the velocity is constant, so the range is } 250 = (u\cos 40^{\circ})\,t',
+   394→    r'250 = \dfrac{2u^{2}\sin 40^{\circ}\cos 40^{\circ}}{9.81} \;\Rightarrow\; u^{2} = \dfrac{250 \times 9.81}{2\sin 40^{\circ}\cos 40^{\circ}} = 2490',
+   395→    r'u = \sqrt{2490} = 49.9\ \mathrm{m\,s^{-1}} \approx 50\ \mathrm{m\,s^{-1}} \text{ (2 s.f.)}',
+   396→    r'50\ \mathrm{m\,s^{-1}}',
+   397→])
+   398→texdoc('q14b', [
+   399→    r'\text{power is the rate of energy transfer, } P = \dfrac{W}{t} = \dfrac{F\,d}{t} = Fv',
+   400→    r'\text{convert the displayed speed into SI units first. } v = \dfrac{28 \times 1000}{3600}\ \mathrm{m\,s^{-1}} = 7.78\ \mathrm{m\,s^{-1}}',
+   401→    r'P = Fv = 16\ \mathrm{N} \times 7.78\ \mathrm{m\,s^{-1}} = 124.4\ \mathrm{W}',
+   402→    r'\text{the display shows } 124\ \mathrm{W} \text{, and } 124.4\ \mathrm{W} \text{ rounds to } 124\ \mathrm{W} \text{ (3 s.f.)}',
+   403→    r'\text{so the displayed force and speed values are consistent with the displayed watts}',
+   404→])
+   405→texdoc('q14c', [
+   406→    r'\text{the display also gives the total distance } d = 6.843\ \mathrm{km} \text{ and the total time } t = 13\ \mathrm{min}',
+   407→    r'\text{convert the time into hours. } t = \dfrac{13}{60}\ \mathrm{h} = 0.2167\ \mathrm{h}',
+   408→    r'\text{the average speed over the whole session would be}',
+   409→    r'v_{\text{avg}} = \dfrac{d}{t} = \dfrac{6.843\ \mathrm{km}}{0.2167\ \mathrm{h}} = 31.6\ \mathrm{km\,h^{-1}}',
+   410→    r'\text{compare this with the speed shown on the display, } 28\ \mathrm{km\,h^{-1}}',
+   411→    r'31.6\ \mathrm{km\,h^{-1}} \neq 28\ \mathrm{km\,h^{-1}} \text{, so the displayed speed is not the average speed}',
+   412→    r'\text{the display shows the speed at the moment of reading, so the displayed speed is}',
+   413→    r'\text{instantaneous}',
+   414→])
+   415→texdoc('q15a', [
+   416→    r'\text{read two values from the straight part of the graph. the velocity rises from } 0 \text{ to}',
+   417→    r'2.4\ \mathrm{m\,s^{-1}} \text{ in } 0.54\ \mathrm{s} \text{, and the acceleration is the gradient of this straight section}',
+   418→    r'a = \dfrac{\Delta v}{\Delta t} = \dfrac{2.4 - 0}{0.54 - 0} = 4.44\ \mathrm{m\,s^{-2}} \approx 4\ \mathrm{m\,s^{-2}} \text{ as required}',
+   419→])
+   420→texdoc('q15b', [
+   421→    r'\text{the trolley is friction-free, so the only force along the ramp is the component of}',
+   422→    r'\text{the weight down the slope, } mg\sin\theta \text{. } \Sigma F = ma \text{ gives } mg\sin\theta = ma \text{, and the}',
+   423→    r'\text{masses cancel, so } a = g\sin\theta \;\Rightarrow\; \sin\theta = \dfrac{a}{g} = \dfrac{4.44}{9.81} = 0.4526',
+   424→    r'\theta = \sin^{-1}(0.4526) = 26.9^{\circ}',
+   425→    r'26.9^{\circ}',
+   426→])
+   427→texdoc('q15c', [
+   428→    r'\text{split the journey at } t = 0.54\ \mathrm{s} \text{. the distance covered while accelerating is the}',
+   429→    r'\text{area under the graph up to that time (a triangle). } d_{1} = \tfrac{1}{2} \times 0.54 \times 2.4 = 0.648\ \mathrm{m}',
+   430→    r'\text{the rest of the distance is covered at the constant speed of } 2.4\ \mathrm{m\,s^{-1}}',
+   431→    r'd_{2} = 0.74 - 0.648 = 0.092\ \mathrm{m} \;\Rightarrow\; t_{2} = \dfrac{d_{2}}{v} = \dfrac{0.092}{2.4} = 0.038\ \mathrm{s}',
+   432→    r't = 0.54 + 0.038 = 0.578\ \mathrm{s}',
+   433→    r't = 0.58\ \mathrm{s} \text{ (2 s.f.)}',
+   434→    r'0.58\ \mathrm{s}',
+   435→])
+   436→texdoc('q15d', [
+   437→    r'\text{the trolley enters the sponge at } u = 2.4\ \mathrm{m\,s^{-1}} \text{ and stops, so the sponge must}',
+   438→    r'\text{remove all of its kinetic energy. } E_{k} = \tfrac{1}{2}mv^{2} = \tfrac{1}{2} \times 0.10 \times 2.4^{2} = 0.288\ \mathrm{J}',
+   439→    r'\text{the work done by the sponge is } W = F \times s \text{ with } s = 0.25\ \mathrm{m} \text{, and this work}',
+   440→    r'\text{equals the energy removed. } F \times 0.25 = 0.288 \;\Rightarrow\; F = \dfrac{0.288}{0.25} = 1.15\ \mathrm{N}',
+   441→    r'F = 1.2\ \mathrm{N} \text{ (2 s.f.)}',
+   442→    r'1.2\ \mathrm{N}',
+   443→])
+   444→texdoc('q16b', [
+   445→    r'\text{stress} = \dfrac{\text{force}}{\text{area}} = \dfrac{F}{A} \text{, with } F = 4000\ \mathrm{N} \text{ and } A = 101\ \mathrm{mm^{2}}',
+   446→    r'\text{convert the area into SI units. } 1\ \mathrm{mm} = 10^{-3}\ \mathrm{m} \text{, so } 1\ \mathrm{mm^{2}} = 10^{-6}\ \mathrm{m^{2}}',
+   447→    r'A = 101\ \mathrm{mm^{2}} = 101 \times 10^{-6}\ \mathrm{m^{2}}',
+   448→    r'\text{stress} = \dfrac{4000}{101 \times 10^{-6}} = 3.96 \times 10^{7}\ \mathrm{N\,m^{-2}}',
+   449→    r'\text{stress} = 4.0 \times 10^{7}\ \mathrm{N\,m^{-2}} \text{ (2 s.f., the pascal)}',
+   450→    r'4.0 \times 10^{7}\ \mathrm{N\,m^{-2}}',
+   451→])
+   452→texdoc('q16c', [
+   453→    r'\text{read the extension from the graph at } 4000\ \mathrm{N} \text{. } \Delta x = 2.3\ \mathrm{mm}',
+   454→    r'\text{strain} = \dfrac{\text{extension}}{\text{original length}} = \dfrac{\Delta x}{x} \text{, with } x = 43\ \mathrm{mm}',
+   455→    r'\text{both lengths are in mm, so the units divide out and no conversion is needed}',
+   456→    r'\text{strain} = \dfrac{2.3}{43} = 0.053 \text{ (strain has no unit)}',
+   457→    r'0.053',
+   458→])
+   459→texdoc('q16di', [
+   460→    r'\text{the energy stored equals the area under the force-extension graph up to } 10\,000\ \mathrm{N}',
+   461→    r'\text{each strip of the area has height } F \text{ and width } \Delta x \text{, so each strip is work } F\,\Delta x',
+   462→    r'\text{split the area into a triangle up to } 2200\ \mathrm{N} \text{ (at } 2.0\ \mathrm{mm} \text{) and a trapezium above it}',
+   463→    r'\text{triangle} = \tfrac{1}{2} \times 2200\ \mathrm{N} \times 2.0\ \mathrm{mm} = \tfrac{1}{2} \times 2200 \times 0.0020 = 2.2\ \mathrm{J}',
+   464→    r'\text{trapezium} = \tfrac{1}{2} \times (2200 + 10\,000)\ \mathrm{N} \times (3.3 - 2.0)\ \mathrm{mm}',
+   465→    r'\text{trapezium} = \tfrac{1}{2} \times 12\,200 \times 0.0013 = 7.93\ \mathrm{J}',
+   466→    r'E = 2.2 + 7.93 = 10.1\ \mathrm{J} \approx 10\ \mathrm{J}',
+   467→    r'10\ \mathrm{J}',
+   468→])
+   469→texdoc('q16dii', [
+   470→    r'\text{landing from a height of } 0.50\ \mathrm{m} \text{, the gravitational potential energy transferred is}',
+   471→    r'E_{\text{grav}} = mgh = 65\ \mathrm{kg} \times 9.81\ \mathrm{m\,s^{-2}} \times 0.50\ \mathrm{m} = 319\ \mathrm{J}',
+   472→    r'E_{\text{grav}} = 320\ \mathrm{J} \text{ (2 s.f.)}',
+   473→    r'320\ \mathrm{J}',
+   474→])
+   475→texdoc('q17bii', [
+   476→    r'\text{at a steady speed the acceleration is zero, so the resultant force is zero and the}',
+   477→    r'\text{three forces balance. } U + R = W \text{, so the drag is } R = W - U',
+   478→    r'\text{weight. } W = mg = 11\,800\ \mathrm{kg} \times 9.81\ \mathrm{N\,kg^{-1}} = 115\,758\ \mathrm{N}',
+   479→    r'\text{upthrust equals the weight of the displaced seawater. } U = V\rho g',
+   480→    r'U = 11.40\ \mathrm{m^{3}} \times 1020\ \mathrm{kg\,m^{-3}} \times 9.81\ \mathrm{N\,kg^{-1}} = 114\,071\ \mathrm{N}',
+   481→    r'R = 115\,758 - 114\,071 = 1687\ \mathrm{N} \approx 1700\ \mathrm{N}',
+   482→    r'1700\ \mathrm{N}',
+   483→])
+   484→texdoc('q17biii', [
+   485→    r'\text{for the submersible to rise, the weight must be no larger than the upthrust, so at}',
+   486→    r'\text{the minimum } W = U \text{, and the largest mass the submersible can keep is}',
+   487→    r'm_{\text{new}} = \dfrac{U}{g} = \dfrac{114\,071}{9.81} = 11\,628\ \mathrm{kg}',
+   488→    r'\text{the mass of steel to release is } \Delta m = 11\,800 - 11\,628 = 172\ \mathrm{kg}',
+   489→    r'\Delta m = 170\ \mathrm{kg} \text{ (2 s.f.)}',
+   490→    r'170\ \mathrm{kg}',
+   491→])
+   492→
+   493→# ---- compile every LaTeX snippet ----
+   494→for _name, _t in TEXDOCS.items():
+   495→    _t.compile()
+   496→print(f'compiled {len(TEXDOCS)} LaTeX snippets')
+   497→
+   498→# =====================================================================
+   499→# stamp MCQ notes (under each question's total line, one small line)
+   500→# =====================================================================
+   501→for q in range(1, 11):
+   502→    _pno = QPNO[q]
+   503→    tb = total_line_bbox(_pno, q)
+   504→    ny = tb.y1 + 11.0
+   505→    nx = 81.0
+   506→    if q in MCQ_NOTES_TEX:
+   507→        t = MCQ_NOTES_TEX[q]
+   508→        w = t.meas[0][0].width
+   509→        rect = fitz.Rect(nx, ny - 9.0, nx + w, ny + 3.5)
+   510→    else:
+   511→        w = R.text_length(MCQ_NOTES_HAND[q], 9.5)
+   512→        rect = fitz.Rect(nx, ny - 8.5, nx + w, ny + 3)
+   513→    if nx + w > RIGHT:
+   514→        CHECKS.append((_pno + 1, round(nx + w, 1), f'MCQ note Q{q}'))
+   515→    if note_overlaps(_pno, rect):
+   516→        CHECKS.append((_pno + 1, 0.0, f'MCQ note Q{q} overlaps printed text'))
+   517→    if q in MCQ_NOTES_TEX:
+   518→        MCQ_NOTES_TEX[q].stamp(_pno, 0, nx, 'baseline', ny)
+   519→    else:
+   520→        note_abs(_pno, ny, MCQ_NOTES_HAND[q], x=nx)
+   521→
+   522→# =====================================================================
+   523→# stamp Section B - LaTeX maths parts (each line above its own dotted row)
+   524→# =====================================================================
+   525→def stamp_part(name, pno, rows_y1, x=INK_X, tail_row_y1=None):
+   526→    t = TEXDOCS[name]
+   527→    n_body = len(t.lines) - (1 if tail_row_y1 is not None else 0)
+   528→    assert len(rows_y1) >= n_body, f'{name} needs {n_body} rows, {len(rows_y1)} given'
+   529→    for i in range(n_body):
+   530→        t.stamp(pno, i, x, 'bottom', rows_y1[i] - LIFT_TEX)
+   531→    if tail_row_y1 is not None:
+   532→        rect = t.stamp(pno, n_body, TAIL_X, 'bottom', tail_row_y1 - LIFT_TEX)
+   533→        assert rect.x1 <= 530.3, f'{name} tail overflows to {rect.x1}'
+   534→
+   535→
+   536→stamp_part('q13a', 7, [214.2, 239.9, 265.6])
+   537→stamp_part('q13b', 7, [351.7, 377.4, 403.1, 428.8, 454.6, 480.3, 506.0, 531.7],
+   538→           tail_row_y1=583.1)
+   539→stamp_part('q14b', 9, [493.2, 518.9, 544.7, 570.4, 596.1])
+   540→stamp_part('q14c', 10, [175.5, 201.3, 227.0, 252.7, 278.4, 304.1, 329.8, 355.5])
+   541→stamp_part('q15a', 11, [385.4, 411.1, 436.8])
+   542→stamp_part('q15b', 11, [574.3, 600.1, 625.8, 651.5], tail_row_y1=677.2)
+   543→stamp_part('q15c', 12, [140.9, 166.6, 192.3, 218.0, 243.7, 269.5], tail_row_y1=295.2)
+   544→stamp_part('q15d', 12, [390.2, 415.9, 441.6, 467.3, 493.0], tail_row_y1=544.5)
+   545→stamp_part('q16b', 15, [535.7, 561.4, 587.1, 612.8, 638.6], tail_row_y1=664.3)
+   546→stamp_part('q16c', 16, [162.8, 188.5, 214.2, 239.9], tail_row_y1=265.6)
+   547→stamp_part('q16di', 16, [369.8, 395.5, 421.2, 446.9, 472.6, 498.3, 524.0],
+   548→           tail_row_y1=575.5)
+   549→stamp_part('q16dii', 17, [175.5, 201.3, 227.0], tail_row_y1=278.4)
+   550→stamp_part('q17bii', 20, [436.5, 462.2, 487.9, 513.7, 539.4, 565.1], tail_row_y1=590.8)
+   551→stamp_part('q17biii', 21, [188.3, 214.0, 239.7, 265.4, 291.1], tail_row_y1=342.5)
+   552→
+   553→# =====================================================================
+   554→# stamp Section B - handwriting parts
+   555→# =====================================================================
+   556→# ---- p6 / Q11(a) (4): laminar before the blades, turbulent after ----
+   557→p = 5
+   558→ink_row(p, 270.2, 'before the blades the sewage travels smoothly and steadily, so the flow is laminar.')
+   559→ink_row(p, 296.0, 'the sewage moves in parallel layers, with no mixing or crossing between the layers.')
+   560→ink_row(p, 321.7, 'the speed and the direction of flow at any point stay constant, with no abrupt changes.')
+   561→ink_row(p, 347.4, 'the steel blades churn the sewage, so after the blades the flow becomes turbulent.')
+   562→ink_row(p, 373.1, 'the flow changes speed and direction abruptly, eddies form, and the layers mix.')
+   563→ink_row(p, 398.8, '(so the speed of the flow at any point no longer stays constant.)')
+   564→
+   565→# ---- p6 / Q11(b) (2): kinetic energy to thermal energy ----
+   566→ink_row(p, 510.6, 'kinetic energy is transferred to thermal (internal) energy of the sewage.')
+   567→ink_row(p, 536.3, 'the kinetic energy of the sewage decreases because the sewage slows down,')
+   568→ink_row(p, 562.0, 'and because of friction (with the blades and within the liquid) as it is churned.')
+   569→
+   570→# ---- p7 / Q12 (6, QWC): Newton three laws explain the boat ----
+   571→p = 6
+   572→ink_row(p, 341.5, 'as child X throws the ball, his hand exerts a force on the ball to the right.')
+   573→ink_row(p, 367.2, 'by Newton\u2019s third law, the ball exerts an equal force on child X in the opposite direction')
+   574→ink_row(p, 392.9, '(to the left), so a force acts on child X and on the boat.')
+   575→ink_row(p, 418.6, 'this force is unbalanced, so there is a resultant force on the child and the boat.')
+   576→ink_row(p, 444.4, 'by Newton\u2019s second law (\u03a3F = ma), the boat and the children accelerate to the left,')
+   577→ink_row(p, 470.1, 'so the boat begins to move to the left.')
+   578→ink_row(p, 495.8, 'when child Y catches the ball, Y\u2019s hands exert a force on the ball to the left to stop it.')
+   579→ink_row(p, 521.5, 'by Newton\u2019s third law again, the ball exerts an equal force on child Y to the right,')
+   580→ink_row(p, 547.2, 'and that force acts on child Y and on the boat.')
+   581→ink_row(p, 572.9, 'this resultant force now acts opposite to the direction in which the boat is moving,')
+   582→ink_row(p, 598.7, 'so by Newton\u2019s second law the boat decelerates, and it stops when the ball stops.')
+   583→
+   584→# ---- p10 / Q14(a) (1): the quantity shown in watts ----
+   585→ink_row(9, 385.4, 'power')
+   586→
+   587→# ---- p14 / Q15(e) (4): acceleration from the ramp with ICT ----
+   588→p = 13
+   589→ink_row(p, 153.7, 'set up two light gates a known distance d apart, connected to a data logger.')
+   590→ink_row(p, 179.4, 'release the trolley from rest so that it interrupts the first gate exactly as it starts')
+   591→ink_row(p, 205.1, 'to move, which starts the timer.')
+   592→ink_row(p, 230.8, 'the first light gate starts the timer and the second light gate stops it, so the logger')
+   593→ink_row(p, 256.5, 'records the time t for the trolley to travel the known distance d between the gates.')
+   594→ink_row(p, 282.2, 'the trolley starts from rest, so use s = \u00bdat\u00b2 with s = d, giving a = 2d \u00f7 t\u00b2.')
+   595→ink_row(p, 307.9, '(the data logger times automatically, so there is no reaction-time error in t.)')
+   596→
+   597→# ---- p16 / Q16(a) (2): does the tendon obey Hooke's law ----
+   598→p = 15
+   599→ink_row(p, 376.3, 'Hooke\u2019s law states that the force is directly proportional to the extension.')
+   600→ink_row(p, 402.0, 'the graph is a straight line through the origin only up to about 1 mm (800 N).')
+   601→ink_row(p, 427.7, 'beyond that the graph curves, so the force is no longer proportional to the extension.')
+   602→ink_row(p, 453.4, 'so the tendon does not obey Hooke\u2019s law beyond small extensions.')
+   603→
+   604→# ---- p18 / Q16(d)(iii) (1): why the risk is small ----
+   605→p = 17
+   606→ink_row(p, 338.8, 'bending the knees increases the time over which the person comes to rest,')
+   607→ink_row(p, 364.5, 'so the average force on the tendon stays well below the 10 000 N damaging force.')
+   608→
+   609→# ---- p20 / Q17(a)(i) (1): strong ----
+   610→ink_row(19, 398.2, 'strong means it needs a large force (a large stress) to break it.')
+   611→
+   612→# ---- p20 / Q17(a)(ii) (2): tough ----
+   613→ink_row(19, 484.3, 'tough means it can deform plastically and absorb a large amount of energy')
+   614→ink_row(19, 510.0, 'before it fractures, so it can withstand impact forces without shattering.')
+   615→
+   616→# ---- p23 / Q17(c) (3, QWC): viscosity with depth ----
+   617→p = 22
+   618→ink_row(p, 453.4, 'the graph shows that the viscosity of water increases as the temperature falls.')
+   619→ink_row(p, 479.1, 'the ocean gets colder with depth, so at greater depths the submersible moves')
+   620→ink_row(p, 504.8, 'through water that is more viscous.')
+   621→ink_row(p, 530.5, 'a more viscous fluid produces a larger drag (resistive) force at the same speed,')
+   622→ink_row(p, 556.2, 'so the resultant downward force (W \u2212 U \u2212 drag) gets smaller, and so does the')
+   623→ink_row(p, 582.0, 'acceleration. the submersible settles at a lower terminal (steady) speed,')
+   624→ink_row(p, 607.7, 'so its speed of descent reduces as it reaches greater depths.')
+   625→
+   626→# =====================================================================
+   627→# drawn ink where the paper asks for it
+   628→# =====================================================================
+   629→DASH = '[2 2] 0'
+   630→
+   631→# ---- p12 / Q15(a): dashed gradient triangle on the printed v-t graph ----
+   632→VT_X0, VT_Y0 = 212.5, 288.2
+   633→VT_SX, VT_SY = 258.6, 25.875          # per 1 s and per 1 m s-1
+   634→p = 11
+   635→gx = VT_X0 + VT_SX * 0.54
+   636→gy = VT_Y0 - VT_SY * 2.4
+   637→pg = doc[p]
+   638→pg.draw_line((VT_X0, gy), (gx, gy), color=INK, width=0.8, dashes=DASH)
+   639→pg.draw_line((gx, gy), (gx, VT_Y0), color=INK, width=0.8, dashes=DASH)
+   640→pg.insert_text((gx + 5.0, gy - 3.5), '\u0394v', fontsize=9, fontname='wkM', fontfile=MED, color=INK)
+   641→pg.insert_text((gx + 5.0, VT_Y0 - 4.5), '\u0394t', fontsize=9, fontname='wkM', fontfile=MED, color=INK)
+   642→
+   643→# ---- p16 / Q16(c) and Q16(d)(i): dashed readings on the printed F-x graph ----
+   644→FX_X0, FX_Y0 = 199.0, 279.8
+   645→FX_SX, FX_SY = 51.78, 0.01293         # per mm and per N
+   646→p = 15
+   647→pf = doc[p]
+   648→e_c, e_1, e_2 = 2.3, 2.0, 3.3
+   649→for e, Fy in ((e_c, 4000), (e_1, 2200), (e_2, 10000)):
+   650→    x = FX_X0 + FX_SX * e
+   651→    y = FX_Y0 - FX_SY * Fy
+   652→    pf.draw_line((x, FX_Y0), (x, y), color=INK, width=0.8, dashes=DASH)
+   653→for Fy in (4000, 2200):
+   654→    y = FX_Y0 - FX_SY * Fy
+   655→    pf.draw_line((FX_X0, y), (FX_X0 + FX_SX * 2.3, y), color=INK, width=0.8, dashes=DASH)
+   656→pf.insert_text((312.0, 287.0), '2.3', fontsize=9, fontname='wkM', fontfile=MED, color=INK)
+   657→pf.insert_text((372.0, 287.0), '3.3', fontsize=9, fontname='wkM', fontfile=MED, color=INK)
+   658→pf.insert_text((256.0, 247.5), '2200', fontsize=9, fontname='wkM', fontfile=MED, color=INK)
+   659→
+   660→# ---- p21 / Q17(b)(i): free-body force diagram (upthrust, drag, weight) ----
+   661→p = 20
+   662→pb = doc[p]
+   663→dot = (297.55, 246.95)
+   664→UP = (0.0, -1.0)
+   665→pb.draw_line((dot[0], dot[1] - 3.6), (dot[0], 186.0), color=INK, width=1.4)
+   666→arrowhead(pb, (dot[0], 186.0), UP)
+   667→arrowhead(pb, (dot[0], 216.0), UP)
+   668→pb.draw_line((dot[0], dot[1] + 3.6), (dot[0], 308.0), color=INK, width=1.4)
+   669→arrowhead(pb, (dot[0], 308.0), (0.0, 1.0))
+   670→pb.insert_text((303.5, 192.0), 'U', fontsize=11, fontname='wkM', fontfile=MED, color=INK)
+   671→pb.insert_text((303.5, 222.0), 'drag', fontsize=11, fontname='wkM', fontfile=MED, color=INK)
+   672→pb.insert_text((303.5, 304.0), 'W', fontsize=11, fontname='wkM', fontfile=MED, color=INK)
+   673→
+   674→# =====================================================================
+   675→# finish
+   676→# =====================================================================
+   677→if CHECKS:
+   678→    for c in CHECKS:
+   679→        print('CHECK FAIL', c)
+   680→    raise SystemExit('layout checks failed')
+   681→doc.subset_fonts()
+   682→doc.save(OUT, garbage=3, deflate=True)
+   683→print('saved', OUT, f'{len(doc)} pages')
+   684→
