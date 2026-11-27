@@ -16,7 +16,7 @@ export type Unit = {
   papers: Paper[]
 }
 
-// Frozen archive — 17 solved papers, checksums pinned in papers.lock.json.
+// Frozen archive — 18 solved papers, checksums pinned in papers.lock.json.
 // Page counts and total marks extracted from the papers themselves (cover page).
 export const UNITS: Unit[] = [
   {
@@ -49,6 +49,7 @@ export const UNITS: Unit[] = [
       { code: 'WPH01/01', session: 'January 2016', href: '/papers/wph01-2016-jan-solved.pdf', pages: 24, marks: 80 },
       { code: 'WPH01/01', session: 'June 2015', href: '/papers/wph01-2015-june-solved.pdf', pages: 28, marks: 80 },
       { code: 'WPH01/01', session: 'January 2015', href: '/papers/wph01-2015-jan-solved.pdf', pages: 24, marks: 80 },
+      { code: 'WPH01/01', session: 'January 2014', href: '/papers/wph01-2014-jan-solved.pdf', pages: 32, marks: 80 },
     ],
   },
   {
