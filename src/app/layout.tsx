@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Fraunces, Figtree } from 'next/font/google'
+import { Fraunces, Figtree, Doto } from 'next/font/google'
 import './globals.css'
 
 const fraunces = Fraunces({
@@ -14,17 +14,26 @@ const figtree = Figtree({
   display: 'swap',
 })
 
+const doto = Doto({
+  subsets: ['latin'],
+  variable: '--font-doto',
+  display: 'swap',
+})
+
 export const metadata: Metadata = {
-  title: 'IAL Physics — solved past papers',
+  title: 'Solved Physics Papers · GCE and IAL Unit 1',
   description:
-    'Edexcel International A Level Physics past papers combined with their own mark schemes: the marking points written into the spaces provided, as a candidate would set them out.',
+    'Edexcel Unit 1 physics papers solved in ink against their own mark schemes. GCE 6PH01 and IAL WPH01, WPH11. Search a session and download.',
 }
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${figtree.variable}`}>
+    <html
+      lang="en"
+      className={`${fraunces.variable} ${figtree.variable} ${doto.variable}`}
+    >
       <body className="font-sans antialiased">{children}</body>
     </html>
   )
