@@ -18,9 +18,15 @@ interface FooterProps {
   onSearch: () => void
   onAppearance: () => void
   onDisclaimer: () => void
+  onPickUnit: (code: string) => void
 }
 
-const Footer = memo(function Footer({ onSearch, onAppearance, onDisclaimer }: FooterProps) {
+const Footer = memo(function Footer({
+  onSearch,
+  onAppearance,
+  onDisclaimer,
+  onPickUnit,
+}: FooterProps) {
   return (
     <footer className="club-footer relative mt-20 bg-[#2e2016] text-[#fdf3e7]">
       <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
@@ -42,10 +48,11 @@ const Footer = memo(function Footer({ onSearch, onAppearance, onDisclaimer }: Fo
 
             <div className="mt-7 grid gap-3 sm:grid-cols-2">
               {UNITS.map((u) => (
-                <a
+                <button
                   key={u.code}
-                  href="#archive"
-                  className="group flex items-center gap-4 rounded-2xl border border-white/[0.07] bg-[#32251b] p-4 transition-colors hover:border-white/[0.16] hover:bg-[#3a2c20]"
+                  type="button"
+                  onClick={() => onPickUnit(u.code)}
+                  className="group flex w-full items-center gap-4 rounded-2xl border border-white/[0.07] bg-[#32251b] p-4 text-left transition-colors hover:border-white/[0.16] hover:bg-[#3a2c20]"
                 >
                   <span
                     className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl font-display text-lg font-semibold ${UNIT_CHIP_DARK[u.color]}`}
@@ -65,7 +72,7 @@ const Footer = memo(function Footer({ onSearch, onAppearance, onDisclaimer }: Fo
                     className="h-4.5 w-4.5 shrink-0 text-[#fdf3e7]/40 transition-transform group-hover:translate-x-1 group-hover:text-[#fdf3e7]/80"
                     aria-hidden="true"
                   />
-                </a>
+                </button>
               ))}
             </div>
           </div>

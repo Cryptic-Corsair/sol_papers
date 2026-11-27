@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Evaluation Report**\n\n**(a) Capsule / segmented control — Pass, with one minor note**\n- Screenshot 1 shows the proper 3-segment pill (New spec / Old spec / GCE), each with a title + code subtitle.\n- Screenshot 2 (Old spec): the active segment is filled dark brown with cream text, clearly distinguished; content correctly switches to WPH01 \"Physics on the Go.\"\n- Screenshot 3 (GCE): active pill correctly moves to GCE; content switches to 6PH01 \"Physics on the Go · GCE.\"\n- Minor note: screenshots 2–3 only show the state *after* clicking, so the \"New spec\" filled state isn't directly observed, but the control itself looks consistent and correct in all visible states.\n\n**(b) Layout cleanliness — Pass on desktop; one issue on mobile**\n- Desktop: hero, archive section, unit cards, and rows (checkbox, session title, pages/marks, Preview/Download pills) are well aligned; nothing overlaps or clips.\n- Mobile (screenshot 4): mostly clean — heading wraps gracefully, badges stack correctly, no horizontal overflow. However, at the bottom of the viewport the \"Browse the archive\" button is **clipped mid-button** by the screenshot edge, so we can't confirm it isn't cut off by a container — this is likely just the screenshot crop, but worth verifying in the real viewport.\n\n**(c) Visual glitches — Essentially none**\n- No misaligned thumb, no text overflow, no broken spacing observed.\n- Very minor: in the \"Old spec\" state, the inactive \"GCE\" label's small code text sits close to the pill edge, and inactive segment codes (WPH11/WPH01/6PH01) are quite low-contrast — a legibility nit, not a glitch.\n- Download button accent color changes between Old spec (green) and GCE (purple) states — presumably intentional theming, but confirm it's deliberate.\n\n**Verdict:** Faithful, polished implementation. Only open question is the clipped mobile footer button; otherwise no defects.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795812145,
+  "id": "20261128044219b73da684281444c8",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261128044219b73da684281444c8",
+  "usage": {
+    "completion_tokens": 438,
+    "completion_tokens_details": {
+      "reasoning_tokens": 437
+    },
+    "prompt_tokens": 5799,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 6237
+  }
+}

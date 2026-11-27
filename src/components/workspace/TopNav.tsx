@@ -194,7 +194,7 @@ const TopNav = memo(function TopNav({
         <div className="relative ml-0.5">
           <button
             type="button"
-            onClick={() => setAppearanceOpen((v) => !v)}
+            onClick={() => setAppearanceOpen(!appearanceOpen)}
             aria-haspopup="dialog"
             aria-expanded={appearanceOpen}
             className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-tan px-4 font-display text-sm font-semibold text-ink transition-all hover:brightness-[0.97] active:scale-[0.98]"

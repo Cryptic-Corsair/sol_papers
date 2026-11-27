@@ -10,10 +10,23 @@ import { PreviewModal } from '@/components/workspace/PreviewModal'
 import { SearchModal } from '@/components/workspace/SearchModal'
 import { AboutModal } from '@/components/workspace/AboutModal'
 import { THEMES, type ThemeId } from '@/components/workspace/themes'
-import { UNITS, type Paper, type Unit } from '@/lib/papers'
+import SpecCapsule, { type SpecOption } from '@/components/workspace/SpecCapsule'
+import { TOTAL_PAPERS, UNITS, type Paper, type Unit } from '@/lib/papers'
 
 const THEME_KEY = 'sp-theme'
 const TICKS_KEY = 'sp-ticks'
+
+const SPEC_LABELS: Record<string, string> = {
+  WPH11: 'New spec',
+  WPH01: 'Old spec',
+  '6PH01': 'GCE',
+}
+
+const SPEC_OPTIONS: SpecOption[] = UNITS.map((u) => ({
+  code: u.code,
+  label: SPEC_LABELS[u.code] ?? u.code,
+  sub: u.code,
+}))
 
 function loadInitialTheme(): ThemeId {
   if (typeof window === 'undefined') return 'classic'
@@ -40,6 +53,9 @@ export default function Home() {
   const [aboutOpen, setAboutOpen] = useState(false)
   const [appearanceOpen, setAppearanceOpen] = useState(false)
   const [zipState, setZipState] = useState('')
+  const [specIdx, setSpecIdx] = useState(0)
+
+  const activeUnit = UNITS[specIdx] ?? UNITS[0]
 
   const archiveRef = useRef<HTMLDivElement>(null)
 
@@ -87,6 +103,12 @@ export default function Home() {
 
   const scrollToArchive = useCallback(() => {
     archiveRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
+
+  const pickUnit = useCallback((code: string) => {
+    const i = UNITS.findIndex((u) => u.code === code)
+    if (i >= 0) setSpecIdx(i)
+    document.getElementById('archive')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
   const toggleFullscreen = useCallback(() => {
@@ -182,36 +204,32 @@ export default function Home() {
           <p className="font-display text-xs font-bold tracking-[0.3em] text-muted uppercase">
             The archive
           </p>
-          <div className="mt-2 flex items-baseline justify-between gap-4">
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <h2 className="font-display text-5xl font-semibold tracking-tight text-ink sm:text-6xl">
-              By unit
+              Unit 1
             </h2>
             <p className="font-display text-xs font-bold tracking-[0.25em] text-faint uppercase">
-              {UNITS.length} units
+              {TOTAL_PAPERS} solved
             </p>
           </div>
 
-          <div className="mt-8 flex flex-col gap-6 sm:mt-10 sm:gap-8">
-            {UNITS.map((unit, idx) => {
-              const unitTicked = unit.papers.filter((p) => ticked.has(p.href)).length
-              return (
-                <div
-                  key={unit.code}
-                  className="animate-fade-up"
-                  style={{ animationDelay: `${idx * 70}ms` }}
-                >
-                  <UnitCard
-                    unit={unit}
-                    ticked={ticked}
-                    tickedCount={unitTicked}
-                    allTicked={unitTicked === unit.papers.length}
-                    onTick={toggleTick}
-                    onTickAll={tickAll}
-                    onPreview={(p) => openPaper(p.href)}
-                  />
-                </div>
-              )
-            })}
+          {/* spec capsule: new spec / old spec / GCE */}
+          <div className="mt-6 sm:mt-7">
+            <SpecCapsule options={SPEC_OPTIONS} active={specIdx} onChange={setSpecIdx} />
+          </div>
+
+          <div className="mt-6 flex flex-col gap-6 sm:mt-8 sm:gap-8">
+            <div key={activeUnit.code} className="animate-fade-up">
+              <UnitCard
+                unit={activeUnit}
+                ticked={ticked}
+                tickedCount={activeUnit.papers.filter((p) => ticked.has(p.href)).length}
+                allTicked={activeUnit.papers.every((p) => ticked.has(p.href))}
+                onTick={toggleTick}
+                onTickAll={tickAll}
+                onPreview={(p) => openPaper(p.href)}
+              />
+            </div>
           </div>
         </div>
       </main>
@@ -220,6 +238,7 @@ export default function Home() {
         onSearch={() => setSearchOpen(true)}
         onAppearance={openAppearanceFromFooter}
         onDisclaimer={() => setAboutOpen(true)}
+        onPickUnit={pickUnit}
       />
 
       {/* Batch bar */}
