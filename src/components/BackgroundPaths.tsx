@@ -70,7 +70,7 @@ export interface BackgroundPathsProps {
   children?: React.ReactNode
 }
 
-/** Static decorative layer — renders once and never re-renders with the page. */
+/** Static decorative layer. Renders once and never re-renders with the page. */
 export const BackgroundPaths = memo(function BackgroundPaths({
   className,
   children,

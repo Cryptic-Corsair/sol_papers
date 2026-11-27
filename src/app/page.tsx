@@ -18,8 +18,16 @@ const TICKS_KEY = 'sp-ticks'
 
 const SPEC_LABELS: Record<string, string> = {
   WPH11: 'New spec',
+  WPH12: 'Unit 2',
   WPH01: 'Old spec',
   '6PH01': 'GCE',
+}
+
+const UNIT_HEADINGS: Record<string, string> = {
+  WPH11: 'Unit 1',
+  WPH12: 'Unit 2',
+  WPH01: 'Unit 1',
+  '6PH01': 'Unit 1',
 }
 
 const SPEC_OPTIONS: SpecOption[] = UNITS.map((u) => ({
@@ -206,14 +214,14 @@ export default function Home() {
           </p>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <h2 className="font-display text-5xl font-semibold tracking-tight text-ink sm:text-6xl">
-              Unit 1
+              {UNIT_HEADINGS[activeUnit.code] ?? 'Unit 1'}
             </h2>
             <p className="font-display text-xs font-bold tracking-[0.25em] text-faint uppercase">
               {TOTAL_PAPERS} solved
             </p>
           </div>
 
-          {/* spec capsule: new spec / old spec / GCE */}
+          {/* spec capsule: new spec / Unit 2 / old spec / GCE */}
           <div className="mt-6 sm:mt-7">
             <SpecCapsule options={SPEC_OPTIONS} active={specIdx} onChange={setSpecIdx} />
           </div>

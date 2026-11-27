@@ -53,7 +53,7 @@ const HeroCard = memo(function HeroCard({ onBrowse }: { onBrowse: () => void }) 
 
           <p className="mt-8 max-w-lg text-xl leading-relaxed text-ink/75 sm:text-2xl">
             Pearson&rsquo;s own question paper with its mark scheme worked into it. Read here in
-            the browser, download one — or tick a batch — and print.
+            the browser, download one, tick a batch, and print.
           </p>
         </div>
 

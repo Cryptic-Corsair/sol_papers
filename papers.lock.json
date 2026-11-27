@@ -97,6 +97,11 @@
       "file": "wph11-2023-oct-solved.pdf",
       "sha256": "f223b2d6b4e4c2d10d193a11488e1473e226ea621e0df02d49fcfc007b82ba90",
       "bytes": 1130326
+    },
+    {
+      "file": "wph12-2020-jan-solved.pdf",
+      "sha256": "3d27cf69250354bb12e26e2e77fa795afdd5e80ebc54a64c85a0bdcf462cc644",
+      "bytes": 1253965
     }
   ]
 }

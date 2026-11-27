@@ -42,7 +42,7 @@ const Footer = memo(function Footer({
                 Explore by unit
               </h2>
               <p className="font-mono text-sm tracking-wide text-[#fdf3e7]/45">
-                WPH11 · WPH01 · 6PH01
+                {UNITS.map((u) => u.code).join(' · ')}
               </p>
             </div>
 

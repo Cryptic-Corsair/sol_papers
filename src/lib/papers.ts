@@ -6,7 +6,7 @@ export type Paper = {
   marks: number
 }
 
-export type UnitColor = 'coral' | 'green' | 'violet'
+export type UnitColor = 'coral' | 'green' | 'violet' | 'amber'
 
 export type Unit = {
   index: string
@@ -16,7 +16,7 @@ export type Unit = {
   papers: Paper[]
 }
 
-// Frozen archive — 19 solved papers, checksums pinned in papers.lock.json.
+// Frozen archive. 20 solved papers, checksums pinned in papers.lock.json.
 // Page counts and total marks extracted from the papers themselves (cover page).
 export const UNITS: Unit[] = [
   {
@@ -33,6 +33,15 @@ export const UNITS: Unit[] = [
   },
   {
     index: '02',
+    code: 'WPH12',
+    name: 'Physics at Work',
+    color: 'amber',
+    papers: [
+      { code: 'WPH12/01', session: 'January 2020', href: '/papers/wph12-2020-jan-solved.pdf', pages: 24, marks: 80 },
+    ],
+  },
+  {
+    index: '03',
     code: 'WPH01',
     name: 'Physics on the Go',
     color: 'green',
@@ -54,7 +63,7 @@ export const UNITS: Unit[] = [
     ],
   },
   {
-    index: '03',
+    index: '04',
     code: '6PH01',
     name: 'Physics on the Go · GCE',
     color: 'violet',

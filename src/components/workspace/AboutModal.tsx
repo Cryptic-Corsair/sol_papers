@@ -3,7 +3,14 @@
 import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
-import { TOTAL_PAPERS } from '@/lib/papers'
+import { TOTAL_PAPERS, UNITS } from '@/lib/papers'
+
+const ARCHIVE_LABELS: Record<string, string> = {
+  WPH11: 'IAL current spec · WPH11 · 2020 to 2023',
+  WPH12: 'IAL current spec · WPH12 Unit 2 · January 2020',
+  WPH01: 'IAL legacy spec · WPH01 · 2014 to 2019',
+  '6PH01': 'GCE · 6PH01 · June 2016',
+}
 
 export function AboutModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => {
@@ -44,30 +51,29 @@ export function AboutModal({ open, onClose }: { open: boolean; onClose: () => vo
                 About the workspace
               </h2>
               <p className="mt-3 max-w-md text-[17px] leading-relaxed text-ink/75">
-                Every paper here is Pearson&rsquo;s own Unit 1 question paper with its mark scheme
-                worked into the spaces provided — exactly as a full-mark script reads.
+                Every paper here is Pearson&rsquo;s own question paper with its mark scheme
+                worked into the spaces provided, exactly as a full-mark script reads.
               </p>
             </div>
 
             <div className="px-7 py-6 sm:px-9">
               <ul className="space-y-3 text-[15px] font-semibold text-ink/85">
-                <li className="flex items-center justify-between gap-4 rounded-2xl bg-ink/[0.035] px-4 py-3">
-                  <span>IAL current spec · WPH11 · 2020 – 2023</span>
-                  <span className="font-mono text-xs text-muted">4 papers</span>
-                </li>
-                <li className="flex items-center justify-between gap-4 rounded-2xl bg-ink/[0.035] px-4 py-3">
-                  <span>IAL legacy spec · WPH01 · 2015 – 2019</span>
-                  <span className="font-mono text-xs text-muted">12 papers</span>
-                </li>
-                <li className="flex items-center justify-between gap-4 rounded-2xl bg-ink/[0.035] px-4 py-3">
-                  <span>GCE · 6PH01 · June 2016</span>
-                  <span className="font-mono text-xs text-muted">1 paper</span>
-                </li>
+                {UNITS.map((u) => (
+                  <li
+                    key={u.code}
+                    className="flex items-center justify-between gap-4 rounded-2xl bg-ink/[0.035] px-4 py-3"
+                  >
+                    <span>{ARCHIVE_LABELS[u.code] ?? u.code}</span>
+                    <span className="font-mono text-xs text-muted">
+                      {u.papers.length} {u.papers.length === 1 ? 'paper' : 'papers'}
+                    </span>
+                  </li>
+                ))}
               </ul>
 
               <p className="mt-5 text-sm leading-relaxed text-muted">
-                {TOTAL_PAPERS} solved papers in total, all 80-mark Unit 1 sittings. Files are
-                frozen — checksum-pinned so they can never drift. Press{' '}
+                {TOTAL_PAPERS} solved papers in total, each an 80-mark Pearson sitting. Files are
+                frozen, checksum-pinned so they can never drift. Press{' '}
                 <kbd className="rounded-md border border-ink/15 bg-ink/5 px-1.5 py-0.5 font-mono text-[11px]">
                   ⌘ K
                 </kbd>{' '}

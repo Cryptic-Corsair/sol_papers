@@ -58,7 +58,7 @@ function SearchPanel({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Find a session — try “2020” or “WPH11”…"
+                placeholder="Find a session, try “2020” or “WPH11”…"
                 className="w-full bg-transparent font-sans text-base font-semibold text-ink outline-none placeholder:font-normal placeholder:text-faint"
                 aria-label="Search solved papers"
               />
@@ -70,7 +70,7 @@ function SearchPanel({
             <div className="scroll-thin max-h-[46vh] overflow-y-auto p-2">
               {results.length === 0 ? (
                 <p className="px-4 py-10 text-center text-sm text-muted">
-                  Nothing matches — try a year or a paper code.
+                  Nothing matches, try a year or a paper code.
                 </p>
               ) : (
                 results.map((p) => (

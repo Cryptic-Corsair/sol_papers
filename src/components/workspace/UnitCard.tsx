@@ -8,18 +8,21 @@ const UNIT_TEXT: Record<UnitColor, string> = {
   coral: 'text-coral',
   green: 'text-emerald-600',
   violet: 'text-violet-500',
+  amber: 'text-amber-600',
 }
 
 const UNIT_CHIP: Record<UnitColor, string> = {
   coral: 'bg-blush text-coral-ink',
   green: 'bg-emerald-50 text-emerald-700',
   violet: 'bg-violet-50 text-violet-600',
+  amber: 'bg-amber-50 text-amber-700',
 }
 
 export const UNIT_CHIP_DARK: Record<UnitColor, string> = {
   coral: 'bg-coral/15 text-coral',
   green: 'bg-emerald-500/15 text-emerald-400',
   violet: 'bg-violet-500/15 text-violet-300',
+  amber: 'bg-amber-500/15 text-amber-400',
 }
 
 interface PaperRowProps {
