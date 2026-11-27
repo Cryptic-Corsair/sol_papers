@@ -31,6 +31,7 @@ type Group = { label: string; papers: Paper[] }
 const CURRENT_SPEC: Paper[] = [
   { code: 'WPH11/01', session: 'October 2023', unit: 'Mechanics and Materials', href: '/papers/wph11-2023-oct-solved.pdf' },
   { code: 'WPH11/01', session: 'June 2023', unit: 'Mechanics and Materials', href: '/papers/wph11-2023-june-solved.pdf' },
+  { code: 'WPH11/01', session: 'June 2020', unit: 'Mechanics and Materials', href: '/papers/wph11-2020-june-solved.pdf', isNew: true },
   { code: 'WPH11/01', session: 'January 2020', unit: 'Mechanics and Materials', href: '/papers/wph11-2020-jan-solved.pdf', isNew: true },
 ]
 
