@@ -1,36 +1,47 @@
 import type { Metadata, Viewport } from 'next'
-import { Doto } from 'next/font/google'
+import { Fredoka, IBM_Plex_Mono, Nunito } from 'next/font/google'
 import './globals.css'
 
-// Doto is the only typeface the design system actually renders with.
-// Loading just it (variable weight 100-900) keeps the font payload minimal.
-const doto = Doto({
+const fredoka = Fredoka({
   subsets: ['latin'],
-  variable: '--font-doto',
+  variable: '--font-fredoka',
+  display: 'swap',
+})
+
+const nunito = Nunito({
+  subsets: ['latin'],
+  variable: '--font-nunito',
+  display: 'swap',
+})
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-plex',
   display: 'swap',
 })
 
 export const metadata: Metadata = {
   title: 'Solved Physics Papers · GCE and IAL Unit 1',
   description:
-    'Edexcel Unit 1 physics papers solved in ink against their own mark schemes. GCE 6PH01 and IAL WPH01, WPH11. Search a session, preview in-page, download.',
+    "Pearson's own Edexcel Unit 1 physics question paper with its mark scheme worked into it. Read here in the browser, download one — or tick a batch — and print.",
   authors: [{ name: 'Solved Papers' }],
   openGraph: {
     title: 'Solved Physics Papers · GCE and IAL Unit 1',
     description:
-      'Edexcel Unit 1 physics papers solved in ink against their own mark schemes.',
+      "Pearson's own question paper with its mark scheme worked into it.",
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Solved Physics Papers · GCE and IAL Unit 1',
     description:
-      'Edexcel Unit 1 physics papers solved in ink against their own mark schemes.',
+      "Pearson's own question paper with its mark scheme worked into it.",
   },
 }
 
 export const viewport: Viewport = {
-  themeColor: '#1a1515',
+  themeColor: '#FFF6EA',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -40,7 +51,11 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={doto.variable}>
+    <html
+      lang="en"
+      data-theme="classic"
+      className={`${fredoka.variable} ${nunito.variable} ${plexMono.variable}`}
+    >
       <body className="font-sans antialiased">{children}</body>
     </html>
   )

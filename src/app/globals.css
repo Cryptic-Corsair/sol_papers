@@ -1,154 +1,153 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
-
 /*
- * SEARCH MY NOTES design system, ported from
- * github.com/Cryptic-Corsair/SEARCH-MY-NOTES- (src/index.css + Index.tsx themes).
- * The five theme custom properties below are the Dark Salmon defaults; page.tsx
- * rewrites them on <html> when the palette is cycled. Deterministic defaults
- * mean the first paint is already correct — no theme flash on load.
+ * Workspace design system, replicated from the IAL CHEM club papers page.
+ * Four appearance themes driven by [data-theme] on <html>; the Classic theme
+ * (Espresso & parchment) is the default and matches the reference palette.
  */
-:root {
-  --bg: #1a1515;
-  --text: #ffffff;
-  --primary: #fa8072;
-  --secondary: #2d2a2a;
-  --accent: #dc143c;
-  --radius: 0.625rem;
+
+:root,
+[data-theme='classic'] {
+  --paper: #fff6ea;
+  --card: #fffdf7;
+  --card-2: #fbf1e2;
+  --ink: #3d2b1f;
+  --muted: #947d69;
+  --faint: #c5b2a3;
+  --rust: #a15c42;
+  --coral: #ff6b6b;
+  --coral-ink: #aa4e48;
+  --blush: #ffe9e7;
+  --badge: #493326;
+  --badge-ink: #fff6ea;
+  --tan: #d6c19a;
+  --night-card: #32251b;
+  --night-border: rgba(255, 255, 255, 0.08);
+  --night-ink: #fdf3e7;
+  --night-muted: #a0978d;
+  --dot: rgba(61, 43, 31, 0.05);
+}
+
+[data-theme='light'] {
+  --paper: #fff6ea;
+  --card: #fffdf8;
+  --card-2: #fff3ec;
+  --ink: #40291f;
+  --muted: #97705f;
+  --faint: #c9a895;
+  --rust: #b2553d;
+  --coral: #ff6b6b;
+  --coral-ink: #a94741;
+  --blush: #ffe9e7;
+  --badge: #55382b;
+  --badge-ink: #fff6ea;
+  --tan: #f3e2d3;
+  --night-card: #3a2a20;
+  --night-border: rgba(255, 255, 255, 0.08);
+  --night-ink: #fdf3e7;
+  --night-muted: #a89689;
+  --dot: rgba(64, 41, 31, 0.05);
+}
+
+[data-theme='night'] {
+  --paper: #17131d;
+  --card: #30263d;
+  --card-2: #3a2e4b;
+  --ink: #faf7fc;
+  --muted: #a79bc0;
+  --faint: #6f6488;
+  --rust: #e0c4eb;
+  --coral: #e0c4eb;
+  --coral-ink: #2c2237;
+  --blush: #43355a;
+  --badge: #e0c4eb;
+  --badge-ink: #2c2237;
+  --tan: #43355a;
+  --night-card: #221b2e;
+  --night-border: rgba(255, 255, 255, 0.07);
+  --night-ink: #f1eaf8;
+  --night-muted: #9d92b3;
+  --dot: rgba(250, 247, 252, 0.06);
+}
+
+[data-theme='dune'] {
+  --paper: #1e1b16;
+  --card: #2e2820;
+  --card-2: #3a3226;
+  --ink: #fcf8ee;
+  --muted: #a39781;
+  --faint: #6e6454;
+  --rust: #ecc79d;
+  --coral: #ecc79d;
+  --coral-ink: #322a1e;
+  --blush: #443a2b;
+  --badge: #ecc79d;
+  --badge-ink: #322a1e;
+  --tan: #443a2b;
+  --night-card: #262019;
+  --night-border: rgba(255, 255, 255, 0.07);
+  --night-ink: #f4ecdf;
+  --night-muted: #a39781;
+  --dot: rgba(252, 248, 238, 0.06);
 }
 
 @theme inline {
-  --font-sans: var(--font-doto);
-  --font-doto: var(--font-doto);
-
-  /* Reference dropdown palette (src/index.css), so the beige/tan/brown/
-     salmon/peach variant classes resolve exactly like the source project. */
-  --color-gold: hsl(38 55% 55%);
-  --color-gold-dim: hsl(38 30% 35%);
-  --color-olive: hsl(55 15% 25%);
-  --color-warm-white: hsl(43 30% 88%);
-  --color-dropdown-beige: hsl(40 40% 75%);
-  --color-dropdown-tan: hsl(30 35% 60%);
-  --color-dropdown-brown: hsl(20 40% 38%);
-  --color-dropdown-salmon: hsl(12 55% 60%);
-  --color-dropdown-peach: hsl(25 70% 75%);
-
-  /* shadcn scaffolding kept for the ui/ component library. */
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-primary: var(--primary-shadcn);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary-shadcn);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent-shadcn: var(--accent-shadcn);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
+  --color-paper: var(--paper);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-}
+  --color-card-2: var(--card-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-rust: var(--rust);
+  --color-coral: var(--coral);
+  --color-coral-ink: var(--coral-ink);
+  --color-blush: var(--blush);
+  --color-badge: var(--badge);
+  --color-badge-ink: var(--badge-ink);
+  --color-tan: var(--tan);
+  --color-night-card: var(--night-card);
+  --color-night-ink: var(--night-ink);
+  --color-night-muted: var(--night-muted);
 
-:root {
-  --background: #1a1515;
-  --foreground: #ffffff;
-  --card: #221c1c;
-  --card-foreground: #ffffff;
-  --popover: #221c1c;
-  --popover-foreground: #ffffff;
-  --primary-shadcn: #fa8072;
-  --primary-foreground: #1a1515;
-  --secondary-shadcn: #2d2a2a;
-  --secondary-foreground: #ffffff;
-  --muted: #2d2a2a;
-  --muted-foreground: #a8a29e;
-  --accent-shadcn: #dc143c;
-  --accent-foreground: #ffffff;
-  --destructive: #dc143c;
-  --border: rgba(255, 255, 255, 0.12);
-  --input: rgba(255, 255, 255, 0.12);
-  --ring: #fa8072;
+  --font-sans: var(--font-nunito);
+  --font-display: var(--font-fredoka);
+  --font-mono: var(--font-plex);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-ink/10 outline-ink/30;
   }
 
   body {
-    background-color: var(--bg);
-    color: var(--text);
-    font-family: var(--font-doto), ui-sans-serif, system-ui, sans-serif;
-    font-weight: 900;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.5s ease, color 0.5s ease;
-  }
-
-  @media (min-width: 768px) {
-    body {
-      font-size: 1.125rem;
-    }
+    transition: background-color 0.45s ease, color 0.45s ease;
+    /* Dotted grid backdrop, matching the reference */
+    background-image: radial-gradient(var(--dot) 1.6px, transparent 1.7px);
+    background-size: 26px 26px;
   }
 
   ::selection {
-    background-color: color-mix(in srgb, var(--primary) 40%, transparent);
-    color: var(--text);
+    background-color: color-mix(in srgb, var(--coral) 35%, transparent);
+    color: var(--ink);
   }
 
   :focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--rust) 60%, transparent);
     outline-offset: 2px;
   }
 }
 
 @layer utilities {
-  .font-doto {
-    font-family: var(--font-doto), sans-serif;
-  }
-
-  @keyframes border-run {
-    0% {
-      background-position: 0% 50%;
-    }
-    100% {
-      background-position: 200% 50%;
-    }
-  }
-  .animate-border-run {
-    position: relative;
-    border: 1px solid transparent;
-    background-clip: padding-box;
-  }
-  .animate-border-run::before {
-    content: "";
-    position: absolute;
-    top: -1px;
-    left: -1px;
-    right: -1px;
-    bottom: -1px;
-    border-radius: 9999px;
-    background: linear-gradient(90deg, transparent, white, transparent);
-    background-size: 200% 100%;
-    animation: border-run 3s linear infinite;
-    z-index: -1;
-  }
-
   @keyframes fade-up {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(10px);
     }
     to {
       opacity: 1;
@@ -156,7 +155,7 @@
     }
   }
   .animate-fade-up {
-    animation: fade-up 0.3s ease-out both;
+    animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   @keyframes fade-in {
@@ -168,13 +167,13 @@
     }
   }
   .animate-fade-in {
-    animation: fade-in 0.5s ease-out both;
+    animation: fade-in 0.3s ease-out both;
   }
 
   @keyframes slide-up {
     from {
       opacity: 0;
-      transform: translateY(16px);
+      transform: translateY(18px);
     }
     to {
       opacity: 1;
@@ -182,13 +181,25 @@
     }
   }
   .animate-slide-up {
-    animation: slide-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: slide-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  /* Themed thin scrollbar for the results frame. */
+  @keyframes orbit-drift {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(6deg);
+    }
+  }
+  .animate-orbit {
+    animation: orbit-drift 14s ease-in-out infinite;
+  }
+
   .scroll-thin {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--primary) 35%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--rust) 40%, transparent) transparent;
   }
   .scroll-thin::-webkit-scrollbar {
     width: 6px;
@@ -197,20 +208,16 @@
     background: transparent;
   }
   .scroll-thin::-webkit-scrollbar-thumb {
-    background-color: color-mix(in srgb, var(--primary) 35%, transparent);
+    background-color: color-mix(in srgb, var(--rust) 40%, transparent);
     border-radius: 9999px;
-  }
-  .scroll-thin::-webkit-scrollbar-thumb:hover {
-    background-color: color-mix(in srgb, var(--primary) 55%, transparent);
   }
 }
 
-/* Respect users who prefer reduced motion: freeze the decorative layers. */
 @media (prefers-reduced-motion: reduce) {
-  .animate-border-run::before,
   .animate-fade-up,
   .animate-fade-in,
-  .animate-slide-up {
+  .animate-slide-up,
+  .animate-orbit {
     animation: none !important;
   }
   body {
