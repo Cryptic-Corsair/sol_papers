@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useRef, useEffect, type ReactNode } from 'react'
-import { ChevronDown, Check } from 'lucide-react'
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronDown } from 'lucide-react'
 
 interface DropdownOption {
   value: string
@@ -20,8 +20,7 @@ interface CustomDropdownProps {
   themeName?: string
 }
 
-const CustomDropdown = ({
-  label,
+const CustomDropdown = memo(function CustomDropdown({
   value,
   onChange,
   placeholder,
@@ -29,7 +28,7 @@ const CustomDropdown = ({
   variant = 'beige',
   icon,
   themeName,
-}: CustomDropdownProps) => {
+}: CustomDropdownProps) {
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState({ top: 0, left: 0 })
   const ref = useRef<HTMLDivElement>(null)
@@ -55,10 +54,15 @@ const CustomDropdown = ({
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
     document.addEventListener('mousedown', handler)
+    document.addEventListener('keydown', onKey)
 
     return () => {
       document.removeEventListener('mousedown', handler)
+      document.removeEventListener('keydown', onKey)
       window.removeEventListener('scroll', updatePosition, true)
       window.removeEventListener('resize', updatePosition)
     }
@@ -67,7 +71,9 @@ const CustomDropdown = ({
   const selected = options.find((o) => o.value === value)
 
   const borderClass =
-    variant === 'ai-capsule' && themeName === 'Dark Salmon' ? 'border-white/20' : 'border-white'
+    variant === 'ai-capsule' && themeName !== 'Clean Light' && themeName !== 'Soft Sand'
+      ? 'border-white/20'
+      : 'border-white'
 
   const triggerClass =
     variant === 'ai-capsule'
@@ -76,7 +82,13 @@ const CustomDropdown = ({
 
   return (
     <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setOpen(!open)} className={triggerClass}>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={triggerClass}
+      >
         {icon && <span className="text-[var(--text)]/60 [&>svg]:w-5 [&>svg]:h-5">{icon}</span>}
         {selected ? (
           <span className="truncate max-w-[100px] font-medium">{selected.label}</span>
@@ -93,13 +105,11 @@ const CustomDropdown = ({
       {open && (
         <div
           className="fixed z-[9999] mt-2 w-48 rounded-2xl border border-[var(--text)]/10 bg-[var(--bg)]/60 backdrop-blur-xl shadow-2xl overflow-hidden animate-fade-up transition-colors duration-500"
-          style={{
-            top: position.top,
-            left: position.left,
-          }}
+          style={{ top: position.top, left: position.left }}
+          role="listbox"
+          aria-label={placeholder}
         >
-          <div className="max-h-60 overflow-y-auto py-2 text-sm">
-            {/* Reset option */}
+          <div className="max-h-60 overflow-y-auto scroll-thin py-2 text-sm">
             <button
               type="button"
               onClick={() => {
@@ -116,6 +126,8 @@ const CustomDropdown = ({
               <button
                 key={o.value}
                 type="button"
+                role="option"
+                aria-selected={value === o.value}
                 onClick={() => {
                   onChange(o.value)
                   setOpen(false)
@@ -142,8 +154,6 @@ const CustomDropdown = ({
       )}
     </div>
   )
-}
-
-CustomDropdown.displayName = 'CustomDropdown'
+})
 
 export default CustomDropdown

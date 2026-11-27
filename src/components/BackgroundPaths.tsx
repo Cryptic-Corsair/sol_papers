@@ -1,7 +1,7 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 
 function FloatingPaths({ position }: { position: number }) {
@@ -23,6 +23,8 @@ function FloatingPaths({ position }: { position: number }) {
     [position],
   )
 
+  const shouldReduceMotion = useReducedMotion()
+
   return (
     <svg
       aria-hidden="true"
@@ -39,16 +41,24 @@ function FloatingPaths({ position }: { position: number }) {
           strokeWidth={path.width}
           strokeOpacity={path.opacity}
           initial={{ pathLength: 0.3, opacity: 0.3 }}
-          animate={{
-            pathLength: [0.3, 1, 0.3],
-            opacity: [0.3, 0.6, 0.3],
-            pathOffset: [0, 1, 0],
-          }}
-          transition={{
-            duration: path.duration,
-            repeat: Number.POSITIVE_INFINITY,
-            ease: 'linear',
-          }}
+          animate={
+            shouldReduceMotion
+              ? undefined
+              : {
+                  pathLength: [0.3, 1, 0.3],
+                  opacity: [0.3, 0.6, 0.3],
+                  pathOffset: [0, 1, 0],
+                }
+          }
+          transition={
+            shouldReduceMotion
+              ? undefined
+              : {
+                  duration: path.duration,
+                  repeat: Number.POSITIVE_INFINITY,
+                  ease: 'linear',
+                }
+          }
         />
       ))}
     </svg>
@@ -60,7 +70,11 @@ export interface BackgroundPathsProps {
   children?: React.ReactNode
 }
 
-export function BackgroundPaths({ className, children }: BackgroundPathsProps) {
+/** Static decorative layer — renders once and never re-renders with the page. */
+export const BackgroundPaths = memo(function BackgroundPaths({
+  className,
+  children,
+}: BackgroundPathsProps) {
   return (
     <div
       className={cn(
@@ -68,7 +82,6 @@ export function BackgroundPaths({ className, children }: BackgroundPathsProps) {
         className,
       )}
     >
-      {/* Mirrored path sets for symmetry */}
       <FloatingPaths position={1} />
       <FloatingPaths position={-1} />
 
@@ -95,4 +108,4 @@ export function BackgroundPaths({ className, children }: BackgroundPathsProps) {
       {children && <div className="relative z-10 h-full w-full">{children}</div>}
     </div>
   )
-}
+})
