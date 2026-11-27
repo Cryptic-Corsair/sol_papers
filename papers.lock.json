@@ -1,0 +1,23 @@
+{
+  "protected": true,
+  "note": "Frozen solved papers. These files are finished artifacts and must never be edited, renamed, regenerated or removed. Run node scripts/verify-papers.mjs to prove integrity.",
+  "algorithm": "sha256",
+  "papers": [
+    { "file": "6ph01-2016-june-solved.pdf", "sha256": "6c615251491792bc5ec4bb006f2931e3215f48114cf091156880bab6926c4f0f", "bytes": 1071241 },
+    { "file": "wph01-2015-jan-solved.pdf", "sha256": "29765b895313fa9cb8cc76adfb328f75cdcf84a2d029d6a8b6e5cd33691488b1", "bytes": 598499 },
+    { "file": "wph01-2015-june-solved.pdf", "sha256": "f37ebaa1a33f0219662892fbf3dc5a46e1e0efc844649196ac3ccfed5c3aaa98", "bytes": 555519 },
+    { "file": "wph01-2016-jan-solved.pdf", "sha256": "e7c34d415864046f0207f782d140fbcfbba1476c8c7c4dc9d9405f2702182b5b", "bytes": 420241 },
+    { "file": "wph01-2016-june-solved.pdf", "sha256": "f4fcaea68ba77007432e80292bfe28fd9c77b6fc623ecf5ff4d5f4ecdb2fed48", "bytes": 1235361 },
+    { "file": "wph01-2017-jan-solved.pdf", "sha256": "9e88920d78f3f76d103952b46c2bfefede1b5f12934276cec8811bddf4d4a113", "bytes": 1166873 },
+    { "file": "wph01-2017-june-solved.pdf", "sha256": "ab49c7dd79e6f4d1e795895adae773c2aae7fa4e7feeddfb866259011b1640c2", "bytes": 1401378 },
+    { "file": "wph01-2017-oct-solved.pdf", "sha256": "24e0fc8a847ca08c261fa415477a4c1b626fdeb9ce916f6cb25f6a72e60fa610", "bytes": 3616052 },
+    { "file": "wph01-2018-jan-solved.pdf", "sha256": "7039cb4bb71f55eb8bd00e71e1036b33db0c038bb8374f2e8a094365da6ef870", "bytes": 547357 },
+    { "file": "wph01-2018-june-solved.pdf", "sha256": "ca7a01c9a0ad983a192f26503aa4382d2951f20057a3a4af17f9bfc56e3a07ea", "bytes": 462664 },
+    { "file": "wph01-2018-oct-solved.pdf", "sha256": "7b27fcbaeafe421d75be25c9535ab1447a60e2ac4af3e1a79dfe0e8afea9cb2a", "bytes": 600679 },
+    { "file": "wph01-2019-jan-solved.pdf", "sha256": "9a78e84716ce551a2d143484b218f057b89d900fe297de94c4187ba9aa4f2de4", "bytes": 774518 },
+    { "file": "wph01-2019-june-solved.pdf", "sha256": "3a551b7cbee05c723f38d0ab3ae4f1ceb71127491f81d8d3efc8f91d01f00b4f", "bytes": 1884359 },
+    { "file": "wph11-2020-jan-solved.pdf", "sha256": "bad3daecc703cfce93c45c794090845e6a4e3aebe6be265a8f918313b63a3530", "bytes": 1748020 },
+    { "file": "wph11-2023-june-solved.pdf", "sha256": "bd2fa428d80a24450d57a319447be2a458f778634cc0153d13c3a991467ed627", "bytes": 26870281 },
+    { "file": "wph11-2023-oct-solved.pdf", "sha256": "f223b2d6b4e4c2d10d193a11488e1473e226ea621e0df02d49fcfc007b82ba90", "bytes": 1130326 }
+  ]
+}
