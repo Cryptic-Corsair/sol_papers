@@ -1,22 +1,23 @@
 import type { Metadata } from 'next'
-import { Fraunces, Figtree, Doto } from 'next/font/google'
+import { Doto, Playfair_Display, Press_Start_2P } from 'next/font/google'
 import './globals.css'
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  display: 'swap',
-})
-
-const figtree = Figtree({
-  subsets: ['latin'],
-  variable: '--font-figtree',
-  display: 'swap',
-})
 
 const doto = Doto({
   subsets: ['latin'],
   variable: '--font-doto',
+  display: 'swap',
+})
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  variable: '--font-playfair',
+  display: 'swap',
+})
+
+const pressStart = Press_Start_2P({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-press-start',
   display: 'swap',
 })
 
@@ -32,7 +33,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${figtree.variable} ${doto.variable}`}
+      className={`${doto.variable} ${playfair.variable} ${pressStart.variable}`}
     >
       <body className="font-sans antialiased">{children}</body>
     </html>

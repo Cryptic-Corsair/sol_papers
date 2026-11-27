@@ -1,0 +1,736 @@
+     1→'use client'
+     2→
+     3→import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+     4→import {
+     5→  ArrowUp,
+     6→  BarChart3,
+     7→  Check,
+     8→  ChevronDown,
+     9→  Download,
+    10→  ExternalLink,
+    11→  FileText,
+    12→  GraduationCap,
+    13→  Info,
+    14→  LayoutGrid,
+    15→  Loader2,
+    16→  Maximize2,
+    17→  Palette,
+    18→  X,
+    19→} from 'lucide-react'
+    20→
+    21→type Paper = {
+    22→  code: string
+    23→  session: string
+    24→  unit: string
+    25→  href: string
+    26→  isNew?: boolean
+    27→}
+    28→
+    29→type Group = { label: string; papers: Paper[] }
+    30→
+    31→const CURRENT_SPEC: Paper[] = [
+    32→  { code: 'WPH11/01', session: 'October 2023', unit: 'Mechanics and Materials', href: '/papers/wph11-2023-oct-solved.pdf' },
+    33→  { code: 'WPH11/01', session: 'June 2023', unit: 'Mechanics and Materials', href: '/papers/wph11-2023-june-solved.pdf' },
+    34→  { code: 'WPH11/01', session: 'June 2020', unit: 'Mechanics and Materials', href: '/papers/wph11-2020-june-solved.pdf', isNew: true },
+    35→  { code: 'WPH11/01', session: 'January 2020', unit: 'Mechanics and Materials', href: '/papers/wph11-2020-jan-solved.pdf', isNew: true },
+    36→]
+    37→
+    38→const OLD_SPEC: Paper[] = [
+    39→  { code: 'WPH01/01', session: 'June 2019', unit: 'Physics on the Go', href: '/papers/wph01-2019-june-solved.pdf', isNew: true },
+    40→  { code: 'WPH01/01', session: 'January 2019', unit: 'Physics on the Go', href: '/papers/wph01-2019-jan-solved.pdf', isNew: true },
+    41→  { code: 'WPH01/01', session: 'October 2018', unit: 'Physics on the Go', href: '/papers/wph01-2018-oct-solved.pdf' },
+    42→  { code: 'WPH01/01', session: 'June 2018', unit: 'Physics on the Go', href: '/papers/wph01-2018-june-solved.pdf', isNew: true },
+    43→  { code: 'WPH01/01', session: 'January 2018', unit: 'Physics on the Go', href: '/papers/wph01-2018-jan-solved.pdf', isNew: true },
+    44→  { code: 'WPH01/01', session: 'October 2017', unit: 'Physics on the Go', href: '/papers/wph01-2017-oct-solved.pdf' },
+    45→  { code: 'WPH01/01', session: 'June 2017', unit: 'Physics on the Go', href: '/papers/wph01-2017-june-solved.pdf' },
+    46→  { code: 'WPH01/01', session: 'January 2017', unit: 'Physics on the Go', href: '/papers/wph01-2017-jan-solved.pdf' },
+    47→  { code: 'WPH01/01', session: 'June 2016', unit: 'Physics on the Go', href: '/papers/wph01-2016-june-solved.pdf' },
+    48→  { code: 'WPH01/01', session: 'January 2016', unit: 'Physics on the Go', href: '/papers/wph01-2016-jan-solved.pdf' },
+    49→  { code: 'WPH01/01', session: 'June 2015', unit: 'Physics on the Go', href: '/papers/wph01-2015-june-solved.pdf' },
+    50→  { code: 'WPH01/01', session: 'January 2015', unit: 'Physics on the Go', href: '/papers/wph01-2015-jan-solved.pdf' },
+    51→]
+    52→
+    53→const GCE_PAPERS: Paper[] = [
+    54→  { code: '6PH01/01', session: 'June 2016', unit: 'Physics on the Go', href: '/papers/6ph01-2016-june-solved.pdf' },
+    55→]
+    56→
+    57→const THEMES = [
+    58→  { id: 'ember', label: 'EMBER', dot: 'hsl(12 70% 55%)' },
+    59→  { id: 'violet', label: 'VIOLET', dot: 'hsl(275 60% 62%)' },
+    60→  { id: 'gold', label: 'GOLD', dot: 'hsl(38 60% 55%)' },
+    61→  { id: 'ocean', label: 'OCEAN', dot: 'hsl(212 70% 55%)' },
+    62→  { id: 'daylight', label: 'CLEAN LIGHT', dot: 'hsl(40 40% 88%)' },
+    63→] as const
+    64→
+    65→type ThemeId = (typeof THEMES)[number]['id']
+    66→type LevelFilter = 'any' | 'ial' | 'gce'
+    67→type SpecFilter = 'any' | 'wph11' | 'wph01'
+    68→
+    69→// deterministic background streaks, identical on server and client
+    70→const STREAKS = (() => {
+    71→  const lines: { x1: number; y1: number; x2: number; y2: number; o: number }[] = []
+    72→  let s = 42
+    73→  const rnd = () => {
+    74→    s = (s * 1103515245 + 12345) % 2147483648
+    75→    return s / 2147483648
+    76→  }
+    77→  for (let i = 0; i < 16; i++) {
+    78→    const y = 600 + i * 26 + rnd() * 16
+    79→    const x1 = -100 + i * 8 + rnd() * 70
+    80→    const len = 420 + rnd() * 560
+    81→    const rad = ((-15 - rnd() * 11) * Math.PI) / 180
+    82→    lines.push({ x1, y1: y, x2: x1 + len * Math.cos(rad), y2: y + len * Math.sin(rad), o: 0.06 + rnd() * 0.08 })
+    83→  }
+    84→  for (let i = 0; i < 10; i++) {
+    85→    const x = 660 + i * 74 + rnd() * 44
+    86→    const y1 = -60 + rnd() * 140
+    87→    const len = 380 + rnd() * 500
+    88→    const rad = ((32 + rnd() * 11) * Math.PI) / 180
+    89→    lines.push({ x1: x, y1, x2: x + len * Math.cos(rad), y2: y1 + len * Math.sin(rad), o: 0.05 + rnd() * 0.06 })
+    90→  }
+    91→  return lines
+    92→})()
+    93→
+    94→function Backdrop() {
+    95→  return (
+    96→    <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
+    97→      <div className="absolute left-1/2 top-[4%] h-[720px] w-[720px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,var(--smn-glow),transparent_62%)] opacity-50 blur-2xl" />
+    98→      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    99→        <g style={{ stroke: 'var(--smn-streak)' }} strokeWidth="1" strokeLinecap="round">
+   100→          {STREAKS.map((l, i) => (
+   101→            <line key={i} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} strokeOpacity={l.o} vectorEffect="non-scaling-stroke" />
+   102→          ))}
+   103→        </g>
+   104→      </svg>
+   105→      <div
+   106→        className="absolute inset-0"
+   107→        style={{ background: 'radial-gradient(120% 90% at 50% 38%, transparent 52%, var(--smn-vignette) 100%)' }}
+   108→      />
+   109→    </div>
+   110→  )
+   111→}
+   112→
+   113→function TrafficDots() {
+   114→  return (
+   115→    <span className="flex items-center gap-2" aria-hidden="true">
+   116→      <span className="h-2.5 w-2.5 rounded-full bg-[hsl(12_55%_60%)]" />
+   117→      <span className="h-2.5 w-2.5 rounded-full bg-[hsl(30_60%_60%)]" />
+   118→      <span className="h-2.5 w-2.5 rounded-full bg-[hsl(25_70%_72%)]" />
+   119→    </span>
+   120→  )
+   121→}
+   122→
+   123→function ModalShell({
+   124→  onClose,
+   125→  children,
+   126→  wide,
+   127→}: {
+   128→  onClose: () => void
+   129→  children: React.ReactNode
+   130→  wide?: boolean
+   131→}) {
+   132→  return (
+   133→    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4 sm:p-8">
+   134→      <div
+   135→        aria-hidden="true"
+   136→        onClick={onClose}
+   137→        className="absolute inset-0 bg-black/65 backdrop-blur-[3px]"
+   138→      />
+   139→      <div
+   140→        aria-hidden="true"
+   141→        className="pointer-events-none absolute inset-0 grid place-items-center"
+   142→      >
+   143→        <div className="h-[560px] w-[720px] max-w-[92vw] rounded-[40px] bg-[radial-gradient(closest-side,var(--smn-glow),transparent)] opacity-70 blur-2xl" />
+   144→      </div>
+   145→      <div
+   146→        role="dialog"
+   147→        aria-modal="true"
+   148→        className={`relative w-full ${wide ? 'max-w-4xl' : 'max-w-xl'} rounded-2xl border border-edge bg-panel shadow-[0_0_90px_-16px_var(--smn-glow-strong)]`}
+   149→      >
+   150→        {children}
+   151→      </div>
+   152→    </div>
+   153→  )
+   154→}
+   155→
+   156→function FilterPill({
+   157→  icon,
+   158→  label,
+   159→  value,
+   160→  options,
+   161→  disabled,
+   162→  onChange,
+   163→}: {
+   164→  icon: React.ReactNode
+   165→  label: string
+   166→  value: string
+   167→  options: { id: string; label: string }[]
+   168→  disabled?: boolean
+   169→  onChange: (id: string) => void
+   170→}) {
+   171→  const [open, setOpen] = useState(false)
+   172→  const ref = useRef<HTMLDivElement>(null)
+   173→
+   174→  useEffect(() => {
+   175→    if (!open) return
+   176→    const onDoc = (e: MouseEvent) => {
+   177→      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+   178→    }
+   179→    const onKey = (e: KeyboardEvent) => {
+   180→      if (e.key === 'Escape') setOpen(false)
+   181→    }
+   182→    document.addEventListener('mousedown', onDoc)
+   183→    document.addEventListener('keydown', onKey)
+   184→    return () => {
+   185→      document.removeEventListener('mousedown', onDoc)
+   186→      document.removeEventListener('keydown', onKey)
+   187→    }
+   188→  }, [open])
+   189→
+   190→  return (
+   191→    <div className="relative" ref={ref}>
+   192→      <button
+   193→        onClick={() => setOpen((v) => !v)}
+   194→        disabled={disabled}
+   195→        aria-expanded={open}
+   196→        aria-haspopup="listbox"
+   197→        className={`flex h-11 items-center gap-2.5 rounded-full border px-5 transition-all ${
+   198→          open
+   199→            ? 'border-[var(--smn-accent)] bg-panel shadow-[0_0_34px_-8px_var(--smn-glow-strong)]'
+   200→            : 'border-edge bg-panel/70 hover:border-[color-mix(in_hsl,var(--smn-accent)_45%,transparent)]'
+   201→        } ${disabled ? 'cursor-not-allowed opacity-35' : ''}`}
+   202→      >
+   203→        <span className="text-accent">{icon}</span>
+   204→        <span className="font-mono text-[13px] text-cream/85">{label}</span>
+   205→        <ChevronDown
+   206→          className={`h-3.5 w-3.5 text-faint transition-transform ${open ? 'rotate-180' : ''}`}
+   207→          aria-hidden="true"
+   208→        />
+   209→      </button>
+   210→      {open && (
+   211→        <div
+   212→          role="listbox"
+   213→          aria-label={label}
+   214→          className="absolute left-0 top-[calc(100%+10px)] z-50 w-56 rounded-xl border border-edge bg-panel p-2 shadow-2xl"
+   215→        >
+   216→          <p className="px-3 pb-1.5 pt-1.5 font-dot text-[10px] tracking-[0.28em] text-faint">
+   217→            {label.toUpperCase()}
+   218→          </p>
+   219→          {options.map((o) => {
+   220→            const active = o.id === value
+   221→            return (
+   222→              <button
+   223→                key={o.id}
+   224→                role="option"
+   225→                aria-selected={active}
+   226→                onClick={() => {
+   227→                  onChange(o.id)
+   228→                  setOpen(false)
+   229→                }}
+   230→                className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left font-mono text-[13.5px] transition-colors ${
+   231→                  active ? 'text-accent' : 'text-cream/85 hover:bg-accent-soft'
+   232→                }`}
+   233→              >
+   234→                <span
+   235→                  className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-accent' : 'bg-transparent'}`}
+   236→                  aria-hidden="true"
+   237→                />
+   238→                {o.label}
+   239→              </button>
+   240→            )
+   241→          })}
+   242→        </div>
+   243→      )}
+   244→    </div>
+   245→  )
+   246→}
+   247→
+   248→export default function Home() {
+   249→  const [theme, setTheme] = useState<ThemeId>('ember')
+   250→  const [themeOpen, setThemeOpen] = useState(false)
+   251→  const [aboutOpen, setAboutOpen] = useState(false)
+   252→  const [preview, setPreview] = useState<Paper | null>(null)
+   253→
+   254→  const [level, setLevel] = useState<LevelFilter>('any')
+   255→  const [spec, setSpec] = useState<SpecFilter>('any')
+   256→  const [query, setQuery] = useState('')
+   257→  const [selected, setSelected] = useState<Set<string>>(new Set())
+   258→  const [zipState, setZipState] = useState('')
+   259→
+   260→  // restore saved theme
+   261→  useEffect(() => {
+   262→    const saved = window.localStorage.getItem('smn-theme') as ThemeId | null
+   263→    if (saved && THEMES.some((t) => t.id === saved)) setTheme(saved)
+   264→  }, [])
+   265→
+   266→  const anyDialog = aboutOpen || themeOpen || preview !== null
+   267→  useEffect(() => {
+   268→    document.body.style.overflow = anyDialog ? 'hidden' : ''
+   269→    return () => {
+   270→      document.body.style.overflow = ''
+   271→    }
+   272→  }, [anyDialog])
+   273→
+   274→  useEffect(() => {
+   275→    if (!anyDialog) return
+   276→    const onKey = (e: KeyboardEvent) => {
+   277→      if (e.key === 'Escape') {
+   278→        setAboutOpen(false)
+   279→        setThemeOpen(false)
+   280→        setPreview(null)
+   281→      }
+   282→    }
+   283→    document.addEventListener('keydown', onKey)
+   284→    return () => document.removeEventListener('keydown', onKey)
+   285→  }, [anyDialog])
+   286→
+   287→  const groups = useMemo(() => {
+   288→    const q = query.trim().toLowerCase()
+   289→    const out: Group[] = []
+   290→    const wantCurrent = spec !== 'wph01' && level !== 'gce'
+   291→    const wantOld = spec !== 'wph11' && level !== 'gce'
+   292→    const wantGce = level !== 'ial' && spec === 'any'
+   293→    const keep = (p: Paper) => !q || `${p.session} ${p.code} ${p.unit}`.toLowerCase().includes(q)
+   294→    if (wantCurrent) {
+   295→      const papers = CURRENT_SPEC.filter(keep)
+   296→      if (papers.length > 0) out.push({ label: 'WPH11 · CURRENT SPEC · MECHANICS AND MATERIALS', papers })
+   297→    }
+   298→    if (wantOld) {
+   299→      const papers = OLD_SPEC.filter(keep)
+   300→      if (papers.length > 0) out.push({ label: 'WPH01 · OLD SPEC · PHYSICS ON THE GO', papers })
+   301→    }
+   302→    if (wantGce) {
+   303→      const papers = GCE_PAPERS.filter(keep)
+   304→      if (papers.length > 0) out.push({ label: '6PH01 · GCE · PHYSICS ON THE GO', papers })
+   305→    }
+   306→    return out
+   307→  }, [level, spec, query])
+   308→
+   309→  const visible = useMemo(() => groups.flatMap((g) => g.papers), [groups])
+   310→  const first = visible[0]
+   311→  const canOpen = query.trim().length > 0 && Boolean(first)
+   312→
+   313→  const pickTheme = (id: ThemeId) => {
+   314→    setTheme(id)
+   315→    window.localStorage.setItem('smn-theme', id)
+   316→    setThemeOpen(false)
+   317→  }
+   318→
+   319→  const toggleFullscreen = () => {
+   320→    if (document.fullscreenElement) void document.exitFullscreen()
+   321→    else void document.documentElement.requestFullscreen()
+   322→  }
+   323→
+   324→  const toggleSelect = (href: string) => {
+   325→    setSelected((prev) => {
+   326→      const next = new Set(prev)
+   327→      if (next.has(href)) next.delete(href)
+   328→      else next.add(href)
+   329→      return next
+   330→    })
+   331→  }
+   332→
+   333→  const allShownSelected = visible.length > 0 && visible.every((p) => selected.has(p.href))
+   334→
+   335→  const selectAllShown = () => {
+   336→    setSelected((prev) => {
+   337→      const next = new Set(prev)
+   338→      if (allShownSelected) visible.forEach((p) => next.delete(p.href))
+   339→      else visible.forEach((p) => next.add(p.href))
+   340→      return next
+   341→    })
+   342→  }
+   343→
+   344→  const downloadSelected = useCallback(async () => {
+   345→    if (zipState) return
+   346→    const chosen = [...selected]
+   347→    if (chosen.length === 0) return
+   348→    try {
+   349→      setZipState('PREPARING')
+   350→      const JSZip = (await import('jszip')).default
+   351→      const zip = new JSZip()
+   352→      for (let i = 0; i < chosen.length; i++) {
+   353→        setZipState(`FETCHING ${i + 1} OF ${chosen.length}`)
+   354→        const res = await fetch(chosen[i])
+   355→        if (!res.ok) throw new Error(`fetch failed ${res.status}`)
+   356→        const buf = await res.arrayBuffer()
+   357→        zip.file(chosen[i].split('/').pop() ?? `paper-${i + 1}.pdf`, buf)
+   358→      }
+   359→      setZipState('PACKING')
+   360→      const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' })
+   361→      const url = URL.createObjectURL(blob)
+   362→      const a = document.createElement('a')
+   363→      a.href = url
+   364→      a.download = 'solved-papers.zip'
+   365→      document.body.appendChild(a)
+   366→      a.click()
+   367→      a.remove()
+   368→      setTimeout(() => URL.revokeObjectURL(url), 4000)
+   369→      setZipState('')
+   370→    } catch {
+   371→      setZipState('FAILED · TRY AGAIN')
+   372→      setTimeout(() => setZipState(''), 3000)
+   373→    }
+   374→  }, [selected, zipState])
+   375→
+   376→  return (
+   377→    <div data-theme={theme} className="relative flex min-h-screen flex-col bg-surface text-cream">
+   378→      <Backdrop />
+   379→
+   380→      {/* floating top controls */}
+   381→      <div className="fixed left-4 top-4 z-40 flex items-center gap-1 rounded-full border border-edge bg-panel/80 p-1.5 backdrop-blur-md">
+   382→        <button
+   383→          onClick={() => setThemeOpen(true)}
+   384→          aria-label="Open theme gallery"
+   385→          className="grid h-9 w-9 place-items-center rounded-full text-cream/80 transition hover:bg-accent-soft hover:text-accent"
+   386→        >
+   387→          <Palette className="h-4 w-4" aria-hidden="true" />
+   388→        </button>
+   389→        <button
+   390→          onClick={() => setAboutOpen(true)}
+   391→          aria-label="About this site"
+   392→          className="grid h-9 w-9 place-items-center rounded-full text-cream/80 transition hover:bg-accent-soft hover:text-accent"
+   393→        >
+   394→          <Info className="h-4 w-4" aria-hidden="true" />
+   395→        </button>
+   396→      </div>
+   397→      <div className="fixed right-4 top-4 z-40 rounded-full border border-edge bg-panel/80 p-1.5 backdrop-blur-md">
+   398→        <button
+   399→          onClick={toggleFullscreen}
+   400→          aria-label="Toggle fullscreen"
+   401→          className="grid h-9 w-9 place-items-center rounded-full text-cream/80 transition hover:bg-accent-soft hover:text-accent"
+   402→        >
+   403→          <Maximize2 className="h-4 w-4" aria-hidden="true" />
+   404→        </button>
+   405→      </div>
+   406→      <main className="relative z-10 mx-auto w-full max-w-2xl flex-1 px-4 sm:px-6">
+   407→        {/* hero */}
+   408→        <header className="pb-8 pt-14 text-center sm:pt-20">
+   409→          <p className="font-dot text-[12px] tracking-[0.45em] text-faint">.·&nbsp;&nbsp;·.&nbsp;&nbsp;.·&nbsp;&nbsp;·.</p>
+   410→          <h1 className="mt-6 font-dot text-[34px] font-bold leading-none tracking-[0.14em] [text-shadow:0_0_24px_var(--smn-glow),0_0_70px_var(--smn-glow)] sm:text-[52px]">
+   411→            SOLVED PAPERS
+   412→          </h1>
+   413→          <p className="mt-5 font-dot text-[10px] tracking-[0.24em] text-faint sm:text-[13px] sm:tracking-[0.32em]">
+   414→            ONE PAPER AT A TIME
+   415→          </p>
+   416→        </header>
+   417→
+   418→        {/* sticky controls */}
+   419→        <div className="sticky top-0 z-20 -mx-4 bg-surface/70 px-4 py-4 backdrop-blur-md sm:-mx-6 sm:px-6">
+   420→          <div className="flex flex-col items-center gap-4">
+   421→            <div className="flex flex-wrap items-center justify-center gap-2.5">
+   422→              <FilterPill
+   423→                icon={<LayoutGrid className="h-4 w-4" aria-hidden="true" />}
+   424→                label="Board"
+   425→                value="edexcel"
+   426→                onChange={() => {}}
+   427→                options={[{ id: 'edexcel', label: 'Edexcel' }]}
+   428→              />
+   429→              <FilterPill
+   430→                icon={<GraduationCap className="h-4 w-4" aria-hidden="true" />}
+   431→                label="Level"
+   432→                value={level}
+   433→                onChange={(id) => {
+   434→                  setLevel(id as LevelFilter)
+   435→                  if (id === 'gce') setSpec('any')
+   436→                }}
+   437→                options={[
+   438→                  { id: 'any', label: 'Any level' },
+   439→                  { id: 'ial', label: 'IAL' },
+   440→                  { id: 'gce', label: 'GCE' },
+   441→                ]}
+   442→              />
+   443→              <FilterPill
+   444→                icon={<BarChart3 className="h-4 w-4" aria-hidden="true" />}
+   445→                label="Spec"
+   446→                value={spec}
+   447→                disabled={level === 'gce'}
+   448→                onChange={(id) => setSpec(id as SpecFilter)}
+   449→                options={[
+   450→                  { id: 'any', label: 'Any spec' },
+   451→                  { id: 'wph11', label: 'WPH11 current' },
+   452→                  { id: 'wph01', label: 'WPH01 old' },
+   453→                ]}
+   454→              />
+   455→            </div>
+   456→
+   457→            <form
+   458→              onSubmit={(e) => {
+   459→                e.preventDefault()
+   460→                if (canOpen && first) setPreview(first)
+   461→              }}
+   462→              className="relative w-full max-w-xl"
+   463→            >
+   464→              <input
+   465→                value={query}
+   466→                onChange={(e) => setQuery(e.target.value)}
+   467→                type="text"
+   468→                aria-label="Search solved papers"
+   469→                placeholder="Search solved papers..."
+   470→                className="h-14 w-full rounded-full border border-edge bg-panel/90 pl-6 pr-16 font-mono text-[15px] text-cream outline-none transition-shadow placeholder:text-faint shadow-[0_0_40px_-10px_var(--smn-glow)] focus:border-[color-mix(in_hsl,var(--smn-accent)_50%,transparent)] focus:shadow-[0_0_70px_-10px_var(--smn-glow-strong)]"
+   471→              />
+   472→              <button
+   473→                type="submit"
+   474→                disabled={!canOpen}
+   475→                aria-label="Preview first result"
+   476→                className={`absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full transition ${
+   477→                  canOpen
+   478→                    ? 'bg-accent-soft text-accent ring-1 ring-inset ring-[color-mix(in_hsl,var(--smn-accent)_45%,transparent)] shadow-[0_0_26px_-6px_var(--smn-glow-strong)] hover:brightness-110'
+   479→                    : 'text-faint opacity-40'
+   480→                }`}
+   481→              >
+   482→                <ArrowUp className="h-4.5 w-4.5" aria-hidden="true" />
+   483→              </button>
+   484→            </form>
+   485→          </div>
+   486→        </div>
+   487→
+   488→        {/* results */}
+   489→        {groups.length === 0 ? (
+   490→          <p className="py-16 text-center font-dot text-xs tracking-[0.3em] text-faint">
+   491→            NO MATCHES · TRY A SESSION OR CODE
+   492→          </p>
+   493→        ) : (
+   494→          groups.map((g) => (
+   495→            <section key={g.label} className="mt-7">
+   496→              <div className="flex flex-col gap-1 px-1 sm:flex-row sm:items-baseline sm:justify-between">
+   497→                <h2 className="font-dot text-[11px] tracking-[0.28em] text-accent/70">{g.label}</h2>
+   498→                <span className="font-dot text-[10px] tracking-[0.2em] text-faint">
+   499→                  {g.papers.length} {g.papers.length === 1 ? 'PAPER' : 'PAPERS'}
+   500→                </span>
+   501→              </div>
+   502→              <div className="mt-3 flex flex-col gap-2">
+   503→                {g.papers.map((p) => {
+   504→                  const isSel = selected.has(p.href)
+   505→                  return (
+   506→                    <div
+   507→                      key={p.href}
+   508→                      className={`group flex items-center gap-3 rounded-2xl border px-3 py-3 transition-all sm:px-4 ${
+   509→                        isSel
+   510→                          ? 'border-[color-mix(in_hsl,var(--smn-accent)_55%,transparent)] bg-accent-soft'
+   511→                          : 'border-edge bg-panel/85 hover:border-[color-mix(in_hsl,var(--smn-accent)_40%,transparent)] hover:shadow-[0_0_34px_-14px_var(--smn-glow)]'
+   512→                      }`}
+   513→                    >
+   514→                      <button
+   515→                        onClick={() => toggleSelect(p.href)}
+   516→                        aria-label={isSel ? `Deselect ${p.code} ${p.session}` : `Select ${p.code} ${p.session}`}
+   517→                        aria-pressed={isSel}
+   518→                        className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border transition ${
+   519→                          isSel ? 'border-accent bg-accent text-surface' : 'border-edge text-transparent hover:border-accent/70'
+   520→                        }`}
+   521→                      >
+   522→                        <Check className="h-3 w-3" aria-hidden="true" />
+   523→                      </button>
+   524→                      <button
+   525→                        onClick={() => setPreview(p)}
+   526→                        aria-label={`Preview ${p.code} ${p.session} solved paper`}
+   527→                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+   528→                      >
+   529→                        <span className="shrink-0 rounded-md border border-[color-mix(in_hsl,var(--smn-accent)_20%,transparent)] bg-accent-soft px-2 py-1 font-mono text-[12px] text-accent">
+   530→                          {p.code}
+   531→                        </span>
+   532→                        <span className="truncate text-[15px] font-medium text-cream/90">{p.session}</span>
+   533→                        {p.isNew && (
+   534→                          <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 font-dot text-[9px] tracking-[0.18em] text-accent">
+   535→                            NEW
+   536→                          </span>
+   537→                        )}
+   538→                      </button>
+   539→                      <span className="flex shrink-0 items-center gap-1.5">
+   540→                        <button
+   541→                          onClick={() => setPreview(p)}
+   542→                          aria-label={`Open preview of ${p.session}`}
+   543→                          className="grid h-8 w-8 place-items-center rounded-full text-faint transition hover:bg-accent-soft hover:text-accent"
+   544→                        >
+   545→                          <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+   546→                        </button>
+   547→                        <a
+   548→                          href={p.href}
+   549→                          download
+   550→                          aria-label={`Download ${p.code} ${p.session} solved paper`}
+   551→                          className="grid h-8 w-8 place-items-center rounded-full text-faint transition hover:bg-accent-soft hover:text-accent"
+   552→                        >
+   553→                          <Download className="h-4 w-4" aria-hidden="true" />
+   554→                        </a>
+   555→                      </span>
+   556→                    </div>
+   557→                  )
+   558→                })}
+   559→              </div>
+   560→            </section>
+   561→          ))
+   562→        )}
+   563→      </main>
+   564→
+   565→      <footer className="relative z-10 mt-auto py-6 text-center">
+   566→        <p className="px-6 font-mono text-[11px] leading-relaxed text-faint/80">
+   567→          Question papers and mark schemes © Pearson Education Ltd · not affiliated with Pearson · for private study
+   568→        </p>
+   569→      </footer>
+   570→
+   571→      {/* selection bar */}
+   572→      {selected.size > 0 && (
+   573→        <div className="fixed bottom-5 left-1/2 z-40 w-[min(94vw,560px)] -translate-x-1/2 sm:bottom-7">
+   574→          <div className="flex items-center gap-2 rounded-full border border-edge bg-panel/90 px-3 py-2.5 shadow-[0_10px_50px_-10px_var(--smn-glow)] backdrop-blur-md sm:gap-3 sm:px-4">
+   575→            <span className="flex items-center gap-2 pl-1.5 font-mono text-[12.5px] text-cream/85">
+   576→              <span className="grid h-5 w-5 place-items-center rounded-full bg-accent text-surface">
+   577→                <Check className="h-3 w-3" aria-hidden="true" />
+   578→              </span>
+   579→              {selected.size} SELECTED
+   580→            </span>
+   581→            <button
+   582→              onClick={selectAllShown}
+   583→              className="hidden rounded-full px-2.5 py-1 font-mono text-[12px] text-accent transition hover:bg-accent-soft sm:block"
+   584→            >
+   585→              {allShownSelected ? 'DESELECT SHOWN' : 'SELECT ALL SHOWN'}
+   586→            </button>
+   587→            <button
+   588→              onClick={() => setSelected(new Set())}
+   589→              className="rounded-full px-2.5 py-1 font-mono text-[12px] text-faint transition hover:text-cream"
+   590→            >
+   591→              CLEAR
+   592→            </button>
+   593→            <span className="ml-auto flex items-center gap-2.5">
+   594→              {zipState && (
+   595→                <span className="font-mono text-[11px] text-faint">{zipState}</span>
+   596→              )}
+   597→              <button
+   598→                onClick={downloadSelected}
+   599→                disabled={Boolean(zipState)}
+   600→                className="flex h-10 items-center gap-2 rounded-full bg-btn px-4 font-dot text-[12px] font-bold tracking-[0.14em] text-btnfg shadow-[0_0_30px_-6px_var(--smn-glow-strong)] transition hover:brightness-105 disabled:opacity-60 sm:px-5"
+   601→              >
+   602→                {zipState === 'PREPARING' || zipState.startsWith('FETCHING') || zipState === 'PACKING' ? (
+   603→                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+   604→                ) : (
+   605→                  <Download className="h-4 w-4" aria-hidden="true" />
+   606→                )}
+   607→                ZIP {selected.size}
+   608→              </button>
+   609→            </span>
+   610→          </div>
+   611→        </div>
+   612→      )}
+   613→
+   614→      {/* about dialog */}
+   615→      {aboutOpen && (
+   616→        <ModalShell onClose={() => setAboutOpen(false)}>
+   617→          <div className="p-7 sm:p-9">
+   618→            <div className="flex items-center gap-3.5">
+   619→              <span className="grid h-10 w-10 place-items-center rounded-full border border-[color-mix(in_hsl,var(--smn-accent)_45%,transparent)] bg-accent-soft text-accent">
+   620→                <Info className="h-4.5 w-4.5" aria-hidden="true" />
+   621→              </span>
+   622→              <h2 className="font-dot text-[22px] font-bold tracking-[0.22em] text-cream">ABOUT</h2>
+   623→            </div>
+   624→            <blockquote className="mt-6 border-l-2 border-edge pl-4 font-mono text-[13.5px] italic leading-relaxed text-faint">
+   625→              &ldquo;Solved in ink, marked by the scheme, one paper at a time.&rdquo;
+   626→            </blockquote>
+   627→            <p className="mt-5 font-mono text-[14px] leading-relaxed text-cream/90">
+   628→              Solved Papers is a precision-built archive for Edexcel physics. Every Unit 1 paper is combined with its
+   629→              own mark scheme, the marking points written into the spaces provided, exactly as a full-mark script
+   630→              would read.
+   631→            </p>
+   632→            <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+   633→              {['GCE AND IAL SEPARATED', 'INSTANT SESSION SEARCH', 'PDF PREVIEW', 'BATCH ZIP DOWNLOAD'].map((f) => (
+   634→                <div key={f} className="flex items-center gap-2.5 rounded-lg border border-edge px-4 py-2.5">
+   635→                  <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+   636→                  <span className="font-dot text-[10px] tracking-[0.18em] text-cream/75">{f}</span>
+   637→                </div>
+   638→              ))}
+   639→            </div>
+   640→            <button
+   641→              onClick={() => setAboutOpen(false)}
+   642→              className="mt-7 h-12 w-full rounded-xl bg-btn font-dot text-[14px] font-bold tracking-[0.28em] text-btnfg shadow-[0_0_40px_-8px_var(--smn-glow-strong)] transition hover:brightness-105"
+   643→            >
+   644→              CONTINUE
+   645→            </button>
+   646→          </div>
+   647→        </ModalShell>
+   648→      )}
+   649→
+   650→      {/* theme gallery */}
+   651→      {themeOpen && (
+   652→        <ModalShell onClose={() => setThemeOpen(false)}>
+   653→          <div className="p-7 sm:p-9">
+   654→            <div className="flex items-center gap-3.5">
+   655→              <span className="grid h-10 w-10 place-items-center rounded-full border border-[color-mix(in_hsl,var(--smn-accent)_45%,transparent)] bg-accent-soft text-accent">
+   656→                <Palette className="h-4.5 w-4.5" aria-hidden="true" />
+   657→              </span>
+   658→              <h2 className="font-dot text-[22px] font-bold tracking-[0.22em] text-cream">THEME</h2>
+   659→            </div>
+   660→            <div className="mt-7 grid grid-cols-3 gap-3 sm:grid-cols-5">
+   661→              {THEMES.map((t) => {
+   662→                const active = t.id === theme
+   663→                return (
+   664→                  <button
+   665→                    key={t.id}
+   666→                    onClick={() => pickTheme(t.id)}
+   667→                    aria-pressed={active}
+   668→                    className={`flex flex-col items-center gap-2.5 rounded-xl border px-2 py-4 transition ${
+   669→                      active
+   670→                        ? 'border-[color-mix(in_hsl,var(--smn-accent)_60%,transparent)] bg-accent-soft shadow-[0_0_30px_-10px_var(--smn-glow)]'
+   671→                        : 'border-edge hover:border-[color-mix(in_hsl,var(--smn-accent)_40%,transparent)]'
+   672→                    }`}
+   673→                  >
+   674→                    <span
+   675→                      className="h-9 w-9 rounded-full border border-black/20 shadow-inner"
+   676→                      style={{ backgroundColor: t.dot }}
+   677→                      aria-hidden="true"
+   678→                    />
+   679→                    <span className={`font-dot text-[9px] tracking-[0.16em] ${active ? 'text-accent' : 'text-faint'}`}>
+   680→                      {t.label}
+   681→                    </span>
+   682→                  </button>
+   683→                )
+   684→              })}
+   685→            </div>
+   686→          </div>
+   687→        </ModalShell>
+   688→      )}
+   689→
+   690→      {/* pdf preview dialog */}
+   691→      {preview && (
+   692→        <ModalShell onClose={() => setPreview(null)} wide>
+   693→          <div className="flex h-12 items-center gap-3 border-b border-edge bg-surface/70 px-4">
+   694→            <TrafficDots />
+   695→            <span className="mx-auto flex max-w-md flex-1 items-center gap-2 truncate rounded-md bg-surface px-3 py-1.5 font-mono text-[12px] text-faint">
+   696→              <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+   697→              <span className="truncate">{preview.href}</span>
+   698→            </span>
+   699→            <span className="flex items-center gap-1">
+   700→              <a
+   701→                href={preview.href}
+   702→                target="_blank"
+   703→                rel="noreferrer"
+   704→                aria-label="Open the PDF in a new tab"
+   705→                className="grid h-8 w-8 place-items-center rounded-full text-faint transition hover:bg-accent-soft hover:text-accent"
+   706→              >
+   707→                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+   708→              </a>
+   709→              <a
+   710→                href={preview.href}
+   711→                download
+   712→                aria-label="Download this solved paper"
+   713→                className="grid h-8 w-8 place-items-center rounded-full text-faint transition hover:bg-accent-soft hover:text-accent"
+   714→              >
+   715→                <Download className="h-4 w-4" aria-hidden="true" />
+   716→              </a>
+   717→              <button
+   718→                onClick={() => setPreview(null)}
+   719→                aria-label="Close preview"
+   720→                className="grid h-8 w-8 place-items-center rounded-full text-faint transition hover:bg-accent-soft hover:text-accent"
+   721→              >
+   722→                <X className="h-4 w-4" aria-hidden="true" />
+   723→              </button>
+   724→            </span>
+   725→          </div>
+   726→          <iframe
+   727→            src={preview.href}
+   728→            title={`${preview.code} ${preview.session} solved paper`}
+   729→            className="h-[72vh] w-full bg-white"
+   730→          />
+   731→        </ModalShell>
+   732→      )}
+   733→    </div>
+   734→  )
+   735→}
+   736→
