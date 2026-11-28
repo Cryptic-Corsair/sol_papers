@@ -1,0 +1,517 @@
+# Solved Papers Playbook
+
+How a solved paper is sourced, written, audited, published and protected in this
+repository. Written so that a person with no memory of the original chats, or a
+fresh AI session, can reproduce the same quality for any Edexcel IAL Physics unit
+(or any other subject that follows the same paper format).
+
+Everything below was verified against the repository on 2026-11-28. File names,
+constants and commands are real, not remembered.
+
+If you are an AI reading this in a new session: read this whole file before
+touching anything, then open the most recent generator
+`scripts/make_solved_wph02_2017june.py` and its QA scripts as the worked example.
+
+---
+
+## 0. The seven non-negotiables
+
+1. **The official Pearson mark scheme is the only source of answers.** Never
+   answer from memory, never "improve" an answer, never add a fact the mark
+   scheme does not support. Every line of ink must trace back to a mark scheme
+   point, linked with because / so / and.
+2. **Zero third-party marks.** No watermark, stamp, URL, "downloaded from"
+   banner, orphan fragment ("www", "com") or site name may survive in any PDF
+   we ship. Text, image and vector stamps are all scanned for.
+3. **The printed question paper layer is never altered.** The solved PDF must
+   contain the original QP text word for word, page for page. Only an ink layer
+   is added. This is proven by a word diff, not by eye.
+4. **One ink colour, one house style.** Dark pen blue `#142985`, LXGW WenKai
+   font. No em dashes, no en dashes used as punctuation, no colons, no
+   semicolons in the ink. Minus signs (`U+2212`) and number ranges are fine.
+5. **The answer space is the printed dotted rows, nothing else.** No extra
+   pages, no loose sheets, no appended answer booklet. If an answer does not
+   fit, the wording is condensed, never the page count grown.
+6. **Numbers are computed in code before they are written.** Every numeric
+   value in the ink is asserted with Python at build time, including the
+   rounded form that is actually printed.
+7. **`public/papers/` is a frozen archive.** A shipped PDF is never edited in
+   place by hand. A fix means: regenerate from the script, re-run the full QA
+   chain, update `papers.lock.json`, commit with an explanation.
+
+---
+
+## 1. Map of the repository
+
+| Path | What lives there |
+| --- | --- |
+| `public/papers/*.pdf` | The 23 shipped solved papers. Served at `/papers/<file>` by Next.js. |
+| `papers.lock.json` | sha256 + byte size of every shipped PDF. `"protected": true`. |
+| `scripts/verify-papers.mjs` | Proves `public/papers` matches the lock byte for byte. CI runs this. |
+| `scripts/update-papers-lock.mjs` | Rewrites the lock from disk. Use only when a new paper joins the archive. |
+| `src/lib/papers.ts` | The site registry: unit, variant, paper list, page count, marks. |
+| `src/app/page.tsx`, `src/components/workspace/*` | UI. Reads `UNITS` from `src/lib/papers.ts`. No other data source. |
+| `work/sources/` | Raw question papers and mark schemes used by generators (`*-qp.pdf`, `*-ms.pdf`, `*-er.pdf`). |
+| `work/qp-archive/<unit>/` | Clean, watermark-free QP archive for a unit, plus `manifest.json`, `raw/`, contact sheet. |
+| `work/<session>/` | Scratch crops and zoom renders for one paper (for example `work/june2017/`). |
+| `download/` | Deliverables shown to the user (a copy of each solved PDF, the QP archive bundle). |
+| `docs/` | This playbook. |
+| `.github/workflows/verify-papers.yml` | Runs `node scripts/verify-papers.mjs` on push to `main` and on every PR. |
+
+### Script families (naming convention)
+
+| Prefix | Purpose | Example |
+| --- | --- | --- |
+| `download_<unit>_qps.py` | Bulk download of QPs for a unit with identity verification | `download_wph02_qps.py` |
+| `fetch_ms_<unit>_<session>.py` | Fetch one official mark scheme with identity checks | `fetch_ms_wph02_2017june.py` |
+| `audit_<unit>_raw.py` | Audit raw downloads (identity, stamps, page count) | `audit_wph02_raw.py` |
+| `clean_<unit>_archive.py` | Remove stamps from raw QPs, word-diff proof, write manifest | `clean_wph02_archive.py` |
+| `final_verify_<unit>.py` | Final archive audit + contact sheet | `final_verify_wph02.py` |
+| `survey_<unit>_<session>.py` | Extract geometry: dotted rows, MCQ boxes, labels, draw offset | `survey_wph02_2017june.py` |
+| `make_solved_<unit>_<session>.py` | The generator. Contains the answers. Writes the solved PDF. | `make_solved_wph02_2017june.py` |
+| `qa_<unit>_<session>.py` | Content QA on the output: ink present, forbidden chars, expected phrases, row plan | `qa_wph02_2017june.py` |
+| `verify_<unit>_<session>_qp_layer.py` | Word-for-word diff of the printed layer against the QP | `verify_wph02_2017june_qp_layer.py` |
+| `pixel_audit_<unit>_<session>.py` | Raster checks: ink sits on the dots, crosses present, drawn graphics present, montage | `pixel_audit_wph02_2017june.py` |
+| `lint_answer_style.py` | Banned punctuation + single ink colour, on source or `--pdf` | `lint_answer_style.py` |
+| `scan_watermark_remnants.py` | Exhaustive stamp scan (text, images, line art) on one PDF | takes a path argument |
+| `audit_library_stamps.py` | The same scan across every PDF in `public/papers/` | no arguments |
+| `remove_pmt_stamp.py`, `fix_wph02_2016june_stamp.py` | Surgical stamp removal on already-built files (repair tools) | |
+
+Older generators exist for WPH01, WPH11, WPH12, 6PH01 and 2020 to 2023
+sessions. They follow the same method but predate some of the later guards.
+The WPH02 June 2017 generator is the most complete reference.
+
+---
+
+## 2. Environment
+
+- Python 3 with PyMuPDF 1.26.x (`import fitz`), numpy, Pillow, requests.
+- Handwriting font: `/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Medium.ttf`
+  and `LXGWWenKai-Regular.ttf`. Ink text uses Medium (`wkM`), small notes use
+  Regular (`wkR`).
+- Node 20+ and bun for the site. `soffice` and `pdftoppm` only if you need to
+  render outside PyMuPDF.
+- All scripts use absolute paths under `/home/z/my-project/` and are run from
+  the project root (`cd /home/z/my-project && python3 scripts/<name>.py`).
+
+Check quickly:
+
+```bash
+cd /home/z/my-project
+python3 -c "import fitz, numpy, PIL, requests; print(fitz.VersionBind)"
+ls /usr/share/fonts/truetype/lxgw-wenkai/
+node scripts/verify-papers.mjs      # must print OK for all 23 papers
+```
+
+---
+
+## 3. Phase A: acquire the sources
+
+### 3.1 Source ranking
+
+1. **Pearson official** (`qualifications.pearson.com`). Authoritative. Mark
+   schemes live under a predictable path:
+   `https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Physics/2013/Exam%20materials/<CODE>_01_rms_<YYYYMMDD>.pdf`
+   where the date is the publication date, not the exam date (June 2017 WPH02 MS
+   is `WPH02_01_rms_20170816.pdf`).
+2. **XtremePapers** (`papers.xtremepape.rs`). Open, no stamp on the IAL
+   physics files we used. Directory naming varies between `2017 Jun` and
+   `2017 June`, so try both. Patterns:
+   - QP: `https://papers.xtremepape.rs/Edexcel/Advanced%20Level/Physics/<YYYY> <Mon>/Question-paper/Questionpaper-Unit<N>%28<CODE>%29-<Month><Year>.pdf`
+   - MS: `https://papers.xtremepape.rs/Edexcel/Advanced%20Level/Physics/<YYYY> <Mon>/Mark-scheme/Markscheme-Unit<N>%28<CODE>%29-<Month><Year>.pdf`
+   - Try both `June2017` and `Jun2017` suffixes.
+3. **pastpaperhub mirror** (workers.dev). Used for two WPH02 QPs when
+   XtremePapers lacked them.
+4. **PMT** (`physicsandmathstutor.com`). Last resort only. PMT files carry a
+   "pmt" corner stamp that must be removed and re-scanned. One WPH02 QP
+   (Oct 2018) came from PMT and happened to carry no stamp.
+
+Always send a desktop User-Agent and pace requests (2 to 3 s between tries).
+
+### 3.2 Identity verification before a file is accepted
+
+A download is rejected unless the text of the PDF proves what it is. For a QP:
+
+- the unit code (`WPH02`) and paper code (`WPH02/01`) appear
+- "Physics at Work" (unit title) appears
+- the exam date string appears (for example `Thursday 8 June 2017`)
+- `The total mark for this paper is 80`
+- `TOTAL FOR SECTION A = 10 MARKS` and `TOTAL FOR SECTION B = 70 MARKS`
+- it is not a mark scheme (`Write your name here` present on a QP, absent on an MS)
+- page count equals the expected booklet length
+
+For a mark scheme:
+
+- `Mark Scheme (Results)`
+- `Summer 2017` (or the session string)
+- `WPH02`, `Physics at Work`
+- the internal code `WPH02_01_MS_1706` (format `<CODE>_01_MS_<YYMM>`)
+
+Both the fetch scripts and the generators `assert` these, so a wrong file
+cannot flow into a build.
+
+### 3.3 Stamp classes and how they are removed
+
+| Class | Where | Detection | Removal |
+| --- | --- | --- | --- |
+| Text stamp, whole URL | top band, `y0 < 50` | span text matches a domain or `www.` | redact the span with `images=PDF_REDACT_IMAGE_NONE`, `graphics=PDF_REDACT_LINE_ART_NONE`, `text=PDF_REDACT_TEXT_REMOVE` |
+| Orphan fragments (`www`, `com`) | top band | stripped span text in the token set | same, pad 1.5 pt |
+| Image banner ("Downloaded from: shawonnotes.com", 320x56 px) | top corners | image bbox with `y0 < 50`, `y1 < 60`, `20 < h < 45`, `w > 100` | redact the image rect with `images=PDF_REDACT_IMAGE_REMOVE` |
+| PMT corner stamp | top margin, `y0 <= 110` | span text contains `pmt` | redact text only; abort if any non-stamp span intersects the rect |
+
+Rules for every redaction:
+
+- Never redact with `images=REMOVE` unless the target is an image. Pearson
+  figures, margin strips and MCQ box borders are vector or image content and
+  will be destroyed.
+- Pad by 1.5 to 2 pt, no more.
+- Save atomically (`file.tmp` then `os.replace`).
+- After saving, re-open and re-scan for tokens. A partial removal that leaves
+  `www` and `com` behind is exactly the bug that hit WPH02 June 2016.
+- Word-diff the cleaned file against the raw original. Every dropped word must
+  be a stamp token; any added word or unexpected drop fails the file.
+
+### 3.4 Where files go
+
+```
+work/sources/<code>-<year>-<season>-qp.pdf     raw or cleaned QP used by a generator
+work/sources/<code>-<year>-<season>-ms.pdf     official mark scheme
+work/sources/<code>-<year>-<season>-er.pdf     examiner report (optional, context only)
+work/qp-archive/<unit>/<code>-<year>-<season>.pdf   cleaned archive copy
+work/qp-archive/<unit>/raw/...                     untouched originals
+work/qp-archive/<unit>/manifest.json               sha256 raw and clean, stamps removed, verdict
+```
+
+Season tokens are `jan`, `june`, `oct` in file names. A June series from 2018
+onward may carry a May cover date. That is how Pearson printed it, not an error.
+
+---
+
+## 4. Phase B: survey the question paper geometry
+
+Never trust coordinates from a previous paper. Run a survey script for the
+exact QP you are about to solve. `scripts/survey_wph02_2017june.py` is the
+template. It prints, per page:
+
+- **dotted answer rows**: spans whose text is at least 60 to 80 percent dots and
+  at least 8 characters long; record `origin.y` to 2 decimals, plus x0 and x1
+- **MCQ boxes**: vector drawings with width and height between 7.5 and 10.5 pt;
+  record `(x0, y0)`
+- **question and part labels**: `11`, `12`, `(a)`, `(b)`, `(i)`, `(ii)` with
+  their x0 and y0, so you can map rows to parts
+- **draw-space offset**: insert a probe string at (50, 50) on a scratch copy,
+  read back its origin, and compute `DX = 50 - origin.x`, `DY = 50 - origin.y`.
+  PyMuPDF writes text slightly off the requested point on some PDFs; every
+  `insert_text` call in the generator adds `DX`/`DY`. Abort if the offset is
+  implausible (more than 60 pt).
+
+Also render crops of every diagram you will have to draw on (circuit, graph,
+ray diagram). Read the images yourself before drawing anything. Record axis
+calibration for graphs as `X0, XS, Y0, YS` in page points.
+
+Typical WPH02 values (verify, do not assume): row pitch about 28.17 pt, body
+ink size 11.5 pt, superscript 8.3 pt, right margin limit `RIGHT = 551.0`,
+MCQ cross half-length 2.6 pt at line width 1.45, ink colour
+`(0.078, 0.161, 0.522)`.
+
+---
+
+## 5. Phase C: write the answers
+
+### 5.1 Build the mark map first
+
+Open the MS, extract its text, and transcribe into the generator:
+
+```python
+MARKS = {11: 5, 12: 6, 13: 10, 14: 11, 15: 10, 16: 12, 17: 6, 18: 10}
+assert sum(MARKS.values()) == 70 and sum(MARKS.values()) + 10 == 80
+assert MARKS[11] == 1 + 1 + 3          # part marks from the MS
+MS_MCQ = {1: 'A', 2: 'C', 3: 'A', 4: 'D', 5: 'B', 6: 'A', 7: 'C', 8: 'A', 9: 'A', 10: 'A'}
+```
+
+If the parts do not add up to the question total, or the totals do not add up
+to 80, stop. You have misread the MS.
+
+### 5.2 Compute every number in code
+
+```python
+_t12 = (2 * 0.10) / 340.0
+assert abs(_t12 - 5.88235e-4) < 1e-8 and round(_t12 * 1e4, 1) == 5.9
+```
+
+The second assertion checks the rounded value that will actually be printed.
+For graph questions, extract the plotted crosses from the PDF, fit the line in
+code, and assert the intercept and gradient fall inside the mark scheme's
+accepted window before drawing the line (see the Q14(c) block in the June 2017
+generator).
+
+### 5.3 Prose rules for the ink
+
+- One printed dotted row equals one line of ink. Start at `x = 45`, baseline at
+  `row_y - 2.2`. Never write the same row twice (`ink_line` asserts this).
+- Each line is a complete clause that ends where the row ends. Do not break a
+  sentence mid-row and continue on the next row with a dangling word.
+- Link mark scheme points with `because`, `so`, `and`, `which`. This is what
+  makes a 3-mark answer read as one argument instead of three bullets.
+- Use the mark scheme's own vocabulary. If the MS says "ions in the lattice
+  vibrate with greater amplitude", write that, not a paraphrase that drifts.
+- Show working for calculations: substitution with units, then the result.
+- State the final answer in the tail box (`tail_write`, `x = 415` for WPH02)
+  and also as the last row, rounded as the MS asks ("to 2 s.f.").
+- MCQ: a cross in the box (double locked, see 5.4) plus a 2 to 3 sentence note
+  in the right-hand margin (`note_at`, 9.5 pt, 13 pt leading) explaining why
+  the key is right and why the nearest wrong option fails.
+- Answer length: aim for roughly one row per mark, two for 4 to 5 mark
+  "explain" questions. Leave unused rows blank. Never fill a row just because
+  it exists.
+- Diagram answers are drawn with `draw_line` / `draw_circle` in the same ink
+  colour, white-filled circles for meters, and every drawn rectangle is
+  registered in `INKRECTS` so later text cannot collide with it.
+
+### 5.4 MCQ double lock
+
+1. The generator checks that every option box it will cross exists in the live
+   PDF at the expected `(x0, y0)`.
+2. The generator asserts that the letters it crossed, in order, equal the
+   letters transcribed from the MS.
+3. The pixel audit later confirms blue pixels at each crossed box centre.
+
+### 5.5 Guard rails inside the generator
+
+- `_guard_text` rejects `U+2014`, `U+2013`, `:` and `;` in any ink string.
+- Every character is checked for a glyph in the LXGW font; a missing glyph is
+  collected in `PROBLEMS`.
+- `check_width` flags any line whose right end passes `RIGHT`.
+- `_hits` checks every note rectangle against printed text spans, MCQ boxes and
+  previously drawn ink. A collision is collected in `PROBLEMS`.
+- `ROWS_USED` refuses to write a row twice.
+- Before saving: `assert not PROBLEMS`.
+
+Superscripts and subscripts are separate segments (`sup('8')`, `sub('k')`),
+drawn at 8.3 pt, raised 3.6 pt or lowered 3.0 pt. Square roots are drawn as the
+`U+221A` glyph plus a drawn vinculum line.
+
+---
+
+## 6. Phase D: the QA chain (all gates must pass, in this order)
+
+Run from `/home/z/my-project`. Substitute the paper's script names.
+
+| # | Gate | Command | What it proves |
+| --- | --- | --- | --- |
+| 1 | Generator asserts | `python3 scripts/make_solved_<unit>_<session>.py` | identity of QP and MS, mark totals, every number, every row exists, no collisions, no forbidden characters |
+| 2 | Content QA | `python3 scripts/qa_<unit>_<session>.py` | enough ink spans, no banned punctuation, every expected answer phrase present, row usage equals the plan, MCQ note blocks count |
+| 3 | Printed layer identity | `python3 scripts/verify_<unit>_<session>_qp_layer.py` | the QP words on every page are identical to the original, ink excluded |
+| 4 | Style lint | `python3 scripts/lint_answer_style.py --pdf download/<file>-solved.pdf` | every ink span is exactly `#142985`, no banned punctuation |
+| 5 | Stamp scan | `python3 scripts/scan_watermark_remnants.py download/<file>-solved.pdf` and `python3 scripts/audit_library_stamps.py` | zero text, image and line-art stamp findings; the whole library stays clean |
+| 6 | Pixel audit | `python3 scripts/pixel_audit_<unit>_<session>.py` | ink bottom sits within -1.5 to 3.0 pt of the dots on every sampled row, all MCQ crosses present in blue, all drawn graphics present, writes a montage |
+| 7 | Metadata | `python3 scripts/sweep_page1_and_meta.py` | no site name in PDF metadata or XMP, page 1 corner is clean |
+| 8 | Visual check | render every page at low resolution and look | no overlap, no text running off the row, no missing glyph boxes, diagrams land on the right wires or axes |
+
+Gate 8 is mandatory and cannot be automated away. Read the montage first, then
+each page. Look specifically at: the MCQ pages (notes must not touch boxes or
+question text), every diagram you drew on, the last page (dangling text), and
+the boxed final answers.
+
+A paper that fails any gate does not get copied to `public/papers/`.
+
+---
+
+## 7. Phase E: publish to the site
+
+### 7.1 File placement and naming
+
+```
+public/papers/<code>-<year>-<season>-solved.pdf
+```
+
+Lower case code, four digit year, `jan` / `june` / `oct`, hyphens, no spaces.
+Examples: `wph02-2017-june-solved.pdf`, `wph11-2023-oct-solved.pdf`,
+`6ph01-2016-june-solved.pdf`. The generator writes the deliverable to
+`download/` and copies the same bytes to `public/papers/`.
+
+### 7.2 Register the paper in the site
+
+Edit `src/lib/papers.ts`. Find the unit by `index`, the variant by `code`, and
+add one entry at the front of `papers` (newest first):
+
+```ts
+{ code: 'WPH02/01', session: 'June 2017', href: '/papers/wph02-2017-june-solved.pdf', pages: 24, marks: 80 },
+```
+
+`pages` must equal the real PDF page count (read it with PyMuPDF, do not guess).
+`marks` is 80 for every paper in this library. Update the comment line
+"Frozen archive. N solved papers" to the new count. Nothing else in the UI
+needs changing; `TOTAL_PAPERS` is derived.
+
+### 7.3 Lock the archive
+
+```bash
+node scripts/update-papers-lock.mjs   # rewrites papers.lock.json from disk
+node scripts/verify-papers.mjs        # must print OK for all papers
+```
+
+`update-papers-lock.mjs` is the only sanctioned way to change the lock, and
+only immediately after a new paper has passed every gate. Never run it to make
+a drift warning go away.
+
+### 7.4 Build and check in the browser
+
+```bash
+bun run lint
+bun run build
+bun run dev            # http://localhost:3000
+```
+
+Open the site, switch to the unit, open the new paper in the preview viewer,
+page through it, and use the batch download once. Confirm the file that is
+served has the same sha256 as the lock:
+
+```bash
+curl -s http://localhost:3000/papers/<file> | sha256sum
+```
+
+### 7.5 Commit and deploy
+
+```bash
+git add public/papers/<file> papers.lock.json src/lib/papers.ts \
+        scripts/make_solved_<...>.py scripts/qa_<...>.py \
+        scripts/verify_<...>_qp_layer.py scripts/pixel_audit_<...>.py \
+        scripts/survey_<...>.py scripts/fetch_ms_<...>.py
+git commit -m "Add WPH02 June 2017 solved paper (P48424A), lock and registry"
+git push origin main
+```
+
+Pushing to `main` triggers `.github/workflows/verify-papers.yml`, which runs
+`verify-papers.mjs` and fails the build on any drift. Production deploy is the
+platform build (`.zscripts/build.sh`: `bun install`, `bun run build`,
+standalone output, `public/` copied into the bundle, Caddy on port 81 proxying
+to the Next.js server on 3000, started by `.zscripts/start.sh`). There is no
+manual upload step and nothing to do on a server.
+
+After deploy, fetch the live PDF once and compare its sha256 with the lock.
+
+### 7.6 Git gotcha
+
+The PDFs in `public/papers/` have the executable bit set, so `git status` shows
+them as modified even when the bytes are identical (`old mode 100644 / new mode
+100755`). Confirm with `git diff <file>`: if only the mode line appears, the
+content is untouched. Either `chmod 644` them before committing or set
+`git config core.fileMode false`. Never "fix" this by re-running the lock.
+
+---
+
+## 8. Fixing a mistake in a shipped paper
+
+The archive is frozen, but a real error must still be corrected. Procedure:
+
+1. Back up the current file to `work/<paper>-backup.pdf`.
+2. Fix the generator (or write a surgical repair script for stamp issues, as in
+   `fix_wph02_2016june_stamp.py`), never the PDF by hand in an editor.
+3. Re-run the entire QA chain, gates 1 to 8.
+4. `node scripts/update-papers-lock.mjs`, then `verify-papers.mjs`.
+5. Commit the PDF, the lock, the generator and the QA scripts together, with a
+   message that says what was wrong and how it was found.
+6. Note the incident in the paper's archive README if it affects provenance.
+
+Known incidents so far: WPH02 June 2016 shipped with 48 orphan `www` / `com`
+spans after a partial stamp removal. Found by the library-wide stamp audit,
+fixed by redacting exactly those spans, proven by a word diff showing no other
+change.
+
+---
+
+## 9. Reproducing this for a new unit or subject
+
+1. **Collect sources.** Write `download_<unit>_qps.py` from the WPH02 template.
+   Change the unit number in the URL pattern, the `SESSIONS` list and the
+   identity strings ("Unit 3", the unit title). Run it. Every file must verify.
+2. **Audit and clean.** Copy `audit_<unit>_raw.py`, `clean_<unit>_archive.py`
+   and `final_verify_<unit>.py`; change the unit code, the session table and
+   the identity regex. Run in that order. Write the archive README with the
+   source chain for every file.
+3. **Fetch one MS** with `fetch_ms_<unit>_<session>.py` adapted to the unit.
+4. **Survey** the QP with a copied `survey_` script. Read the output and the
+   diagram crops.
+5. **Write the generator** by copying `make_solved_wph02_2017june.py`. Replace:
+   `SRC`, `MSF`, `OUT`, the identity asserts, `MARKS`, `MS_MCQ`, every numeric
+   block, `ROWS`, `TAIL_ROWS`, `MCQ`, the graph and diagram blocks, and every
+   `ink_line` / `tail_write` / `note_at` call. Keep the helper functions,
+   the guards and the save block unchanged.
+6. **Write the QA scripts** by copying `qa_`, `verify_*_qp_layer` and
+   `pixel_audit_`. Replace the `must_have` phrase list with phrases from your
+   new ink, the `plan` row counts, `SAMPLE_ROWS`, `TAILS`, `MCQ_BOXES` and
+   `GRAPHICS`.
+7. **Run gates 1 to 8.** Do not skip gate 8.
+8. **Publish** per section 7.
+
+What carries over unchanged: the seven non-negotiables, the helper functions,
+the forbidden-character set, the ink colour, the row-based layout, the MCQ
+double lock, the lock-file discipline. What always changes: every coordinate,
+every number, every phrase.
+
+---
+
+## 10. Lessons learned (read before trusting anything)
+
+- Partial stamp removal is worse than no removal. Always re-scan for orphan
+  tokens after redaction, and word-diff against the raw file.
+- Text stamps, image stamps and vector stamps need different redaction flags.
+  Using `images=REMOVE` for a text stamp destroys figures.
+- `BLANK PAGE` markers in 2019 Pearson booklets are original. Do not delete.
+- June series from 2018 onward show a May cover date. That is correct.
+- The draw-space offset differs per PDF. Probe it every time.
+- Row pitch and margins differ between units and years. Never copy `ROWS`
+  from another paper.
+- The obvious MCQ answer is sometimes wrong. The MS letter is the answer; the
+  explanation is written to justify it.
+- A mark scheme's "accept" and "reject" notes decide which alternative wording
+  is safe. Read the full MS box, not just the first line.
+- Do not let the explanation creep past the printed rows. The student needs
+  the answer to fit the booklet they will write in.
+- Superscripts are separate text segments. Writing `10^8` as one string
+  produces a literal caret and fails the glyph and style checks.
+- After any change to the site registry, re-check `TOTAL_PAPERS` on the home
+  page. A stale count means the entry was added to the wrong variant.
+
+### Known discrepancy to verify
+
+`work/qp-archive/wph02/README.md` lists the June 2017 WPH02 sitting as
+"Wednesday 7 June 2017". The QP text, asserted by both the generator and the QA
+script, reads "Thursday 8 June 2017". The README row is the likely slip.
+Confirm against the QP cover before relying on the README date, then correct
+the README.
+
+---
+
+## 11. Current state (2026-11-28)
+
+- 23 solved papers in `public/papers/`, all matching `papers.lock.json`.
+  - WPH11 (new spec): Oct 2023, Jun 2023, Jun 2020, Jan 2020
+  - WPH01 (old spec): Jan 2014 to Jun 2019, 14 papers
+  - 6PH01 (GCE): Jun 2016
+  - WPH12 (new spec Unit 2): Jan 2020
+  - WPH02 (old spec Unit 2): Jun 2016, Jan 2017, Jun 2017
+- WPH02 QP archive: 14 clean papers, 2014 Jan to 2019 Jun, in
+  `work/qp-archive/wph02/` with manifest, raw originals and contact sheet.
+- Most recent build: WPH02 June 2017 (P48424A), 24 pages, generator
+  `scripts/make_solved_wph02_2017june.py`, all gates passed.
+- Next candidates: WPH02 Oct 2017, Jan 2018, Jun 2018, Oct 2018, Jan 2019,
+  Jun 2019 (QPs already archived), then the earlier WPH02 sessions.
+
+---
+
+## 12. Handover prompt for a new session
+
+Paste this to a fresh AI or a new colleague:
+
+> You are continuing the Edexcel IAL Physics solved papers project in
+> `/home/z/my-project`. Read `docs/SOLVED-PAPERS-PLAYBOOK.md` in full first,
+> then read `scripts/make_solved_wph02_2017june.py`,
+> `scripts/qa_wph02_2017june.py`, `scripts/pixel_audit_wph02_2017june.py` and
+> `scripts/verify_wph02_2017june_qp_layer.py` as the reference implementation.
+> Run `node scripts/verify-papers.mjs` before doing anything. The official
+> Pearson mark scheme is the only source of answers. Never edit a file in
+> `public/papers/` directly. Every gate in section 6 must pass before a paper
+> is locked and registered in `src/lib/papers.ts`. Do not use em dashes,
+> en dashes as punctuation, colons or semicolons in any ink text.
