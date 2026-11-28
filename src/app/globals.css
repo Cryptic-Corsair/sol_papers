@@ -2,9 +2,9 @@
 @import "tw-animate-css";
 
 /*
- * Workspace design system, replicated from the IAL CHEM club papers page.
+ * Physics Solved design system.
  * Four appearance themes driven by [data-theme] on <html>; the Classic theme
- * (Espresso & parchment) is the default and matches the reference palette.
+ * (Espresso & parchment) is the default.
  */
 
 :root,

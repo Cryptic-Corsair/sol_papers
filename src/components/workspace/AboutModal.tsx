@@ -5,13 +5,6 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { TOTAL_PAPERS, UNITS } from '@/lib/papers'
 
-const ARCHIVE_LABELS: Record<string, string> = {
-  WPH11: 'IAL current spec · WPH11 · 2020 to 2023',
-  WPH12: 'IAL current spec · WPH12 Unit 2 · January 2020',
-  WPH01: 'IAL legacy spec · WPH01 · 2014 to 2019',
-  '6PH01': 'GCE · 6PH01 · June 2016',
-}
-
 export function AboutModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -60,12 +53,18 @@ export function AboutModal({ open, onClose }: { open: boolean; onClose: () => vo
               <ul className="space-y-3 text-[15px] font-semibold text-ink/85">
                 {UNITS.map((u) => (
                   <li
-                    key={u.code}
+                    key={u.index}
                     className="flex items-center justify-between gap-4 rounded-2xl bg-ink/[0.035] px-4 py-3"
                   >
-                    <span>{ARCHIVE_LABELS[u.code] ?? u.code}</span>
+                    <span>
+                      Unit {u.index} · {u.name}
+                      <span className="mt-0.5 block font-mono text-[11px] font-medium tracking-wide text-muted">
+                        {u.variants.map((v) => v.code).join(' · ')}
+                      </span>
+                    </span>
                     <span className="font-mono text-xs text-muted">
-                      {u.papers.length} {u.papers.length === 1 ? 'paper' : 'papers'}
+                      {u.variants.reduce((n, v) => n + v.papers.length, 0)}{' '}
+                      {u.variants.reduce((n, v) => n + v.papers.length, 0) === 1 ? 'paper' : 'papers'}
                     </span>
                   </li>
                 ))}

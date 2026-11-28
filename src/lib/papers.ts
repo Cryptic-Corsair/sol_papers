@@ -8,12 +8,21 @@ export type Paper = {
 
 export type UnitColor = 'coral' | 'green' | 'violet' | 'amber'
 
-export type Unit = {
-  index: string
+// One specification family inside a unit. Every unit gets its own slider
+// capsule that switches between its variants.
+export type Variant = {
+  id: string
   code: string
-  name: string
+  spec: string
+  title: string
   color: UnitColor
   papers: Paper[]
+}
+
+export type Unit = {
+  index: string
+  name: string
+  variants: Variant[]
 }
 
 // Frozen archive. 20 solved papers, checksums pinned in papers.lock.json.
@@ -21,60 +30,79 @@ export type Unit = {
 export const UNITS: Unit[] = [
   {
     index: '01',
-    code: 'WPH11',
     name: 'Mechanics & Materials',
-    color: 'coral',
-    papers: [
-      { code: 'WPH11/01', session: 'October 2023', href: '/papers/wph11-2023-oct-solved.pdf', pages: 24, marks: 80 },
-      { code: 'WPH11/01', session: 'June 2023', href: '/papers/wph11-2023-june-solved.pdf', pages: 28, marks: 80 },
-      { code: 'WPH11/01', session: 'June 2020', href: '/papers/wph11-2020-june-solved.pdf', pages: 28, marks: 80 },
-      { code: 'WPH11/01', session: 'January 2020', href: '/papers/wph11-2020-jan-solved.pdf', pages: 24, marks: 80 },
+    variants: [
+      {
+        id: 'new-spec',
+        code: 'WPH11',
+        spec: 'New spec',
+        title: 'International A Level · current specification',
+        color: 'coral',
+        papers: [
+          { code: 'WPH11/01', session: 'October 2023', href: '/papers/wph11-2023-oct-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH11/01', session: 'June 2023', href: '/papers/wph11-2023-june-solved.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'June 2020', href: '/papers/wph11-2020-june-solved.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'January 2020', href: '/papers/wph11-2020-jan-solved.pdf', pages: 24, marks: 80 },
+        ],
+      },
+      {
+        id: 'old-spec',
+        code: 'WPH01',
+        spec: 'Old spec',
+        title: 'International A Level · legacy specification',
+        color: 'green',
+        papers: [
+          { code: 'WPH01/01', session: 'June 2019', href: '/papers/wph01-2019-june-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2019', href: '/papers/wph01-2019-jan-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'October 2018', href: '/papers/wph01-2018-oct-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'June 2018', href: '/papers/wph01-2018-june-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2018', href: '/papers/wph01-2018-jan-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'October 2017', href: '/papers/wph01-2017-oct-solved.pdf', pages: 28, marks: 80 },
+          { code: 'WPH01/01', session: 'June 2017', href: '/papers/wph01-2017-june-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2017', href: '/papers/wph01-2017-jan-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'June 2016', href: '/papers/wph01-2016-june-solved.pdf', pages: 28, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2016', href: '/papers/wph01-2016-jan-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'June 2015', href: '/papers/wph01-2015-june-solved.pdf', pages: 28, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2015', href: '/papers/wph01-2015-jan-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2014', href: '/papers/wph01-2014-jan-solved.pdf', pages: 32, marks: 80 },
+          { code: 'WPH01/01', session: 'June 2014', href: '/papers/wph01-2014-june-solved.pdf', pages: 28, marks: 80 },
+        ],
+      },
+      {
+        id: 'gce',
+        code: '6PH01',
+        spec: 'GCE',
+        title: 'GCE A Level · legacy specification',
+        color: 'violet',
+        papers: [
+          { code: '6PH01/01', session: 'June 2016', href: '/papers/6ph01-2016-june-solved.pdf', pages: 24, marks: 80 },
+        ],
+      },
     ],
   },
   {
     index: '02',
-    code: 'WPH12',
     name: 'Physics at Work',
-    color: 'amber',
-    papers: [
-      { code: 'WPH12/01', session: 'January 2020', href: '/papers/wph12-2020-jan-solved.pdf', pages: 24, marks: 80 },
-    ],
-  },
-  {
-    index: '03',
-    code: 'WPH01',
-    name: 'Physics on the Go',
-    color: 'green',
-    papers: [
-      { code: 'WPH01/01', session: 'June 2019', href: '/papers/wph01-2019-june-solved.pdf', pages: 24, marks: 80 },
-      { code: 'WPH01/01', session: 'January 2019', href: '/papers/wph01-2019-jan-solved.pdf', pages: 24, marks: 80 },
-      { code: 'WPH01/01', session: 'October 2018', href: '/papers/wph01-2018-oct-solved.pdf', pages: 24, marks: 80 },
-      { code: 'WPH01/01', session: 'June 2018', href: '/papers/wph01-2018-june-solved.pdf', pages: 24, marks: 80 },
-      { code: 'WPH01/01', session: 'January 2018', href: '/papers/wph01-2018-jan-solved.pdf', pages: 24, marks: 80 },
-      { code: 'WPH01/01', session: 'October 2017', href: '/papers/wph01-2017-oct-solved.pdf', pages: 28, marks: 80 },
-      { code: 'WPH01/01', session: 'June 2017', href: '/papers/wph01-2017-june-solved.pdf', pages: 24, marks: 80 },
-      { code: 'WPH01/01', session: 'January 2017', href: '/papers/wph01-2017-jan-solved.pdf', pages: 24, marks: 80 },
-      { code: 'WPH01/01', session: 'June 2016', href: '/papers/wph01-2016-june-solved.pdf', pages: 28, marks: 80 },
-      { code: 'WPH01/01', session: 'January 2016', href: '/papers/wph01-2016-jan-solved.pdf', pages: 24, marks: 80 },
-      { code: 'WPH01/01', session: 'June 2015', href: '/papers/wph01-2015-june-solved.pdf', pages: 28, marks: 80 },
-      { code: 'WPH01/01', session: 'January 2015', href: '/papers/wph01-2015-jan-solved.pdf', pages: 24, marks: 80 },
-      { code: 'WPH01/01', session: 'January 2014', href: '/papers/wph01-2014-jan-solved.pdf', pages: 32, marks: 80 },
-      { code: 'WPH01/01', session: 'June 2014', href: '/papers/wph01-2014-june-solved.pdf', pages: 28, marks: 80 },
-    ],
-  },
-  {
-    index: '04',
-    code: '6PH01',
-    name: 'Physics on the Go · GCE',
-    color: 'violet',
-    papers: [
-      { code: '6PH01/01', session: 'June 2016', href: '/papers/6ph01-2016-june-solved.pdf', pages: 24, marks: 80 },
+    variants: [
+      {
+        id: 'ial',
+        code: 'WPH12',
+        spec: 'IAL',
+        title: 'International A Level · current specification',
+        color: 'amber',
+        papers: [
+          { code: 'WPH12/01', session: 'January 2020', href: '/papers/wph12-2020-jan-solved.pdf', pages: 24, marks: 80 },
+        ],
+      },
     ],
   },
 ]
 
-export const ALL_PAPERS: Array<Paper & { unit: Unit }> = UNITS.flatMap((unit) =>
-  unit.papers.map((p) => ({ ...p, unit })),
+export const ALL_PAPERS: Array<Paper & { unit: Unit; variant: Variant }> = UNITS.flatMap(
+  (unit) =>
+    unit.variants.flatMap((variant) =>
+      variant.papers.map((p) => ({ ...p, unit, variant })),
+    ),
 )
 
 export const TOTAL_PAPERS = ALL_PAPERS.length

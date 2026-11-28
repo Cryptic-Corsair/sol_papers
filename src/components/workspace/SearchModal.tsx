@@ -32,7 +32,7 @@ function SearchPanel({
     const q = query.trim().toLowerCase()
     if (!q) return ALL_PAPERS
     return ALL_PAPERS.filter((p) =>
-      `${p.session} ${p.code} ${p.unit.name} ${p.unit.code}`.toLowerCase().includes(q),
+      `${p.session} ${p.code} ${p.unit.name} ${p.variant.code}`.toLowerCase().includes(q),
     )
   }, [query])
 
@@ -85,10 +85,10 @@ function SearchPanel({
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-sans text-[15px] font-bold text-ink">
-                        {p.session} · Paper 1
+                        {p.session} · {p.code}
                       </span>
                       <span className="block truncate text-xs text-muted">
-                        {p.unit.code} · {p.unit.name} · solved paper
+                        Unit {p.unit.index} · {p.unit.name} · solved paper
                       </span>
                     </span>
                     <CornerDownLeft className="h-4 w-4 shrink-0 text-faint" aria-hidden="true" />

@@ -56,6 +56,16 @@ export default function RootLayout({
       data-theme="classic"
       className={`${fredoka.variable} ${nunito.variable} ${plexMono.variable}`}
     >
+      <head>
+        {/* Apply the saved theme before first paint so a saved night or dune
+            theme never flashes the light default. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var t=localStorage.getItem('sp-theme');if(t==='light'||t==='night'||t==='dune'){document.documentElement.dataset.theme=t}}catch(e){}})()",
+          }}
+        />
+      </head>
       <body className="font-sans antialiased">{children}</body>
     </html>
   )

@@ -2,25 +2,29 @@
 
 import { memo, useCallback } from 'react'
 
-export interface SpecOption {
-  code: string
+export interface VariantOption {
+  id: string
   label: string
   sub: string
 }
 
-interface SpecCapsuleProps {
-  options: SpecOption[]
+interface VariantCapsuleProps {
+  options: VariantOption[]
   active: number
   onChange: (index: number) => void
 }
 
 /**
- * Segmented capsule that dynamically switches the archive between the
- * specifications in the archive (Unit 1 new spec, Unit 2, Unit 1 old spec,
- * GCE). The filled thumb slides between segments; arrow keys work when the
- * capsule is focused. The layout adapts to any number of options.
+ * Slider capsule for one unit section. It switches that section between its
+ * specification variants (Unit 1: new spec, old spec, GCE; Unit 2: IAL).
+ * The filled thumb slides between segments; arrow keys work while the
+ * capsule is focused, and the layout adapts to any number of options.
  */
-const SpecCapsule = memo(function SpecCapsule({ options, active, onChange }: SpecCapsuleProps) {
+const VariantCapsule = memo(function VariantCapsule({
+  options,
+  active,
+  onChange,
+}: VariantCapsuleProps) {
   const move = useCallback(
     (delta: number) => {
       const next = (active + delta + options.length) % options.length
@@ -32,7 +36,7 @@ const SpecCapsule = memo(function SpecCapsule({ options, active, onChange }: Spe
   return (
     <div
       role="tablist"
-      aria-label="Specification"
+      aria-label="Specification variant"
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight') {
           e.preventDefault()
@@ -43,7 +47,9 @@ const SpecCapsule = memo(function SpecCapsule({ options, active, onChange }: Spe
           move(-1)
         }
       }}
-      className="relative grid w-full max-w-md rounded-full border border-ink/10 bg-card p-1.5 shadow-[0_10px_26px_-18px_rgba(61,43,31,0.45)]"
+      className={`relative grid w-full rounded-full border border-ink/10 bg-card p-1.5 shadow-[0_10px_26px_-18px_rgba(61,43,31,0.45)] ${
+        options.length > 1 ? 'max-w-md' : 'max-w-[13rem]'
+      }`}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {/* sliding thumb */}
@@ -59,7 +65,7 @@ const SpecCapsule = memo(function SpecCapsule({ options, active, onChange }: Spe
         const on = i === active
         return (
           <button
-            key={opt.code}
+            key={opt.id}
             type="button"
             role="tab"
             aria-selected={on}
@@ -70,11 +76,13 @@ const SpecCapsule = memo(function SpecCapsule({ options, active, onChange }: Spe
             }`}
           >
             <span className="font-display text-sm font-semibold sm:text-[15px]">{opt.label}</span>
-            <span
-              className={`font-mono text-[10px] tracking-wider ${on ? 'text-paper/70' : 'text-faint'}`}
-            >
-              {opt.sub}
-            </span>
+            {options.length > 1 && (
+              <span
+                className={`font-mono text-[10px] tracking-wider ${on ? 'text-paper/70' : 'text-faint'}`}
+              >
+                {opt.sub}
+              </span>
+            )}
           </button>
         )
       })}
@@ -82,4 +90,4 @@ const SpecCapsule = memo(function SpecCapsule({ options, active, onChange }: Spe
   )
 })
 
-export default SpecCapsule
+export default VariantCapsule

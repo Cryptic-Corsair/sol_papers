@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, Download, Loader2 } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Download, Loader2 } from 'lucide-react'
 import TopNav from '@/components/workspace/TopNav'
 import HeroCard from '@/components/workspace/HeroCard'
 import UnitCard from '@/components/workspace/UnitCard'
@@ -10,31 +10,11 @@ import { PreviewModal } from '@/components/workspace/PreviewModal'
 import { SearchModal } from '@/components/workspace/SearchModal'
 import { AboutModal } from '@/components/workspace/AboutModal'
 import { THEMES, type ThemeId } from '@/components/workspace/themes'
-import SpecCapsule, { type SpecOption } from '@/components/workspace/SpecCapsule'
-import { TOTAL_PAPERS, UNITS, type Paper, type Unit } from '@/lib/papers'
+import VariantCapsule, { type VariantOption } from '@/components/workspace/VariantCapsule'
+import { TOTAL_PAPERS, UNITS, type Paper, type Variant } from '@/lib/papers'
 
 const THEME_KEY = 'sp-theme'
 const TICKS_KEY = 'sp-ticks'
-
-const SPEC_LABELS: Record<string, string> = {
-  WPH11: 'New spec',
-  WPH12: 'Unit 2',
-  WPH01: 'Old spec',
-  '6PH01': 'GCE',
-}
-
-const UNIT_HEADINGS: Record<string, string> = {
-  WPH11: 'Unit 1',
-  WPH12: 'Unit 2',
-  WPH01: 'Unit 1',
-  '6PH01': 'Unit 1',
-}
-
-const SPEC_OPTIONS: SpecOption[] = UNITS.map((u) => ({
-  code: u.code,
-  label: SPEC_LABELS[u.code] ?? u.code,
-  sub: u.code,
-}))
 
 function loadInitialTheme(): ThemeId {
   if (typeof window === 'undefined') return 'classic'
@@ -53,19 +33,24 @@ function loadInitialTicks(): Set<string> {
   }
 }
 
+function variantOptions(variants: Variant[]): VariantOption[] {
+  return variants.map((v) => ({ id: v.id, label: v.spec, sub: v.code }))
+}
+
+// Quick lookup from a paper href to its enriched record.
+const ALL_PAPERS_BY_HREF = new Map(
+  UNITS.flatMap((u) => u.variants.flatMap((v) => v.papers.map((p) => [p.href, p] as const))),
+)
+
 export default function Home() {
   const [theme, setTheme] = useState<ThemeId>('classic')
   const [ticked, setTicked] = useState<Set<string>>(new Set())
   const [preview, setPreview] = useState<Paper | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
-  const [appearanceOpen, setAppearanceOpen] = useState(false)
   const [zipState, setZipState] = useState('')
-  const [specIdx, setSpecIdx] = useState(0)
-
-  const activeUnit = UNITS[specIdx] ?? UNITS[0]
-
-  const archiveRef = useRef<HTMLDivElement>(null)
+  // Active variant index, tracked per unit section.
+  const [variantIdx, setVariantIdx] = useState<Record<string, number>>({ '01': 0, '02': 0 })
 
   // Restore persisted state before first paint where possible (theme + ticks)
   useEffect(() => {
@@ -85,9 +70,7 @@ export default function Home() {
   }, [ticked])
 
   const openPaper = useCallback((href: string) => {
-    const all = UNITS.flatMap((u) => u.papers)
-    const found = all.find((p) => p.href === href) ?? null
-    setPreview(found)
+    setPreview(ALL_PAPERS_BY_HREF.get(href) ?? null)
   }, [])
 
   const toggleTick = useCallback((href: string) => {
@@ -99,50 +82,19 @@ export default function Home() {
     })
   }, [])
 
-  const tickAll = useCallback((unit: Unit) => {
+  const tickAll = useCallback((variant: Variant) => {
     setTicked((prev) => {
       const next = new Set(prev)
-      const all = unit.papers.every((p) => next.has(p.href))
-      if (all) unit.papers.forEach((p) => next.delete(p.href))
-      else unit.papers.forEach((p) => next.add(p.href))
+      const all = variant.papers.every((p) => next.has(p.href))
+      if (all) variant.papers.forEach((p) => next.delete(p.href))
+      else variant.papers.forEach((p) => next.add(p.href))
       return next
     })
   }, [])
 
-  const scrollToArchive = useCallback(() => {
-    archiveRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const jumpTo = useCallback((id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
-
-  const pickUnit = useCallback((code: string) => {
-    const i = UNITS.findIndex((u) => u.code === code)
-    if (i >= 0) setSpecIdx(i)
-    document.getElementById('archive')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [])
-
-  const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) void document.documentElement.requestFullscreen()
-    else void document.exitFullscreen()
-  }, [])
-
-  const openAppearanceFromFooter = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-    setAppearanceOpen(true)
-  }, [])
-
-  // Keyboard shortcuts: ⌘K / Ctrl+K for search, Esc closes panels
-  const anyModal = preview !== null || searchOpen || aboutOpen
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setSearchOpen(true)
-        return
-      }
-      if (e.key === 'Escape' && !anyModal) setAppearanceOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [anyModal])
 
   const downloadSelected = useCallback(async () => {
     if (zipState) return
@@ -186,74 +138,74 @@ export default function Home() {
         onTheme={setTheme}
         onSearch={() => setSearchOpen(true)}
         onAbout={() => setAboutOpen(true)}
-        onArchive={scrollToArchive}
-        onFullscreen={toggleFullscreen}
-        appearanceOpen={appearanceOpen}
-        setAppearanceOpen={setAppearanceOpen}
+        onJump={jumpTo}
       />
 
-      {/* Back-to-top pill */}
-      <div className="mx-auto w-full max-w-7xl px-5 pt-24 sm:px-8 sm:pt-28">
-        <button
-          type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="inline-flex items-center gap-3 rounded-full border border-ink/10 bg-card px-7 py-4 font-display text-lg font-semibold text-ink shadow-[0_14px_30px_-16px_rgba(61,43,31,0.4)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(61,43,31,0.45)] active:translate-y-0"
-        >
-          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          Back to the top
-        </button>
-      </div>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-5 pt-10 sm:px-8 sm:pt-14">
+        <HeroCard onBrowse={() => jumpTo('unit-01')} />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 pt-6 sm:px-8 sm:pt-8">
-        <HeroCard onBrowse={scrollToArchive} />
+        {/* one archive section per unit, each with its own capsule */}
+        {UNITS.map((unit) => {
+          const idx = variantIdx[unit.index] ?? 0
+          const variant = unit.variants[Math.min(idx, unit.variants.length - 1)]
+          const solved = unit.variants.reduce((n, v) => n + v.papers.length, 0)
+          return (
+            <section
+              key={unit.index}
+              id={`unit-${unit.index}`}
+              className="scroll-mt-24 pt-14 sm:pt-20"
+              aria-label={`Unit ${unit.index} ${unit.name}`}
+            >
+              <p className="font-display text-xs font-bold tracking-[0.3em] text-muted uppercase">
+                The archive · Unit {unit.index}
+              </p>
+              <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+                <h2 className="font-display text-5xl font-semibold tracking-tight text-ink sm:text-6xl">
+                  {unit.name}
+                </h2>
+                <p className="font-display text-xs font-bold tracking-[0.25em] text-faint uppercase">
+                  {solved} solved
+                </p>
+              </div>
 
-        {/* THE ARCHIVE */}
-        <div ref={archiveRef} id="archive" className="scroll-mt-24 pt-14 sm:pt-20">
-          <p className="font-display text-xs font-bold tracking-[0.3em] text-muted uppercase">
-            The archive
-          </p>
-          <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-            <h2 className="font-display text-5xl font-semibold tracking-tight text-ink sm:text-6xl">
-              {UNIT_HEADINGS[activeUnit.code] ?? 'Unit 1'}
-            </h2>
-            <p className="font-display text-xs font-bold tracking-[0.25em] text-faint uppercase">
-              {TOTAL_PAPERS} solved
-            </p>
-          </div>
+              <div className="mt-6 sm:mt-7">
+                <VariantCapsule
+                  options={variantOptions(unit.variants)}
+                  active={idx}
+                  onChange={(next) =>
+                    setVariantIdx((prev) => ({ ...prev, [unit.index]: next }))
+                  }
+                />
+              </div>
 
-          {/* spec capsule: new spec / Unit 2 / old spec / GCE */}
-          <div className="mt-6 sm:mt-7">
-            <SpecCapsule options={SPEC_OPTIONS} active={specIdx} onChange={setSpecIdx} />
-          </div>
-
-          <div className="mt-6 flex flex-col gap-6 sm:mt-8 sm:gap-8">
-            <div key={activeUnit.code} className="animate-fade-up">
-              <UnitCard
-                unit={activeUnit}
-                ticked={ticked}
-                tickedCount={activeUnit.papers.filter((p) => ticked.has(p.href)).length}
-                allTicked={activeUnit.papers.every((p) => ticked.has(p.href))}
-                onTick={toggleTick}
-                onTickAll={tickAll}
-                onPreview={(p) => openPaper(p.href)}
-              />
-            </div>
-          </div>
-        </div>
+              <div key={variant.id} className="animate-fade-up mt-6 sm:mt-8">
+                <UnitCard
+                  unit={unit}
+                  variant={variant}
+                  ticked={ticked}
+                  onTick={toggleTick}
+                  onTickAll={tickAll}
+                  onPreview={(p) => openPaper(p.href)}
+                />
+              </div>
+            </section>
+          )
+        })}
       </main>
 
-      <Footer
-        onSearch={() => setSearchOpen(true)}
-        onAppearance={openAppearanceFromFooter}
-        onDisclaimer={() => setAboutOpen(true)}
-        onPickUnit={pickUnit}
-      />
+      <div className={ticked.size > 0 ? 'pb-28' : ''}>
+        <Footer
+          onSearch={() => setSearchOpen(true)}
+          onAbout={() => setAboutOpen(true)}
+          onJump={jumpTo}
+        />
+      </div>
 
       {/* Batch bar */}
       {ticked.size > 0 && (
         <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
           <div className="pointer-events-auto flex w-[min(94vw,620px)] items-center gap-3 rounded-3xl border border-ink/10 bg-card px-5 py-4 shadow-[0_24px_60px_-20px_rgba(61,43,31,0.5)] animate-slide-up sm:gap-5 sm:px-7">
-            <p className="min-w-0 flex-1 truncate font-sans text-lg font-bold text-ink">
+            <p className="min-w-0 flex-1 truncate font-sans text-base font-bold text-ink sm:text-lg">
               {zipBusy ? zipState : `${ticked.size} paper${ticked.size === 1 ? '' : 's'} ticked`}
             </p>
             <button
@@ -289,10 +241,9 @@ export default function Home() {
       />
       <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
 
-      {/* Selection summary chips row (decorative, mirrors reference footer note) */}
+      {/* Screen-reader announcement for batch selection */}
       <span className="sr-only" aria-live="polite">
         {ticked.size > 0 ? `${ticked.size} papers ticked` : ''}
-        <Check aria-hidden="true" />
       </span>
     </div>
   )

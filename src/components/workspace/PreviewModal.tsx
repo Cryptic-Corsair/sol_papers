@@ -1,30 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Download, Loader2, X } from 'lucide-react'
+import { Download, ExternalLink, X } from 'lucide-react'
 import type { Paper } from '@/lib/papers'
-
-/** Mounts fresh per paper (keyed by href) so the spinner state resets naturally. */
-function PdfBody({ paper }: { paper: Paper }) {
-  const [loaded, setLoaded] = useState(false)
-  return (
-    <div className="relative min-h-0 flex-1 bg-[#26211d]">
-      {!loaded && (
-        <div className="absolute inset-0 grid place-items-center">
-          <Loader2 className="h-8 w-8 animate-spin text-white/60" aria-hidden="true" />
-        </div>
-      )}
-      <iframe
-        src={paper.href}
-        title={`${paper.code} ${paper.session} solved paper`}
-        loading="lazy"
-        onLoad={() => setLoaded(true)}
-        className="absolute inset-0 h-full w-full border-none"
-      />
-    </div>
-  )
-}
+import { PdfViewer } from './PdfViewer'
 
 export function PreviewModal({
   paper,
@@ -71,6 +51,15 @@ export function PreviewModal({
               <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
                 <a
                   href={paper.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hidden items-center gap-2 rounded-full border border-ink/15 bg-card px-5 py-2.5 font-display text-sm font-semibold text-ink transition-all hover:border-ink/30 hover:bg-ink/[0.04] active:scale-[0.98] sm:inline-flex"
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  New tab
+                </a>
+                <a
+                  href={paper.href}
                   download
                   className="hidden items-center gap-2 rounded-full border border-ink/15 bg-card px-5 py-2.5 font-display text-sm font-semibold text-ink transition-all hover:border-ink/30 hover:bg-ink/[0.04] active:scale-[0.98] sm:inline-flex"
                 >
@@ -88,8 +77,8 @@ export function PreviewModal({
               </div>
             </div>
 
-            {/* pdf body */}
-            <PdfBody key={paper.href} paper={paper} />
+            {/* reader body, rendered in-site with pdf.js */}
+            <PdfViewer key={paper.href} paper={paper} />
           </motion.div>
         </div>
       )}
