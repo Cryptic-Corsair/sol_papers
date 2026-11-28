@@ -25,7 +25,7 @@ export type Unit = {
   variants: Variant[]
 }
 
-// Frozen archive. 20 solved papers, checksums pinned in papers.lock.json.
+// Frozen archive. 21 solved papers, checksums pinned in papers.lock.json.
 // Page counts and total marks extracted from the papers themselves (cover page).
 export const UNITS: Unit[] = [
   {
@@ -92,6 +92,16 @@ export const UNITS: Unit[] = [
         color: 'amber',
         papers: [
           { code: 'WPH12/01', session: 'January 2020', href: '/papers/wph12-2020-jan-solved.pdf', pages: 24, marks: 80 },
+        ],
+      },
+      {
+        id: 'old-spec',
+        code: 'WPH02',
+        spec: 'Old spec',
+        title: 'International A Level · legacy specification',
+        color: 'green',
+        papers: [
+          { code: 'WPH02/01', session: 'June 2016', href: '/papers/wph02-2016-june-solved.pdf', pages: 24, marks: 80 },
         ],
       },
     ],
