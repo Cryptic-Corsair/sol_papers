@@ -1,0 +1,667 @@
+     1→"""
+     2→WPH02/01 June 2016 (P46651A) - solved paper generator, Unit 2 Physics at Work.
+     3→House standard of the January 2020 WPH12 paper.
+     4→
+     5→Methodology (unchanged):
+     6→  * the original Pearson question paper (DynamicPapers URL stamp stripped) with
+     7→    an LXGW WenKai ink layer aligned to the printed dotted answer rows
+     8→  * every answer line is built from the mark-scheme points (WPH02_01 1606)
+     9→    linked with because / so / and, nothing self-invented
+    10→  * every number is asserted with code before it is written
+    11→  * MCQ double lock (box rects verified against the PDF, letters re-checked
+    12→    against the mark scheme)
+    13→  * one ink colour (dark blue #142985) for everything
+    14→  * no em dashes, no en dashes, no colons, anywhere in the ink
+    15→"""
+    16→import math
+    17→
+    18→import fitz
+    19→
+    20→SRC = '/home/z/my-project/work/sources/wph02-2016-june-qp-clean.pdf'
+    21→MSF = '/home/z/my-project/work/sources/wph02-2016-june-ms.pdf'
+    22→OUT = '/home/z/my-project/download/wph02-2016-june-solved.pdf'
+    23→MED = '/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Medium.ttf'
+    24→REG = '/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Regular.ttf'
+    25→
+    26→INK = (0.078, 0.161, 0.522)      # #142985 dark pen blue
+    27→RIGHT = 551.0                    # printed rows end at 550.1
+    28→
+    29→doc = fitz.open(SRC)
+    30→ms_doc = fitz.open(MSF)
+    31→F = fitz.Font(fontfile=MED)
+    32→R = fitz.Font(fontfile=REG)
+    33→
+    34→# ---------- identity checks ----------
+    35→_all_qp = ''.join(p.get_text() for p in doc)
+    36→_all_ms = ''.join(p.get_text() for p in ms_doc)
+    37→assert 'P46651A' in _all_qp and 'WPH02/01' in _all_qp
+    38→assert 'Thursday 9 June 2016' in _all_qp
+    39→assert 'Physics at Work' in _all_qp
+    40→assert 'The total mark for this paper is 80' in _all_qp
+    41→assert 'dynamicpapers' not in _all_qp.lower()
+    42→assert 'WPH02_01' in _all_ms and 'Summer 2016' in _all_ms
+    43→assert len(doc) == 24 and len(ms_doc) == 17
+    44→
+    45→# ---------- draw space calibration ----------
+    46→# This paper carries a mediabox whose origin is not (0, 0), so insert_text
+    47→# and draw_line interpret points in raw PDF space while get_text and rendering
+    48→# use page space.  Measure the offset once and compensate every draw call.
+    49→_probe = fitz.open(SRC)
+    50→_probe[6].insert_text((50, 50), 'QQZZQ', fontsize=6, fontname='helv')
+    51→_seen = None
+    52→for _blk in _probe[6].get_text('dict')['blocks']:
+    53→    for _ln in _blk.get('lines', []):
+    54→        for _s in _ln['spans']:
+    55→            if _s['text'] == 'QQZZQ':
+    56→                _seen = _s['origin']
+    57→assert _seen, 'calibration probe not found'
+    58→DX = round(50 - _seen[0], 3)
+    59→DY = round(50 - _seen[1], 3)
+    60→_probe.close()
+    61→assert abs(DX) < 60 and abs(DY) < 60, 'implausible draw offset %s %s' % (DX, DY)
+    62→print('draw space offset', DX, DY)
+    63→
+    64→# =====================================================================
+    65→# every number, checked with code before it is written
+    66→# =====================================================================
+    67→MARKS = {11: 6, 12: 5, 13: 4, 14: 8, 15: 8, 16: 12, 17: 12, 18: 15}
+    68→assert sum(MARKS.values()) == 70 and sum(MARKS.values()) + 10 == 80
+    69→MS_MCQ = {1: 'B', 2: 'D', 3: 'B', 4: 'C', 5: 'D', 6: 'C', 7: 'A', 8: 'B', 9: 'D', 10: 'B'}
+    70→# Q1 note, derived units in brackets
+    71→assert 1 / 1 == 1 and 'hertz' and 'coulomb'
+    72→# Q4: path difference 1 m, lambda 2 m, so antiphase
+    73→assert 6 - 5 == 1 and 1 == 2 / 2
+    74→# Q9: R8 = rho*8/16, R4 = rho*4/32, current ratio
+    75→_r8 = 8 / 16
+    76→_r4 = 4 / 32
+    77→assert abs(_r4 / _r8 - 0.25) < 1e-12 and abs(_r8 / _r4 - 4) < 1e-12
+    78→# Q11(a)  lambda = v / f
+    79→_l11 = 0.24 / 20
+    80→assert abs(_l11 - 0.012) < 1e-12 and round(_l11 * 100, 1) == 1.2
+    81→# Q14(a)  T = 2.5 divisions x 10 us
+    82→assert abs(2.5 * 10 - 25) < 1e-9
+    83→_f14 = 1 / 25e-6
+    84→assert abs(_f14 - 40000) < 1e-6
+    85→# Q15(a)  R = 3.5 V / 0.61 A
+    86→_r15 = 3.5 / 0.61
+    87→assert abs(_r15 - 5.7377) < 1e-3 and round(_r15, 1) == 5.7
+    88→# Q15(c)  W = QV at V = 2.3 V, then h = W / f
+    89→_w15 = 1.60e-19 * 2.3
+    90→assert abs(_w15 - 3.68e-19) < 1e-23
+    91→_h15 = _w15 / 5.7e14
+    92→assert abs(_h15 - 6.4561e-34) < 1e-37 and round(_h15 / 1e-34, 2) == 6.46
+    93→_diff15 = (6.63 - 6.46) / 6.63
+    94→assert 0.02 < _diff15 < 0.04
+    95→# Q16(b)  ratio of resistances = ratio of p.d.s
+    96→_tot16 = 5.2 * 12 / 8.5
+    97→assert abs(_tot16 - 7.3412) < 1e-3 and round(_tot16, 2) == 7.34
+    98→_rt16 = _tot16 - 5.2
+    99→assert abs(_rt16 - 2.1412) < 1e-3 and round(_rt16, 1) == 2.1
+   100→_i16 = 8.5 / 5.2
+   101→assert abs(3.5 / _i16 - 2.1412) < 1e-3        # cross check via V = 12 - 8.5
+   102→assert abs(12 - 8.5 - 3.5) < 1e-12
+   103→# Q17(b)(i)  r = (2.04 - 1.60) / 12.4 mA
+   104→_r17 = (2.04 - 1.60) / 12.4e-3
+   105→assert abs(_r17 - 35.4839) < 1e-3 and round(_r17, 1) == 35.5
+   106→# Q17(b)(ii)  efficiency
+   107→_pin17 = 270 * 1.6e-3
+   108→assert abs(_pin17 - 0.432) < 1e-12
+   109→_pout17 = 12.4e-3 * 1.60
+   110→assert abs(_pout17 - 0.01984) < 1e-9 and round(_pout17 / 1e-2, 2) == 1.98
+   111→_eff17 = _pout17 / _pin17
+   112→assert abs(_eff17 - 0.045926) < 1e-5 and round(_eff17, 3) == 0.046
+   113→assert round(_eff17 * 100, 1) == 4.6
+   114→# Q17(c)  Q = It, energy stored
+   115→_q17 = 0.3 * 3600
+   116→assert abs(_q17 - 1080) < 1e-9
+   117→_e17 = _q17 * 1.2
+   118→assert abs(_e17 - 1296) < 1e-9 and _e17 > 1250
+   119→# Q18(b)(ii)  55 + 180
+   120→assert 55 + 180 == 235
+   121→print('all numeric assertions passed')
+   122→
+   123→# =====================================================================
+   124→# ink helpers (reference-paper style, one colour)
+   125→# =====================================================================
+   126→PROBLEMS = []
+   127→SPANS = {}
+   128→BOXES = {}
+   129→INKRECTS = {}
+   130→ROWS_USED = {}
+   131→
+   132→for _pno in range(len(doc)):
+   133→    _sp = []
+   134→    for _blk in doc[_pno].get_text('dict')['blocks']:
+   135→        for _ln in _blk.get('lines', []):
+   136→            for _s in _ln['spans']:
+   137→                _t = _s['text'].strip()
+   138→                if _t and not (_t.count('.') / max(len(_t), 1) > 0.8 and len(_t) >= 8):
+   139→                    _sp.append(fitz.Rect(_s['bbox']))
+   140→    SPANS[_pno] = _sp
+   141→    _bx = []
+   142→    for _dr in doc[_pno].get_drawings():
+   143→        _r = _dr['rect']
+   144→        if 7.5 <= _r.width <= 10.5 and 7.5 <= _r.height <= 10.5:
+   145→            _bx.append(fitz.Rect(_r))
+   146→    BOXES[_pno] = _bx
+   147→    INKRECTS[_pno] = []
+   148→
+   149→
+   150→def _guard_text(s):
+   151→    for bad in ('\u2014', '\u2013', ':'):
+   152→        assert bad not in s, 'forbidden character %r in %r' % (bad, s)
+   153→
+   154→
+   155→def _hits(pno, rect, margin=1.0):
+   156→    probe = fitz.Rect(rect.x0 - margin, rect.y0 - margin, rect.x1 + margin, rect.y1 + margin)
+   157→    for r in SPANS[pno]:
+   158→        if probe.intersects(r):
+   159→            return 'text %s' % r
+   160→    for r in BOXES[pno]:
+   161→        if probe.intersects(r):
+   162→            return 'box %s' % r
+   163→    for r in INKRECTS[pno]:
+   164→        if probe.intersects(r):
+   165→            return 'ink %s' % r
+   166→    return None
+   167→
+   168→
+   169→def check_width(tag, w):
+   170→    if w > RIGHT:
+   171→        PROBLEMS.append('p%s %s overflows right edge x=%.1f' % (tag[0], tag[1], w))
+   172→
+   173→
+   174→def W(seg, size):
+   175→    w = 0.0
+   176→    for k, s in seg:
+   177→        _guard_text(s)
+   178→        if k == 't':
+   179→            w += F.text_length(s, size)
+   180→        elif k in ('sup', 'sub'):
+   181→            w += F.text_length(s, 8.3)
+   182→        elif k == 'root':
+   183→            w += F.text_length('\u221a', size) + F.text_length(s, size)
+   184→    return w
+   185→
+   186→
+   187→def draw_seg(page, x, base, seg, size, color):
+   188→    for k, s in seg:
+   189→        _guard_text(s)
+   190→        for ch in s:
+   191→            if ord(ch) > 127 and not F.has_glyph(ord(ch)):
+   192→                PROBLEMS.append('missing glyph %r in %r' % (ch, s))
+   193→        if k == 't':
+   194→            page.insert_text((x + DX, base + DY), s, fontsize=size, fontname='wkM', fontfile=MED, color=color)
+   195→            x += F.text_length(s, size)
+   196→        elif k == 'sup':
+   197→            page.insert_text((x + DX, base - 3.6 + DY), s, fontsize=8.3, fontname='wkM', fontfile=MED, color=color)
+   198→            x += F.text_length(s, 8.3)
+   199→        elif k == 'sub':
+   200→            page.insert_text((x + DX, base + 3.0 + DY), s, fontsize=8.3, fontname='wkM', fontfile=MED, color=color)
+   201→            x += F.text_length(s, 8.3)
+   202→        elif k == 'root':
+   203→            r = F.text_length('\u221a', size)
+   204→            page.insert_text((x + DX, base + DY), '\u221a', fontsize=size, fontname='wkM', fontfile=MED, color=color)
+   205→            page.draw_line((x + r - 2.5, base - 9.8), (x + r + F.text_length(s, size) + 2.5, base - 9.8),
+   206→                           color=color, width=0.8)
+   207→            x += r
+   208→            page.insert_text((x + DX, base + DY), s, fontsize=size, fontname='wkM', fontfile=MED, color=color)
+   209→            x += F.text_length(s, size)
+   210→    return x
+   211→
+   212→
+   213→def ink_line(pno, row_y, segs, size=11.5, x=45, tag=''):
+   214→    used = ROWS_USED.setdefault(pno, [])
+   215→    assert all(abs(row_y - u) > 1.0 for u in used), \
+   216→        'row %.2f on page %d written twice (%s)' % (row_y, pno + 1, tag)
+   217→    used.append(row_y)
+   218→    _w = W(segs, size) + x
+   219→    check_width((str(pno + 1), 'y%.0f %s' % (row_y, tag)), _w)
+   220→    INKRECTS[pno].append(fitz.Rect(x, row_y - 2.2 - size, max(x, _w), row_y + 1.5))
+   221→    draw_seg(doc[pno], x, row_y - 2.2, segs, size, INK)
+   222→
+   223→
+   224→def tail_write(pno, tail_y, segs, x=389.0, tag=''):
+   225→    _w = W(segs, 11.5) + x
+   226→    check_width((str(pno + 1), 'tail %s' % tag), _w)
+   227→    INKRECTS[pno].append(fitz.Rect(x, tail_y - 1.8 - 11.5, max(x, _w), tail_y + 1.5))
+   228→    draw_seg(doc[pno], x, tail_y - 1.8, segs, 11.5, INK)
+   229→
+   230→
+   231→def wrap_note(pno, x, y, text, size, gap, xmax=RIGHT):
+   232→    _guard_text(text)
+   233→    for ch in text:
+   234→        if ord(ch) > 127 and not R.has_glyph(ord(ch)):
+   235→            PROBLEMS.append('note missing glyph %r' % ch)
+   236→    lines = []
+   237→    line = ''
+   238→    for wd in text.split(' '):
+   239→        trial = (line + ' ' + wd).strip()
+   240→        if R.text_length(trial, size) + x > xmax and line:
+   241→            lines.append(line)
+   242→            line = wd
+   243→        else:
+   244→            line = trial
+   245→    if line:
+   246→        lines.append(line)
+   247→    yy = y
+   248→    block = []
+   249→    for ln in lines:
+   250→        lw = R.text_length(ln, size)
+   251→        check_width((str(pno + 1), 'note'), lw + x)
+   252→        rect = fitz.Rect(x, yy - size, x + lw, yy + 3)
+   253→        hit = _hits(pno, rect)
+   254→        if hit:
+   255→            PROBLEMS.append('p%d note %r hits %s' % (pno + 1, ln[:28], hit))
+   256→        block.append((ln, rect, yy))
+   257→        yy += gap
+   258→    for ln, rect, yy in block:
+   259→        doc[pno].insert_text((x + DX, yy + DY), ln, fontsize=size, fontname='wkR', fontfile=REG, color=INK)
+   260→    INKRECTS[pno].append(fitz.Rect(x, y - size, max(r.x1 for _, r, _ in block), yy - gap + 3))
+   261→    return yy - gap
+   262→
+   263→
+   264→def note_at(pno, x, y, text, size=9.5, xmax=RIGHT):
+   265→    wrap_note(pno, x, y, text, size, 13.0, xmax)
+   266→
+   267→
+   268→def mcq_mark(pno, cx, cy):
+   269→    page = doc[pno]
+   270→    a = 2.6
+   271→    # draw_line uses page space directly on this file, only insert_text needs
+   272→    # the raw-space offset, so no DX/DY here.
+   273→    page.draw_line((cx - a, cy - a), (cx + a, cy + a), color=INK, width=1.45)
+   274→    page.draw_line((cx - a, cy + a), (cx + a, cy - a), color=INK, width=1.45)
+   275→
+   276→
+   277→def dash(page, x0, y0, x1, y1, width=0.8):
+   278→    page.draw_line((x0, y0), (x1, y1), color=INK, width=width, dashes='[2 2] 0')
+   279→
+   280→
+   281→def t_(s): return ('t', s)
+   282→def sup(s): return ('sup', s)
+   283→def sub(s): return ('sub', s)
+   284→def rt(s): return ('root', s)
+   285→
+   286→# =====================================================================
+   287→# verify the printed geometry this script anchors to
+   288→# =====================================================================
+   289→def is_dots(t):
+   290→    t = t.strip()
+   291→    return len(t) >= 8 and t.count('.') / len(t) > 0.8
+   292→
+   293→
+   294→def live_rows(pno):
+   295→    ys = set()
+   296→    for blk in doc[pno].get_text('dict')['blocks']:
+   297→        for ln in blk.get('lines', []):
+   298→            for sp in ln['spans']:
+   299→                if is_dots(sp['text']):
+   300→                    ys.add(round(sp['origin'][1], 2))
+   301→    return ys
+   302→
+   303→
+   304→HARD_ROWS = {
+   305→    5: [661.96, 690.13, 718.31, 746.48],
+   306→    6: [112.86, 141.03, 169.21, 197.38, 225.56, 253.74, 281.91, 310.09],
+   307→    7: [453.51, 478.85, 504.19, 529.52, 554.86, 580.2, 605.54, 630.88, 656.21,
+   308→        681.55, 706.89, 732.23, 757.57],
+   309→    8: [408.79, 436.97, 465.14, 493.32, 521.49, 549.67, 577.85, 606.02, 634.2,
+   310→        662.37],
+   311→    9: [419.84, 448.02, 476.19, 504.37],
+   312→    10: [395.98, 421.31, 446.65, 471.99, 497.33, 522.67, 548.0, 573.34, 598.68,
+   313→         624.02, 649.36, 674.69, 700.03, 725.37, 750.71],
+   314→    11: [610.5, 638.67, 666.85, 695.02, 723.2],
+   315→    12: [110.02, 136.77, 163.53, 190.28, 511.56, 538.32, 565.07, 591.82, 618.58,
+   316→         645.33, 672.09, 698.84, 725.59, 752.35],
+   317→    13: [552.39, 580.57, 608.74, 636.92, 665.09, 693.27, 721.45],
+   318→    14: [111.15, 137.63, 164.1, 190.57, 217.04, 243.51, 269.99, 296.46, 322.93,
+   319→         349.4, 620.01, 646.48, 672.95, 699.42, 725.9, 752.37],
+   320→    15: [126.86, 155.03, 183.21, 211.38, 239.56],
+   321→    16: [508.32, 536.5, 564.68, 592.85, 621.03],
+   322→    17: [202.81, 230.99, 259.16, 287.34, 315.52, 343.69, 489.98, 518.16, 546.33,
+   323→         574.51, 602.68, 630.86, 659.04],
+   324→    18: [174.81, 202.99, 231.16, 259.34, 287.52, 315.69, 343.87, 372.04, 400.22,
+   325→         428.4],
+   326→    19: [164.83, 193.01, 221.19, 249.36, 604.47, 632.64, 660.82, 689.0, 717.17],
+   327→    20: [150.83, 179.01, 207.19, 235.36, 263.54, 291.71, 319.89, 452.18, 480.35,
+   328→         508.53, 536.7, 564.88],
+   329→    21: [150.83, 179.01, 207.19, 235.36, 263.54, 291.71, 319.89, 348.07, 376.24,
+   330→         404.42, 432.59, 460.77, 488.95, 517.12],
+   331→}
+   332→_n_checked = 0
+   333→for pno, rows in HARD_ROWS.items():
+   334→    live = live_rows(pno)
+   335→    for ry in rows:
+   336→        near = [y for y in live if abs(y - ry) < 0.35]
+   337→        assert near, 'row %.2f missing on page %d (live %s)' % (ry, pno + 1, sorted(live)[:4])
+   338→        _n_checked += 1
+   339→HARD_TAILS = {
+   340→    9: [532.53],
+   341→    11: [751.36],
+   342→    14: [778.84],
+   343→    17: [371.85, 687.19],
+   344→    20: [348.05],
+   345→}
+   346→for pno, tails in HARD_TAILS.items():
+   347→    live = live_rows(pno)
+   348→    for ty in tails:
+   349→        assert any(abs(y - ty) < 0.35 for y in live), 'tail %.2f missing on page %d' % (ty, pno + 1)
+   350→        _n_checked += 1
+   351→print('rows verified:', _n_checked)
+   352→
+   353→
+   354→def live_boxes(pno):
+   355→    out = []
+   356→    for dr in doc[pno].get_drawings():
+   357→        r = dr['rect']
+   358→        if 7.5 <= r.width <= 10.5 and 7.5 <= r.height <= 10.5:
+   359→            out.append((round(r.x0, 1), round(r.y0, 1)))
+   360→    return out
+   361→
+   362→
+   363→MCQ = [
+   364→    # page idx, box x0, tops, answer idx, note x, note y, note xmax, note
+   365→    (1, 60.5, [194.4, 218.4, 242.4, 266.4], 1, (215, 196, 345),
+   366→     'the ampere and the second are SI base units.  The hertz (s\u207b\u00b9) and the '
+   367→     'coulomb (A s) are derived units, B.'),
+   368→    (1, 60.5, [350.4, 374.4, 398.4, 422.4], 3, (160, 350, 340),
+   369→     'ultraviolet has the highest frequency of the four listed, D.'),
+   370→    (1, 60.5, [506.4, 530.4, 554.4, 578.4], 1, (415, 505, 545),
+   371→     'longitudinal means the displacements of the medium are along the direction '
+   372→     'of travel of the wave, B.'),
+   373→    (2, 64.9, [230.4, 254.4, 278.4, 302.4], 2, (395, 228, 545),
+   374→     'the path difference is 6 m \u2212 5 m = 1 m, which is \u03bb/2 for \u03bb = 2 m, '
+   375→     'so the waves meet in antiphase, C.'),
+   376→    (2, 64.9, [422.5, 446.5, 470.5, 494.5], 3, (130, 424, 340),
+   377→     'a closed pipe has a node at the closed end and an antinode at the open end, '
+   378→     'so L = \u03bb/4 and \u03bb = 4L, D.'),
+   379→    (3, 60.5, [266.4, 290.4, 314.4, 338.4], 2, (255, 266, 545),
+   380→     'beyond the critical angle all the light is reflected (total internal '
+   381→     'reflection), so no light is transmitted, C.'),
+   382→    (3, 60.5, [458.4, 482.4, 506.4, 530.4], 0, (190, 556, 345),
+   383→     'A is the untrue one.  A shorter wavelength gives a higher photon energy, so '
+   384→     'emission increases, not stops.'),
+   385→    (3, 60.5, [638.4, 662.4, 686.4, 710.4], 1, (130, 640, 340),
+   386→     'the frequency of a wave does not change when it enters a new medium, only '
+   387→     '\u03bb and v change, B.'),
+   388→    (4, 64.9, [314.4, 338.4, 362.5, 386.5], 3, (130, 316, 340),
+   389→     'with the p.d. across the 4 cm faces, R = \u03c1l \u00f7 A = 4\u03c1 \u00f7 32 = '
+   390→     '\u03c1/8, instead of 8\u03c1 \u00f7 16 = \u03c1/2, so the current is 4 times '
+   391→     'larger, D.'),
+   392→    (4, 64.9, [638.5, 662.5, 686.5, 710.5], 1, (45, 505, 225),
+   393→     'the ammeter has negligible resistance, so the voltmeter already reads the '
+   394→     'p.d. across X.  The missing piece is a way to vary the current, so add a '
+   395→     'variable resistor in series with the cell, B.'),
+   396→]
+   397→CROSSES = []
+   398→for _i, (pno, bx, tops, idx, note_pos, note) in enumerate(MCQ, start=1):
+   399→    boxes = live_boxes(pno)
+   400→    for ty in tops:
+   401→        assert any(abs(bx - b[0]) < 0.8 and abs(ty - b[1]) < 0.8 for b in boxes), \
+   402→            'box %.1f/%.1f missing on page %d' % (bx, ty, pno + 1)
+   403→    cx, cy = bx + 4.4, tops[idx] + 4.4
+   404→    mcq_mark(pno, cx, cy)
+   405→    letter = 'ABCD'[idx]
+   406→    CROSSES.append((_i, pno + 1, letter, round(cx, 1), round(cy, 1)))
+   407→    note_at(pno, note_pos[0], note_pos[1], note, xmax=note_pos[2])
+   408→assert ''.join(c[2] for c in CROSSES) == ''.join(MS_MCQ[q] for q in range(1, 11))
+   409→print('mcq boxes verified, letters', {c[0]: c[2] for c in CROSSES})
+   410→
+   411→# =====================================================================
+   412→# SECTION B
+   413→# =====================================================================
+   414→
+   415→# ---- p6 / Q11(a) (2): show lambda about 1 cm ----
+   416→p = 5
+   417→ink_line(p, 661.96, [t_('v = f\u03bb, so \u03bb = v \u00f7 f = 0.24 m s'), sup('\u22121'),
+   418→                     t_(' \u00f7 20 Hz = 0.012 m, which is 1.2 cm.')], tag='Q11a')
+   419→ink_line(p, 690.13, [t_('That is indeed about 1 cm.')], tag='Q11a2')
+   420→
+   421→# ---- p7 / Q11(b) (4): what the photographs show ----
+   422→p = 6
+   423→lines11b = [
+   424→    'The waves spread into the shadow of the gap, which is diffraction.',
+   425→    'With the 7 cm gap, the gap is much wider than the wavelength (about 1.2 cm), so the',
+   426→    'waves pass through with only a little spreading at the edges.',
+   427→    'As the gap narrows the diffraction becomes more pronounced, and when the gap is about',
+   428→    '1.2 cm, close to the wavelength, the wavefronts spread almost semicircularly.',
+   429→    'With the 0.1 cm gap the wavelength is larger than the gap, so the waves still spread',
+   430→    'out, but most of the energy is reflected and the transmitted waves are fainter.',
+   431→]
+   432→for _i, txt in enumerate(lines11b):
+   433→    ink_line(p, HARD_ROWS[6][_i], [t_(txt)], tag='Q11b-%d' % _i)
+   434→
+   435→# ---- p8 / Q12 (5, starred): glow stones, photon vs wave ----
+   436→p = 7
+   437→lines12 = [
+   438→    'Photon model.  Violet light has the shortest wavelength of the three lasers, so it has',
+   439→    'the highest frequency and its photons carry the most energy (E = hf).',
+   440→    'An electron can absorb only a single photon, and a certain minimum energy is needed',
+   441→    'before the effect happens, so only the violet photons have enough energy to excite',
+   442→    'electrons in the stones.  Those electrons then fall back and emit light, which is the',
+   443→    'glow seen immediately with the violet laser and never with red or green.',
+   444→    'Wave model.  With waves the energy delivered would build up gradually over time, and',
+   445→    'then any colour, whatever its frequency, should eventually make the stones glow.',
+   446→    'Since only violet works at once, the observations support the photon model.',
+   447→]
+   448→for _i, txt in enumerate(lines12):
+   449→    ink_line(p, HARD_ROWS[7][_i], [t_(txt)], tag='Q12-%d' % _i)
+   450→
+   451→# ---- p9 / Q13 (4, starred): Doppler graph ----
+   452→p = 8
+   453→lines13 = [
+   454→    'The motion of the car produces the Doppler effect, which changes the frequency the',
+   455→    'spectator hears.',
+   456→    'Before X the car is moving towards him, so the wavefronts arrive more closely spaced',
+   457→    '(a shorter wavelength) and, since v = f\u03bb with the speed fixed, the observed frequency',
+   458→    'is higher than the emitted frequency.',
+   459→    'After X the car is moving away, so the wavefronts arrive further apart (a longer',
+   460→    'wavelength) and the observed frequency is lower.',
+   461→    'At X the car is momentarily neither approaching nor receding, so the frequency heard',
+   462→    'equals the emitted frequency, the peak of the curve.',
+   463→]
+   464→for _i, txt in enumerate(lines13):
+   465→    ink_line(p, HARD_ROWS[8][_i], [t_(txt)], tag='Q13-%d' % _i)
+   466→
+   467→# ---- p10 / Q14(a) (2): frequency from the time base ----
+   468→p = 9
+   469→ink_line(p, 419.84, [t_('One complete cycle of the trace spans 2.5 divisions, so T = 2.5 \u00d7 10 \u00b5s = 25 \u00b5s.')],
+   470→         tag='Q14a')
+   471→ink_line(p, 448.02, [t_('f = 1 \u00f7 T = 1 \u00f7 (25 \u00d7 10'), sup('\u22126'),
+   472→                     t_(' s) = 40 000 Hz.')], tag='Q14a2')
+   473→tail_write(p, 532.53, [t_('40 000 Hz')], x=409.0, tag='Q14a-tail')
+   474→
+   475→# ---- p11 / Q14(b) (6): two emitters, alternating traces ----
+   476→p = 10
+   477→lines14b = [
+   478→    'The two emitters are driven by the same signal generator, so the ultrasound waves',
+   479→    'leaving them are in phase (the sources are coherent).',
+   480→    'At the detector the two waves have travelled different distances, so there is a path',
+   481→    'difference between them, and the two waves superpose (interfere).',
+   482→    'Where the path difference is a whole number of wavelengths (n\u03bb) the waves arrive in',
+   483→    'phase and interfere constructively, which gives the large amplitude of trace 2.',
+   484→    'Where the path difference is a half wavelength out of step ((n + \u00bd)\u03bb) the waves',
+   485→    'arrive in antiphase and interfere destructively, giving the almost zero amplitude of',
+   486→    'trace 3.',
+   487→    'As the detector is moved the path difference keeps changing, so the trace keeps',
+   488→    'switching between constructive (trace 2) and destructive (trace 3) interference.',
+   489→]
+   490→for _i, txt in enumerate(lines14b):
+   491→    ink_line(p, HARD_ROWS[10][_i], [t_(txt)], tag='Q14b-%d' % _i)
+   492→
+   493→# ---- p12 / Q15(a) (2): resistance of the LED at 3.5 V ----
+   494→p = 11
+   495→ink_line(p, 610.5, [t_('From the graph, at V = 3.5 V the current is I = 610 mA = 0.61 A.')], tag='Q15a')
+   496→ink_line(p, 638.67, [t_('R = V \u00f7 I = 3.5 V \u00f7 0.61 A = 5.7 \u03a9.')], tag='Q15a2')
+   497→tail_write(p, 751.36, [t_('5.7 \u03a9')], x=407.0, tag='Q15a-tail')
+   498→
+   499→# ---- p13 / Q15(b) (2): resistance as p.d. increases ----
+   500→p = 12
+   501→ink_line(p, 110.02, [t_('At first (before any current flows) the resistance of the LED is infinite, or very high.')],
+   502→         tag='Q15b')
+   503→ink_line(p, 136.77, [t_('Once the p.d. reaches the threshold (about 2.25 V) and current flows, the resistance')],
+   504→         tag='Q15b2')
+   505→ink_line(p, 163.53, [t_('then falls rapidly as the p.d. increases further.')], tag='Q15b3')
+   506→
+   507→# ---- p13 / Q15(c) (4): estimate h and evaluate ----
+   508→ink_line(p, 511.56, [t_('From the graph, light is first emitted at a threshold p.d. of V = 2.3 V, so the energy')],
+   509→         tag='Q15c1')
+   510→ink_line(p, 538.32, [t_('given to each electron is W = QV = 1.6 \u00d7 10'), sup('\u221219'),
+   511→                     t_(' C \u00d7 2.3 V = 3.68 \u00d7 10'), sup('\u221219'), t_(' J.')], tag='Q15c2')
+   512→ink_line(p, 565.07, [t_('That energy is the band gap, and E = hf, so h = W \u00f7 f.')], tag='Q15c3')
+   513→ink_line(p, 591.82, [t_('h = 3.68 \u00d7 10'), sup('\u221219'), t_(' J \u00f7 5.7 \u00d7 10'),
+   514→                     sup('14'), t_(' Hz = 6.46 \u00d7 10'), sup('\u221234'), t_(' J s.')], tag='Q15c4')
+   515→ink_line(p, 618.58, [t_('The data list value is 6.63 \u00d7 10'), sup('\u221234'),
+   516→                     t_(' J s, so the result is within about 3% of it.')], tag='Q15c5')
+   517→ink_line(p, 645.33, [t_('That close agreement shows the technique works well, although the threshold p.d.')],
+   518→         tag='Q15c6')
+   519→ink_line(p, 672.09, [t_('has to be judged by eye from the graph, which is its main weakness.')], tag='Q15c7')
+   520→
+   521→# ---- p14 / Q16(a)(i) (3): why not inverse proportionality ----
+   522→p = 13
+   523→lines16ai = [
+   524→    'The graph only shows that R decreases as T increases, which is not enough for inverse',
+   525→    'proportionality.',
+   526→    'To show inverse proportionality a graph of 1/R against T would be needed, and that',
+   527→    'graph would have to be a straight line through the origin.',
+   528→    '(Equivalently, R \u00d7 T would have to be constant, and pairs of readings from this',
+   529→    'graph do not give a constant product.)',
+   530→]
+   531→for _i, txt in enumerate(lines16ai):
+   532→    ink_line(p, HARD_ROWS[13][_i], [t_(txt)], tag='Q16ai-%d' % _i)
+   533→
+   534→# ---- p15 / Q16(a)(ii) (4): thermistor structure ----
+   535→p = 14
+   536→lines16aii = [
+   537→    'As the temperature rises the atoms (ions) of the thermistor material gain energy and',
+   538→    'vibrate more.',
+   539→    'That frees more electrons, so the number of charge carriers per unit volume, n, rises.',
+   540→    'From I = nAqv, a larger n gives a larger current for the same p.d. (a smaller drift',
+   541→    'speed is enough for the same current).',
+   542→    'Since R = V \u00f7 I, more current for the same p.d. means the resistance falls, which is',
+   543→    'the shape the graph shows.',
+   544→]
+   545→for _i, txt in enumerate(lines16aii):
+   546→    ink_line(p, HARD_ROWS[14][_i], [t_(txt)], tag='Q16aii-%d' % _i)
+   547→
+   548→# ---- p15 / Q16(b) (3): temperature for 8.5 V across R ----
+   549→ink_line(p, 620.01, [t_('The same current flows through T and R, so the p.d.s split in the ratio of the')],
+   550→         tag='Q16b1')
+   551→ink_line(p, 646.48, [t_('resistances.  So 5.2 k\u03a9 \u00f7 R(total) = 8.5 V \u00f7 12 V, which gives R(total) = 7.34 k\u03a9.')],
+   552→         tag='Q16b2')
+   553→ink_line(p, 672.95, [t_('R(T) = 7.34 k\u03a9 \u2212 5.2 k\u03a9 = 2.1 k\u03a9.')], tag='Q16b3')
+   554→ink_line(p, 699.42, [t_('The graph gives a temperature of about 41 \u00b0C for a resistance of 2.1 k\u03a9.')],
+   555→         tag='Q16b4')
+   556→tail_write(p, 778.84, [t_('41 \u00b0C')], x=372.0, tag='Q16b-tail')
+   557→
+   558→# ---- p16 / Q16(c) (2): ohmmeter vs ammeter and voltmeter ----
+   559→p = 15
+   560→ink_line(p, 126.86, [t_('An ohmmeter passes only a very small current, so it does not heat the thermistor.')],
+   561→         tag='Q16c')
+   562→ink_line(p, 155.03, [t_('A separate ammeter and voltmeter circuit drives a larger current, and its heating')],
+   563→         tag='Q16c2')
+   564→ink_line(p, 183.21, [t_('effect would make the thermistor warmer than the water temperature being measured.')],
+   565→         tag='Q16c3')
+   566→
+   567→# ---- p17 / Q17(a) (2): very high resistance voltmeter ----
+   568→p = 16
+   569→ink_line(p, 508.32, [t_('With a very high resistance in the voltmeter branch, the current it draws is negligible.')],
+   570→         tag='Q17a')
+   571→ink_line(p, 536.5, [t_('So there are almost no lost volts across the internal resistance (Ir \u2248 0) and the')],
+   572→         tag='Q17a2')
+   573→ink_line(p, 564.68, [t_('terminal p.d. equals the e.m.f. (from \u03b5 = V + Ir, \u03b5 = V).')], tag='Q17a3')
+   574→
+   575→# ---- p18 / Q17(b)(i) (3): internal resistance ----
+   576→p = 17
+   577→ink_line(p, 202.81, [t_('The e.m.f. equals the sum of the p.d.s round the circuit, so \u03b5 = V + Ir.')],
+   578→         tag='Q17bi')
+   579→ink_line(p, 230.99, [t_('2.04 V = 1.60 V + (12.4 \u00d7 10'), sup('\u22123'), t_(' A) \u00d7 r')], tag='Q17bi2')
+   580→ink_line(p, 259.16, [t_('r = (2.04 \u2212 1.60) V \u00f7 (12.4 \u00d7 10'), sup('\u22123'),
+   581→                     t_(' A) = 35.5 \u03a9.')], tag='Q17bi3')
+   582→tail_write(p, 371.85, [t_('35.5 \u03a9')], x=420.0, tag='Q17bi-tail')
+   583→
+   584→# ---- p18 / Q17(b)(ii) (4): efficiency ----
+   585→ink_line(p, 489.98, [t_('Power of the light arriving = flux \u00d7 area = 270 W m'), sup('\u22122'),
+   586→                     t_(' \u00d7 1.6 \u00d7 10'), sup('\u22123'), t_(' m'), sup('2'),
+   587→                     t_(' = 0.432 W.')], tag='Q17bii')
+   588→ink_line(p, 518.16, [t_('Useful electrical power out = I \u00d7 V = 12.4 \u00d7 10'), sup('\u22123'),
+   589→                     t_(' A \u00d7 1.60 V = 1.98 \u00d7 10'), sup('\u22122'), t_(' W.')], tag='Q17bii2')
+   590→ink_line(p, 546.33, [t_('Efficiency = useful output \u00f7 total input = 1.98 \u00d7 10'), sup('\u22122'),
+   591→                     t_(' \u00f7 0.432 = 0.046.')], tag='Q17bii3')
+   592→ink_line(p, 574.51, [t_('So the cell transfers only about 4.6% of the light energy to the resistor.')],
+   593→         tag='Q17bii4')
+   594→tail_write(p, 687.19, [t_('4.6 %')], x=420.0, tag='Q17bii-tail')
+   595→
+   596→# ---- p19 / Q17(c) (3): battery stores energy, not charge ----
+   597→p = 18
+   598→ink_line(p, 174.81, [t_('Q = I \u00d7 t = 0.3 A \u00d7 (60 \u00d7 60 s) = 1080 C, which is indeed nearly 1100 C, so the')],
+   599→         tag='Q17c')
+   600→ink_line(p, 202.99, [t_('calculation is correct.')], tag='Q17c2')
+   601→ink_line(p, 231.16, [t_('The statement is still wrong, because a battery does not store charge.')], tag='Q17c3')
+   602→ink_line(p, 259.34, [t_('The charge is not kept inside the cell, it simply flows round the circuit while the')],
+   603→         tag='Q17c4')
+   604→ink_line(p, 287.52, [t_('battery drives it.  What the battery stores is energy, W = QV = 1080 C \u00d7 1.2 V \u2248 1300 J.')],
+   605→         tag='Q17c5')
+   606→
+   607→# ---- p20 / Q18(a) (2): plane of polarisation ----
+   608→p = 19
+   609→ink_line(p, 164.83, [t_('Polarised light has all of its oscillations taking place in one single plane only.')],
+   610→         tag='Q18a')
+   611→ink_line(p, 193.01, [t_('The plane of polarisation is that plane, and it contains the direction in which the')],
+   612→         tag='Q18a2')
+   613→ink_line(p, 221.19, [t_('light travels.')], tag='Q18a3')
+   614→
+   615→# ---- p20 / Q18(b)(i) (2): why no light in step 2 ----
+   616→ink_line(p, 604.47, [t_('The analyser has been turned until its transmission axis is at 90\u00b0 to the plane of')],
+   617→         tag='Q18bi')
+   618→ink_line(p, 632.64, [t_('polarisation of the light reaching it, so no component of the light lies along that')],
+   619→         tag='Q18bi2')
+   620→ink_line(p, 660.82, [t_('axis and all of the light is absorbed.')], tag='Q18bi3')
+   621→
+   622→# ---- p21 / Q18(b)(ii) (3): another possible angle ----
+   623→p = 20
+   624→ink_line(p, 150.83, [t_('Extinction also happens whenever the plane has been rotated, in total, by 55\u00b0 plus any')],
+   625→         tag='Q18bii')
+   626→ink_line(p, 179.01, [t_('whole multiple of 180\u00b0, because the plane then lies along the same line again.')],
+   627→         tag='Q18bii2')
+   628→ink_line(p, 207.19, [t_('So the 55\u00b0 reading could really be a rotation of 235\u00b0 (or 415\u00b0, and so on).')],
+   629→         tag='Q18bii3')
+   630→tail_write(p, 348.05, [t_('235\u00b0')], x=420.0, tag='Q18bii-tail')
+   631→
+   632→# ---- p21 / Q18(b)(iii) (2): why minimum beats maximum ----
+   633→ink_line(p, 452.18, [t_('Close to the maximum the intensity barely changes as the analyser turns, so the')],
+   634→         tag='Q18biii')
+   635→ink_line(p, 480.35, [t_('brightest position is hard to judge and carries a big uncertainty.')], tag='Q18biii2')
+   636→ink_line(p, 508.53, [t_('The position where the light just disappears is much sharper to judge, so the minimum')],
+   637→         tag='Q18biii3')
+   638→ink_line(p, 536.7, [t_('gives the more precise reading.')], tag='Q18biii4')
+   639→
+   640→# ---- p22 / Q18(c) (6): sodium spectral lines ----
+   641→p = 21
+   642→lines18c = [
+   643→    'The electrons in a sodium atom can only occupy certain discrete energy levels.',
+   644→    'The electrical (and thermal) excitation in the lamp lifts electrons up to higher levels.',
+   645→    'The excited electrons fall back down to lower levels.',
+   646→    'Each fall releases a photon whose energy equals the difference between the two levels.',
+   647→    'Photon energy E = hf, so each transition produces light of one specific frequency, and',
+   648→    'hence one specific wavelength.',
+   649→    'Only certain level differences are possible in a sodium atom, so only certain',
+   650→    'wavelengths can be emitted.',
+   651→    'The two bright lines at 589.0 nm and 589.6 nm correspond to two particular electron',
+   652→    'transitions, and together they act as an effectively monochromatic source.',
+   653→]
+   654→for _i, txt in enumerate(lines18c):
+   655→    ink_line(p, HARD_ROWS[21][_i], [t_(txt)], tag='Q18c-%d' % _i)
+   656→
+   657→# =====================================================================
+   658→# save and report
+   659→# =====================================================================
+   660→assert not PROBLEMS, 'PROBLEMS:\n' + '\n'.join(PROBLEMS[:20])
+   661→doc.subset_fonts()
+   662→doc.save(OUT, garbage=4, deflate=True)
+   663→import shutil
+   664→shutil.copyfile(OUT, '/home/z/my-project/public/papers/wph02-2016-june-solved.pdf')
+   665→print('saved', OUT)
+   666→print('crosses', CROSSES)
+   667→
