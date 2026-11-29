@@ -49,13 +49,11 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
       <div className="relative mx-auto max-w-7xl overflow-hidden rounded-t-[30px] border border-b-0 border-ink/10 bg-transparent shadow-[0_-16px_50px_-36px_rgba(0,0,0,0.32)]">
         <div aria-hidden="true" className="footer-surface" />
         <div aria-hidden="true" className="footer-spectrum">
-          <span className="footer-spectrum__bar footer-spectrum__bar--1" />
-          <span className="footer-spectrum__bar footer-spectrum__bar--2" />
-          <span className="footer-spectrum__bar footer-spectrum__bar--3" />
-          <span className="footer-spectrum__bar footer-spectrum__bar--4" />
-          <span className="footer-spectrum__bar footer-spectrum__bar--5" />
-          <span className="footer-spectrum__bar footer-spectrum__bar--6" />
-          <span className="footer-spectrum__bar footer-spectrum__bar--7" />
+          <span className="footer-spectrum__ribbon footer-spectrum__ribbon--1" />
+          <span className="footer-spectrum__ribbon footer-spectrum__ribbon--2" />
+          <span className="footer-spectrum__ribbon footer-spectrum__ribbon--3" />
+          <span className="footer-spectrum__ribbon footer-spectrum__ribbon--4" />
+          <span className="footer-spectrum__ribbon footer-spectrum__ribbon--5" />
         </div>
         <div className="pointer-events-none absolute -right-24 -top-36 h-80 w-80 rounded-full border border-ink/[0.055]" />
         <div className="pointer-events-none absolute -right-12 -top-24 h-56 w-56 rounded-full border border-ink/[0.055]" />
