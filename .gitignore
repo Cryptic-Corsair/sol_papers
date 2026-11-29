@@ -62,3 +62,4 @@ work/qp-staging/
 work/ink_*.txt
 tool-results/
 reference-search-my-notes/
+.zscripts/supervisor.lock

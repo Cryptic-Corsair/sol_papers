@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -29,6 +29,11 @@ import type { Paper } from '@/lib/papers'
  * mode only flips which layer is opaque. Scroll position, zoom and page
  * number are therefore pixel-identical in both modes — there is nothing to
  * re-align, and the swap is instant with no spinner flash.
+ *
+ * Controls: arrows / PageUp / PageDown step pages, Home / End jump, the
+ * page counter doubles as a jump box, +/- zoom, 0 or a click on the zoom
+ * percentage resets, ctrl/cmd + mouse wheel zooms. Zoom changes are
+ * scroll-anchored: the content under the reading line stays put.
  */
 
 const ZOOM_STEPS = [0.55, 0.7, 0.85, 1, 1.2, 1.45, 1.75, 2.1, 2.5]
@@ -38,6 +43,17 @@ const RENDER_MARGIN = '1400px 0px'
 export type ViewerMode = 'solved' | 'blank'
 
 type Status = 'loading' | 'error' | 'ready'
+
+/** Reading position captured before a zoom change, restored right after. */
+interface ZoomAnchor {
+  pageNumber: number
+  pageTop: number
+  pageHeight: number
+  /** Absolute document offset of the reading line (35% down the pane). */
+  mark: number
+  scrollTop: number
+  scrollHeight: number
+}
 
 interface DocEntry {
   doc: PDFDocumentProxy
@@ -238,6 +254,10 @@ export function PdfViewer({
   const [containerWidth, setContainerWidth] = useState(0)
   const [currentPage, setCurrentPage] = useState(1)
   const pageRef = useRef(1)
+  const [jumping, setJumping] = useState(false)
+  const [jumpValue, setJumpValue] = useState('')
+  const zoomAnchor = useRef<ZoomAnchor | null>(null)
+  const lastRenderWidth = useRef(0)
   const zoom = ZOOM_STEPS[zoomIndex]
   const renderWidth = Math.round(containerWidth * zoom)
   const numPages = primary?.numPages ?? 0
@@ -348,9 +368,152 @@ export function PdfViewer({
     [],
   )
 
-  const stepZoom = useCallback((delta: number) => {
-    setZoomIndex((i) => Math.min(ZOOM_STEPS.length - 1, Math.max(0, i + delta)))
+  // Commit the page-jump box: parse, clamp, scroll. Guarded on `jumping` so
+  // the blur fired while the box closes can never double-commit, and an
+  // empty or invalid entry simply closes the box.
+  const commitJump = useCallback(() => {
+    if (!jumping) return
+    setJumping(false)
+    const n = Number.parseInt(jumpValue, 10)
+    if (Number.isNaN(n) || numPages === 0) return
+    const target = Math.min(numPages, Math.max(1, n))
+    pageRef.current = target
+    setCurrentPage(target)
+    goToPage(target)
+  }, [jumping, jumpValue, numPages, goToPage])
+
+  // One step forward or back from the page the reader currently shows.
+  // Writes pageRef synchronously so rapid key repeats never race the
+  // scroll-event tracker.
+  const stepPage = useCallback(
+    (delta: number) => {
+      if (numPages === 0) return
+      const next = Math.min(numPages, Math.max(1, pageRef.current + delta))
+      if (next === pageRef.current) return
+      pageRef.current = next
+      setCurrentPage(next)
+      goToPage(next)
+    },
+    [numPages, goToPage],
+  )
+
+  // Freeze the reading position so a zoom change can restore it after the
+  // new slot geometry is committed (see the layout effect below).
+  const captureAnchor = useCallback(() => {
+    const host = scrollRef.current
+    if (!host) return
+    const el = host.querySelector<HTMLElement>(`[data-page="${pageRef.current}"]`)
+    zoomAnchor.current = {
+      pageNumber: el ? pageRef.current : 0,
+      pageTop: el?.offsetTop ?? 0,
+      pageHeight: el?.offsetHeight ?? 0,
+      mark: host.scrollTop + host.clientHeight * 0.35,
+      scrollTop: host.scrollTop,
+      scrollHeight: host.scrollHeight,
+    }
   }, [])
+
+  const stepZoom = useCallback(
+    (delta: number) => {
+      captureAnchor()
+      setZoomIndex((i) => Math.min(ZOOM_STEPS.length - 1, Math.max(0, i + delta)))
+    },
+    [captureAnchor],
+  )
+
+  const resetZoom = useCallback(() => {
+    if (zoomIndex === DEFAULT_ZOOM_INDEX) return
+    captureAnchor()
+    setZoomIndex(DEFAULT_ZOOM_INDEX)
+  }, [zoomIndex, captureAnchor])
+
+  // Keep the content under the reading line stationary across zoom changes:
+  // restore the captured anchor after React has committed the new slot
+  // heights, before the browser paints. Falls back to a proportional scroll
+  // restore if the anchored page cannot be found.
+  useLayoutEffect(() => {
+    const host = scrollRef.current
+    const anchor = zoomAnchor.current
+    zoomAnchor.current = null
+    if (!host || !anchor || status !== 'ready' || lastRenderWidth.current === renderWidth) return
+    lastRenderWidth.current = renderWidth
+    const max = Math.max(0, host.scrollHeight - host.clientHeight)
+    const el =
+      anchor.pageNumber > 0
+        ? host.querySelector<HTMLElement>(`[data-page="${anchor.pageNumber}"]`)
+        : null
+    if (el && anchor.pageHeight > 0) {
+      const fraction = (anchor.mark - anchor.pageTop) / anchor.pageHeight
+      const newMark = el.offsetTop + fraction * el.offsetHeight
+      host.scrollTop = Math.min(max, Math.max(0, newMark - host.clientHeight * 0.35))
+    } else if (anchor.scrollHeight > host.clientHeight) {
+      const progress = anchor.scrollTop / (anchor.scrollHeight - host.clientHeight)
+      host.scrollTop = progress * max
+    }
+  }, [renderWidth, status])
+
+  // Keyboard model of the reader. Owned here (not by the dialog shell) so
+  // every control lives next to the state it drives.
+  useEffect(() => {
+    if (status !== 'ready') return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const el = e.target as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      switch (e.key) {
+        case 'ArrowLeft':
+        case 'PageUp':
+          e.preventDefault()
+          stepPage(-1)
+          break
+        case 'ArrowRight':
+        case 'PageDown':
+          e.preventDefault()
+          stepPage(1)
+          break
+        case 'Home':
+          e.preventDefault()
+          goToPage(1)
+          break
+        case 'End':
+          e.preventDefault()
+          goToPage(numPages)
+          break
+        case '+':
+        case '=':
+          stepZoom(1)
+          break
+        case '-':
+        case '_':
+          stepZoom(-1)
+          break
+        case '0':
+          resetZoom()
+          break
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [status, numPages, stepPage, goToPage, stepZoom, resetZoom])
+
+  // Ctrl/cmd + wheel zooms like a desktop PDF reader, with a short cooldown
+  // so one trackpad gesture does not skim through every step.
+  useEffect(() => {
+    const host = scrollRef.current
+    if (!host || status !== 'ready') return
+    let last = 0
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      const now = performance.now()
+      if (now - last < 120) return
+      last = now
+      if (e.deltaY < 0) stepZoom(1)
+      else if (e.deltaY > 0) stepZoom(-1)
+    }
+    host.addEventListener('wheel', onWheel, { passive: false })
+    return () => host.removeEventListener('wheel', onWheel)
+  }, [status, stepZoom])
 
   if (status === 'error') {
     return (
@@ -406,21 +569,50 @@ export function PdfViewer({
         <span className="mx-auto flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
-            onClick={() => goToPage(Math.max(1, currentPage - 1))}
+            onClick={() => stepPage(-1)}
             disabled={currentPage <= 1}
             aria-label="Previous page"
+            title="Previous page (←)"
             className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
           >
             <ChevronLeft className="h-4.5 w-4.5" aria-hidden="true" />
           </button>
-          <span className="min-w-[4.5rem] text-center font-mono text-xs text-white/80">
-            {numPages > 0 ? `${currentPage} / ${numPages}` : '…'}
-          </span>
+          {jumping ? (
+            <input
+              className="h-7 w-12 rounded-md border border-white/25 bg-white/10 text-center font-mono text-xs text-white placeholder-white/30 focus:border-white/60 focus:outline-none"
+              value={jumpValue}
+              inputMode="numeric"
+              aria-label="Jump to page"
+              placeholder={`1-${numPages}`}
+              onChange={(e) => setJumpValue(e.target.value.replace(/[^0-9]/g, ''))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitJump()
+                else if (e.key === 'Escape') setJumping(false)
+              }}
+              onBlur={commitJump}
+              onFocus={(e) => e.currentTarget.select()}
+              autoFocus
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setJumpValue(String(currentPage))
+                setJumping(true)
+              }}
+              aria-label="Jump to page"
+              title="Jump to page"
+              className="min-w-[4.5rem] text-center font-mono text-xs text-white/80 transition hover:text-white"
+            >
+              {numPages > 0 ? `${currentPage} / ${numPages}` : '…'}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => goToPage(Math.min(numPages, currentPage + 1))}
+            onClick={() => stepPage(1)}
             disabled={numPages === 0 || currentPage >= numPages}
             aria-label="Next page"
+            title="Next page (→)"
             className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
           >
             <ChevronRight className="h-4.5 w-4.5" aria-hidden="true" />
@@ -432,18 +624,26 @@ export function PdfViewer({
             onClick={() => stepZoom(-1)}
             disabled={zoomIndex === 0}
             aria-label="Zoom out"
+            title="Zoom out (-)"
             className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
           >
             <Minus className="h-4 w-4" aria-hidden="true" />
           </button>
-          <span className="w-11 text-center font-mono text-xs text-white/80">
+          <button
+            type="button"
+            onClick={resetZoom}
+            aria-label="Reset zoom"
+            title="Reset zoom (0)"
+            className="w-11 text-center font-mono text-xs text-white/80 transition hover:text-white"
+          >
             {Math.round(zoom * 100)}%
-          </span>
+          </button>
           <button
             type="button"
             onClick={() => stepZoom(1)}
             disabled={zoomIndex === ZOOM_STEPS.length - 1}
             aria-label="Zoom in"
+            title="Zoom in (+)"
             className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

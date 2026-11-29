@@ -111,9 +111,27 @@ cleanup() {
         fi
 }
 
+# The workstation must never die because a terminal went away: ignore the
+# hangup signal. The disposition is inherited by bun/next/tee, so the whole
+# tree survives terminal and session recycling.
+trap '' HUP
 trap cleanup EXIT INT TERM
 
 cd "$PROJECT_DIR"
+
+# Single-instance guard. Two supervisors watching the same port will
+# pkill each other's server in a restart war until nothing stays up.
+# If another live dev.sh supervisor exists, this invocation simply exits.
+SUPERVISOR_LOCK="$PROJECT_DIR/.zscripts/supervisor.lock"
+if [ -f "$SUPERVISOR_LOCK" ]; then
+        LOCK_PID=$(cat "$SUPERVISOR_LOCK" 2>/dev/null || true)
+        if [ -n "$LOCK_PID" ] && kill -0 "$LOCK_PID" 2>/dev/null; then
+                echo "dev.sh supervisor already running (PID $LOCK_PID) - nothing to do."
+                exit 0
+        fi
+        echo "Removing stale supervisor lock (PID ${LOCK_PID:-unknown})."
+fi
+echo $$ >"$SUPERVISOR_LOCK"
 
 if ! command -v bun >/dev/null 2>&1; then
         echo "ERROR: bun is not installed or not in PATH"
@@ -155,12 +173,15 @@ unset DEV_PID
 
 # Self-healing supervisor: dev.sh stays alive for the whole session and
 # revives the dev server if it ever crashes, is OOM-killed, or hangs.
-# Three consecutive failed health checks (~1 minute) trigger a restart, so
-# a slow compile after a cold start is never mistaken for a dead server.
+# Checks run every 10 seconds and three consecutive failures (~30 seconds
+# of downtime) trigger a restart, so a slow compile after a cold start is
+# never mistaken for a dead server. The single-instance guard above makes
+# sure exactly one supervisor exists, so this pkill can never hit another
+# supervisor's server.
 supervise() {
         local streak=0
         while true; do
-                sleep 20
+                sleep 10
                 if curl -fsS --max-time 8 -o /dev/null http://localhost:3000/ 2>/dev/null; then
                         streak=0
                         continue

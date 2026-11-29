@@ -660,3 +660,19 @@ Paste this to a fresh AI or a new colleague:
 > `public/papers/` directly. Every gate in section 6 must pass before a paper
 > is locked and registered in `src/lib/papers.ts`. Do not use em dashes,
 > en dashes as punctuation, colons or semicolons in any ink text.
+- Reader UX polish (2026-11-29): the dialog header no longer carries the
+  "solved paper · pages · marks · press S to swap" caption (removed in both
+  modes; the toolbar pills and button titles carry the mode instead). New
+  reader controls: ArrowLeft/ArrowRight and PageUp/PageDown step pages,
+  Home/End jump, the page counter doubles as a jump box (Enter commits,
+  Esc cancels), +/- zoom, 0 or a click on the percentage resets, ctrl/cmd +
+  wheel zooms (120 ms cooldown), and zoom changes are scroll-anchored so the
+  reading line stays on the same content. Keyboard shortcuts are ignored
+  while typing in the jump box. Verified in-browser: S swap keeps page,
+  scroll and zoom pixel-identical at page 10 of WPH02 Jan 2017.
+- Workstation resilience (2026-11-29): dev.sh now ignores SIGHUP (the whole
+  bun/next tree survives terminal and session recycling), takes a
+  single-instance supervisor lock (.zscripts/supervisor.lock) so two
+  supervisors can never pkill-war each other's server, and the watchdog
+  checks every 10 s with a restart after ~30 s of downtime. A duplicate
+  dev.sh invocation exits immediately instead of fighting.

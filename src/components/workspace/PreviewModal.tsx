@@ -18,6 +18,10 @@ import { PdfViewer, type ViewerMode } from './PdfViewer'
  *   - Full screen practice mode (F key or the expand button): the dialog
  *     fills the viewport and, where the browser allows it, the native
  *     Fullscreen API hides the browser chrome as well.
+ *
+ * The reader itself carries the keyboard model (arrows / PageUp / PageDown
+ * page, Home / End jump, +/- zoom, 0 resets, ctrl+wheel zooms); this shell
+ * only owns S, F and Escape so the two handlers never overlap.
  */
 export function PreviewModal({
   paper,
@@ -78,6 +82,10 @@ function PreviewShell({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      // Never steal keys while the user is typing into the reader UI
+      // (for example the page-jump box in the toolbar).
+      const el = e.target as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
       if (e.key === 'Escape') {
         // First Esc leaves practice mode, second closes the dialog.
         if (focus) exitFocus()
@@ -125,12 +133,6 @@ function PreviewShell({
               <div className="min-w-0">
                 <p className="truncate font-display text-lg font-semibold tracking-tight text-ink sm:text-xl">
                   {paper.code} · {paper.session} · Paper 1
-                </p>
-                <p className="mt-0.5 text-sm text-muted">
-                  {mode === 'blank'
-                    ? `question paper · ${paper.pages} pages`
-                    : `solved paper · ${paper.pages} pages · ${paper.marks} marks`}
-                  {hasQp && ' · press S to swap'}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
