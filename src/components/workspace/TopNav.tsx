@@ -32,11 +32,8 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
           <svg viewBox="0 0 28 28" className="h-6 w-6 shrink-0" aria-hidden="true">
             <path
               fill="currentColor"
-              fillRule="evenodd"
-              d="M14 2.5a11.5 11.5 0 1 0 0 23 11.5 11.5 0 0 0 0-23Zm0 3.1a8.4 8.4 0 1 1 0 16.8 8.4 8.4 0 0 1 0-16.8Z"
+              d="M1.5 1.5H12.5V12.5H1.5Z M16 1.5L26.5 12.5H16Z M1.5 16H12L12 26.5Z M16 16H26.5V26.5H16Z"
             />
-            <circle cx="14" cy="14" r="3.1" fill="currentColor" />
-            <circle cx="21.1" cy="7.1" r="2.05" fill="currentColor" />
           </svg>
           <span className="text-[10px] font-semibold tracking-[0.11em]">SOLVED PAPERS</span>
         </button>
