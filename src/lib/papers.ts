@@ -2,6 +2,10 @@ export type Paper = {
   code: string
   session: string
   href: string
+  // Frozen blank question paper (public/qp, checksums in qp.lock.json).
+  // Present for every paper whose unsolved counterpart ships; the reader
+  // offers the solved/blank toggle only when this is set.
+  qp?: string
   pages: number
   marks: number
 }
@@ -39,10 +43,10 @@ export const UNITS: Unit[] = [
         title: 'International A Level · current specification',
         color: 'coral',
         papers: [
-          { code: 'WPH11/01', session: 'October 2023', href: '/papers/wph11-2023-oct-solved.pdf', pages: 24, marks: 80 },
-          { code: 'WPH11/01', session: 'June 2023', href: '/papers/wph11-2023-june-solved.pdf', pages: 28, marks: 80 },
-          { code: 'WPH11/01', session: 'June 2020', href: '/papers/wph11-2020-june-solved.pdf', pages: 28, marks: 80 },
-          { code: 'WPH11/01', session: 'January 2020', href: '/papers/wph11-2020-jan-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH11/01', session: 'October 2023', href: '/papers/wph11-2023-oct-solved.pdf', qp: '/qp/wph11-2023-oct-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH11/01', session: 'June 2023', href: '/papers/wph11-2023-june-solved.pdf', qp: '/qp/wph11-2023-june-qp.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'June 2020', href: '/papers/wph11-2020-june-solved.pdf', qp: '/qp/wph11-2020-june-qp.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'January 2020', href: '/papers/wph11-2020-jan-solved.pdf', qp: '/qp/wph11-2020-jan-qp.pdf', pages: 24, marks: 80 },
         ],
       },
       {
@@ -52,20 +56,20 @@ export const UNITS: Unit[] = [
         title: 'International A Level · legacy specification',
         color: 'green',
         papers: [
-          { code: 'WPH01/01', session: 'June 2019', href: '/papers/wph01-2019-june-solved.pdf', pages: 24, marks: 80 },
-          { code: 'WPH01/01', session: 'January 2019', href: '/papers/wph01-2019-jan-solved.pdf', pages: 24, marks: 80 },
-          { code: 'WPH01/01', session: 'October 2018', href: '/papers/wph01-2018-oct-solved.pdf', pages: 24, marks: 80 },
-          { code: 'WPH01/01', session: 'June 2018', href: '/papers/wph01-2018-june-solved.pdf', pages: 24, marks: 80 },
-          { code: 'WPH01/01', session: 'January 2018', href: '/papers/wph01-2018-jan-solved.pdf', pages: 24, marks: 80 },
-          { code: 'WPH01/01', session: 'October 2017', href: '/papers/wph01-2017-oct-solved.pdf', pages: 28, marks: 80 },
-          { code: 'WPH01/01', session: 'June 2017', href: '/papers/wph01-2017-june-solved.pdf', pages: 24, marks: 80 },
-          { code: 'WPH01/01', session: 'January 2017', href: '/papers/wph01-2017-jan-solved.pdf', pages: 24, marks: 80 },
-          { code: 'WPH01/01', session: 'June 2016', href: '/papers/wph01-2016-june-solved.pdf', pages: 28, marks: 80 },
-          { code: 'WPH01/01', session: 'January 2016', href: '/papers/wph01-2016-jan-solved.pdf', pages: 24, marks: 80 },
-          { code: 'WPH01/01', session: 'June 2015', href: '/papers/wph01-2015-june-solved.pdf', pages: 28, marks: 80 },
-          { code: 'WPH01/01', session: 'January 2015', href: '/papers/wph01-2015-jan-solved.pdf', pages: 24, marks: 80 },
-          { code: 'WPH01/01', session: 'January 2014', href: '/papers/wph01-2014-jan-solved.pdf', pages: 32, marks: 80 },
-          { code: 'WPH01/01', session: 'June 2014', href: '/papers/wph01-2014-june-solved.pdf', pages: 28, marks: 80 },
+          { code: 'WPH01/01', session: 'June 2019', href: '/papers/wph01-2019-june-solved.pdf', qp: '/qp/wph01-2019-june-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2019', href: '/papers/wph01-2019-jan-solved.pdf', qp: '/qp/wph01-2019-jan-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'October 2018', href: '/papers/wph01-2018-oct-solved.pdf', qp: '/qp/wph01-2018-oct-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'June 2018', href: '/papers/wph01-2018-june-solved.pdf', qp: '/qp/wph01-2018-june-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2018', href: '/papers/wph01-2018-jan-solved.pdf', qp: '/qp/wph01-2018-jan-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'October 2017', href: '/papers/wph01-2017-oct-solved.pdf', qp: '/qp/wph01-2017-oct-qp.pdf', pages: 28, marks: 80 },
+          { code: 'WPH01/01', session: 'June 2017', href: '/papers/wph01-2017-june-solved.pdf', qp: '/qp/wph01-2017-june-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2017', href: '/papers/wph01-2017-jan-solved.pdf', qp: '/qp/wph01-2017-jan-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'June 2016', href: '/papers/wph01-2016-june-solved.pdf', qp: '/qp/wph01-2016-june-qp.pdf', pages: 28, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2016', href: '/papers/wph01-2016-jan-solved.pdf', qp: '/qp/wph01-2016-jan-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'June 2015', href: '/papers/wph01-2015-june-solved.pdf', qp: '/qp/wph01-2015-june-qp.pdf', pages: 28, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2015', href: '/papers/wph01-2015-jan-solved.pdf', qp: '/qp/wph01-2015-jan-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2014', href: '/papers/wph01-2014-jan-solved.pdf', qp: '/qp/wph01-2014-jan-qp.pdf', pages: 32, marks: 80 },
+          { code: 'WPH01/01', session: 'June 2014', href: '/papers/wph01-2014-june-solved.pdf', qp: '/qp/wph01-2014-june-qp.pdf', pages: 28, marks: 80 },
         ],
       },
       {
@@ -75,7 +79,7 @@ export const UNITS: Unit[] = [
         title: 'GCE A Level · legacy specification',
         color: 'violet',
         papers: [
-          { code: '6PH01/01', session: 'June 2016', href: '/papers/6ph01-2016-june-solved.pdf', pages: 24, marks: 80 },
+          { code: '6PH01/01', session: 'June 2016', href: '/papers/6ph01-2016-june-solved.pdf', qp: '/qp/6ph01-2016-june-qp.pdf', pages: 24, marks: 80 },
         ],
       },
     ],
@@ -91,7 +95,7 @@ export const UNITS: Unit[] = [
         title: 'International A Level · current specification',
         color: 'amber',
         papers: [
-          { code: 'WPH12/01', session: 'January 2020', href: '/papers/wph12-2020-jan-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH12/01', session: 'January 2020', href: '/papers/wph12-2020-jan-solved.pdf', qp: '/qp/wph12-2020-jan-qp.pdf', pages: 24, marks: 80 },
         ],
       },
       {
@@ -101,11 +105,11 @@ export const UNITS: Unit[] = [
         title: 'International A Level · legacy specification',
         color: 'green',
         papers: [
-          { code: 'WPH02/01', session: 'June 2018', href: '/papers/wph02-2018-june-solved.pdf', pages: 28, marks: 80 },
-          { code: 'WPH02/01', session: 'January 2018', href: '/papers/wph02-2018-jan-solved.pdf', pages: 28, marks: 80 },
-          { code: 'WPH02/01', session: 'June 2017', href: '/papers/wph02-2017-june-solved.pdf', pages: 24, marks: 80 },
-          { code: 'WPH02/01', session: 'January 2017', href: '/papers/wph02-2017-jan-solved.pdf', pages: 28, marks: 80 },
-          { code: 'WPH02/01', session: 'June 2016', href: '/papers/wph02-2016-june-solved.pdf', pages: 24, marks: 80 },
+          { code: 'WPH02/01', session: 'June 2018', href: '/papers/wph02-2018-june-solved.pdf', qp: '/qp/wph02-2018-june-qp.pdf', pages: 28, marks: 80 },
+          { code: 'WPH02/01', session: 'January 2018', href: '/papers/wph02-2018-jan-solved.pdf', qp: '/qp/wph02-2018-jan-qp.pdf', pages: 28, marks: 80 },
+          { code: 'WPH02/01', session: 'June 2017', href: '/papers/wph02-2017-june-solved.pdf', qp: '/qp/wph02-2017-june-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH02/01', session: 'January 2017', href: '/papers/wph02-2017-jan-solved.pdf', qp: '/qp/wph02-2017-jan-qp.pdf', pages: 28, marks: 80 },
+          { code: 'WPH02/01', session: 'June 2016', href: '/papers/wph02-2016-june-solved.pdf', qp: '/qp/wph02-2016-june-qp.pdf', pages: 24, marks: 80 },
         ],
       },
     ],
