@@ -17,9 +17,9 @@ const THEME_KEY = 'sp-theme'
 const TICKS_KEY = 'sp-ticks'
 
 function loadInitialTheme(): ThemeId {
-  if (typeof window === 'undefined') return 'classic'
+  if (typeof window === 'undefined') return 'dune'
   const saved = window.localStorage.getItem(THEME_KEY)
-  return THEMES.some((t) => t.id === saved) ? (saved as ThemeId) : 'classic'
+  return THEMES.some((t) => t.id === saved) ? (saved as ThemeId) : 'dune'
 }
 
 function loadInitialTicks(): Set<string> {
@@ -43,7 +43,7 @@ const ALL_PAPERS_BY_HREF = new Map(
 )
 
 export default function Home() {
-  const [theme, setTheme] = useState<ThemeId>('classic')
+  const [theme, setTheme] = useState<ThemeId>('dune')
   const [ticked, setTicked] = useState<Set<string>>(new Set())
   const [preview, setPreview] = useState<Paper | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -239,7 +239,7 @@ export default function Home() {
         onClose={() => setSearchOpen(false)}
         onPick={(href) => openPaper(href)}
       />
-      <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} onJump={jumpTo} />
 
       {/* Screen-reader announcement for batch selection */}
       <span className="sr-only" aria-live="polite">
