@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useAnimationControls, useDragControls } from 'framer-motion'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight, BookOpen, X } from 'lucide-react'
 import { TOTAL_PAPERS, UNITS } from '@/lib/papers'
@@ -24,27 +25,50 @@ export function AboutModal({
   }, [open, onClose])
 
   const totalUnits = UNITS.length
+  const dragControls = useDragControls()
+  const sheetControls = useAnimationControls()
+
+  useEffect(() => {
+    if (open) sheetControls.start({ y: 0, transition: { type: 'spring', damping: 34, stiffness: 300 } })
+  }, [open, sheetControls])
 
   return (
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-[95] flex items-center justify-center bg-ink/50 p-3 backdrop-blur-md sm:p-6"
+          className="fixed inset-0 z-[95] flex items-end justify-center bg-ink/45 backdrop-blur-[3px]"
           onClick={onClose}
           role="presentation"
         >
           <motion.div
-            initial={{ opacity: 0, y: 22, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 14, scale: 0.99 }}
-            transition={{ type: 'spring', damping: 27, stiffness: 260 }}
-            className="scroll-thin max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-[26px] border border-ink/10 bg-card shadow-[0_32px_90px_-28px_rgba(0,0,0,0.5)]"
+            initial={{ y: '100%' }}
+            animate={sheetControls}
+            exit={{ y: '100%' }}
+            drag="y"
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.62 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 125 || info.velocity.y > 650) onClose()
+              else sheetControls.start({ y: 0, transition: { type: 'spring', damping: 30, stiffness: 320 } })
+            }}
+            transition={{ type: 'spring', damping: 32, stiffness: 300 }}
+            className="flex h-[min(88dvh,900px)] max-h-[88dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[28px] border border-b-0 border-ink/10 bg-card shadow-[0_-24px_80px_-24px_rgba(0,0,0,0.42)]"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="About the solved papers archive"
           >
-            <div className="relative overflow-hidden border-b border-ink/10 bg-gradient-to-br from-card via-card to-card-2 px-6 pb-7 pt-6 sm:px-9 sm:pb-9 sm:pt-8">
+            <div className="relative shrink-0 overflow-hidden border-b border-ink/10 bg-gradient-to-br from-card via-card to-card-2 px-6 pb-6 pt-3 sm:px-9 sm:pb-7">
+              <button
+                type="button"
+                aria-label="Drag down to close information"
+                onPointerDown={(event) => dragControls.start(event)}
+                className="mx-auto mb-4 flex h-6 w-16 touch-none cursor-grab items-center justify-center active:cursor-grabbing"
+              >
+                <span className="h-1.5 w-10 rounded-full bg-ink/20 transition-colors hover:bg-ink/35" />
+              </button>
               <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full border border-ink/[0.07]" />
               <div className="pointer-events-none absolute -right-2 -top-16 h-48 w-48 rounded-full border border-ink/[0.07]" />
               <div className="relative flex items-center justify-between gap-4">
@@ -101,7 +125,7 @@ export function AboutModal({
               </div>
             </div>
 
-            <div className="px-5 py-6 sm:px-9 sm:py-8">
+            <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-9 sm:py-8">
               <div className="mb-4 flex items-end justify-between gap-4">
                 <div>
                   <p className="font-mono text-[9px] font-semibold tracking-[0.2em] text-muted">
