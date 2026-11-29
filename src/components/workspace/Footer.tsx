@@ -48,7 +48,15 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
     <footer className="mt-24 px-3 sm:px-6">
       <div className="relative mx-auto max-w-7xl overflow-hidden rounded-t-[30px] border border-b-0 border-ink/10 bg-transparent shadow-[0_-16px_50px_-36px_rgba(0,0,0,0.32)]">
         <div aria-hidden="true" className="footer-surface" />
-        <div aria-hidden="true" className="footer-aurora" />
+        <div aria-hidden="true" className="footer-spectrum">
+          <span className="footer-spectrum__bar footer-spectrum__bar--1" />
+          <span className="footer-spectrum__bar footer-spectrum__bar--2" />
+          <span className="footer-spectrum__bar footer-spectrum__bar--3" />
+          <span className="footer-spectrum__bar footer-spectrum__bar--4" />
+          <span className="footer-spectrum__bar footer-spectrum__bar--5" />
+          <span className="footer-spectrum__bar footer-spectrum__bar--6" />
+          <span className="footer-spectrum__bar footer-spectrum__bar--7" />
+        </div>
         <div className="pointer-events-none absolute -right-24 -top-36 h-80 w-80 rounded-full border border-ink/[0.055]" />
         <div className="pointer-events-none absolute -right-12 -top-24 h-56 w-56 rounded-full border border-ink/[0.055]" />
 
@@ -165,7 +173,7 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
           </section>
         </div>
 
-        <div className="relative z-10 border-t border-ink/10 px-6 pb-14 pt-7 sm:px-9 sm:pb-16 sm:pt-8">
+        <div className="relative z-10 border-t border-ink/10 px-6 pb-7 pt-7 sm:px-9 sm:pb-8 sm:pt-8">
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-2xl text-[11px] leading-relaxed text-muted">
             © 2026 Solved Papers. Question papers and mark schemes © Pearson Education Ltd. Not
@@ -181,6 +189,7 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
           </button>
           </div>
         </div>
+        <div className="relative z-0 h-56 sm:h-72" aria-hidden="true" />
       </div>
     </footer>
   )
