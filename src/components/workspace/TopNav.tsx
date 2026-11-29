@@ -18,70 +18,60 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onJump }: TopNav
   const nextTheme = THEMES[(currentThemeIndex + 1) % THEMES.length] ?? THEMES[0]
 
   return (
-    <header className="sticky top-0 z-50 px-3 pt-2.5 sm:px-5 sm:pt-3">
+    <header className="sticky top-0 z-50 flex justify-center px-3 pt-2.5 sm:pt-3">
       <nav
         aria-label="Workspace"
-        className="liquid-glass-nav mx-auto flex h-12 w-fit max-w-[94vw] items-center gap-1 rounded-full px-2.5 sm:gap-1.5 sm:px-3"
+        className="liquid-glass-nav flex h-12 w-fit max-w-[94vw] items-center gap-1 rounded-full px-3 sm:gap-2 sm:px-4"
       >
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="liquid-glass-brand flex h-9 shrink-0 items-center gap-2 rounded-full px-1.5"
+          className="liquid-glass-brand grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink"
           aria-label="Physics Solved, back to top"
+          title="Physics Solved"
         >
-          <Atom className="h-[17px] w-[17px] shrink-0 text-rust/90" strokeWidth={1.65} aria-hidden="true" />
-          <span className="font-sans text-[10px] font-bold tracking-[0.12em] text-ink max-[390px]:hidden">
-            PHYSICS SOLVED
-          </span>
+          <Atom className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
         </button>
 
-        <span className="liquid-glass-divider mx-1 h-5 w-px shrink-0" />
+        <button
+          type="button"
+          onClick={() => onJump('unit-01')}
+          className="liquid-glass-link rounded-full px-2.5 py-2 font-sans text-[12px] font-medium tracking-[-0.01em] text-ink/80 transition-colors hover:text-ink sm:px-3"
+        >
+          Unit 1
+        </button>
+        <button
+          type="button"
+          onClick={() => onJump('unit-02')}
+          className="liquid-glass-link rounded-full px-2.5 py-2 font-sans text-[12px] font-medium tracking-[-0.01em] text-ink/80 transition-colors hover:text-ink sm:px-3"
+        >
+          Unit 2
+        </button>
 
-        <div className="flex h-9 shrink-0 items-center gap-0.5">
-          <button
-            type="button"
-            onClick={() => onJump('unit-01')}
-            className="liquid-glass-unit rounded-full px-3 py-2 font-sans text-[11px] font-semibold text-ink/75 transition-colors hover:text-ink"
-          >
-            Unit 1
-          </button>
-          <button
-            type="button"
-            onClick={() => onJump('unit-02')}
-            className="liquid-glass-unit rounded-full px-3 py-2 font-sans text-[11px] font-semibold text-ink/75 transition-colors hover:text-ink"
-          >
-            Unit 2
-          </button>
-        </div>
-
-        <span className="liquid-glass-divider mx-1 h-5 w-px shrink-0" />
-
-        <div className="flex shrink-0 items-center gap-0.5">
-          <button
-            type="button"
-            onClick={onSearch}
-            aria-label="Search sessions"
-            title="Search sessions"
-            className="liquid-glass-action grid h-8 w-8 place-items-center rounded-full text-ink/75 transition-colors hover:text-ink"
-          >
-            <Search className="h-[15px] w-[15px]" strokeWidth={1.8} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onTheme(nextTheme.id)}
-            aria-label={`Change theme. Current theme: ${currentTheme.name}`}
-            title={`Theme: ${currentTheme.name}`}
-            className="liquid-glass-action grid h-8 w-8 place-items-center rounded-full text-ink/75 transition-colors hover:text-ink"
-          >
-            <span className="relative grid h-[17px] w-[17px] place-items-center">
-              <Palette className="h-[15px] w-[15px]" strokeWidth={1.8} aria-hidden="true" />
-              <span
-                className="absolute -bottom-1 -right-1 h-2 w-2 rounded-full border border-card"
-                style={{ background: currentTheme.swatch }}
-              />
-            </span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onSearch}
+          aria-label="Search sessions"
+          title="Search sessions"
+          className="liquid-glass-link grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink/75 transition-colors hover:text-ink"
+        >
+          <Search className="h-[16px] w-[16px]" strokeWidth={1.8} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onTheme(nextTheme.id)}
+          aria-label={`Change theme. Current theme: ${currentTheme.name}`}
+          title={`Theme: ${currentTheme.name}`}
+          className="liquid-glass-link grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink/75 transition-colors hover:text-ink"
+        >
+          <span className="relative grid h-[17px] w-[17px] place-items-center">
+            <Palette className="h-[15px] w-[15px]" strokeWidth={1.8} aria-hidden="true" />
+            <span
+              className="absolute -bottom-1 -right-1 h-2 w-2 rounded-full border border-card"
+              style={{ background: currentTheme.swatch }}
+            />
+          </span>
+        </button>
       </nav>
     </header>
   )
