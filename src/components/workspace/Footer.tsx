@@ -1,7 +1,7 @@
 'use client'
 
 import { memo } from 'react'
-import { ArrowUp, Atom, BadgeCheck, Command, FileCheck2, Search } from 'lucide-react'
+import { ArrowUpRight, ArrowUp, BadgeCheck, Command, FileCheck2, Search } from 'lucide-react'
 import { TOTAL_PAPERS, UNITS } from '@/lib/papers'
 
 interface FooterProps {
@@ -25,126 +25,156 @@ const FooterLink = memo(function FooterLink({
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-ink/[0.05]"
+      className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-200 hover:bg-ink/[0.055] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rust"
     >
       {icon && (
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/[0.06] text-ink/70">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-ink/[0.07] bg-card/75 text-ink/65 transition-colors group-hover:border-ink/15 group-hover:text-ink">
           {icon}
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block font-sans text-[15px] font-bold text-ink">{label}</span>
-        <span className="mt-0.5 block truncate font-mono text-[11px] tracking-wide text-faint">
+        <span className="block font-sans text-[14px] font-semibold text-ink">{label}</span>
+        <span className="mt-0.5 block truncate font-mono text-[10px] tracking-wide text-muted">
           {sub}
         </span>
       </span>
+      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-faint opacity-0 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
     </button>
   )
 })
 
 const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) {
   return (
-    <footer className="mt-20 border-t border-ink/10 bg-card-2">
-      <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14">
-        <div className="grid gap-12 lg:grid-cols-[1.2fr_2fr]">
-          {/* brand column */}
-          <div>
-            <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-ink text-paper">
-                <Atom className="h-5.5 w-5.5" aria-hidden="true" />
-              </span>
-              <div className="leading-none">
-                <p className="font-display text-xl font-semibold tracking-tight text-ink">
-                  Physics Solved
+    <footer className="mt-24 px-3 sm:px-6">
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-t-[30px] border border-b-0 border-ink/10 bg-card-2 shadow-[0_-16px_50px_-36px_rgba(0,0,0,0.32)]">
+        <div className="pointer-events-none absolute -right-24 -top-36 h-80 w-80 rounded-full border border-ink/[0.055]" />
+        <div className="pointer-events-none absolute -right-12 -top-24 h-56 w-56 rounded-full border border-ink/[0.055]" />
+
+        <div className="relative border-b border-ink/10 px-6 pb-8 pt-8 sm:px-9 sm:pb-10 sm:pt-10">
+          <div className="flex flex-col justify-between gap-7 md:flex-row md:items-end">
+            <div className="max-w-xl">
+              <div className="flex items-center gap-3.5">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] bg-ink text-paper shadow-sm">
+                  <svg viewBox="0 0 28 28" className="h-[23px] w-[23px]" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M1.5 1.5H12.5V12.5H1.5Z M16 1.5L26.5 12.5H16Z M1.5 16H12L12 26.5Z M16 16H26.5V26.5H16Z"
+                    />
+                  </svg>
+                </span>
+                <div className="leading-none">
+                  <p className="font-display text-[17px] font-semibold tracking-[0.08em] text-ink sm:text-lg">
+                    SOLVED PAPERS
+                  </p>
+                  <p className="mt-2 font-mono text-[9px] font-medium tracking-[0.19em] text-muted">
+                    EDEXCEL INTERNATIONAL A LEVEL · PHYSICS
+                  </p>
+                </div>
+              </div>
+              <p className="mt-6 max-w-lg text-[14px] leading-[1.8] text-ink/70 sm:text-[15px]">
+                Past papers, solved with answers based on Pearson mark schemes and placed directly
+                into each paper. Preview online or download for offline study.
+              </p>
+            </div>
+
+            <div className="flex shrink-0 items-end gap-5 border-t border-ink/10 pt-5 md:border-l md:border-t-0 md:pl-7 md:pt-0">
+              <div>
+                <p className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+                  {TOTAL_PAPERS}
                 </p>
-                <p className="mt-1.5 font-mono text-[10px] font-medium tracking-[0.22em] text-faint uppercase">
-                  Edexcel IAL · GCE
+                <p className="mt-1 font-mono text-[9px] font-semibold tracking-[0.18em] text-muted">
+                  SOLVED PAPERS
                 </p>
               </div>
-            </div>
-            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-ink/70">
-              Edexcel IAL Physics past papers with worked answers based on Pearson mark schemes. Browse by unit and specification. {TOTAL_PAPERS} papers available.
-            </p>
-            <p className="mt-4 font-mono text-xs tracking-wider text-faint">
-              {UNITS.flatMap((u) => u.variants.map((v) => v.code)).join(' · ')}
-            </p>
-          </div>
-
-          {/* link columns */}
-          <div className="grid gap-10 sm:grid-cols-3">
-            <div>
-              <p className="px-3 font-display text-[11px] font-bold tracking-[0.28em] text-faint uppercase">
-                Browse
-              </p>
-              <div className="mt-3 space-y-1">
-                {UNITS.map((u) => (
-                  <FooterLink
-                    key={u.index}
-                    label={`Unit ${u.index}`}
-                    sub={u.name}
-                    onClick={() => onJump(`unit-${u.index}`)}
-                    icon={<span className="font-display text-sm font-semibold">{u.index}</span>}
-                  />
-                ))}
+              <div className="mb-1 h-9 w-px bg-ink/10" />
+              <div>
+                <p className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+                  {UNITS.length}
+                </p>
+                <p className="mt-1 font-mono text-[9px] font-semibold tracking-[0.18em] text-muted">
+                  UNITS
+                </p>
               </div>
-            </div>
-
-            <div>
-              <p className="px-3 font-display text-[11px] font-bold tracking-[0.28em] text-faint uppercase">
-                Study tools
-              </p>
-              <div className="mt-3 space-y-1">
-                <FooterLink
-                  label="Search"
-                  sub="find a session · ⌘ K"
-                  onClick={onSearch}
-                  icon={<Search className="h-4 w-4" aria-hidden="true" />}
-                />
-                <FooterLink
-                  label="Batch download"
-                  sub="tick papers, then ZIP the lot"
-                  onClick={() => onJump('unit-01')}
-                  icon={<FileCheck2 className="h-4 w-4" aria-hidden="true" />}
-                />
-                <FooterLink
-                  label="Back to top"
-                  sub="start over"
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  icon={<ArrowUp className="h-4 w-4" aria-hidden="true" />}
-                />
-              </div>
-            </div>
-
-            <div>
-              <p className="px-3 font-display text-[11px] font-bold tracking-[0.28em] text-faint uppercase">
-                Using the site
-              </p>
-              <ul className="mt-3 space-y-3 px-3 text-[13px] leading-relaxed text-muted">
-                <li className="flex gap-2.5">
-                  <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600/70" aria-hidden="true" />
-                  Ticked papers are stored only in this browser.
-                </li>
-                <li className="flex gap-2.5">
-                  <Command className="mt-0.5 h-4 w-4 shrink-0 text-ink/40" aria-hidden="true" />
-                  PDFs can be previewed online or downloaded for offline study.
-                </li>
-              </ul>
             </div>
           </div>
         </div>
 
-        {/* legal row */}
-        <div className="mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-ink/10 pt-6">
-          <p className="max-w-2xl text-[13px] leading-relaxed text-muted">
-            © 2026 Physics Solved · Question papers and mark schemes © Pearson Education Ltd. Not
+        <div className="relative grid gap-8 px-5 py-8 sm:grid-cols-2 sm:px-7 lg:grid-cols-[1.05fr_1fr_1fr] lg:gap-10 lg:px-9 lg:py-9">
+          <section>
+            <p className="px-3 font-mono text-[9px] font-semibold tracking-[0.2em] text-muted">
+              BROWSE THE ARCHIVE
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-1">
+              {UNITS.map((u) => (
+                <FooterLink
+                  key={u.index}
+                  label={`Unit ${u.index}`}
+                  sub={u.name}
+                  onClick={() => onJump(`unit-${u.index}`)}
+                  icon={<span className="font-display text-sm font-semibold">{u.index}</span>}
+                />
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <p className="px-3 font-mono text-[9px] font-semibold tracking-[0.2em] text-muted">
+              QUICK ACCESS
+            </p>
+            <div className="mt-3 space-y-1">
+              <FooterLink
+                label="Search papers"
+                sub="Find a session or paper"
+                onClick={onSearch}
+                icon={<Search className="h-4 w-4" aria-hidden="true" />}
+              />
+              <FooterLink
+                label="Batch download"
+                sub="Collect selected papers into a ZIP"
+                onClick={() => onJump('unit-01')}
+                icon={<FileCheck2 className="h-4 w-4" aria-hidden="true" />}
+              />
+              <FooterLink
+                label="Back to top"
+                sub="Return to the beginning"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                icon={<ArrowUp className="h-4 w-4" aria-hidden="true" />}
+              />
+            </div>
+          </section>
+
+          <section className="sm:col-span-2 lg:col-span-1">
+            <p className="px-3 font-mono text-[9px] font-semibold tracking-[0.2em] text-muted">
+              THE DETAILS
+            </p>
+            <div className="mt-3 space-y-3 px-3">
+              <p className="flex gap-2.5 text-[12px] leading-relaxed text-muted">
+                <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-rust/75" aria-hidden="true" />
+                Your paper selections are saved only in this browser.
+              </p>
+              <p className="flex gap-2.5 text-[12px] leading-relaxed text-muted">
+                <Command className="mt-0.5 h-4 w-4 shrink-0 text-muted/70" aria-hidden="true" />
+                PDFs can be previewed online or downloaded for offline study.
+              </p>
+              <p className="pt-1 font-mono text-[9px] leading-[1.8] tracking-[0.08em] text-faint">
+                {UNITS.flatMap((u) => u.variants.map((v) => v.code)).join(' · ')}
+              </p>
+            </div>
+          </section>
+        </div>
+
+        <div className="relative flex flex-col gap-4 border-t border-ink/10 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-9">
+          <p className="max-w-2xl text-[11px] leading-relaxed text-muted">
+            © 2026 Solved Papers. Question papers and mark schemes © Pearson Education Ltd. Not
             affiliated with or endorsed by Pearson Education Ltd. For private study.
           </p>
           <button
             type="button"
             onClick={onAbout}
-            className="rounded-full px-3 py-1.5 text-[13px] font-semibold text-ink/70 transition hover:bg-ink/5 hover:text-ink"
+            className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-ink/10 bg-card/65 px-4 py-2 text-[12px] font-semibold text-ink/75 transition-colors hover:border-ink/20 hover:bg-card hover:text-ink sm:self-auto"
           >
             About &amp; disclaimer
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
