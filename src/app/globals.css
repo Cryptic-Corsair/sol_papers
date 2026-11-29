@@ -213,53 +213,38 @@
   }
 }
 
-/* Single-surface liquid glass navigation, inspired by quiet editorial navbars */
-.liquid-glass-nav {
+/* Three independent liquid-glass navigation pills */
+.liquid-glass-pill {
   position: relative;
   isolation: isolate;
-  border: 1px solid color-mix(in srgb, var(--ink) 9%, rgba(255, 255, 255, 0.2));
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 9%, rgba(255, 255, 255, 0.24));
   background:
     linear-gradient(
       145deg,
-      color-mix(in srgb, var(--card) 54%, transparent),
-      color-mix(in srgb, var(--paper) 34%, transparent) 52%,
-      color-mix(in srgb, var(--card) 42%, transparent)
+      color-mix(in srgb, var(--card) 56%, transparent),
+      color-mix(in srgb, var(--paper) 36%, transparent) 54%,
+      color-mix(in srgb, var(--card) 44%, transparent)
     );
   -webkit-backdrop-filter: blur(30px) saturate(175%);
   backdrop-filter: blur(30px) saturate(175%);
   box-shadow:
-    0 10px 28px -20px rgba(12, 10, 8, 0.48),
-    0 2px 6px -4px rgba(12, 10, 8, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42);
-  transition: background 220ms ease, box-shadow 220ms ease;
+    0 9px 25px -19px rgba(12, 10, 8, 0.46),
+    0 1px 3px -2px rgba(12, 10, 8, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: box-shadow 220ms ease, background 220ms ease;
 }
 
-.liquid-glass-nav::before {
+.liquid-glass-pill::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   border-radius: inherit;
   pointer-events: none;
   background:
-    radial-gradient(90% 120% at 18% -35%, rgba(255, 255, 255, 0.34), transparent 68%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.11), transparent 48%, rgba(0, 0, 0, 0.018));
-}
-
-.liquid-glass-nav::after {
-  content: "";
-  position: absolute;
-  inset: 1px;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  mask-image: linear-gradient(150deg, #000 0%, transparent 48%, #000 100%);
-}
-
-.liquid-glass-nav > * {
-  position: relative;
-  z-index: 1;
+    radial-gradient(90% 125% at 18% -35%, rgba(255, 255, 255, 0.3), transparent 68%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09), transparent 52%, rgba(0, 0, 0, 0.018));
 }
 
 .liquid-glass-brand,
@@ -274,15 +259,15 @@
 
 .liquid-glass-brand:active,
 .liquid-glass-link:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 @media (hover: hover) {
-  .liquid-glass-nav:hover {
+  .liquid-glass-pill:hover {
     box-shadow:
-      0 12px 30px -20px rgba(12, 10, 8, 0.5),
-      0 2px 6px -4px rgba(12, 10, 8, 0.18),
-      inset 0 1px 0 rgba(255, 255, 255, 0.48);
+      0 11px 27px -19px rgba(12, 10, 8, 0.48),
+      0 1px 3px -2px rgba(12, 10, 8, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.46);
   }
 }
 
