@@ -157,14 +157,14 @@ export default function Home() {
               aria-label={`Unit ${unit.index} ${unit.name}`}
             >
               <p className="font-display text-xs font-bold tracking-[0.3em] text-muted uppercase">
-                The archive · Unit {unit.index}
+                Unit {unit.index}
               </p>
               <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
                 <h2 className="font-display text-5xl font-semibold tracking-tight text-ink sm:text-6xl">
                   {unit.name}
                 </h2>
                 <p className="font-display text-xs font-bold tracking-[0.25em] text-faint uppercase">
-                  {solved} solved
+                  {solved} papers
                 </p>
               </div>
 
