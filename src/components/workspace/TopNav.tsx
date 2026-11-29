@@ -1,7 +1,7 @@
 'use client'
 
-import { memo, useSyncExternalStore } from 'react'
-import { Atom, Info, Maximize2, Search } from 'lucide-react'
+import { memo } from 'react'
+import { Atom, Palette, Search } from 'lucide-react'
 import { THEMES, type ThemeId } from './themes'
 
 interface TopNavProps {
@@ -12,134 +12,76 @@ interface TopNavProps {
   onJump: (id: string) => void
 }
 
-const NavIconButton = memo(function NavIconButton({
-  label,
-  onClick,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink/65 transition-colors hover:bg-ink/5 hover:text-ink"
-    >
-      {children}
-    </button>
-  )
-})
-
-const JumpLink = memo(function JumpLink({
-  label,
-  sub,
-  onClick,
-}: {
-  label: string
-  sub: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex items-baseline gap-2 rounded-full px-3.5 py-2 transition-colors hover:bg-ink/5"
-    >
-      <span className="font-display text-sm font-semibold text-ink/80 transition-colors group-hover:text-ink">
-        {label}
-      </span>
-      <span className="hidden font-mono text-[10px] tracking-wider text-faint lg:block">{sub}</span>
-    </button>
-  )
-})
-
-const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout, onJump }: TopNavProps) {
-  // The fullscreen API is missing on iOS Safari, so only offer it when usable.
-  const fullscreenOk = useSyncExternalStore(
-    () => () => {},
-    () => typeof document !== 'undefined' && document.fullscreenEnabled === true,
-    () => false,
-  )
+const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onJump }: TopNavProps) {
+  const currentThemeIndex = THEMES.findIndex((t) => t.id === theme)
+  const currentTheme = THEMES[currentThemeIndex] ?? THEMES[0]
+  const nextTheme = THEMES[(currentThemeIndex + 1) % THEMES.length] ?? THEMES[0]
 
   return (
-    <header className="sticky top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-4">
+    <header className="sticky top-0 z-50 px-3 pt-2.5 sm:px-5 sm:pt-3">
       <nav
         aria-label="Workspace"
-        className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 rounded-2xl border border-ink/15 bg-card/70 px-4 shadow-[0_12px_36px_-18px_rgba(30,20,12,0.35)] backdrop-blur-2xl supports-[backdrop-filter]:bg-card/55 sm:px-6"
+        className="mx-auto flex h-12 w-full max-w-5xl items-center gap-2 rounded-2xl border border-ink/15 bg-card/70 px-3 shadow-[0_10px_30px_-18px_rgba(30,20,12,0.35)] backdrop-blur-2xl supports-[backdrop-filter]:bg-card/55 sm:px-4"
       >
-        {/* brand */}
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="flex shrink-0 items-center gap-2.5 pr-1"
+          className="flex shrink-0 items-center gap-2"
           aria-label="Physics Solved, back to top"
         >
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-ink text-paper">
-            <Atom className="h-5 w-5" aria-hidden="true" />
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-ink text-paper">
+            <Atom className="h-[17px] w-[17px]" aria-hidden="true" />
           </span>
-          <span className="flex flex-col items-start leading-none">
-            <span className="font-display text-[17px] font-semibold tracking-tight text-ink">
-              Physics Solved
-            </span>
-            <span className="mt-1 hidden font-mono text-[9.5px] font-medium tracking-[0.22em] text-faint uppercase sm:block">
-              Edexcel IAL · GCE
-            </span>
+          <span className="font-display text-[15px] font-semibold tracking-tight text-ink">
+            Physics Solved
           </span>
         </button>
 
-        {/* section jumps */}
-        <span className="mx-1 hidden h-6 w-[2px] shrink-0 rounded-full bg-ink/10 md:block" />
-        <div className="hidden items-center md:flex">
-          <JumpLink label="Unit 1" sub="Mechanics & Materials" onClick={() => onJump('unit-01')} />
-          <JumpLink label="Unit 2" sub="Physics at Work" onClick={() => onJump('unit-02')} />
+        <span className="mx-1 h-5 w-px shrink-0 bg-ink/10" />
+
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => onJump('unit-01')}
+            className="rounded-full px-3 py-1.5 font-display text-[13px] font-medium text-ink/70 transition-colors hover:bg-ink/5 hover:text-ink"
+          >
+            Unit 1
+          </button>
+          <button
+            type="button"
+            onClick={() => onJump('unit-02')}
+            className="rounded-full px-3 py-1.5 font-display text-[13px] font-medium text-ink/70 transition-colors hover:bg-ink/5 hover:text-ink"
+          >
+            Unit 2
+          </button>
         </div>
 
-        <span className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          {/* theme swatches */}
-          <div
-            className="flex items-center gap-1.5 rounded-full border border-ink/10 bg-card px-2 py-1.5"
-            role="group"
-            aria-label="Appearance theme"
+        <span className="ml-auto flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onSearch}
+            aria-label="Search sessions"
+            title="Search sessions"
+            className="grid h-9 w-9 place-items-center rounded-full text-ink/65 transition-colors hover:bg-ink/5 hover:text-ink"
           >
-            {THEMES.map((t) => {
-              const on = t.id === theme
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => onTheme(t.id)}
-                  aria-pressed={on}
-                  aria-label={`${t.name} theme`}
-                  title={t.name}
-                  className={`h-5 w-5 rounded-full border transition-all ${
-                    on
-                      ? 'border-ink/70 ring-2 ring-ink/20 ring-offset-1 ring-offset-card'
-                      : 'border-ink/15 hover:scale-110 hover:border-ink/40'
-                  }`}
-                  style={{ background: t.swatch }}
-                />
-              )
-            })}
-          </div>
-
-          <NavIconButton label="Search sessions" onClick={onSearch}>
-            <Search className="h-[18px] w-[18px]" aria-hidden="true" />
-          </NavIconButton>
-          {fullscreenOk && (
-            <NavIconButton label="Fullscreen" onClick={() => {
-              if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => {})
-              else void document.exitFullscreen().catch(() => {})
-            }}>
-              <Maximize2 className="h-[18px] w-[18px]" aria-hidden="true" />
-            </NavIconButton>
-          )}
-          <NavIconButton label="About this workspace" onClick={onAbout}>
-            <Info className="h-[18px] w-[18px]" aria-hidden="true" />
-          </NavIconButton>
+            <Search className="h-[17px] w-[17px]" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onTheme(nextTheme.id)}
+            aria-label={`Change theme. Current theme: ${currentTheme.name}`}
+            title={`Theme: ${currentTheme.name}`
+            }
+            className="grid h-9 w-9 place-items-center rounded-full text-ink/65 transition-colors hover:bg-ink/5 hover:text-ink"
+          >
+            <span className="relative grid h-[19px] w-[19px] place-items-center">
+              <Palette className="h-[17px] w-[17px]" aria-hidden="true" />
+              <span
+                className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-card"
+                style={{ background: currentTheme.swatch }}
+              />
+            </span>
+          </button>
         </span>
       </nav>
     </header>
