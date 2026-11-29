@@ -1,7 +1,6 @@
 'use client'
 
 import { memo } from 'react'
-import { Info, Palette, Search } from 'lucide-react'
 import { THEMES, type ThemeId } from './themes'
 
 interface TopNavProps {
@@ -18,57 +17,50 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
   const nextTheme = THEMES[(currentThemeIndex + 1) % THEMES.length] ?? THEMES[0]
 
   return (
-    <header className="sticky top-0 z-50 flex justify-center px-3 pt-2.5 sm:pt-3">
-      <nav aria-label="Workspace" className="flex h-12 max-w-[96vw] items-center gap-2 sm:gap-2.5">
+    <header className="sticky top-0 z-50 flex justify-center px-3 pt-3 sm:pt-4">
+      <nav aria-label="Workspace" className="dia-glass-nav">
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="liquid-glass-pill liquid-glass-brand flex h-12 shrink-0 items-center gap-2.5 rounded-full px-3.5 sm:px-4"
+          className="dia-galaxy-mark"
           aria-label="Solved Papers, back to top"
           title="Solved Papers"
         >
-          <svg viewBox="0 0 30 30" className="h-[25px] w-[25px] shrink-0" fill="none" aria-hidden="true">
-            <path d="M7 4.75h10.2l6 6v14.5H7a2 2 0 0 1-2-2v-16.5a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.55" strokeLinejoin="round" />
-            <path d="M17 5v6h6M10 16h10M10 20h7" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="m18.2 21.2 1.8 1.8 4-4.3" stroke="var(--rust)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <svg viewBox="0 0 40 40" className="h-7 w-7" fill="none" aria-hidden="true">
+            <circle cx="20" cy="20" r="2.1" fill="currentColor" />
+            <path
+              d="M20 20c-3.2-5.5 1.2-11.5 7.3-10.5 7.5 1.2 9.4 10.4 4.1 16.1-6.2 6.8-18.3 6.2-23.2-1.2-5.4-8.1-.6-19.1 8.5-21.1"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+            <path
+              d="M20 20c5.9 2.4 6.2 8.2 1.6 10.5-5.1 2.6-11.2-.5-11.8-5.9-.8-6.7 5.4-12.8 12.4-12.2 7.7.7 12.3 8.5 9.3 15.1"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
+              opacity=".55"
+            />
+            <circle cx="7.1" cy="9.2" r="1.2" fill="var(--rust)" />
+            <circle cx="33.4" cy="7.8" r=".9" fill="currentColor" opacity=".65" />
+            <circle cx="5.5" cy="29.7" r=".8" fill="currentColor" opacity=".55" />
           </svg>
-          <span className="whitespace-nowrap font-sans text-[11px] font-semibold tracking-[0.13em] text-ink">
-            SOLVED PAPERS
-          </span>
         </button>
 
-        <div className="liquid-glass-pill flex h-12 shrink-0 items-center gap-0.5 rounded-full px-1.5">
-          <button
-            type="button"
-            onClick={onSearch}
-            aria-label="Search sessions"
-            title="Search"
-            className="liquid-glass-link grid h-9 w-9 place-items-center rounded-full text-ink/75 transition-colors hover:text-ink"
-          >
-            <Search className="h-[17px] w-[17px]" strokeWidth={1.8} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onTheme(nextTheme.id)}
-            aria-label={`Change theme. Current theme: ${currentTheme.name}`}
-            title={`Theme: ${currentTheme.name}`}
-            className="liquid-glass-link grid h-9 w-9 place-items-center rounded-full text-ink/75 transition-colors hover:text-ink"
-          >
-            <span className="relative grid h-[17px] w-[17px] place-items-center">
-              <Palette className="h-[16px] w-[16px]" strokeWidth={1.8} aria-hidden="true" />
-              <span className="absolute -bottom-1 -right-1 h-2 w-2 rounded-full border border-card" style={{ background: currentTheme.swatch }} />
-            </span>
-          </button>
-        </div>
-
+        <button type="button" onClick={onSearch} className="dia-nav-label" aria-label="Search">
+          Search
+        </button>
         <button
           type="button"
-          onClick={onAbout}
-          aria-label="Information"
-          title="Information"
-          className="liquid-glass-pill liquid-glass-link grid h-12 w-12 shrink-0 place-items-center rounded-full text-ink/75 transition-colors hover:text-ink"
+          onClick={() => onTheme(nextTheme.id)}
+          className="dia-nav-label"
+          aria-label={`Themes. Current theme: ${currentTheme.name}`}
+          title={`Current theme: ${currentTheme.name}`}
         >
-          <Info className="h-[17px] w-[17px]" strokeWidth={1.8} aria-hidden="true" />
+          Themes
+        </button>
+        <button type="button" onClick={onAbout} className="dia-nav-label" aria-label="Info">
+          Info
         </button>
       </nav>
     </header>
