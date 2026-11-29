@@ -1,4 +1,4 @@
-export type ThemeId = 'classic' | 'light' | 'night' | 'dune'
+export type ThemeId = 'light' | 'night' | 'dune'
 
 export const THEMES: Array<{
   id: ThemeId
@@ -7,13 +7,6 @@ export const THEMES: Array<{
   thumb: string
   swatch: string
 }> = [
-  {
-    id: 'classic',
-    name: 'Classic',
-    desc: 'Espresso & parchment',
-    thumb: 'linear-gradient(115deg, #fdf3e3 0%, #fdf3e3 55%, #4a3526 55%, #3d2b1f 100%)',
-    swatch: 'linear-gradient(120deg, #fff6ea 49%, #a15c42 51%)',
-  },
   {
     id: 'light',
     name: 'Light',
