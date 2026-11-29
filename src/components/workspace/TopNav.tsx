@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { THEMES, type ThemeId } from './themes'
 
 interface TopNavProps {
@@ -63,10 +63,6 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
             className="inline-flex items-center gap-1 whitespace-nowrap py-2 text-[16px] font-medium text-ink/75 transition-colors hover:text-ink max-[420px]:text-[14px]"
           >
             Themes
-            <ChevronDown
-              className={`h-3.5 w-3.5 text-muted transition-transform duration-200 ${themesOpen ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
           </button>
           <button
             type="button"
