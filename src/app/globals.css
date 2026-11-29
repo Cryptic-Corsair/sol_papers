@@ -322,3 +322,46 @@
     transition: none !important;
   }
 }
+
+
+/* Subtle aurora wash that lets the footer dissolve into the page background. */
+.footer-surface {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--card-2);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
+  pointer-events: none;
+}
+
+.footer-aurora {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  left: -12%;
+  right: -12%;
+  bottom: -5.5rem;
+  height: 15rem;
+  opacity: 0.48;
+  filter: blur(34px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 56%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 56%, transparent 100%);
+  transform: translate3d(0, 0, 0);
+  animation: footer-aurora-drift 19s ease-in-out infinite alternate;
+  background:
+    radial-gradient(ellipse 34% 68% at 18% 54%, color-mix(in srgb, var(--rust) 34%, transparent), transparent 76%),
+    radial-gradient(ellipse 38% 72% at 48% 42%, color-mix(in srgb, #8b9f91 24%, transparent), transparent 74%),
+    radial-gradient(ellipse 34% 68% at 82% 52%, color-mix(in srgb, #8b91ad 25%, transparent), transparent 76%);
+}
+
+@keyframes footer-aurora-drift {
+  0% { transform: translate3d(-2%, 2%, 0) scaleX(0.98) rotate(-1deg); }
+  100% { transform: translate3d(2%, -5%, 0) scaleX(1.04) rotate(1deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-aurora {
+    animation: none;
+  }
+}
