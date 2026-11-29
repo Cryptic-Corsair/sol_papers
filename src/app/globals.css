@@ -324,44 +324,71 @@
 }
 
 
-/* Subtle aurora wash that lets the footer dissolve into the page background. */
+/* Stepped, luminous footer spectrum inspired by architectural light installations. */
 .footer-surface {
   position: absolute;
   inset: 0;
   z-index: 0;
   background: var(--card-2);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
   pointer-events: none;
 }
 
-.footer-aurora {
+.footer-spectrum {
   position: absolute;
   z-index: 1;
+  inset-inline: 0;
+  bottom: 0;
+  height: 18rem;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  overflow: hidden;
   pointer-events: none;
-  left: -12%;
-  right: -12%;
-  bottom: -5.5rem;
-  height: 15rem;
-  opacity: 0.48;
-  filter: blur(34px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 56%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 56%, transparent 100%);
-  transform: translate3d(0, 0, 0);
-  animation: footer-aurora-drift 19s ease-in-out infinite alternate;
+  opacity: 0.92;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 100%);
+}
+
+.footer-spectrum__bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--bar-height);
+  border-top: 1px dotted rgba(130, 190, 255, 0.32);
   background:
-    radial-gradient(ellipse 34% 68% at 18% 54%, color-mix(in srgb, var(--rust) 34%, transparent), transparent 76%),
-    radial-gradient(ellipse 38% 72% at 48% 42%, color-mix(in srgb, #8b9f91 24%, transparent), transparent 74%),
-    radial-gradient(ellipse 34% 68% at 82% 52%, color-mix(in srgb, #8b91ad 25%, transparent), transparent 76%);
+    radial-gradient(ellipse at 50% 100%, rgba(78, 165, 255, 0.82), transparent 70%),
+    linear-gradient(to top, rgba(0, 107, 255, 0.76), rgba(0, 88, 190, 0.48) 38%, rgba(0, 67, 135, 0.16) 76%, transparent 100%);
+  box-shadow: inset 0 18px 34px -26px rgba(115, 190, 255, 0.55);
 }
 
-@keyframes footer-aurora-drift {
-  0% { transform: translate3d(-2%, 2%, 0) scaleX(0.98) rotate(-1deg); }
-  100% { transform: translate3d(2%, -5%, 0) scaleX(1.04) rotate(1deg); }
+.footer-spectrum__bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.24;
+  background-image:
+    radial-gradient(rgba(205, 230, 255, 0.55) 0.55px, transparent 0.9px),
+    radial-gradient(rgba(0, 35, 100, 0.7) 0.65px, transparent 1px);
+  background-position: 0 0, 3px 4px;
+  background-size: 5px 5px, 7px 7px;
+  mix-blend-mode: screen;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .footer-aurora {
-    animation: none;
-  }
+.footer-spectrum__bar--1 { --bar-height: 30%; }
+.footer-spectrum__bar--2 { --bar-height: 55%; }
+.footer-spectrum__bar--3 { --bar-height: 82%; }
+.footer-spectrum__bar--4 { --bar-height: 100%; }
+.footer-spectrum__bar--5 { --bar-height: 70%; }
+.footer-spectrum__bar--6 { --bar-height: 48%; }
+.footer-spectrum__bar--7 { --bar-height: 28%; }
+
+@media (max-width: 640px) {
+  .footer-spectrum { height: 13rem; }
+  .footer-spectrum__bar--1 { --bar-height: 24%; }
+  .footer-spectrum__bar--2 { --bar-height: 48%; }
+  .footer-spectrum__bar--3 { --bar-height: 75%; }
+  .footer-spectrum__bar--4 { --bar-height: 100%; }
+  .footer-spectrum__bar--5 { --bar-height: 64%; }
+  .footer-spectrum__bar--6 { --bar-height: 42%; }
+  .footer-spectrum__bar--7 { --bar-height: 22%; }
 }
