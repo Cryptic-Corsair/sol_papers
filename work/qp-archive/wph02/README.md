@@ -39,6 +39,17 @@ Notes:
   top corners) removed by image redaction. Nothing else touched.
 - All other files arrived with zero stamps and were re-saved after an
   identity audit only.
+- 2026-11-29 correction to the line above. Eight files carried an
+  https://xtremepape.rs/ URL drawn on every page as light grey vector
+  outlines at the bottom left. It has no text layer and no image object,
+  so the text and image stamp scans in this section passed while the
+  stamp stayed visible on rendered pages. Found by eye on the shipped
+  January 2018 solved paper, swept with the new vector signature scanner,
+  removed from wph02-2014-jan, 2015-jan, 2015-june, 2016-jan, 2017-oct,
+  2018-jan, 2018-june and 2019-june by scripts/fix_xtreme_vector_stamp.py
+  with word stream and pixel proofs per page. clean_sha256 values in
+  manifest.json were recomputed. Detection now lives in
+  scripts/scan_vector_stamps.py and runs as QA gate 5b for every build.
 - raw/ keeps the untouched originals for provenance. sha256 values for
   raw and clean files are in manifest.json.
 

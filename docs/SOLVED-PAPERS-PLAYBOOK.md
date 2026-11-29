@@ -158,6 +158,7 @@ cannot flow into a build.
 | Orphan fragments (`www`, `com`) | top band | stripped span text in the token set | same, pad 1.5 pt |
 | Image banner ("Downloaded from: shawonnotes.com", 320x56 px) | top corners | image bbox with `y0 < 50`, `y1 < 60`, `20 < h < 45`, `w > 100` | redact the image rect with `images=PDF_REDACT_IMAGE_REMOVE` |
 | PMT corner stamp | top margin, `y0 <= 110` | span text contains `pmt` | redact text only; abort if any non-stamp span intersects the rect |
+| Vector outline URL stamp (XtremePapers) | bottom band, every page | `scripts/scan_vector_stamps.py`: light grey stroke (all channels 0.72 to 0.88, spread 0.03) or 60+ path items in a rect under 300 x 25 pt in the band. No text layer, no image, so the text and image scans above are blind to it. | `scripts/fix_xtreme_vector_stamp.py`: redact the cluster rect padded 1.5 pt with `text=PDF_REDACT_TEXT_NONE`, `images=PDF_REDACT_IMAGE_NONE`, `graphics=PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED`, `fill=False`. `REMOVE_IF_COVERED` does not fire on this stamp. The script asserts no other drawing intersects the rect, then proves word streams and pixels unchanged outside it. |
 
 Rules for every redaction:
 
@@ -316,6 +317,7 @@ Run from `/home/z/my-project`. Substitute the paper's script names.
 | 3 | Printed layer identity | `python3 scripts/verify_<unit>_<session>_qp_layer.py` | the QP words on every page are identical to the original, ink excluded |
 | 4 | Style lint | `python3 scripts/lint_answer_style.py --pdf download/<file>-solved.pdf` | every ink span is exactly `#142985`, no banned punctuation |
 | 5 | Stamp scan | `python3 scripts/scan_watermark_remnants.py download/<file>-solved.pdf` and `python3 scripts/audit_library_stamps.py` | zero text, image and line-art stamp findings; the whole library stays clean |
+| 5b | Vector stamp scan | `python3 scripts/scan_vector_stamps.py` | zero vector-outline stamp findings in the library and the QP archive. Text and image scans cannot see this class (found the hard way on 2026-11-29, see section 8). Never skip it. |
 | 6 | Pixel audit | `python3 scripts/pixel_audit_<unit>_<session>.py` | ink bottom sits within -1.5 to 3.0 pt of the dots on every sampled row, all MCQ crosses present in blue, all drawn graphics present, writes a montage |
 | 7 | Metadata | `python3 scripts/sweep_page1_and_meta.py` | no site name in PDF metadata or XMP, page 1 corner is clean |
 | 8 | Visual check | render every page at low resolution and look | no overlap, no text running off the row, no missing glyph boxes, diagrams land on the right wires or axes |
@@ -426,10 +428,24 @@ The archive is frozen, but a real error must still be corrected. Procedure:
    message that says what was wrong and how it was found.
 6. Note the incident in the paper's archive README if it affects provenance.
 
-Known incidents so far: WPH02 June 2016 shipped with 48 orphan `www` / `com`
-spans after a partial stamp removal. Found by the library-wide stamp audit,
-fixed by redacting exactly those spans, proven by a word diff showing no other
-change.
+Known incidents so far:
+
+- WPH02 June 2016 shipped with 48 orphan `www` / `com` spans after a partial
+  stamp removal. Found by the library-wide stamp audit, fixed by redacting
+  exactly those spans, proven by a word diff showing no other change.
+- 2026-11-29, the invisible stamp. Every page of `wph01-2014-jan-solved.pdf`
+  and `wph02-2018-jan-solved.pdf` carried `https://xtremepape.rs/` as light
+  grey vector outlines at the bottom left, inherited from the XtremePapers
+  QP source. It had no text layer and no image object, so every text and
+  image scan in every QA chain had passed while the stamp stayed visible in
+  every rendered page. It was found by eye, on page 1 of the January 2018
+  paper. `scripts/scan_vector_stamps.py` now sweeps the class, and
+  `scripts/fix_xtreme_vector_stamp.py` removed it from 20 files (2 shipped
+  papers, 8 archive QPs and their download mirrors) with word stream, pixel
+  bounding box and signature proofs per file. Lock updated, incident noted
+  in the archive manifest. Raw originals are untouched. Lesson: a render
+  and a look at page corners is part of the visual gate, and gate 5b is not
+  optional.
 
 ---
 
@@ -514,10 +530,17 @@ lineart findings plus a handful of those text hits. The real stamp test is
 STAMP_TOKENS (www, com, dynamicpapers, pmt, ...) as standalone spans, which
 must find nothing. One URL text is authentic Pearson content and stays:
 WPH11 Oct 2023 page 6 credits a NASA photograph inside the original QP layer.
+`scan_vector_stamps.py` ignores original band content because the outlined
+Pearson footer wordmark peaks at 32 items per cluster and outlined header
+letterforms at 23, both far under the 60 item threshold, and neither uses a
+light grey stroke. `sweep_page1_and_meta.py` can report `xmp flagged: True`
+on a file whose XMP carries a base64 encoded thumbnail, because the letters
+pmt can occur inside base64 by chance (wph01-2015-jan-solved.pdf). That is
+not a stamp, nothing is rendered, leave the file alone.
 
 ---
 
-## 11. Current state (2026-11-28)
+## 11. Current state (2026-11-29)
 
 - 24 solved papers in `public/papers/`, all matching `papers.lock.json`.
   - WPH11 (new spec): Oct 2023, Jun 2023, Jun 2020, Jan 2020
@@ -527,10 +550,14 @@ WPH11 Oct 2023 page 6 credits a NASA photograph inside the original QP layer.
   - WPH02 (old spec Unit 2): Jun 2016, Jan 2017, Jun 2017, Jan 2018
 - WPH02 QP archive: 14 clean papers, 2014 Jan to 2019 Jun, in
   `work/qp-archive/wph02/` with manifest, raw originals and contact sheet.
+  On 2026-11-29 the hidden XtremePapers vector URL stamp was removed from 8
+  of them (see section 8) and their `clean_sha256` values in the manifest
+  were recomputed.
 - Most recent build: WPH02 January 2018 (P51630A), 28 pages, generator
   `scripts/make_solved_wph02_2018jan.py`, all gates passed. First build under
   the crop-from-mark-scheme drawing rule (no draw questions in this paper, and
-  the MS carries no drawings, so nothing was cropped or hand drawn).
+  the MS carries no drawings, so nothing was cropped or hand drawn). The
+  shipped file was repaired once on 2026-11-29 for the vector stamp incident.
 - Next candidates: WPH02 Oct 2017, Jun 2018, Oct 2018, Jan 2019,
   Jun 2019 (QPs already archived), then the earlier WPH02 sessions.
 

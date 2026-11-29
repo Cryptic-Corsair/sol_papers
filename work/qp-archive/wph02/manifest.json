@@ -3,13 +3,14 @@
   "file": "wph02-2014-jan.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "84a8c8308831f8bbde4d2f8286e55b057dc12b1021ef9d61b7eb644183135419",
-  "clean_sha256": "6388da624e568f9748232d0775dbdbaca299185d31492985da3a2fd3b425ea5e",
+  "clean_sha256": "e18ff176e9b26681959421f996a73e07f3665b9684cc03e88d5cedb4469df276",
   "pages": 28,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
-  "verdict": "OK"
+  "verdict": "OK",
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
  },
  {
   "file": "wph02-2014-june.pdf",
@@ -27,37 +28,40 @@
   "file": "wph02-2015-jan.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "bc62a83a45d516dd0b6668017082dc94e7a2125207e4195f7e3f634d589d7a8c",
-  "clean_sha256": "d4c21d506f4edcd39b799c612092eadf708f4173ab71d462f3dd538d14f3fc05",
+  "clean_sha256": "2d730cd904e492078876d063326177244af852cc86d64ff46dd512b18a9d96b6",
   "pages": 24,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
-  "verdict": "OK"
+  "verdict": "OK",
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
  },
  {
   "file": "wph02-2015-june.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "d238f1293ac927b3db75bb9d78061ca0d6a1bbaefebfcbe55df96ed37a41a99f",
-  "clean_sha256": "ded9a14e5a905a39f60f55c006032f18e63c6fb6e82f4ab7789f156444b4186d",
+  "clean_sha256": "6e4c972c57a10b6c00a3fa3e3c66087641c2e05d99ce345647684e77bc981fa3",
   "pages": 28,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
-  "verdict": "OK"
+  "verdict": "OK",
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
  },
  {
   "file": "wph02-2016-jan.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "60368a1d94a935750d6ca609ce74ca3068d4fd2ca86dae021147db425f155ea3",
-  "clean_sha256": "c74de0e740dd14008cbc9a123d1b1bb88091db08d8f6a5e8fa86c07bc769d836",
+  "clean_sha256": "6717068e7d56cd2810006e90960470003f7984b2d2a5a78aea35e97a0cb71d28",
   "pages": 24,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
-  "verdict": "OK"
+  "verdict": "OK",
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
  },
  {
   "file": "wph02-2016-june.pdf",
@@ -99,37 +103,40 @@
   "file": "wph02-2017-oct.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "d9cc2c2acf956e6b5eb9903e96633a097e3bd57aa417546ccc9a93ffdb2ef2f1",
-  "clean_sha256": "71814d82608049bce788a4cc5cfd4117b8d860a15c2a36416aa8426eaac7e82c",
+  "clean_sha256": "e1d73ce834cd3150752ce41f071d90cc49de00e3caba109ae95b513d82b454f1",
   "pages": 24,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
-  "verdict": "OK"
+  "verdict": "OK",
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
  },
  {
   "file": "wph02-2018-jan.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "c8582d67a3e0b044c5b99ba63a478bb9ce421c2c30c770cc8f0ddd0c97f7e1f4",
-  "clean_sha256": "4a038c5bc08c806569e0bb31472369aa3516a0e820032afac8f56938b9226f71",
+  "clean_sha256": "0b36c643471bad0f29ce0405243689cbfba777dbdad00514e524db1a819245b3",
   "pages": 28,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
-  "verdict": "OK"
+  "verdict": "OK",
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
  },
  {
   "file": "wph02-2018-june.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "7a28a2cdef5215d85f8e9e5c8492a97a6d61b42d595d2036b3ad5c493da7458b",
-  "clean_sha256": "a366373d27ac10e906c5e846438c4b283fd1ea31b1feff3fb8b87a91b5ae691e",
+  "clean_sha256": "4d8e642d1690cd65947b29a016d73d924bcea4c3f1507e8560e7dd751e366c5a",
   "pages": 28,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
-  "verdict": "OK"
+  "verdict": "OK",
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
  },
  {
   "file": "wph02-2018-oct.pdf",
@@ -159,12 +166,13 @@
   "file": "wph02-2019-june.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "9691c4eadf76664049450544175180a46f8f520dfc3214546842413166e694d5",
-  "clean_sha256": "a7fbc62ffeb54d2cc0772d51f08a9c2fefc9dec8a398af68d1df2dd73b539874",
+  "clean_sha256": "163a7907e83b2605836005cb6585dc4efa178c6121c8943eb2161f7897ab4652",
   "pages": 28,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
-  "verdict": "OK"
+  "verdict": "OK",
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
  }
 ]
