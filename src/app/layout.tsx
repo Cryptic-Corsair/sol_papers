@@ -61,7 +61,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var t=localStorage.getItem('sp-theme');if(t==='classic'||t==='light'||t==='night'||t==='dune'){document.documentElement.dataset.theme=t}}catch(e){}})()",
+              "(function(){try{var t=localStorage.getItem('sp-theme');if(t==='light'||t==='night'||t==='dune'){document.documentElement.dataset.theme=t}}catch(e){}})()",
           }}
         />
       </head>
