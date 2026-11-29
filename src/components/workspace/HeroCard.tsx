@@ -52,8 +52,7 @@ const HeroCard = memo(function HeroCard({ onBrowse }: { onBrowse: () => void }) 
           </h1>
 
           <p className="mt-8 max-w-lg text-xl leading-relaxed text-ink/75 sm:text-2xl">
-            Pearson&rsquo;s own question paper with its mark scheme worked into it. Read here in
-            the browser, download one, tick a batch, and print.
+            Solved Edexcel IAL Physics past papers, with mark-scheme answers placed directly into each paper. Preview them online or download the PDFs.
           </p>
         </div>
 
