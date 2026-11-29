@@ -3,14 +3,15 @@
   "file": "wph02-2014-jan.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "84a8c8308831f8bbde4d2f8286e55b057dc12b1021ef9d61b7eb644183135419",
-  "clean_sha256": "e18ff176e9b26681959421f996a73e07f3665b9684cc03e88d5cedb4469df276",
+  "clean_sha256": "4ac44cc9017a4d598a9ccb8ca07202d02091cbe502431ba22f45974b39818c1e",
   "pages": 28,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
   "verdict": "OK",
-  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py",
+  "pdfium_repair": "2026-11-29 PDFium repair: the earlier vector-stamp redaction rebuilt page content streams in a way PDFium refused to paint (front page looked erased in Chrome). All base streams restored to the original Pearson bytes with the stamp operator spans deleted surgically; scripts/fix_pdfium_p1_surgery.py + scripts/fix_pdfium_restore_streams.py. Word streams, pixels and the PDFium word gate all verified."
  },
  {
   "file": "wph02-2014-june.pdf",
@@ -28,40 +29,43 @@
   "file": "wph02-2015-jan.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "bc62a83a45d516dd0b6668017082dc94e7a2125207e4195f7e3f634d589d7a8c",
-  "clean_sha256": "2d730cd904e492078876d063326177244af852cc86d64ff46dd512b18a9d96b6",
+  "clean_sha256": "628b5e70a8ef33a37899eb73cc3b70d31bfe3f68e8a93aa73867a27f71c4e37b",
   "pages": 24,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
   "verdict": "OK",
-  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py",
+  "pdfium_repair": "2026-11-29 PDFium repair: the earlier vector-stamp redaction rebuilt page content streams in a way PDFium refused to paint (front page looked erased in Chrome). All base streams restored to the original Pearson bytes with the stamp operator spans deleted surgically; scripts/fix_pdfium_p1_surgery.py + scripts/fix_pdfium_restore_streams.py. Word streams, pixels and the PDFium word gate all verified."
  },
  {
   "file": "wph02-2015-june.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "d238f1293ac927b3db75bb9d78061ca0d6a1bbaefebfcbe55df96ed37a41a99f",
-  "clean_sha256": "6e4c972c57a10b6c00a3fa3e3c66087641c2e05d99ce345647684e77bc981fa3",
+  "clean_sha256": "b22ba5f74f86bcb8068e60cc646c5d94c92b040b6b35cb5ee7ceff27f44170c6",
   "pages": 28,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
   "verdict": "OK",
-  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py",
+  "pdfium_repair": "2026-11-29 PDFium repair: the earlier vector-stamp redaction rebuilt page content streams in a way PDFium refused to paint (front page looked erased in Chrome). All base streams restored to the original Pearson bytes with the stamp operator spans deleted surgically; scripts/fix_pdfium_p1_surgery.py + scripts/fix_pdfium_restore_streams.py. Word streams, pixels and the PDFium word gate all verified."
  },
  {
   "file": "wph02-2016-jan.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "60368a1d94a935750d6ca609ce74ca3068d4fd2ca86dae021147db425f155ea3",
-  "clean_sha256": "6717068e7d56cd2810006e90960470003f7984b2d2a5a78aea35e97a0cb71d28",
+  "clean_sha256": "df652176baabc4deb25c71d754d8dafbbc32c3d58cf637c75ade5526071ca993",
   "pages": 24,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
   "verdict": "OK",
-  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py",
+  "pdfium_repair": "2026-11-29 PDFium repair: the earlier vector-stamp redaction rebuilt page content streams in a way PDFium refused to paint (front page looked erased in Chrome). All base streams restored to the original Pearson bytes with the stamp operator spans deleted surgically; scripts/fix_pdfium_p1_surgery.py + scripts/fix_pdfium_restore_streams.py. Word streams, pixels and the PDFium word gate all verified."
  },
  {
   "file": "wph02-2016-june.pdf",
@@ -116,27 +120,29 @@
   "file": "wph02-2018-jan.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "c8582d67a3e0b044c5b99ba63a478bb9ce421c2c30c770cc8f0ddd0c97f7e1f4",
-  "clean_sha256": "0b36c643471bad0f29ce0405243689cbfba777dbdad00514e524db1a819245b3",
+  "clean_sha256": "7e9a7d32af4a15a7b39b862e5a22ff79ec99cfa64d9fac538cb211bc463be52e",
   "pages": 28,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
   "verdict": "OK",
-  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py",
+  "pdfium_repair": "2026-11-29 PDFium repair: the earlier vector-stamp redaction rebuilt page content streams in a way PDFium refused to paint (front page looked erased in Chrome). All base streams restored to the original Pearson bytes with the stamp operator spans deleted surgically; scripts/fix_pdfium_p1_surgery.py + scripts/fix_pdfium_restore_streams.py. Word streams, pixels and the PDFium word gate all verified."
  },
  {
   "file": "wph02-2018-june.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "7a28a2cdef5215d85f8e9e5c8492a97a6d61b42d595d2036b3ad5c493da7458b",
-  "clean_sha256": "4d8e642d1690cd65947b29a016d73d924bcea4c3f1507e8560e7dd751e366c5a",
+  "clean_sha256": "37eb0336ac421b07bfc6be1b1362626d84d071c005c504e71b611e7513afaff4",
   "pages": 28,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
   "verdict": "OK",
-  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py",
+  "pdfium_repair": "2026-11-29 PDFium repair: the earlier vector-stamp redaction rebuilt page content streams in a way PDFium refused to paint (front page looked erased in Chrome). All base streams restored to the original Pearson bytes with the stamp operator spans deleted surgically; scripts/fix_pdfium_p1_surgery.py + scripts/fix_pdfium_restore_streams.py. Word streams, pixels and the PDFium word gate all verified."
  },
  {
   "file": "wph02-2018-oct.pdf",
@@ -166,13 +172,14 @@
   "file": "wph02-2019-june.pdf",
   "source": "papers.xtremepape.rs",
   "raw_sha256": "9691c4eadf76664049450544175180a46f8f520dfc3214546842413166e694d5",
-  "clean_sha256": "163a7907e83b2605836005cb6585dc4efa178c6121c8943eb2161f7897ab4652",
+  "clean_sha256": "16ada090e3c1a2ecfa9283ed7d1eec1fda35b7f8295a59231e99628eb7faa38a",
   "pages": 28,
   "text_stamps_removed": 0,
   "image_stamps_removed": 0,
   "word_diff": [],
   "rescan_stamp_count": 0,
   "verdict": "OK",
-  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py"
+  "vector_stamp_repair": "2026-11-29 removed https URL drawn as grey vector outlines on every page, scripts/fix_xtreme_vector_stamp.py",
+  "pdfium_repair": "2026-11-29 PDFium repair: the earlier vector-stamp redaction rebuilt page content streams in a way PDFium refused to paint (front page looked erased in Chrome). All base streams restored to the original Pearson bytes with the stamp operator spans deleted surgically; scripts/fix_pdfium_p1_surgery.py + scripts/fix_pdfium_restore_streams.py. Word streams, pixels and the PDFium word gate all verified."
  }
 ]

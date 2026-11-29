@@ -50,6 +50,19 @@ Notes:
   with word stream and pixel proofs per page. clean_sha256 values in
   manifest.json were recomputed. Detection now lives in
   scripts/scan_vector_stamps.py and runs as QA gate 5b for every build.
+- 2026-11-29 second correction, same day. The redaction used above rewrote
+  the page content streams of every cleaned file, and PDFium, the PDF engine
+  inside Chrome, Edge and Android, refused to paint parts of the text in the
+  rewritten streams: the 2018 covers rendered as empty boxes and other pages
+  lost question lines, while MuPDF and poppler (and every automated check)
+  still showed the pages complete. Seven archive files (2014-jan, 2015-jan,
+  2015-june, 2016-jan, 2018-jan, 2018-june, 2019-june) were rebuilt from
+  their pre-repair backups with the stamp operator span deleted from the raw
+  stream bytes instead (scripts/fix_pdfium_p1_surgery.py, now covering all
+  28 stamp pages per file), proven by word streams, pixel confinement and
+  the new PDFium word gate (scripts/pdfium_word_gate.py, QA gate 5c).
+  clean_sha256 values in manifest.json were recomputed again. raw/ is
+  untouched throughout.
 - raw/ keeps the untouched originals for provenance. sha256 values for
   raw and clean files are in manifest.json.
 

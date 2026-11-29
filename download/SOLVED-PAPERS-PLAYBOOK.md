@@ -158,7 +158,7 @@ cannot flow into a build.
 | Orphan fragments (`www`, `com`) | top band | stripped span text in the token set | same, pad 1.5 pt |
 | Image banner ("Downloaded from: shawonnotes.com", 320x56 px) | top corners | image bbox with `y0 < 50`, `y1 < 60`, `20 < h < 45`, `w > 100` | redact the image rect with `images=PDF_REDACT_IMAGE_REMOVE` |
 | PMT corner stamp | top margin, `y0 <= 110` | span text contains `pmt` | redact text only; abort if any non-stamp span intersects the rect |
-| Vector outline URL stamp (XtremePapers) | bottom band, every page | `scripts/scan_vector_stamps.py`: light grey stroke (all channels 0.72 to 0.88, spread 0.03) or 60+ path items in a rect under 300 x 25 pt in the band. No text layer, no image, so the text and image scans above are blind to it. | `scripts/fix_xtreme_vector_stamp.py`: redact the cluster rect padded 1.5 pt with `text=PDF_REDACT_TEXT_NONE`, `images=PDF_REDACT_IMAGE_NONE`, `graphics=PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED`, `fill=False`. `REMOVE_IF_COVERED` does not fire on this stamp. The script asserts no other drawing intersects the rect, then proves word streams and pixels unchanged outside it. |
+| Vector outline URL stamp (XtremePapers) | bottom band, every page | `scripts/scan_vector_stamps.py`: light grey stroke (all channels 0.72 to 0.88, spread 0.03) or 60+ path items in a rect under 300 x 25 pt in the band. No text layer, no image, so the text and image scans above are blind to it. | Since the 2026-11-29 PDFium incident, never remove this stamp with `apply_redactions`: the call rebuilds every touched page content stream and the rebuilt streams render in MuPDF and poppler but PDFium drops parts of the text (a cover can look erased in Chrome while every PyMuPDF check passes). The removal tool is now `scripts/fix_pdfium_p1_surgery.py`: rebuild from the pre-repair backup and delete the stamp operator span (`/Rxx gs ... 0.800781 G <252 subpaths> S`) from the raw stream bytes, leaving every other byte identical. The span count per page must equal the stamp cluster count from `get_drawings`, and q/Q balance, word streams, pixel confinement and the PDFium word gate are all asserted. |
 
 Rules for every redaction:
 
@@ -318,6 +318,7 @@ Run from `/home/z/my-project`. Substitute the paper's script names.
 | 4 | Style lint | `python3 scripts/lint_answer_style.py --pdf download/<file>-solved.pdf` | every ink span is exactly `#142985`, no banned punctuation |
 | 5 | Stamp scan | `python3 scripts/scan_watermark_remnants.py download/<file>-solved.pdf` and `python3 scripts/audit_library_stamps.py` | zero text, image and line-art stamp findings; the whole library stays clean |
 | 5b | Vector stamp scan | `python3 scripts/scan_vector_stamps.py` | zero vector-outline stamp findings in the library and the QP archive. Text and image scans cannot see this class (found the hard way on 2026-11-29, see section 8). Never skip it. |
+| 5c | PDFium word gate | `python3 scripts/pdfium_word_gate.py /home/z/my-project/public/papers` | every MuPDF word that paints ink also paints in PDFium (the Chrome/Edge/Android engine the reader's browser actually uses). MuPDF and poppler can both render a page that PDFium refuses to paint. See section 8, second incident. Accepted baseline flags: `wph02-2017-june` 5 en dashes on p13, `wph02-2018-oct` 2 `ground` labels, `wph02-2019-june` 10 multiplication signs, all inherent in the raw Pearson sources (verify against `work/qp-archive/wph02/raw/` before accepting). |
 | 6 | Pixel audit | `python3 scripts/pixel_audit_<unit>_<session>.py` | ink bottom sits within -1.5 to 3.0 pt of the dots on every sampled row, all MCQ crosses present in blue, all drawn graphics present, writes a montage |
 | 7 | Metadata | `python3 scripts/sweep_page1_and_meta.py` | no site name in PDF metadata or XMP, page 1 corner is clean |
 | 8 | Visual check | render every page at low resolution and look | no overlap, no text running off the row, no missing glyph boxes, diagrams land on the right wires or axes |
@@ -446,6 +447,39 @@ Known incidents so far:
   in the archive manifest. Raw originals are untouched. Lesson: a render
   and a look at page corners is part of the visual gate, and gate 5b is not
   optional.
+- 2026-11-29, the erased front page. The redaction used in the vector stamp
+  removal rewrites every touched page content stream. The rewritten streams
+  paint correctly in MuPDF and poppler, which is all the QA chain looked at,
+  but PDFium, the engine inside Chrome, Edge and Android, refuses to paint
+  parts of the text: the WPH02 2018 covers came out as empty boxes with every
+  word gone, and ink-page base streams of the June 2018 solved paper lost
+  whole question lines (398 words across the file). Found by the reader
+  reporting a blank front page; proven by rendering with `pypdfium2` and
+  isolating the fault to the rewritten streams (swapping only the page 1
+  stream bytes for the pre-repair backup restored PDFium while every other
+  object stayed). Repaired by rebuilding ten files from `work/backup/` with
+  the stamp operator span deleted from the raw streams
+  (`scripts/fix_pdfium_p1_surgery.py`, extended to find every stamp page,
+  not just pages whose state ops match one syntax) and by restoring every
+  base stream of `wph02-2018-june-solved.pdf` from the repaired QP with the
+  ink streams kept and renamed xobjects re-aliased
+  (`scripts/fix_pdfium_restore_streams.py`). Lock and manifests recomputed.
+  New permanent gates: 5c `scripts/pdfium_word_gate.py` (every MuPDF word
+  must paint in PDFium; the ink-ratio sweep `scripts/pdfium_health_sweep.py`
+  alone is not sufficient, it hid the partial text loss). The stamp surgery
+  cross-validates span count against `get_drawings` cluster count per page,
+  which is what caught that the first anchor-based pass had left 96 stamps
+  behind on pages whose state ops differed. Lesson: the QA chain must render
+  with the engine the reader actually uses, never only with the engine that
+  wrote the file, and a build step that "just appends" must be re-verified
+  for stream rewrites it may cause indirectly.
+
+Accepted PDFium quirks, inherent in the raw Pearson sources and left alone
+(verify against `work/qp-archive/wph02/raw/` before touching anything):
+`wph02-2017-june` p13 five en dashes paint lighter in PDFium,
+`wph02-2018-oct` p16 to p17 two `ground` labels (white on black) measure
+differently, `wph02-2019-june` ten multiplication signs do not paint in
+PDFium at all. All three reproduce identically in the untouched raw files.
 
 ---
 
@@ -505,6 +539,21 @@ every number, every phrase.
   worked drawing with annotation. Cropping it is faster, safer and more
   accurate than reconstructing it from its description. Hand drawing is the
   fallback, not the default.
+- Never trust a render from the library that produced the PDF. MuPDF wrote
+  the streams, MuPDF reads them happily, and the reader's Chrome showed an
+  erased cover. Gate 5c renders every shipped paper with PDFium and compares
+  word by word against MuPDF. Run it after every PDF mutation, including
+  builds that only append ink streams: the save step rewrites more than you
+  think.
+- PyMuPDF `apply_redactions` and stream-touching build steps rewrite page
+  content streams. A rewritten stream is a new document with a new bug
+  surface. Prefer deleting exact operator spans from raw stream bytes
+  (atomic, byte-precise, provable) over any API call that rebuilds a page.
+- When a repair tool finds "the stamp on some pages", prove it found ALL of
+  them: cross-validate the operator spans per page against the drawing
+  clusters per page. The first pass of the 2026-11-29 surgery matched one
+  syntax (state ops `10 w 10 M` before the grey stroke) and silently left 96
+  stamps on pages that spelled the same stamp differently.
 
 ### Known discrepancies (resolved 2026-11-28)
 
@@ -552,12 +601,18 @@ not a stamp, nothing is rendered, leave the file alone.
   `work/qp-archive/wph02/` with manifest, raw originals and contact sheet.
   On 2026-11-29 the hidden XtremePapers vector URL stamp was removed from 8
   of them (see section 8) and their `clean_sha256` values in the manifest
-  were recomputed.
+  were recomputed. Later the same day seven of them (2014 jan, 2015 jan,
+  2015 june, 2016 jan, 2018 jan, 2018 june, 2019 june) were rebuilt from
+  `work/backup/` for the PDFium incident, with the stamp operator span
+  deleted from every page (the first pass had left it on pages whose state
+  ops differed); `clean_sha256` recomputed again.
 - Most recent build: WPH02 January 2018 (P51630A), 28 pages, generator
   `scripts/make_solved_wph02_2018jan.py`, all gates passed. First build under
   the crop-from-mark-scheme drawing rule (no draw questions in this paper, and
   the MS carries no drawings, so nothing was cropped or hand drawn). The
-  shipped file was repaired once on 2026-11-29 for the vector stamp incident.
+  shipped file was repaired twice on 2026-11-29: first the vector stamp
+  incident, then the PDFium incident (rebuilt from `work/backup/` with
+  surgical stream edits, PDFium word gate clean).
 - Most recent build: WPH02 June 2018 (P51634A), 28 pages, generator
   `scripts/make_solved_wph02_2018june.py`, all eight gates passed. No draw
   questions in this paper and the MS carries no drawings, so nothing was
@@ -565,6 +620,9 @@ not a stamp, nothing is rendered, leave the file alone.
   not the usual eight, and its 18(a)(ii) show-that target (about 300 ohm)
   disagrees with its own mark scheme answer (270 ohm), which the examiner
   report explicitly blesses as the correct calculation, see section 8.
+  Its base streams were restored from the repaired QP on 2026-11-29 for the
+  PDFium incident (the build save had rewritten them; ink streams kept,
+  renamed xobjects re-aliased), PDFium word gate clean.
 - Next candidates: WPH02 Oct 2017, Oct 2018, Jan 2019,
   Jun 2019 (QPs already archived), then the earlier WPH02 sessions.
 
