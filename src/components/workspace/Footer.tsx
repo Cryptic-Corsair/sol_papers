@@ -63,8 +63,7 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
               </div>
             </div>
             <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-ink/70">
-              Pearson&rsquo;s own question papers with their mark schemes worked in, one unit and
-              specification at a time. {TOTAL_PAPERS} sittings, frozen byte for byte.
+              Edexcel IAL Physics past papers with worked answers based on Pearson mark schemes. Browse by unit and specification. {TOTAL_PAPERS} papers available.
             </p>
             <p className="mt-4 font-mono text-xs tracking-wider text-faint">
               {UNITS.flatMap((u) => u.variants.map((v) => v.code)).join(' · ')}
@@ -118,7 +117,7 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
 
             <div>
               <p className="px-3 font-display text-[11px] font-bold tracking-[0.28em] text-faint uppercase">
-                Good to know
+                Using the site
               </p>
               <ul className="mt-3 space-y-3 px-3 text-[13px] leading-relaxed text-muted">
                 <li className="flex gap-2.5">
@@ -127,7 +126,7 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
                 </li>
                 <li className="flex gap-2.5">
                   <Command className="mt-0.5 h-4 w-4 shrink-0 text-ink/40" aria-hidden="true" />
-                  Files are checksum-pinned, so they can never drift.
+                  PDFs can be previewed online or downloaded for offline study.
                 </li>
               </ul>
             </div>
