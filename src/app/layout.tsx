@@ -41,7 +41,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#FFF6EA',
+  themeColor: '#1E1B16',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -53,7 +53,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      data-theme="classic"
+      data-theme="dune"
       className={`${fredoka.variable} ${nunito.variable} ${plexMono.variable}`}
     >
       <head>
@@ -62,7 +62,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var t=localStorage.getItem('sp-theme');if(t==='light'||t==='night'||t==='dune'){document.documentElement.dataset.theme=t}}catch(e){}})()",
+              "(function(){try{var t=localStorage.getItem('sp-theme');if(t==='classic'||t==='light'||t==='night'||t==='dune'){document.documentElement.dataset.theme=t}}catch(e){}})()",
           }}
         />
       </head>
