@@ -17,15 +17,15 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
   const nextTheme = THEMES[(currentThemeIndex + 1) % THEMES.length] ?? THEMES[0]
 
   return (
-    <header className="sticky top-0 z-50 flex justify-center px-4 pt-3 pointer-events-none">
+    <header className="sticky top-0 z-50 flex justify-center px-4 pt-5 pointer-events-none">
       <nav
         aria-label="Workspace"
-        className="pointer-events-auto flex h-[54px] w-fit max-w-[calc(100vw-32px)] items-center justify-between gap-[22px] rounded-2xl border border-ink/10 bg-card/95 px-[18px] shadow-[0_5px_18px_-12px_rgba(20,16,12,0.3),0_1px_3px_rgba(20,16,12,0.05)]"
+        className="pointer-events-auto flex h-[58px] w-fit max-w-[calc(100vw-32px)] items-center justify-between gap-[18px] rounded-2xl border border-ink/10 bg-card/95 px-[15px] shadow-[0_5px_18px_-12px_rgba(20,16,12,0.3),0_1px_3px_rgba(20,16,12,0.05)]"
       >
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="flex shrink-0 items-center gap-[9px] whitespace-nowrap text-ink transition-opacity hover:opacity-70"
+          className="flex shrink-0 items-center gap-[7px] whitespace-nowrap text-ink transition-opacity hover:opacity-70"
           aria-label="Solved Papers, back to top"
           title="Solved Papers"
         >
@@ -38,7 +38,7 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
           <span className="text-[10px] font-semibold tracking-[0.11em]">SOLVED PAPERS</span>
         </button>
 
-        <div className="flex shrink-0 items-center gap-5 max-[420px]:gap-[13px]">
+        <div className="flex shrink-0 items-center gap-5 max-[420px]:gap-[11px]">
           <button
             type="button"
             onClick={onSearch}
