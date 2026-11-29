@@ -57,8 +57,7 @@ export default function RootLayout({
       className={`${fredoka.variable} ${nunito.variable} ${plexMono.variable}`}
     >
       <head>
-        {/* Apply the saved theme before first paint so a saved night or dune
-            theme never flashes the light default. */}
+        {/* Apply a saved theme before first paint; otherwise Dune is used from the start. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
