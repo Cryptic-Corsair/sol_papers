@@ -213,59 +213,35 @@
   }
 }
 
-/* Floating liquid-glass workspace navigation */
+/* Restrained floating glass navigation */
 .liquid-glass-nav {
   position: relative;
   isolation: isolate;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(
-      125deg,
-      color-mix(in srgb, var(--paper) 48%, transparent),
-      color-mix(in srgb, var(--paper) 27%, transparent) 42%,
-      color-mix(in srgb, var(--card) 20%, transparent) 100%
-    ) padding-box,
-    linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.78),
-      rgba(255, 255, 255, 0.26) 24%,
-      color-mix(in srgb, var(--ink) 14%, transparent) 68%,
-      rgba(255, 255, 255, 0.48)
-    ) border-box;
-  -webkit-backdrop-filter: blur(32px) saturate(190%);
-  backdrop-filter: blur(32px) saturate(190%);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, rgba(255, 255, 255, 0.22));
+  background: color-mix(in srgb, var(--paper) 38%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(155%);
+  backdrop-filter: blur(26px) saturate(155%);
   box-shadow:
-    0 14px 34px -20px rgba(15, 12, 9, 0.48),
-    0 3px 9px -5px rgba(15, 12, 9, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.58),
-    inset 0 -1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
-  transition: box-shadow 220ms ease, background 220ms ease;
+    0 8px 24px -17px rgba(20, 16, 12, 0.42),
+    0 1px 2px rgba(20, 16, 12, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  transition: background-color 220ms ease, box-shadow 220ms ease;
 }
 
 .liquid-glass-nav::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 1px;
   z-index: 0;
   border-radius: inherit;
   pointer-events: none;
-  background:
-    radial-gradient(90% 160% at 7% -58%, rgba(255, 255, 255, 0.48), transparent 62%),
-    radial-gradient(65% 135% at 100% 125%, color-mix(in srgb, var(--rust) 14%, transparent), transparent 68%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 52%, rgba(0, 0, 0, 0.025));
-}
-
-.liquid-glass-nav::after {
-  content: "";
-  position: absolute;
-  top: 1px;
-  left: 12%;
-  right: 12%;
-  z-index: 2;
-  height: 1px;
-  border-radius: 999px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72) 24%, rgba(255, 255, 255, 0.3) 76%, transparent);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.16),
+    transparent 38%,
+    rgba(255, 255, 255, 0.025) 78%,
+    transparent
+  );
 }
 
 .liquid-glass-nav > * {
@@ -278,96 +254,44 @@
 }
 
 .liquid-glass-brand:hover {
-  opacity: 0.86;
+  opacity: 0.78;
 }
 
 .liquid-glass-brand:active {
   transform: scale(0.98);
 }
 
-.liquid-glass-brand-mark {
-  color: var(--rust);
-  border: 1px solid rgba(255, 255, 255, 0.48);
-  background:
-    radial-gradient(circle at 32% 18%, rgba(255, 255, 255, 0.72), transparent 46%),
-    linear-gradient(145deg, color-mix(in srgb, var(--paper) 52%, transparent), color-mix(in srgb, var(--rust) 12%, transparent));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.66),
-    inset 0 -2px 3px color-mix(in srgb, var(--ink) 9%, transparent),
-    0 2px 7px rgba(20, 14, 9, 0.1);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-}
-
-.liquid-glass-units {
-  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.055)),
-    color-mix(in srgb, var(--ink) 5%, transparent);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.42),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.045);
-}
-
 .liquid-glass-unit {
-  transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
-}
-
-.liquid-glass-unit-number {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.035em;
-  opacity: 0.48;
-  font-variant-numeric: tabular-nums;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 .liquid-glass-unit:hover {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.16));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.58),
-    0 1px 3px rgba(20, 14, 9, 0.07);
-}
-
-.liquid-glass-unit:active,
-.liquid-glass-action:active {
-  transform: scale(0.95);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .liquid-glass-action {
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  background:
-    radial-gradient(circle at 30% 15%, rgba(255, 255, 255, 0.52), transparent 58%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.055));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.54),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.045),
-    0 2px 5px rgba(20, 14, 9, 0.065);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-  backdrop-filter: blur(18px) saturate(175%);
-  transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease, color 180ms ease;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
 }
 
 .liquid-glass-action:hover {
-  background:
-    radial-gradient(circle at 30% 15%, rgba(255, 255, 255, 0.7), transparent 58%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.1));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.68),
-    0 3px 8px rgba(20, 14, 9, 0.1);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.liquid-glass-action:active {
+  transform: scale(0.94);
 }
 
 .liquid-glass-divider {
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ink) 19%, transparent), transparent);
-  opacity: 0.58;
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+  opacity: 0.65;
 }
 
 @media (hover: hover) {
   .liquid-glass-nav:hover {
     box-shadow:
-      0 17px 38px -21px rgba(15, 12, 9, 0.54),
-      0 4px 11px -6px rgba(15, 12, 9, 0.25),
-      inset 0 1px 0 rgba(255, 255, 255, 0.64),
-      inset 0 -1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
+      0 10px 28px -18px rgba(20, 16, 12, 0.46),
+      0 1px 2px rgba(20, 16, 12, 0.07),
+      inset 0 1px 0 rgba(255, 255, 255, 0.4);
   }
 }
 
