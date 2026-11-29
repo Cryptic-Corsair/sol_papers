@@ -213,6 +213,84 @@
   }
 }
 
+.liquid-glass-nav {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--card) 30%, transparent),
+      color-mix(in srgb, var(--card) 12%, transparent) 48%,
+      color-mix(in srgb, var(--card) 24%, transparent)
+    ) padding-box,
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.58),
+      rgba(255, 255, 255, 0.12) 28%,
+      color-mix(in srgb, var(--ink) 16%, transparent) 72%,
+      rgba(255, 255, 255, 0.24)
+    ) border-box;
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  backdrop-filter: blur(26px) saturate(175%);
+  box-shadow:
+    0 12px 34px -22px rgba(20, 14, 10, 0.52),
+    0 3px 10px -7px rgba(20, 14, 10, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  transition: box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.liquid-glass-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 8% -25%, rgba(255, 255, 255, 0.34), transparent 54%),
+    radial-gradient(75% 110% at 100% 120%, color-mix(in srgb, var(--rust) 13%, transparent), transparent 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 42%, rgba(255, 255, 255, 0.035));
+}
+
+.liquid-glass-nav::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  opacity: 0.8;
+}
+
+.liquid-glass-nav > * {
+  position: relative;
+  z-index: 1;
+}
+
+.liquid-glass-nav button {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.liquid-glass-nav button:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .liquid-glass-nav:hover {
+    box-shadow:
+      0 14px 38px -22px rgba(20, 14, 10, 0.58),
+      0 4px 12px -7px rgba(20, 14, 10, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.48),
+      inset 0 -1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
   .animate-fade-in,
