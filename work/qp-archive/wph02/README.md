@@ -15,9 +15,9 @@ as source material for future solved papers.
 | wph02-2016-jan.pdf | Monday 25 January 2016 | P46952A | 24 | papers.xtremepape.rs |
 | wph02-2016-june.pdf | Tuesday 7 June 2016 | P46651A | 24 | pastpaperhub workers.dev mirror |
 | wph02-2017-jan.pdf | Wednesday 11 January 2017 | P48361A | 28 | papers.xtremepape.rs |
-| wph02-2017-june.pdf | Wednesday 7 June 2017 | P48424A | 24 | papers.xtremepape.rs |
+| wph02-2017-june.pdf | Thursday 8 June 2017 | P48424A | 24 | papers.xtremepape.rs |
 | wph02-2017-oct.pdf | Tuesday 17 October 2017 | P50792A | 24 | papers.xtremepape.rs |
-| wph02-2018-jan.pdf | Tuesday 10 January 2018 | P51630A | 28 | papers.xtremepape.rs |
+| wph02-2018-jan.pdf | Thursday 18 January 2018 | P51630A | 28 | papers.xtremepape.rs |
 | wph02-2018-june.pdf | Friday 18 May 2018 | P51634A | 28 | papers.xtremepape.rs |
 | wph02-2018-oct.pdf | Tuesday 16 October 2018 | P55443A | 24 | PMT (no stamp present on this file) |
 | wph02-2019-jan.pdf | Thursday 17 January 2019 | P54558A | 24 | papers.xtremepape.rs |
