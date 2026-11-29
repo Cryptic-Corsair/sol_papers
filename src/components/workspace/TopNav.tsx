@@ -29,11 +29,21 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
           aria-label="Solved Papers, back to top"
           title="Solved Papers"
         >
-          <svg viewBox="0 0 40 40" className="h-6 w-6 shrink-0" fill="none" aria-hidden="true">
-            <circle cx="20" cy="20" r="2.1" fill="currentColor" />
-            <path d="M20 20c-3.2-5.5 1.2-11.5 7.3-10.5 7.5 1.2 9.4 10.4 4.1 16.1-6.2 6.8-18.3 6.2-23.2-1.2-5.4-8.1-.6-19.1 8.5-21.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            <path d="M20 20c5.9 2.4 6.2 8.2 1.6 10.5-5.1 2.6-11.2-.5-11.8-5.9-.8-6.7 5.4-12.8 12.4-12.2 7.7.7 12.3 8.5 9.3 15.1" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" opacity=".55" />
-            <circle cx="7.1" cy="9.2" r="1.2" fill="var(--rust)" />
+          <svg viewBox="0 0 28 28" className="h-6 w-6 shrink-0" fill="none" aria-hidden="true">
+            <path
+              d="M6.1 14c0-4.36 3.54-7.9 7.9-7.9 3.73 0 6.35 2.47 6.35 5.55 0 2.47-1.67 4.15-4.38 4.99l-2.05.64c-2.45.76-3.86 2.13-3.86 4.11 0 2.39 2.04 4.12 4.77 4.12 3.48 0 6.07-2.57 6.07-6.08"
+              stroke="currentColor"
+              strokeWidth="2.05"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M8.55 8.45c1.42-1.45 3.36-2.35 5.5-2.35"
+              stroke="currentColor"
+              strokeWidth="1.25"
+              strokeLinecap="round"
+              opacity=".38"
+            />
           </svg>
           <span className="text-[10px] font-semibold tracking-[0.11em]">SOLVED PAPERS</span>
         </button>
