@@ -4,26 +4,15 @@ import { memo } from 'react'
 import { ArrowUp, BookOpen } from 'lucide-react'
 import { TOTAL_PAPERS } from '@/lib/papers'
 
-const OrbitDecoration = memo(function OrbitDecoration() {
+const HeroDecoration = memo(function HeroDecoration() {
   return (
-    <div className="relative hidden h-64 w-64 shrink-0 lg:block" aria-hidden="true">
-      <div className="animate-orbit absolute inset-0">
-        <svg viewBox="0 0 200 200" fill="none" className="h-full w-full">
-          <ellipse cx="100" cy="100" rx="92" ry="58" stroke="var(--ink)" strokeOpacity="0.18" transform="rotate(-18 100 100)" />
-          <ellipse cx="100" cy="100" rx="92" ry="58" stroke="var(--ink)" strokeOpacity="0.18" transform="rotate(38 100 100)" />
-          <ellipse cx="100" cy="100" rx="70" ry="88" stroke="var(--ink)" strokeOpacity="0.14" transform="rotate(10 100 100)" />
-        </svg>
-      </div>
-      {/* tiny accent dots on the orbits */}
-      <span className="absolute right-8 top-7 h-2 w-2 rounded-full bg-rust/70" />
-      <span className="absolute bottom-9 left-7 h-1.5 w-1.5 rounded-full bg-coral/80" />
-      <span className="absolute bottom-2 right-16 h-2 w-2 rounded-full bg-rust/40" />
-      {/* center book tile */}
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-        <div className="grid h-24 w-24 place-items-center rounded-3xl border border-ink/15 bg-card/80 shadow-[0_16px_40px_-18px_rgba(61,43,31,0.35)] backdrop-blur">
-          <BookOpen className="h-9 w-9 text-rust/80" strokeWidth={1.6} aria-hidden="true" />
-        </div>
-      </div>
+    <div className="relative hidden h-64 w-64 shrink-0 place-items-center lg:grid" aria-hidden="true">
+      <svg viewBox="0 0 200 200" fill="none" className="h-full w-full">
+        <path d="M24 24H91V91H24Z" fill="var(--rust)" fillOpacity=".16" />
+        <path d="M109 24L176 91H109Z" fill="var(--rust)" fillOpacity=".34" />
+        <path d="M24 109H91V176L24 109Z" fill="var(--rust)" fillOpacity=".24" />
+        <path d="M109 109H176V176H109Z" fill="var(--rust)" fillOpacity=".12" />
+      </svg>
     </div>
   )
 })
@@ -56,7 +45,7 @@ const HeroCard = memo(function HeroCard({ onBrowse }: { onBrowse: () => void }) 
           </p>
         </div>
 
-        <OrbitDecoration />
+        <HeroDecoration />
       </div>
 
       {/* stats row */}
