@@ -92,7 +92,11 @@ export function AboutModal({
             aria-modal="true"
             aria-label="About the solved papers archive"
           >
-            <div className="relative shrink-0 overflow-hidden border-b border-ink/10 bg-gradient-to-br from-card via-card to-card-2 px-6 pb-6 pt-3 sm:px-9 sm:pb-7">
+            <div
+              className="scroll-thin min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
+              <div className="relative overflow-hidden border-b border-ink/10 bg-gradient-to-br from-card via-card to-card-2 px-6 pb-7 pt-3 sm:px-9 sm:pb-9">
               <button
                 type="button"
                 aria-label="Drag down to close information"
@@ -157,10 +161,7 @@ export function AboutModal({
               </div>
             </div>
 
-            <div
-              className="scroll-thin min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain px-5 py-6 sm:px-9 sm:py-8"
-              style={{ WebkitOverflowScrolling: 'touch' }}
-            >
+              <div className="px-5 py-6 sm:px-9 sm:py-8">
               <div className="mb-4 flex items-end justify-between gap-4">
                 <div>
                   <p className="font-mono text-[9px] font-semibold tracking-[0.2em] text-muted">
@@ -253,6 +254,7 @@ export function AboutModal({
                 >
                   Back to the papers
                 </button>
+              </div>
               </div>
             </div>
           </motion.div>
