@@ -15,3 +15,5 @@ jobs:
           node-version: 20
       - name: Check frozen solved papers against papers.lock.json
         run: node scripts/verify-papers.mjs
+      - name: Check frozen blank papers against qp.lock.json
+        run: node scripts/verify-qp.mjs

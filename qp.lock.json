@@ -1,0 +1,132 @@
+{
+  "protected": true,
+  "note": "Frozen blank question papers (the unsolved counterparts of the solved archive). These files are finished artifacts and must never be edited, renamed, regenerated or removed. Run node scripts/verify-qp.mjs to prove integrity.",
+  "algorithm": "sha256",
+  "papers": [
+    {
+      "file": "6ph01-2016-june-qp.pdf",
+      "sha256": "b74662c74b263a0e63f4cae9b98440153464fb3166f2bdfb7402d5698196990a",
+      "bytes": 874730
+    },
+    {
+      "file": "wph01-2014-jan-qp.pdf",
+      "sha256": "fe3b02310737930ffd03ff009db1cf40107856e09c83f111c6b3d36bb0615166",
+      "bytes": 299772
+    },
+    {
+      "file": "wph01-2014-june-qp.pdf",
+      "sha256": "4f8e4a8730bb565bfdc5cb61d937bc03c6f1fa3e425df1fb729b38d91627cf45",
+      "bytes": 293726
+    },
+    {
+      "file": "wph01-2015-jan-qp.pdf",
+      "sha256": "622bdc5b70e1d1df5935fa9e71e0e62eed643dab219fa3b4ae803c171f899ba8",
+      "bytes": 372269
+    },
+    {
+      "file": "wph01-2015-june-qp.pdf",
+      "sha256": "91ef647342aab6e494911145813b0c71d58ac540388086d8b42d8905e767ee0a",
+      "bytes": 334424
+    },
+    {
+      "file": "wph01-2016-jan-qp.pdf",
+      "sha256": "7d486a9c5c86319ad66fa7e59166171c52dc57e5b5d2d1bf6b0b7e90f65f998d",
+      "bytes": 197702
+    },
+    {
+      "file": "wph01-2016-june-qp.pdf",
+      "sha256": "8f5f751b35fab316753fa47fc2f1653ecdbaf1c976ec921151000d7de7efcbaf",
+      "bytes": 2003943
+    },
+    {
+      "file": "wph01-2017-jan-qp.pdf",
+      "sha256": "0643ff0345547fcad8ad2e3f0c86829508fa450be406e95b6b6a6c3d49fa9b1b",
+      "bytes": 1005987
+    },
+    {
+      "file": "wph01-2017-june-qp.pdf",
+      "sha256": "61db53c6a9b0d527468498108e0ce9cab68ee039eff349b7f76a2cd4b2d5e73c",
+      "bytes": 1216146
+    },
+    {
+      "file": "wph01-2017-oct-qp.pdf",
+      "sha256": "3e6ea07f0df84bcd108ee64b5a8eb0e08021b7d1464e1ab60b900bbf0c75f1ef",
+      "bytes": 4455455
+    },
+    {
+      "file": "wph01-2018-jan-qp.pdf",
+      "sha256": "7372c4db6183ce9d92ffe3f3b975fd16718c90e9156bc128a153683f0293702a",
+      "bytes": 340267
+    },
+    {
+      "file": "wph01-2018-june-qp.pdf",
+      "sha256": "9a5698bdf3e6370a7097b885292ab2c00cee5b69e851a48a744cdf9cefc8407e",
+      "bytes": 249379
+    },
+    {
+      "file": "wph01-2018-oct-qp.pdf",
+      "sha256": "24da6c1972f61780bcd988f1ea236d3bc617d7e1f3e419e92d8c38170f275f21",
+      "bytes": 395498
+    },
+    {
+      "file": "wph01-2019-jan-qp.pdf",
+      "sha256": "28269302db81c446f4b6cf3e5a8fb067164a885810bb6bbe084d99416b1620d1",
+      "bytes": 269980
+    },
+    {
+      "file": "wph01-2019-june-qp.pdf",
+      "sha256": "204a596ce19d78dc6e4d3f05d7d4f8d2062a3b6e8dc6e2b5d61af25708cbdb9c",
+      "bytes": 2226903
+    },
+    {
+      "file": "wph02-2016-june-qp.pdf",
+      "sha256": "f8016b922332e8474970939d6c73d8351f4165d8c0250bd8a5a83fd2142e5c0a",
+      "bytes": 954524
+    },
+    {
+      "file": "wph02-2017-jan-qp.pdf",
+      "sha256": "091b2ffa7263ebe9f999a20448c362719b3f47ce0ad6dd445bb2ef2d83c4667f",
+      "bytes": 569269
+    },
+    {
+      "file": "wph02-2017-june-qp.pdf",
+      "sha256": "ad81c60b4f7385baa9d6826263c28a5030f2d3995c1b9836126a78a3c880809d",
+      "bytes": 359937
+    },
+    {
+      "file": "wph02-2018-jan-qp.pdf",
+      "sha256": "7e9a7d32af4a15a7b39b862e5a22ff79ec99cfa64d9fac538cb211bc463be52e",
+      "bytes": 301935
+    },
+    {
+      "file": "wph02-2018-june-qp.pdf",
+      "sha256": "37eb0336ac421b07bfc6be1b1362626d84d071c005c504e71b611e7513afaff4",
+      "bytes": 257828
+    },
+    {
+      "file": "wph11-2020-jan-qp.pdf",
+      "sha256": "ff38dcdee9c7a19a548bc6e7d64d5973a3d1cb9e0ed4b53a45ffa60147a2e30e",
+      "bytes": 496763
+    },
+    {
+      "file": "wph11-2020-june-qp.pdf",
+      "sha256": "ce857ebe5766c2158c04a2cf039a31d68bdf364883aaf1533fb16d811b32d2d6",
+      "bytes": 2293339
+    },
+    {
+      "file": "wph11-2023-june-qp.pdf",
+      "sha256": "b222eb0370fbe1baa6f8518ce816857754a54e80ab9b191629da3d3c6da25024",
+      "bytes": 26867609
+    },
+    {
+      "file": "wph11-2023-oct-qp.pdf",
+      "sha256": "1aa01f83fc83b9dbfc45cbf055beab27b4980e3b47b2754db02e1cefaee6cc06",
+      "bytes": 345343
+    },
+    {
+      "file": "wph12-2020-jan-qp.pdf",
+      "sha256": "f7f4cb50b83e8c22ed8ab0a4d1d43fa6239e99ef8f02506e611cfba1266c4932",
+      "bytes": 582257
+    }
+  ]
+}

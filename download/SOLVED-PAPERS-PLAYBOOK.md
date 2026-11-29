@@ -625,6 +625,24 @@ not a stamp, nothing is rendered, leave the file alone.
   renamed xobjects re-aliased), PDFium word gate clean.
 - Next candidates: WPH02 Oct 2017, Oct 2018, Jan 2019,
   Jun 2019 (QPs already archived), then the earlier WPH02 sessions.
+- Blank question paper library (2026-11-29): `public/qp/` holds the unsolved
+  counterpart of every solved paper, frozen in `qp.lock.json` and verified by
+  `node scripts/verify-qp.mjs` (CI runs it after verify-papers). Staged and
+  treated by `scripts/stage_qp_library.py`, which also runs the battery:
+  page count equal to the solved paper, zero stamp tokens, zero vector-stamp
+  clusters, pdfium ink ratio >= 0.85, non-blank page 1. Three treatments were
+  needed: vector-stamp surgery on `wph01-2014-jan` (raw stream span deletion),
+  PMT logo form emptying on `wph01-2019-june` (each 86-byte `(PMT)Tj` Form
+  XObject zeroed, word-diff plus corner pixel-diff proofs), and ink-stream
+  stripping for `wph11-2023-june` (whose source QP never existed on disk; the
+  blank was derived from the solved file by dropping every Contents stream
+  carrying `/wkM`, `/wkR` or the ink blue, with an exact text-span word-diff
+  against the solved file). Note the PMT print base paints `.08 .16 .52 RG`
+  of its own, so blue pixels alone prove nothing there; classify streams, not
+  colours. The reader toggle (PdfViewer `mode` + `onModeChange`,
+  PreviewModal `PreviewShell`) preloads both documents and preserves the
+  current page across swaps; S swaps, F toggles full screen practice mode,
+  first Esc leaves practice mode, second closes the dialog.
 
 ---
 
