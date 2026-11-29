@@ -21,7 +21,7 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onJump }: TopNav
     <header className="sticky top-0 z-50 px-3 pt-2.5 sm:px-5 sm:pt-3">
       <nav
         aria-label="Workspace"
-        className="mx-auto flex h-12 w-full max-w-3xl items-center gap-2 rounded-2xl border border-ink/15 bg-card/40 px-3 shadow-[0_10px_30px_-18px_rgba(30,20,12,0.35),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-3xl backdrop-saturate-150 supports-[backdrop-filter]:bg-card/30 sm:px-4"
+        className="liquid-glass-nav mx-auto flex h-12 w-full max-w-3xl items-center gap-2 rounded-2xl px-3 sm:px-4"
       >
         <button
           type="button"
