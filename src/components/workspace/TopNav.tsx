@@ -66,10 +66,10 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout, onJump 
   )
 
   return (
-    <header className="sticky top-0 z-50 border-b border-ink/10 bg-paper/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-4">
       <nav
         aria-label="Workspace"
-        className="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-5 sm:px-8"
+        className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 rounded-2xl border border-ink/15 bg-card/70 px-4 shadow-[0_12px_36px_-18px_rgba(30,20,12,0.35)] backdrop-blur-2xl supports-[backdrop-filter]:bg-card/55 sm:px-6"
       >
         {/* brand */}
         <button
