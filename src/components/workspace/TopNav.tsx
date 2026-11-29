@@ -59,7 +59,7 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
           <button
             type="button"
             onClick={onAbout}
-            className="whitespace-nowrap py-2 text-[13px] font-medium text-ink/75 transition-colors hover:text-ink max-[420px]:text-xs"
+            className="whitespace-nowrap py-2 text-[16px] font-medium text-ink/75 transition-colors hover:text-ink max-[420px]:text-[14px]"
             aria-label="Info"
           >
             Info
