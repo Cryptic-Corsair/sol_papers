@@ -21,63 +21,64 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onJump }: TopNav
     <header className="sticky top-0 z-50 px-3 pt-2.5 sm:px-5 sm:pt-3">
       <nav
         aria-label="Workspace"
-        className="liquid-glass-nav mx-auto flex h-12 w-full max-w-3xl items-center gap-2 rounded-2xl px-3 sm:px-4"
+        className="liquid-glass-nav mx-auto flex h-12 w-fit max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-[18px] px-2.5 sm:px-3.5"
       >
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="flex shrink-0 items-center gap-2"
+          className="liquid-glass-brand flex shrink-0 items-center gap-2 rounded-[13px] py-1 pl-1 pr-2"
           aria-label="Physics Solved, back to top"
         >
-          <span className="grid h-8 w-8 place-items-center rounded-xl bg-ink text-paper">
+          <span className="liquid-glass-brand-mark grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[10px]">
             <Atom className="h-[17px] w-[17px]" aria-hidden="true" />
           </span>
-          <span className="font-display text-[15px] font-semibold tracking-tight text-ink">
+          <span className="font-sans text-[14px] font-semibold tracking-[-0.035em] text-ink max-[420px]:hidden">
             Physics Solved
           </span>
         </button>
 
-        <span className="mx-1 h-5 w-px shrink-0 bg-ink/10" />
+        <span className="liquid-glass-divider h-5 w-px shrink-0" />
 
-        <div className="flex items-center gap-0.5">
+        <div className="liquid-glass-segment flex h-[34px] shrink-0 items-center gap-0.5 rounded-[12px] p-0.5">
           <button
             type="button"
             onClick={() => onJump('unit-01')}
-            className="rounded-full px-3 py-1.5 font-display text-[13px] font-medium text-ink/70 transition-colors hover:bg-ink/5 hover:text-ink"
+            className="liquid-glass-link rounded-[9px] px-3 py-1.5 font-sans text-[12px] font-semibold tracking-tight text-ink/75 transition-colors hover:text-ink"
           >
             Unit 1
           </button>
           <button
             type="button"
             onClick={() => onJump('unit-02')}
-            className="rounded-full px-3 py-1.5 font-display text-[13px] font-medium text-ink/70 transition-colors hover:bg-ink/5 hover:text-ink"
+            className="liquid-glass-link rounded-[9px] px-3 py-1.5 font-sans text-[12px] font-semibold tracking-tight text-ink/75 transition-colors hover:text-ink"
           >
             Unit 2
           </button>
         </div>
 
-        <span className="ml-auto flex items-center gap-1">
+        <span className="liquid-glass-divider h-5 w-px shrink-0" />
+
+        <span className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={onSearch}
             aria-label="Search sessions"
             title="Search sessions"
-            className="grid h-9 w-9 place-items-center rounded-full text-ink/65 transition-colors hover:bg-ink/5 hover:text-ink"
+            className="liquid-glass-action grid h-[34px] w-[34px] place-items-center rounded-[11px] text-ink/75 transition-colors hover:text-ink"
           >
-            <Search className="h-[17px] w-[17px]" aria-hidden="true" />
+            <Search className="h-[16px] w-[16px]" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() => onTheme(nextTheme.id)}
             aria-label={`Change theme. Current theme: ${currentTheme.name}`}
-            title={`Theme: ${currentTheme.name}`
-            }
-            className="grid h-9 w-9 place-items-center rounded-full text-ink/65 transition-colors hover:bg-ink/5 hover:text-ink"
+            title={`Theme: ${currentTheme.name}`}
+            className="liquid-glass-action grid h-[34px] w-[34px] place-items-center rounded-[11px] text-ink/75 transition-colors hover:text-ink"
           >
-            <span className="relative grid h-[19px] w-[19px] place-items-center">
-              <Palette className="h-[17px] w-[17px]" aria-hidden="true" />
+            <span className="relative grid h-[18px] w-[18px] place-items-center">
+              <Palette className="h-[16px] w-[16px]" aria-hidden="true" />
               <span
-                className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-card"
+                className="absolute -bottom-1 -right-1 h-2.5 w-2.5 rounded-full border border-card"
                 style={{ background: currentTheme.swatch }}
               />
             </span>
