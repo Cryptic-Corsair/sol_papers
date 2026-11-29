@@ -324,68 +324,126 @@
 }
 
 
-/* Soft lower-footer light: overlapping colour fields, not hard-edged columns. */
+/* Atmospheric aurora ribbons, blended into each theme's footer palette. */
 .footer-surface {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: linear-gradient(
-    to bottom,
-    var(--card-2) 0%,
-    color-mix(in srgb, var(--card-2) 88%, transparent) 58%,
-    color-mix(in srgb, var(--card-2) 42%, transparent) 82%,
-    transparent 100%
-  );
+  background: var(--card-2);
   pointer-events: none;
 }
 
 .footer-spectrum {
+  --aurora-a: rgba(70, 173, 207, 0.36);
+  --aurora-b: rgba(121, 139, 218, 0.32);
+  --aurora-c: rgba(110, 193, 177, 0.28);
+  --aurora-d: rgba(207, 133, 177, 0.2);
   position: absolute;
   z-index: 1;
-  inset-inline: -8%;
+  inset-inline: -5%;
   bottom: -2.5rem;
-  height: 17rem;
+  height: 19rem;
   overflow: hidden;
   pointer-events: none;
-  opacity: 0.72;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 78%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 78%, transparent 100%);
+  opacity: 1;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.24) 18%, #000 48%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.24) 18%, #000 48%, #000 82%, transparent 100%);
 }
 
-.footer-spectrum__bar {
+.footer-spectrum__ribbon {
   position: absolute;
-  bottom: 0;
+  bottom: -20%;
   display: block;
-  width: 23%;
-  height: var(--bar-height);
-  border-radius: 50% 50% 0 0;
-  filter: blur(22px);
-  opacity: 0.62;
+  width: 34%;
+  height: 125%;
+  border-radius: 48% 52% 0 0 / 18% 22% 0 0;
+  filter: blur(27px);
+  opacity: .9;
+  transform-origin: bottom center;
   background:
-    radial-gradient(ellipse 76% 54% at 50% 100%, color-mix(in srgb, var(--rust) 24%, #6f9fc7 76%) 0%, transparent 100%),
-    linear-gradient(to top, color-mix(in srgb, #477eae 38%, var(--rust) 62%) 0%, color-mix(in srgb, #477eae 24%, transparent) 48%, transparent 100%);
+    radial-gradient(ellipse at 50% 82%, var(--aurora-b) 0%, transparent 68%),
+    linear-gradient(to top, transparent 0%, var(--aurora-a) 32%, var(--aurora-c) 68%, transparent 100%);
+  animation: footer-aurora-flow 18s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
-.footer-spectrum__bar--1 { left: -2%; --bar-height: 36%; }
-.footer-spectrum__bar--2 { left: 10%; --bar-height: 58%; }
-.footer-spectrum__bar--3 { left: 23%; --bar-height: 78%; }
-.footer-spectrum__bar--4 { left: 38%; --bar-height: 100%; }
-.footer-spectrum__bar--5 { left: 53%; --bar-height: 76%; }
-.footer-spectrum__bar--6 { left: 68%; --bar-height: 56%; }
-.footer-spectrum__bar--7 { left: 81%; --bar-height: 34%; }
+.footer-spectrum__ribbon--1 {
+  left: -7%;
+  height: 82%;
+  width: 35%;
+  transform: rotate(-17deg) skewX(-10deg);
+  background: linear-gradient(180deg, transparent 0%, var(--aurora-a) 34%, var(--aurora-c) 72%, transparent 100%);
+}
+.footer-spectrum__ribbon--2 {
+  left: 10%;
+  height: 112%;
+  width: 32%;
+  transform: rotate(-9deg) skewX(-13deg);
+  background: linear-gradient(180deg, transparent 0%, var(--aurora-b) 28%, var(--aurora-a) 72%, transparent 100%);
+  animation-delay: -5s;
+}
+.footer-spectrum__ribbon--3 {
+  left: 32%;
+  height: 130%;
+  width: 38%;
+  transform: rotate(4deg) skewX(-12deg);
+  background:
+    radial-gradient(ellipse at 50% 72%, var(--aurora-a) 0%, transparent 70%),
+    linear-gradient(180deg, transparent 0%, var(--aurora-c) 35%, var(--aurora-b) 78%, transparent 100%);
+  animation-delay: -9s;
+}
+.footer-spectrum__ribbon--4 {
+  left: 58%;
+  height: 108%;
+  width: 34%;
+  transform: rotate(12deg) skewX(-11deg);
+  background: linear-gradient(180deg, transparent 0%, var(--aurora-d) 28%, var(--aurora-b) 72%, transparent 100%);
+  animation-delay: -3s;
+}
+.footer-spectrum__ribbon--5 {
+  left: 78%;
+  height: 84%;
+  width: 32%;
+  transform: rotate(19deg) skewX(-9deg);
+  background: linear-gradient(180deg, transparent 0%, var(--aurora-c) 34%, var(--aurora-a) 72%, transparent 100%);
+  animation-delay: -12s;
+}
+
+[data-theme='light'] .footer-spectrum {
+  --aurora-a: rgba(43, 151, 196, 0.43);
+  --aurora-b: rgba(112, 111, 205, 0.36);
+  --aurora-c: rgba(53, 169, 145, 0.34);
+  --aurora-d: rgba(203, 113, 163, 0.25);
+  mix-blend-mode: multiply;
+}
+
+[data-theme='night'] .footer-spectrum {
+  --aurora-a: rgba(42, 174, 222, 0.62);
+  --aurora-b: rgba(133, 102, 225, 0.58);
+  --aurora-c: rgba(55, 191, 166, 0.48);
+  --aurora-d: rgba(210, 105, 190, 0.4);
+  mix-blend-mode: screen;
+}
+
+[data-theme='dune'] .footer-spectrum {
+  --aurora-a: rgba(88, 158, 172, 0.48);
+  --aurora-b: rgba(149, 123, 190, 0.4);
+  --aurora-c: rgba(130, 171, 132, 0.38);
+  --aurora-d: rgba(205, 151, 112, 0.34);
+  mix-blend-mode: screen;
+}
+
+@keyframes footer-aurora-flow {
+  0% { translate: -2% 2%; scale: .96 1; }
+  50% { translate: 1% -2%; scale: 1.04 1.02; }
+  100% { translate: 3% 1%; scale: .99 1.04; }
+}
 
 @media (max-width: 640px) {
-  .footer-spectrum { height: 12rem; }
-  .footer-spectrum__bar { filter: blur(18px); }
-  .footer-spectrum__bar--1 { --bar-height: 30%; }
-  .footer-spectrum__bar--2 { --bar-height: 50%; }
-  .footer-spectrum__bar--3 { --bar-height: 72%; }
-  .footer-spectrum__bar--4 { --bar-height: 100%; }
-  .footer-spectrum__bar--5 { --bar-height: 70%; }
-  .footer-spectrum__bar--6 { --bar-height: 48%; }
-  .footer-spectrum__bar--7 { --bar-height: 28%; }
+  .footer-spectrum { height: 14rem; }
+  .footer-spectrum__ribbon { filter: blur(21px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .footer-spectrum__bar { filter: blur(22px); }
+  .footer-spectrum__ribbon { animation: none; }
 }
