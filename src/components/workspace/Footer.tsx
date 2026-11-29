@@ -163,7 +163,16 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
           </section>
         </div>
 
-        <div className="relative flex flex-col gap-4 border-t border-ink/10 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-9">
+        <div className="relative isolate overflow-hidden border-t border-ink/10 px-6 py-7 sm:px-9 sm:py-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-rust/[0.13] via-rust/[0.045] to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-28 left-1/2 -z-10 h-56 w-[78%] -translate-x-1/2 rounded-full bg-rust/[0.09] blur-3xl"
+          />
+          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-2xl text-[11px] leading-relaxed text-muted">
             © 2026 Solved Papers. Question papers and mark schemes © Pearson Education Ltd. Not
             affiliated with or endorsed by Pearson Education Ltd. For private study.
@@ -176,6 +185,7 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
             About &amp; disclaimer
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
+          </div>
         </div>
       </div>
     </footer>
