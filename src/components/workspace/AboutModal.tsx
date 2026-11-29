@@ -24,6 +24,33 @@ export function AboutModal({
     return () => document.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
+  useEffect(() => {
+    if (!open) return
+    const scrollY = window.scrollY
+    const previousBody = {
+      position: document.body.style.position,
+      top: document.body.style.top,
+      width: document.body.style.width,
+      overflow: document.body.style.overflow,
+    }
+    const previousHtmlOverflow = document.documentElement.style.overflow
+
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${scrollY}px`
+    document.body.style.width = '100%'
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+
+    return () => {
+      document.body.style.position = previousBody.position
+      document.body.style.top = previousBody.top
+      document.body.style.width = previousBody.width
+      document.body.style.overflow = previousBody.overflow
+      document.documentElement.style.overflow = previousHtmlOverflow
+      window.scrollTo(0, scrollY)
+    }
+  }, [open])
+
   const totalUnits = UNITS.length
   const dragControls = useDragControls()
   const sheetControls = useAnimationControls()
@@ -130,7 +157,10 @@ export function AboutModal({
               </div>
             </div>
 
-            <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-9 sm:py-8">
+            <div
+              className="scroll-thin min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain px-5 py-6 sm:px-9 sm:py-8"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
               <div className="mb-4 flex items-end justify-between gap-4">
                 <div>
                   <p className="font-mono text-[9px] font-semibold tracking-[0.2em] text-muted">
