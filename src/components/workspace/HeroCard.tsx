@@ -6,7 +6,7 @@ import { TOTAL_PAPERS } from '@/lib/papers'
 
 const HeroDecoration = memo(function HeroDecoration() {
   return (
-    <div className="pointer-events-none absolute -right-5 -top-8 hidden h-[22rem] w-[22rem] place-items-center opacity-90 lg:grid xl:-right-8 xl:-top-10 xl:h-[29rem] xl:w-[29rem]" aria-hidden="true">
+    <div className="pointer-events-none absolute -right-28 -top-28 hidden h-[27rem] w-[27rem] place-items-center opacity-85 lg:grid xl:-right-40 xl:-top-40 xl:h-[36rem] xl:w-[36rem]" aria-hidden="true">
       <svg viewBox="0 0 200 200" fill="none" className="h-full w-full">
         <path d="M24 24H91V91H24Z" fill="var(--rust)" fillOpacity=".16" />
         <path d="M109 24L176 91H109Z" fill="var(--rust)" fillOpacity=".34" />
