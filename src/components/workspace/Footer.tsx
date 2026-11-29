@@ -46,11 +46,15 @@ const FooterLink = memo(function FooterLink({
 const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) {
   return (
     <footer className="mt-24 px-3 sm:px-6">
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-t-[30px] border border-b-0 border-ink/10 bg-card-2 shadow-[0_-16px_50px_-36px_rgba(0,0,0,0.32)]">
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-t-[30px] border border-b-0 border-ink/10 bg-transparent shadow-[0_-16px_50px_-36px_rgba(0,0,0,0.32)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-card-2 [clip-path:polygon(0_0,100%_0,100%_93%,96%_97%,92%_92%,87%_100%,82%_94%,77%_98%,71%_91%,65%_97%,59%_93%,53%_100%,47%_94%,41%_98%,35%_91%,29%_97%,23%_93%,17%_100%,11%_94%,6%_97%,0_92%)]"
+        />
         <div className="pointer-events-none absolute -right-24 -top-36 h-80 w-80 rounded-full border border-ink/[0.055]" />
         <div className="pointer-events-none absolute -right-12 -top-24 h-56 w-56 rounded-full border border-ink/[0.055]" />
 
-        <div className="relative border-b border-ink/10 px-6 pb-8 pt-8 sm:px-9 sm:pb-10 sm:pt-10">
+        <div className="relative z-10 border-b border-ink/10 px-6 pb-8 pt-8 sm:px-9 sm:pb-10 sm:pt-10">
           <div className="flex flex-col justify-between gap-7 md:flex-row md:items-end">
             <div className="max-w-xl">
               <div className="flex items-center gap-3.5">
@@ -99,7 +103,7 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
           </div>
         </div>
 
-        <div className="relative grid gap-8 px-5 py-8 sm:grid-cols-2 sm:px-7 lg:grid-cols-[1.05fr_1fr_1fr] lg:gap-10 lg:px-9 lg:py-9">
+        <div className="relative z-10 grid gap-8 px-5 py-8 sm:grid-cols-2 sm:px-7 lg:grid-cols-[1.05fr_1fr_1fr] lg:gap-10 lg:px-9 lg:py-9">
           <section>
             <p className="px-3 font-mono text-[9px] font-semibold tracking-[0.2em] text-muted">
               BROWSE THE ARCHIVE
@@ -163,15 +167,7 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
           </section>
         </div>
 
-        <div className="relative isolate overflow-hidden border-t border-ink/10 px-6 py-7 sm:px-9 sm:py-8">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-rust/[0.13] via-rust/[0.045] to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-28 left-1/2 -z-10 h-56 w-[78%] -translate-x-1/2 rounded-full bg-rust/[0.09] blur-3xl"
-          />
+        <div className="relative z-10 border-t border-ink/10 px-6 pb-14 pt-7 sm:px-9 sm:pb-16 sm:pt-8">
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-2xl text-[11px] leading-relaxed text-muted">
             © 2026 Solved Papers. Question papers and mark schemes © Pearson Education Ltd. Not
