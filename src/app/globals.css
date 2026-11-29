@@ -3,12 +3,11 @@
 
 /*
  * Physics Solved design system.
- * Four appearance themes driven by [data-theme] on <html>; the Dune theme
+ * Three appearance themes driven by [data-theme] on <html>; the Dune theme
  * (sandstone & amber) is the default.
  */
 
-:root,
-[data-theme='classic'] {
+:root {
   --paper: #fff6ea;
   --card: #fffdf7;
   --card-2: #fbf1e2;
