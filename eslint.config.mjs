@@ -44,7 +44,11 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "no-useless-escape": "off",
   },
 }, {
-  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills"]
+  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills",
+    // Vendored minified worker shipped as a static asset, never site code
+    "public/**",
+    // Developer tooling and scratch files, not part of the Next.js app
+    "scripts/**", "work/**", "tool-results/**", "reference-search-my-notes/**"]
 }];
 
 export default eslintConfig;

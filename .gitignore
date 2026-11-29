@@ -53,3 +53,12 @@ server.log
 # Skills directory
 /skills
 /repo-export
+
+# sandbox runtime state and scratch areas (never part of the site)
+.zscripts/dev.pid
+.zscripts/*.log
+work/qp-backup/
+work/qp-staging/
+work/ink_*.txt
+tool-results/
+reference-search-my-notes/
