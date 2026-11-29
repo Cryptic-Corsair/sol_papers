@@ -50,8 +50,13 @@ export function AboutModal({
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.62 }}
             onDragEnd={(_, info) => {
-              if (info.offset.y > 125 || info.velocity.y > 650) onClose()
-              else sheetControls.start({ y: 0, transition: { type: 'spring', damping: 30, stiffness: 320 } })
+              if (info.offset.y > 125 || info.velocity.y > 650) {
+                sheetControls
+                  .start({ y: '100%', transition: { type: 'spring', damping: 34, stiffness: 300 } })
+                  .then(onClose)
+              } else {
+                sheetControls.start({ y: 0, transition: { type: 'spring', damping: 30, stiffness: 320 } })
+              }
             }}
             transition={{ type: 'spring', damping: 32, stiffness: 300 }}
             className="flex h-[min(88dvh,900px)] max-h-[88dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[28px] border border-b-0 border-ink/10 bg-card shadow-[0_-24px_80px_-24px_rgba(0,0,0,0.42)]"
