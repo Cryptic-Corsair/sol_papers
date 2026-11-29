@@ -47,10 +47,8 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
   return (
     <footer className="mt-24 px-3 sm:px-6">
       <div className="relative mx-auto max-w-7xl overflow-hidden rounded-t-[30px] border border-b-0 border-ink/10 bg-transparent shadow-[0_-16px_50px_-36px_rgba(0,0,0,0.32)]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-card-2 [clip-path:polygon(0_0,100%_0,100%_93%,96%_97%,92%_92%,87%_100%,82%_94%,77%_98%,71%_91%,65%_97%,59%_93%,53%_100%,47%_94%,41%_98%,35%_91%,29%_97%,23%_93%,17%_100%,11%_94%,6%_97%,0_92%)]"
-        />
+        <div aria-hidden="true" className="footer-surface" />
+        <div aria-hidden="true" className="footer-aurora" />
         <div className="pointer-events-none absolute -right-24 -top-36 h-80 w-80 rounded-full border border-ink/[0.055]" />
         <div className="pointer-events-none absolute -right-12 -top-24 h-56 w-56 rounded-full border border-ink/[0.055]" />
 
