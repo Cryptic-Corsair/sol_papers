@@ -48,7 +48,7 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
         <div className="flex shrink-0 items-center gap-5 max-[420px]:gap-[11px]">
           <button
             type="button"
-            onClick={onSearch}
+            onClick={() => { setThemesOpen(false); onSearch() }}
             className="whitespace-nowrap py-2 text-[16px] font-medium text-ink/75 transition-colors hover:text-ink max-[420px]:text-[14px]"
             aria-label="Search"
           >
@@ -70,7 +70,7 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
           </button>
           <button
             type="button"
-            onClick={onAbout}
+            onClick={() => { setThemesOpen(false); onAbout() }}
             className="whitespace-nowrap py-2 text-[16px] font-medium text-ink/75 transition-colors hover:text-ink max-[420px]:text-[14px]"
             aria-label="Info"
           >
