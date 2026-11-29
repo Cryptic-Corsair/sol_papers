@@ -17,12 +17,15 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
   const nextTheme = THEMES[(currentThemeIndex + 1) % THEMES.length] ?? THEMES[0]
 
   return (
-    <header className="floating-nav-wrap">
-      <nav aria-label="Workspace" className="floating-nav">
+    <header className="sticky top-0 z-50 flex justify-center px-4 pt-3 pointer-events-none">
+      <nav
+        aria-label="Workspace"
+        className="pointer-events-auto flex h-[54px] w-fit max-w-[calc(100vw-32px)] items-center justify-between gap-[22px] rounded-2xl border border-ink/10 bg-card/95 px-[18px] shadow-[0_5px_18px_-12px_rgba(20,16,12,0.3),0_1px_3px_rgba(20,16,12,0.05)]"
+      >
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="floating-nav-brand"
+          className="flex shrink-0 items-center gap-[9px] whitespace-nowrap text-ink transition-opacity hover:opacity-70"
           aria-label="Solved Papers, back to top"
           title="Solved Papers"
         >
@@ -32,23 +35,33 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
             <path d="M20 20c5.9 2.4 6.2 8.2 1.6 10.5-5.1 2.6-11.2-.5-11.8-5.9-.8-6.7 5.4-12.8 12.4-12.2 7.7.7 12.3 8.5 9.3 15.1" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" opacity=".55" />
             <circle cx="7.1" cy="9.2" r="1.2" fill="var(--rust)" />
           </svg>
-          <span>SOLVED PAPERS</span>
+          <span className="text-[10px] font-semibold tracking-[0.11em]">SOLVED PAPERS</span>
         </button>
 
-        <div className="floating-nav-links">
-          <button type="button" onClick={onSearch} className="floating-nav-link" aria-label="Search">
+        <div className="flex shrink-0 items-center gap-5 max-[420px]:gap-[13px]">
+          <button
+            type="button"
+            onClick={onSearch}
+            className="whitespace-nowrap py-2 text-[13px] font-medium text-ink/75 transition-colors hover:text-ink max-[420px]:text-xs"
+            aria-label="Search"
+          >
             Search
           </button>
           <button
             type="button"
             onClick={() => onTheme(nextTheme.id)}
-            className="floating-nav-link"
+            className="whitespace-nowrap py-2 text-[13px] font-medium text-ink/75 transition-colors hover:text-ink max-[420px]:text-xs"
             aria-label={`Themes. Current theme: ${currentTheme.name}`}
             title={`Current theme: ${currentTheme.name}`}
           >
             Themes
           </button>
-          <button type="button" onClick={onAbout} className="floating-nav-link" aria-label="Info">
+          <button
+            type="button"
+            onClick={onAbout}
+            className="whitespace-nowrap py-2 text-[13px] font-medium text-ink/75 transition-colors hover:text-ink max-[420px]:text-xs"
+            aria-label="Info"
+          >
             Info
           </button>
         </div>
