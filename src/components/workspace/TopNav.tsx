@@ -17,10 +17,10 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
   const nextTheme = THEMES[(currentThemeIndex + 1) % THEMES.length] ?? THEMES[0]
 
   return (
-    <header className="sticky top-0 z-50 flex justify-center px-4 pt-5 pointer-events-none">
+    <header className="sticky top-0 z-50 flex justify-center px-4 pt-6 pointer-events-none">
       <nav
         aria-label="Workspace"
-        className="pointer-events-auto flex h-[58px] w-fit max-w-[calc(100vw-32px)] items-center justify-between gap-[18px] rounded-2xl border border-ink/10 bg-card/95 px-[15px] shadow-[0_5px_18px_-12px_rgba(20,16,12,0.3),0_1px_3px_rgba(20,16,12,0.05)]"
+        className="pointer-events-auto flex h-[54px] w-fit max-w-[calc(100vw-32px)] items-center justify-between gap-[18px] rounded-2xl border border-ink/10 bg-card/95 px-[15px] shadow-[0_5px_18px_-12px_rgba(20,16,12,0.3),0_1px_3px_rgba(20,16,12,0.05)]"
       >
         <button
           type="button"
