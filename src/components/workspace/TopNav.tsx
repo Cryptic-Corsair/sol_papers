@@ -20,7 +20,7 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
     <header className="sticky top-0 z-50 flex justify-center px-4 pt-6 pointer-events-none">
       <nav
         aria-label="Workspace"
-        className="pointer-events-auto flex h-[54px] w-fit max-w-[calc(100vw-32px)] items-center justify-between gap-[18px] rounded-2xl border border-ink/10 bg-card/95 px-[15px] shadow-[0_5px_18px_-12px_rgba(20,16,12,0.3),0_1px_3px_rgba(20,16,12,0.05)]"
+        className="pointer-events-auto flex h-[54px] w-fit max-w-[calc(100vw-32px)] items-center justify-between gap-[14px] rounded-2xl border border-ink/10 bg-card/95 px-[12px] shadow-[0_5px_18px_-12px_rgba(20,16,12,0.3),0_1px_3px_rgba(20,16,12,0.05)]"
       >
         <button
           type="button"
@@ -45,7 +45,7 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
           <button
             type="button"
             onClick={onSearch}
-            className="whitespace-nowrap py-2 text-[13px] font-medium text-ink/75 transition-colors hover:text-ink max-[420px]:text-xs"
+            className="whitespace-nowrap py-2 text-[14px] font-medium text-ink/75 transition-colors hover:text-ink max-[420px]:text-[13px]"
             aria-label="Search"
           >
             Search
