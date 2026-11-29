@@ -24,12 +24,12 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: 'Solved Physics Papers · Edexcel IAL and GCE',
   description:
-    "Pearson's own Edexcel physics question papers (Unit 1 and Unit 2, IAL and GCE) with their mark schemes worked into them. Read here in the browser, download one, tick a batch, and print.",
+    "Edexcel IAL Physics past papers with worked answers based on Pearson mark schemes. Preview papers online or download the PDFs.",
   authors: [{ name: 'Solved Papers' }],
   openGraph: {
     title: 'Solved Physics Papers · Edexcel IAL and GCE',
     description:
-      "Pearson's own question paper with its mark scheme worked into it.",
+      "Edexcel IAL Physics past papers with worked answers based on Pearson mark schemes.",
     type: 'website',
   },
   twitter: {
