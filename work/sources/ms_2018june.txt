@@ -18,47 +18,44 @@ Summer 2018
  
 Pearson Edexcel  
 International Advanced Subsidiary Level 
-in Physics (WPH01)  
-Paper 01 Physics on the Go 
+in Physics (WPH02)  
+Paper 01 Physics at Work 
  
   
-PMT
  
  
+
  
 Edexcel and BTEC Qualifications 
  
 Edexcel and BTEC qualifications come from Pearson, the world’s leading 
 learning company. We provide a wide range of qualifications including 
 academic, vocational, occupational and specific programmes for employers. 
-For further information visit our qualifications websites at www.edexcel.com or 
-www.btec.co.uk for our BTEC qualifications. 
-Alternatively, you can get in touch with us using the details on our contact us 
-page at www.edexcel.com/contactus. 
+For further information visit our qualifications websites at www.edexcel.com 
+or www.btec.co.uk for our BTEC qualifications. 
+Alternatively, you can get in touch with us using the details on our contact 
+us page at www.edexcel.com/contactus. 
  
  
-If you have any subject specific questions about this specification that require 
-the help of a subject specialist, you can speak directly to the subject team at 
-Pearson.  
+If you have any subject specific questions about this specification that 
+require the help of a subject specialist, you can speak directly to the subject 
+team at Pearson.  
 Their contact details can be found on this link: 
 www.edexcel.com/teachingservices. 
  
  
-You can also use our online Ask the Expert service at www.edexcel.com/ask. 
-You will need an Edexcel username and password to access this service. 
+You can also use our online Ask the Expert service at 
+www.edexcel.com/ask. You will need an Edexcel username and password to 
+access this service. 
  
 Pearson: helping people progress, everywhere 
 Our aim is to help everyone progress in their lives through education. We 
-believe in every kind of learning, for all kinds of people, wherever they are in 
-the world. We’ve been involved in education for over 150 years, and by 
-working across 70 countries, in 100 languages, we have built an international 
-reputation for our commitment to high standards and raising achievement 
-through innovation in education. Find out more about how we can help you 
-and your students at: www.pearson.com/uk 
- 
- 
- 
- 
+believe in every kind of learning, for all kinds of people, wherever they are 
+in the world. We’ve been involved in education for over 150 years, and by 
+working across 70 countries, in 100 languages, we have built an 
+international reputation for our commitment to high standards and raising 
+achievement through innovation in education. Find out more about how we 
+can help you and your students at: www.pearson.com/uk 
  
  
  
@@ -72,142 +69,138 @@ and your students at: www.pearson.com/uk
  
  
 Summer 2018 
-Publications Code WPH01_01_1806_MS 
+Publications Code WPH02_01_1806_MS 
 All the material in this publication is copyright 
 © Pearson Education Ltd 2018 
- 
-PMT
- 
- 
+
  
  
 General Marking Guidance  
  
  
-All candidates must receive the same treatment. Examiners must mark 
-the first candidate in exactly the same way as they mark the last. 
+All candidates must receive the same treatment. Examiners must 
+mark the first candidate in exactly the same way as they mark the 
+last. 
  
 Mark schemes should be applied positively. Candidates must be 
 rewarded for what they have shown they can do rather than penalised 
 for omissions.  
  
-Examiners should mark according to the mark scheme not according to 
-their perception of where the grade boundaries may lie.  
+Examiners should mark according to the mark scheme not according 
+to their perception of where the grade boundaries may lie.  
  
 There is no ceiling on achievement. All marks on the mark scheme 
 should be used appropriately.  
  
 All the marks on the mark scheme are designed to be awarded. 
-Examiners should always award full marks if deserved, i.e. if the answer 
-matches the mark scheme. Examiners should also be prepared to award 
-zero marks if the candidate’s response is not worthy of credit according 
-to the mark scheme. 
+Examiners should always award full marks if deserved, i.e. if the 
+answer matches the mark scheme. Examiners should also be 
+prepared to award zero marks if the candidate’s response is not 
+worthy of credit according to the mark scheme. 
  
 Where some judgement is required, mark schemes will provide the 
 principles by which marks will be awarded and exemplification may be 
 limited. 
  
 When examiners are in doubt regarding the application of the mark 
-scheme to a candidate’s response, the team leader must be consulted. 
+scheme to a candidate’s response, the team leader must be 
+consulted. 
  
-Crossed out work should be marked UNLESS the candidate has replaced 
-it with an alternative response. 
+Crossed out work should be marked UNLESS the candidate has 
+replaced it with an alternative response. 
  
-Mark schemes will indicate within the table where, and which strands of 
-QWC, are being assessed. The strands are as follows: 
+Mark schemes will indicate within the table where, and which strands 
+of QWC, are being assessed. The strands are as follows: 
  
-i) ensure that text is legible and that spelling, punctuation and grammar 
-are accurate so that meaning is clear 
-ii) select and use a form and style of writing appropriate to purpose and 
-to complex subject matter 
+i) ensure that text is legible and that spelling, punctuation and 
+grammar are accurate so that meaning is clear 
+ii) select and use a form and style of writing appropriate to purpose 
+and to complex subject matter 
 iii) organise information clearly and coherently, using specialist 
 vocabulary when appropriate. 
-PMT
  
  
+
 Mark scheme notes  
   
 Underlying principle  
-The mark scheme will clearly indicate the concept that is being rewarded, backed up 
-by examples. It is not a set of model answers.  
+The mark scheme will clearly indicate the concept that is being rewarded, backed 
+up by examples. It is not a set of model answers.  
   
 1. Mark scheme format  
-1.1 You will not see ‘wtte’ (words to that effect).  Alternative correct wording 
-should be credited in every answer unless the MS has specified 
-specific words that must be present. Such words will be indicated 
-by underlining e.g. ‘resonance’  
-1.2 Bold lower case will be used for emphasis e.g. ‘and’ when two pieces of 
-information are needed for 1 mark.  
+1.1 You will not see ‘wtte’ (words to that effect).  Alternative correct 
+wording should be credited in every answer unless the MS has 
+specified specific words that must be present. Such words will 
+be indicated by underlining e.g. ‘resonance’  
+1.2 Bold lower case will be used for emphasis e.g. ‘and’ when two pieces 
+of information are needed for 1 mark.  
 1.3 Round brackets ( ) indicate words that are not essential e.g. “(hence) 
 distance is increased”.   
 1.4 Square brackets [ ] indicate advice to examiners or examples e.g. [Do 
 not accept gravity] [ecf].  
   
 2. Unit error penalties  
-2.1 A separate mark is not usually given for a unit but a missing or incorrect 
-unit will normally mean that the final calculation mark will not be 
-awarded.    
+2.1 A separate mark is not usually given for a unit but a missing or 
+incorrect unit will normally mean that the final calculation 
+mark will not be awarded.    
 2.2 This does not apply in ‘show that’ questions or in any other question 
 where the units to be used have been given, for example in a 
 spreadsheet.     
-2.3 The mark will not be awarded for the same missing or incorrect unit only 
-once within one clip in epen.  
-2.4 Occasionally, it may be decided not to insist on a unit e.g the candidate 
-may be calculating the gradient of a graph, resulting in a unit 
-that is not one that should be known and is complex.   
-2.5 The mark scheme will indicate if no unit error is to be applied by means of [no 
-ue].     
+2.3 The mark will not be awarded for the same missing or incorrect unit 
+only once within one clip in epen.  
+2.4 Occasionally, it may be decided not to insist on a unit e.g the 
+candidate may be calculating the gradient of a graph, resulting 
+in a unit that is not one that should be known and is complex.   
+2.5 The mark scheme will indicate if no unit error is to be applied by 
+means of [no ue].     
   
 3. Significant figures  
 3.1 Use of too many significant figures in the theory questions will not be 
-prevent a mark being awarded if the answer given rounds to the 
-answer in the MS.  
+prevent a mark being awarded if the answer given rounds to 
+the answer in the MS.  
 3.2 Too few significant figures will mean that the final mark cannot be 
 awarded in ‘show that’ questions where one more significant 
-figure than the value in the question is needed for the candidate 
-to demonstrate the validity of the given answer.   
-3.3 The use of one significant figure might be inappropriate in the context of 
-the question e.g. reading a value off a graph. If this is the case, 
-there will be a clear indication in the MS.  
-3.4 The use of g = 10 m s-2 or 10 N kg-1 instead of 9.81 m s-2 or 9.81 N kg-1 
-will mean that one mark will not be awarded. (but not more than 
-once per clip). Accept 9.8 m s-2 or 9.8 N kg-1  
+figure than the value in the question is needed for the 
+candidate to demonstrate the validity of the given answer.   
+3.3 The use of one significant figure might be inappropriate in the context 
+of the question e.g. reading a value off a graph. If this is the 
+case, there will be a clear indication in the MS.  
+3.4 The use of g = 10 m s-2 or 10 N kg-1 instead of 9.81 m s-2 or 9.81 N 
+kg-1 will mean that one mark will not be awarded. (but not 
+more than once per clip). Accept 9.8 m s-2 or 9.8 N kg-1  
 3.5 In questions assessing practical skills, a specific number of significant 
 figures will be required e.g. determining a constant from the 
+
 gradient of a graph or in uncertainty calculations. The MS will 
 clearly identify the number of significant figures required.  
   
-PMT
- 
 4. Calculations  
-4.1 Bald (i.e. no working shown) correct answers score full marks unless in a 
-‘show that’ question.  
+4.1 Bald (i.e. no working shown) correct answers score full marks unless 
+in a ‘show that’ question.  
 4.2 If a ‘show that’ question is worth 2 marks. then both marks will be 
-available for a reverse working; if it is worth 3 marks then only 2 
-will be available.  
-4.3 use of the formula means that the candidate demonstrates substitution 
-of physically correct values, although there may be conversion 
-errors e.g. power of 10 error.  
+available for a reverse working; if it is worth 3 marks then 
+only 2 will be available.  
+4.3 use of the formula means that the candidate demonstrates 
+substitution of physically correct values, although there may 
+be conversion errors e.g. power of 10 error.  
 4.4 recall of the correct formula will be awarded when the formula is seen 
 or implied by substitution.  
-4.5 The mark scheme will show a correctly worked answer for illustration 
-only.  
+4.5 The mark scheme will show a correctly worked answer for illustration only.  
  
 5. Quality of Written Communication 
-5.1 
-Indicated by QoWC in mark scheme. QWC – Work must be clear and 
+5.1 Indicated by QoWC in mark scheme. QWC – Work must be clear and 
 organised in a logical manner using technical wording where appropriate. 
 5.2 Usually it is part of a max mark, the final mark not being awarded unless 
 the QoWC condition has been satisfied. 
  
 6. Graphs 
-6.1 A mark given for axes requires both axes to be labelled with quantities and 
-units, and drawn the correct way round. 
+6.1 A mark given for axes requires both axes to be labelled with quantities 
+and units, and drawn the correct way round. 
 6.2 Sometimes a separate mark will be given for units or for each axis if the 
 units are complex.  This will be indicated on the mark scheme. 
-6.3 A mark given for choosing a scale requires that the chosen scale allows all 
-points to be plotted, spreads plotted points over more than half of each 
-axis and is not an awkward scale e.g. multiples of 3, 7 etc. 
+6.3 A mark given for choosing a scale requires that the chosen scale allows 
+all points to be plotted, spreads plotted points over more than half of 
+each axis and is not an awkward scale e.g. multiples of 3, 7 etc. 
 6.4 Points should be plotted to within 1 mm. 
  
 Check the two points furthest from the best line.  If both OK award 
@@ -217,231 +210,154 @@ If either is 2 mm out do not award mark.
  
 If both are 1 mm out do not award mark. 
  
-If either is 1 mm out then check another two and award mark if both 
-of these OK, otherwise no mark. 
-For a line mark there must be a thin continuous line which is the best-
-fit line for the candidate’s results.  
- 
-PMT
+If either is 1 mm out then check another two and award mark if 
+both of these OK, otherwise no mark. 
+For a line mark there must be a thin continuous line which is the 
+best-fit line for the candidate’s results.  
  
  
+ 
+
 Question 
 Number 
 Answer 
 Mark 
 1 
-The only correct answer is D 
+The only correct answer is B 
  
-A is not correct because work done is a scalar. 
-B is not correct because velocity is a vector. 
-C is not correct because weight is a vector. 
+A is not correct because this is the reciprocal of the correct answer 
+C is not correct because this is the resistance of a single resistor 
+D is not correct because this is the overall resistance of a series combination 
 1 
 2 
-The only correct answer is C 
+The only correct answer is D 
  
-A is not correct because it gives Ns in base units. 
-B is not correct because it gives N in base units. 
-D is not correct because gives Pa in base units. 
+A is not correct because amplitude can be read from the graph 
+B is not correct because frequency is the reciprocal of time period 
+C is not correct because time period can be read from the graph 
 1 
 3 
-The only correct answer is C 
+The only correct answer is A 
  
-A is not correct because brittle materials do not deform plastically. 
-B is not correct because ductile materials deform under tension. 
-D is not correct because tough is about the energy required to fracture. 
+B is not correct because this does not give the answer to the nearest 0.1cm 
+C is not correct because this includes the anomalous reading in the calculation 
+D is not correct because this includes the anomalous reading in the calculation 
+and does not give the answer to the nearest 0.1cm 
 1 
 4 
 The only correct answer is C 
-C is correct because acceleration is 30/7.5 
  
-A is not correct because 0.53 is 30/7.52 
-B is not correct because 2.0 is 30/(2×7.5) 
-D is not correct because 8.0 is 2×30/7.5 
+A is not correct because a larger number of pulses is not relevant 
+B is not correct because the wavelength is not determined by the pulse length 
+D is not correct because the energy is not determined by the pulse length 
 1 
 5 
-The only correct answer is B 
+The only correct answer is C 
  
-A is not correct because Q has the same change in Egrav. 
-C is not correct because R is lifted a smaller distance. 
-D is not correct because R has the smallest change in Egrav. 
+A is not correct because attraction would not produce an interference pattern 
+B is not correct because scattering would not produce an interference pattern 
+D is not correct because refraction would not produce an interference pattern  
 1 
 6 
-The only correct answer is D 
-The work done is the area to the left of the line on the graph. 
- 
-A is not correct because it is the work done for a constant force. 
-B is not correct because it is the work that would be done if the spring 
-obeyed Hooke’s law. 
-C is not correct because it represents the area under the line on the graph. 
-1 
-7 
-The only correct answer is C 
-This object is decelerating because the gradient of the graph is decreasing. 
- 
-A is not correct because the object would be accelerating. 
-B is not correct because the object would be accelerating. 
-D is not correct because there would be no change of velocity. 
-1 
-8 
-The only correct answer is C 
- 
-A is not correct because they are equal according to Newton’s third law. 
-B is not correct because Nt > Nb due to the weight of the box. 
-D is not correct because Nt > Wt due to the weight of the box. 
-1 
-9 
 The only correct answer is A 
  
-B is not correct because Nt > Nb due to the weight of the box. 
-C is not correct because the two forces are acting on the same object. 
-D is not correct because Nt > Wt due to the weight of the box. 
+B is not correct because this is calculates power rather than intensity 
+C is not correct because this omits efficiency from the calculation 
+D is not correct because this uses efficiency incorrectly in the calculation 
+1 
+7 
+The only correct answer is A 
+ 
+B is not correct because this would be the answer if bar N had twice the CSA 
+C is not correct because this is the reciprocal of answer B 
+D is not correct because this is the reciprocal of the correct answer 
+1 
+8 
+The only correct answer is B 
+ 
+A is not correct because an ammeter could have a similar precision 
+C is not correct because the experiment does not take a long time  
+D is not correct because a graph can be plotted without using a datalogger 
+1 
+9 
+The only correct answer is A  
+ 
+B is not correct because W = VIt and area under graph = It 
+C is not correct because W = VIt and area under graph = It 
+D is not correct because W = VIt and area under graph = It 
 1 
 10 
-The only correct answer is C 
-C is correct because half the force is on each spring so the spring constant is 
-doubled, which will halve the extension for a given load. 
+The only correct answer is D 
  
-A is not correct because the extension is halved, not doubled. 
-B is not correct because the spring constant is doubled, not halved. 
-D is not correct because the spring constant is doubled, not halved. 
+A is not correct because this factor on its own would not affect resistance  
+B is not correct because this is not as significant a factor as D 
+C is not correct because this is not as significant a factor as D 
 1 
- 
- 
-PMT
- 
- 
+
 Question 
 Number 
 Answer 
  
 Mark 
 11(a) 
-Use of F = 6rv   ( with the diameter or the radius) 
-v = 1.1 m s1  
- 
-(Use of diameter for radius gives 0.54 m s−1 for MP1 only) 
+Use of A = ஠௥మor 
+గௗమ
+ସ  
+Use of ܴൌ
+ఘ௟
+஺ 
+R = 50 Ω 
  
 Example of calculation 
-1.0 × 105 N = 6 ×  × 9.0 × 104 Pa s × 0.5 ×1.1 × 103 m × v 
-v = 1.07 m s1 
+A=஠൬వ.బ ൈభబషయ ౣ
+మ
+൰
+మ
+ൌ6.4 ൈ10ିହ(m2) 
+ 
+ܴൌ
+4.2 ൈ10െ2 Ω m ൈ0.075 m
+6.4 ൈ10ିହ mଶ
+ൌ49.5 Ω 
+ 
+(1) 
+ 
 (1) 
 (1) 
  
  
  
- 
-2 
+3 
 11(b) 
-Max 1 
+Cylinder with larger (CS) area has a lower resistance 
  
-The stone is a sphere 
-The stone is smooth 
-The flow is laminar 
-The flow is not turbulent 
+V is constant 
  
-(Ignore ref to low/constant velocity, that the stone is small, that 
-the viscosity/temperature is constant) 
+Refers to ܲൌ
+௏మ
+ோ  so greater power (dissipated in a lower resistance)  
  
+OR 
+Cylinder with larger (CS) area has a lower resistance 
  
-(1) 
-(1) 
-(1) 
-(1) 
+V is constant 
  
+Refers to P = VI  with higher I so greater power (dissipated in a 
+lower resistance) 
  
+OR 
+Cylinder with larger (CS) area has higher current 
  
+Greater rate of collisions between electrons and ions/atoms  
  
+Energy is transferred in each collision so greater power (dissipated 
+with a higher current) 
  
-1 
- 
-Total for question 11 
- 
-3
- 
-PMT
- 
- 
-Question 
-Number 
-Answer 
- 
-Mark 
-12 
-Use of v = s/t north to south with v=1.1 m s1 to determine time (68.2 s) 
-Use of v = s/t west to east with v = 0.55 m s1  and calculated t 
-Distance XY = 38 m (accept 37.0 – 38.0) 
- 
-Or 
-55
-.0
-1.1
-tan
-
-
-  Or 
-2
-2
-55
-.0
-1.1
-1.1
-sin
-
-
-
-Or 
-2
-2
-55
-.0
-1.1
-55
-.0
-cos
-
-
-
- 
-(θ = 63.4°.  Allow similar trig to give θ = 26.6°) 
-
-tan
-75
-XY 
- 
- 
-XY = 38 m (accept 37.0 – 38.0) 
- 
-Or 
-Use of Pythagoras to determine resultant velocity (1.23 m s−1) 
-Use of v = s/t north to south with v=1.1 m s1 to determine time (68.2 s) 
-Distance XY = 38 m (accept 37.0 – 38.0) 
- 
-Or 
-Calculate ratio of velocities 
-Correctly equate ratio of velocities to ratio of distances 
-XY = 38 m (accept 37.0 – 38.0) 
- 
-Example of calculation 
-s 2.
-68
-s 
-m
- 
-1.1
-m
- 
-75
-1- 
-
-t
- 
-Distance XY = 0.55 m s−1
- × 68.2 s = 37.5 m 
-(1) 
-(1) 
+[allow converse answers for cylinder with smaller CSA] 
 (1) 
  
  
+(1) 
  
 (1) 
  
@@ -452,13 +368,16 @@ Distance XY = 0.55 m s−1
  
  
 (1) 
-(1) 
-(1) 
  
  
 (1) 
+ 
 (1) 
+ 
+ 
+ 
 (1) 
+ 
  
  
  
@@ -482,10 +401,79 @@ Distance XY = 0.55 m s−1
  
 3 
  
+Total for question 11 
+ 
+6 
+ 
+ 
+
+ 
+Question 
+Number 
+Answer 
+ 
+Mark 
+12(a) 
+Conversion from eV to J 
+ 
+Use of ܧൌ݄݂ and ݒൌ݂ߣ  
+(accept use of E = 
+௛௖
+ఒ) 
+ 
+λ = 6.9 ൈ10ି଻ m 
+ 
+Example of calculation 
+E = 
+௛௖
+ఒ 
+((-)5.85-(-)7.65) eV ൈ1.6 ൈ10ିଵଽ C = 
+଺.଺ଷൈଵ଴షయర ୎ୱ ൈଷ.଴ൈଵ଴ఴ ୫ୱషభ
+ఒ
+ 
+λ = 6.91 ൈ10ି଻ m 
+ 
+(1) 
+ 
+ 
+(1) 
+ 
+ 
+(1) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+3 
+12(b) 
+Each metal has different/unique energy levels  
+(Allow “atom” for “metal”) 
+ 
+Only certain differences in energy levels possible (so only certain 
+wavelengths emitted) 
+ 
+(1) 
+ 
+ 
+ 
+(1) 
+ 
+ 
+ 
+ 
+ 
+2 
+ 
 Total for question 12 
  
-3
-PMT
+5 
+ 
+
  
  
 Question 
@@ -494,17 +482,19 @@ Answer
  
 Mark 
 13(a) 
-There is a deceleration then an acceleration. 
+(Light wave with) oscillations/vibrations only in one plane 
+That includes the direction of wave travel 
  
-The initial deceleration/change is due to friction/drag. 
+OR 
+(Light wave with) oscillations/vibrations in only one direction 
+Perpendicular to the direction of wave travel 
  
-The final acceleration/change is due to magnetic force/field/attraction. 
-  
+(MP2 dependent on MP1 being awarded) 
+(1) 
 (1) 
  
  
 (1) 
- 
 (1) 
  
  
@@ -512,43 +502,26 @@ The final acceleration/change is due to magnetic force/field/attraction.
  
  
  
-3 
-13(b) 
-Use of gradient of the graph Or Uses ∆v/∆t 
-(must be taken at or beyond 0.5 s) 
+2 
+*13(b)  
+Maximum (intensity) when filter parallel to (polarised) light 
+Or At 0°/180°/360° the filter is parallel to (polarised) light    
  
-Attempt to draw tangent at 0.64 s 
+(As filter is rotated) the intensity changes as only the component 
+parallel to the filter is transmitted 
+Or (as filter is rotated) the intensity changes as only the component 
+perpendicular to the filter is absorbed 
  
-a = 2.8 to 3.6 m s2   
  
-Example of calculation 
-2
-1
-s 
-m
- 1.3
-s
-)
-49
-.0
-65
-.0
-(
-s 
-m
-)
-0
-50
-.0
-(
-on
-Accelerati
-
-
-
-
-
-
+Minimum (intensity) when filter perpendicular to (polarised) light 
+Or At 90°/270° the filter is perpendicular to (polarised) light    
+ 
+Intensity never zero as light is not completely polarised  
+ 
+ 
+(1) 
+ 
+ 
  
  
 (1) 
@@ -567,11 +540,35 @@ Accelerati
  
  
  
-3 
+ 
+ 
+ 
+4 
+13(c) 
+Light from the clouds is unpolarised  
+Or light from the clouds isn’t (plane) polarised 
+Or less light from the clouds is (plane) polarised 
+ 
+ 
+(1) 
+ 
+ 
+1 
  
 Total for question 13 
  
-6 
+7
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+ 
+ 
+ 
  
 Question 
 Number 
@@ -579,15 +576,36 @@ Answer
  
 Mark 
 14(a) 
-A material that absorbs a large amount of energy (per unit volume) 
-without/before fracture 
-Or a material that undergoes a large amount of plastic deformation 
-without/before fracture 
-Or a material that can withstand a large impact (force) 
-without/before fracture 
+1.31 ൌ3.00 ൈ10଼ m s‐1
+ݒ
+ 
+Use of  1μ2 ൌ
+௩భ
+௩మ   
+ݒൌ2.3 ൈ10଼ m s-1 
+ 
+ 
+Example of calculation 
+ 
+ݒൌ2.29 ൈ10଼ m s-1 
+ 
+(1) 
+(1) 
+ 
+ 
+2 
+14(b) 
+Angle of incidence is less than the critical angle 
+Or Ray refracts away from the normal (as it enters the air/bubble) 
+Or angle of refraction is greater than the angle of incidence 
+ 
+Increase in speed (from ice to air/bubble) 
+Or decrease in refractive index (from ice to air/bubble) 
+Or decrease in optical density (from ice to air/bubble) 
  
  
  
+(1) 
  
  
  
@@ -597,47 +615,106 @@ without/before fracture
  
  
  
-1 
-14(b)(i) 
-Centre of gravity/mass 
  
-(1) 
-1 
-14(b)(ii) 
-Energy transfer = mg (H – h) 
- 
-(1) 
-1 
+2 
 14(c) 
-As the temperature increases the toughness increases  
-Or at low temperature the steel is not (very) tough and at high 
-temperatures the steel is tough(er) 
+sin ߠ
+sin 90° ൌ1.00
+1.31 
+Use of 1μ2 ൌ 
+௦௜௡௜
+௦௜௡௥  with one of the angles = 90° 
+(accept sin C = 1/n) 
  
-At low temperatures, the steel is brittle 
-Or The steel becomes less brittle as temperature increases  
-Or if the material is not very tough it will be brittle 
-  
-At high temperatures, the steel is malleable  
-Or the steel becomes more malleable as the temperature increases 
-Or if the material is tough it will be malleable 
+ߠൌ50°   
  
-(accept a specific temperature or range in place of low or high) 
-(ignore ref to viscosity) 
-(Accept converse statements for temperature decreasing) 
-(Any symbols used must be defined) 
+Example of calculation 
+ߠൌ49.8°  
  
+ 
+(1) 
  
  
 (1) 
  
  
  
+ 
+2 
+ 
+Total for question 14 
+ 
+6 
+
+Question 
+Answer 
+ 
+Mark 
+*15(a) 
+Current increases as p.d. increases  
+ 
+Causing temperature of filament/lamp to increase 
+Or causing filament/lamp to get hotter 
+ 
+There is an increase in ion/atom vibrations 
+ 
+Greater rate of collisions between electrons and 
+ions/atoms/lattice (causes an increase in resistance) 
+ 
+The rate of increase of current with p.d. decreases  
+ 
+(1) 
+ 
+ 
+(1) 
+ 
+(1) 
+ 
+ 
+(1) 
+ 
 (1) 
  
  
  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+5 
+ 
+15(b) 
+ 
+Uses graph to find I at 4.2 V (500 – 520(m)A) 
+ 
+Uses sum of p.d. = sum of e.m.f. 
+(Accept use of ε = V + Ir) 
+ 
+r = 3.5/3.6 Ω 
+ 
+OR 
+Uses graph to find I at 4.2 V (500 – 520(m)A) 
+Uses R = V/I twice with V = 6.0V and V = 4.2V 
+r = 3.5/3.6 Ω 
+ 
+Example of Calculation 
+6 V ൌ4.2 V ൅ሺ0.51 A ൈݎሻ   
+r = 3.5 Ω 
+ 
 (1) 
  
+ 
+(1) 
+ 
+(1) 
+ 
+ 
+(1) 
+(1) 
+(1) 
  
  
  
@@ -650,280 +727,11 @@ Or if the material is tough it will be malleable
  
 3 
  
-Total for question 14 
- 
-6 
-PMT
- 
- 
-Question 
-Number 
-Answer 
- 
-Mark 
-15(a)(i) 
-Weight /W/ mg  
-Air resistance/drag /AR/D /FD 
-(angle to the horizontal for the air resistance must not be 0 or 90° by eye) 
- 
- 
-(Ignore upthrust if correctly drawn vertically upwards. 
-Otherwise max 1 if more than two forces are drawn) 
- 
-(1) 
-(1) 
- 
- 
-2 
-*15(a)(ii) 
-(QWC – work must be clear and organised in a logical manner 
-using technical terminology where appropriate) 
- 
-One mark from each cell of the table for any one of the 
-statements 
- 
-Difference between paths 
-Explanation (mark dependent 
-upon the difference) 
-For path P: 
- 
-Less distance is travelled 
- 
-Range is less 
- 
- 
-Horizontal velocity is 
-decreasing/less 
- 
-Ball is slowing down horizontally 
- 
-Ball has a horizontal deceleration 
- 
-There is a backward horizontal 
-force on the ball 
- 
-Ball is in the air for a shorter time 
- 
-For path P: 
- 
-Maximum height reached is 
-lower 
- 
-The path is lower 
- 
- 
-The vertical deceleration is greater 
- 
-The (average) vertical velocity is 
-lower 
- 
-As the ball rises, there is a greater 
-downward force 
- 
- 
-(For horizontal/vertical allow x-direction, y-direction) 
-(Allow the opposite comparisons in terms of path Q) 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
-(1) 
-(1) 
- 
- 
- 
- 
- 
- 
- 
-(1) 
-(1) 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
-4 
- 
- 
-W 
-D 
-PMT
- 
- 
-15(b) 
- 
-See (uH =) 35cos25° or 32 (m s−1) or (uV =) 35sin25° or 15 (m s−1) 
- 
-Correct use of vertical equations to find the full time of flight 
- 
-Use of s = uHt to find the range 
- 
-Horizontal distance travelled = 96 (m) (>85 m) so six ‘runs’ are 
-scored. 
- 
-Or 
-See (uH =) 35cos25° or 32 (m s−1) or (uV =) 35sin25° or 15 (m s−1) 
- 
-Correct use of vertical equations to find the full time of flight 
- 
-Use of uH = s/t with s = 85 m to find the time to the boundary 
- 
-Time of flight = 3.0 (s) and time to boundary = 2.7 (s) so six ‘runs’ 
-are scored 
- 
-Or 
-See (uH =) 35cos25° or 32 (m s−1) or (uV =) 35sin25° or 15 (m s−1) 
- 
-Use of v = s/t with s = 85 m to find the time to the boundary 
- 
-Correct use of vertical equations to find the height at the boundary 
- 
-Height = 4.4 (m) so six ‘runs’ are scored. 
- 
-Example of calculation 
- 
-s 
-508
-.1
-kg
- 
-N
- 
-81
-.9
-)
-25
-sin
-s 
-m
- 
-35
-(
-0
-1
-1
-
-
-
-
-
-
-
-
-t
- 
- 
-time to same height = 3.02 s 
-horizontal distance at 3.02 s = (35 m s−1× cos25°) × 3.02 s = 95.80 m 
- 
- 
-(1) 
- 
-(1) 
- 
-(1) 
- 
- 
-(1) 
- 
- 
-(1) 
- 
-(1) 
- 
-(1) 
- 
- 
-(1) 
- 
- 
-(1) 
- 
-(1) 
- 
-(1) 
- 
-(1) 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
-4 
- 
 Total for question 15 
  
-10 
+8 
  
-PMT
- 
+
  
 Question 
 Number 
@@ -931,317 +739,190 @@ Answer
  
 Mark 
 16(a) 
-Instead of external force they should refer to resultant/net/unbalanced 
-force 
+Calculates wavelength = 0.60 (m) 
+Recognises that path difference is equal to 3λ/2 
+Waves in antiphase Or Destructive interference 
+Minimum/zero amplitude (hence a quiet sound) 
  
-No motion is not always true 
+Example of calculation 
+ߣൌ
+ଷସ଴ ୫ ୱషభ
+ହ଺଻ ୌ୸ = 0.60 (m) 
  
-As there could be uniform motion (in a straight line) 
-Or “No motion” should be no acceleration 
+(1) 
+(1) 
+(1) 
+(1) 
  
-(MP1 not given if it includes an incorrect discussion of internal forces) 
-(MP3, accept constant velocity/speed for uniform motion) 
  
-(MP1 and MP3 could come from a correct statement of the law) 
+ 
+ 
+4 
+16(b) 
+Soft fabrics absorb energy  
+ 
+Varying angles (of tiles) lead to reflection in a different direction 
+ 
+so there is little/no superposition (between incoming wave and  
+reflected wave)  
+ 
+(To award MP3, there needs to be some indication that the answer is 
+referring specifically to soft fabrics or varying angles of tiles) 
+(1) 
  
 (1) 
  
  
 (1) 
- 
- 
-(1) 
- 
  
  
  
  
  
 3 
-*16(b) 
-(QWC – work must be clear and organised in a logical manner 
-using technical terminology where appropriate) 
-Pulling gives an upward force (on the trolley) 
-(not if it is stated that the weight decreases) 
-(so) the normal contact force is less 
- (so) the friction is less 
-(so) less force F'm is required from the person due to the friction 
-W = F × d where F is the friction or horizontal component of F'm (so 
-the work done is less) 
- 
-(Allow converse for pushing) 
- 
- 
- 
-(1) 
-(1) 
-(1) 
-(1) 
- 
-(1) 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
-5 
  
 Total for question 16 
  
-8 
- 
-PMT
+7 
  
  
+ 
+ 
+ 
+
 Question 
 Number 
 Answer 
  
 Mark 
 17(a) 
+Use of ݒൌ
+௦
+௧ with v = 3.00 × 108 ms−1 
  
-Diameter (of the wire) 
-Original length (of the wire) 
+Correct use of a factor of 2 
+(MP2 dependent upon awarding MP1) 
  
- 
-(1) 
-(1) 
- 
-2 
-17(b)(i) 
- 
-Straight line through origin 
- 
- 
-(1) 
- 
- 
- 
-1 
- 
- 
- 
-17(b)(ii) 
-Use the gradient 
-  
- 
-area
-sectional
-cross
-length
- 
-original
-gradient
-modulus
- 
-Young
-
-
-  
- 
-(Symbols used must be defined) 
- 
-(1) 
- 
- 
- 
-(1) 
- 
- 
- 
- 
- 
-2 
-17(c) 
- 
-Max 4 
- 
-Can only score from 2 of the table rows, and just 1 mark for each cell. 
- 
-Advantage of first 
-experiment 
-Explanation dependent on the advantage 
- 
-Use of micrometer 
-(not if to measure 
-diameter) 
- 
-Can measure extension/length/position with: 
-Or micrometer has: 
-Or less (percentage) uncertainty  
-Or better precision/resolution  
-Or the metre rule only measures to 1 mm while 
-the micrometer measures to the nearest 0.01 mm  
- 
- 
-Use of 
-control/reference 
-/second wire 
- 
-Avoids the effect of: 
-temperature changes 
-Or sag in the support 
- 
- 
-There is no 
-pulley 
- 
- 
-Measurement of tension/force more 
-accurate/reliable 
-Or Friction would reduce the tension/force in the 
-wire. 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
-(1) 
-(1) 
- 
- 
- 
-(1) 
-(1) 
- 
- 
-(1) 
-(1) 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
-4 
- 
-Total for question 17 
- 
-9 
-applied load 
-extension 
-PMT
- 
- 
-Question 
-Number 
-Answer 
- 
-Mark 
-18(a) 
- 
-Laminar: continuation of given lines that are approximately parallel 
-(minimum of three) 
-Turbulent: Continuation of given lines that cross Or Eddies 
- 
- 
-Laminar flow 
-Turbulent flow
-(1) 
- 
-(1) 
- 
- 
-2 
-18(b)(i) 
-See Ek + Egrav 
- 
-See ½mv2 + mgh 
- 
-See Pt = Energy 
- 
-See  = m/V and use to give the equation 
-Or see m=ρQ and use to give the equation 
- 
-(1) 
- 
-(1) 
- 
-(1) 
- 
- 
-(1) 
- 
- 
- 
- 
- 
- 
- 
- 
-4 
-18(b)(ii) 
-Conversion of flow rate to m3 s1
-Use of P = 2
-1  Q v2 +  Qgh 
-P = 0.42 W 
+s = 39 m 
  
 Example of calculation 
-P = (½ × 1100 kg m3 × (95 × 106 m3 s1) ×( 0.45 m s1)2) + 
-(1100 kg m3) × (95 × 106 m3 s1) × (9.81 N kg1) × 0.40 m) 
+3.00 ൈ10଼m sെ1  ൌ
+2ݏ
+2.6 ൈ10ି଻s 
  
-P = 0.0106 + 0.410 = 0.421 W 
+s = 
+ଷ.଴଴ൈଵ଴ఴm sെ1 ൈ ଶ.଺ൈଵ଴షళୱ 
+ଶ
+= 39 m 
  
 (1) 
-(1) 
+ 
  
 (1) 
+ 
+ 
+(1) 
+ 
+ 
+ 
+ 
  
  
  
  
 3 
-18(b)(iii) 
-Friction/drag (between blood and the walls of the arteries/veins) 
-Or viscosity (has been ignored) 
+17(b)(i) 
+Any reference to a change in frequency/wavelength 
  
-Work has to be done against friction. 
-(Allow viscous force, resistive force, drag) 
+When the truck slows down, this results in the car and truck 
+moving closer together 
+Or there is relative motion between the car and the truck 
+ 
+When the truck slows the (received) frequency is higher 
+Or When the truck slows down the (received) wavelength is 
+shorter 
+ 
+(MP3 is dependent on awarding MP2) 
+ 
+(1) 
+ 
  
  
 (1) 
  
+ 
+ 
+(1) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+3 
+17(b)(ii) 
+The new car detects a decrease in speed more quickly (than the 
+driver of a conventional car) 
+Or the new car applies the brakes more quickly (than the driver of 
+a conventional car) 
+ 
+The new car has negligible reaction time 
+Or the conventional car (driver) has greater reaction time 
+ 
+So the new car maintains its distance from the vehicle in front 
+Or the thinking/stopping distance is less 
+ 
+ 
+ 
+ 
+(1) 
+ 
+ 
+(1) 
+ 
+ 
+(1) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+3 
+ 
+Total for question 17 
+ 
+9 
+ 
+ 
+ 
+ 
+
+Question 
+Number 
+Answer 
+ 
+Mark 
+18(a)(i) 
+Uses ratio of resistance to p.d.’s 
+Or Use of V=IR 
+ 
+V = 4.7 V 
+ 
+Example of calculation 
+ܸൌ9 V ൈ
+ଵଶ଴ Ω
+ଵଶ଴ Ωାଵଵ଴ Ωൌ4.7 V 
+ 
+ 
+(1) 
  
 (1) 
  
@@ -1250,34 +931,260 @@ Work has to be done against friction.
  
  
 2 
+18(a)(ii)  
+Uses ratio of resistances 
+ 
+R = 270 (Ω) 
+ 
+Example of calculation 
+295 Ω 
+ܴ
+ൌ120 Ω
+110 Ω 
+ 
+R =
+ଶଽହΩ ൈଵଵ଴ Ω
+ଵଶ଴ Ω
+ = 270 Ω 
+ 
+(1) 
+ 
+(1) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+2 
+18(b)(i) 
+Uses ratio lengths : resistance using 300 Ω and two lengths  
+R = 150 Ω  
+(MP2 is dependent upon awarding MP1) 
+ 
+Example of calculation 
+33.0 cm  
+67.0 cm ൌ
+ܴ
+300 Ω  
+ 
+ܴൌ148 Ω 
+ 
+(1) 
+(1) 
+ 
+2 
+18(b)(ii) 
+Resistance is greater for a thinner wire 
+Or resistance between X and W is greater 
+ 
+Actual value for the resistance of the variable resistor is greater 
+Or Measured value for resistance of the variable resistor is lower  
+ 
+(MP2 is dependent on awarding MP1) 
+ 
+(1) 
+ 
+ 
+(1) 
+ 
+ 
+ 
+ 
+2 
+18(b)(iii) 
+Use of micrometer  
+Or Use of digital calipers 
+ 
+Measure at different orientations/places/points/positions/lengths 
+ 
+If values are the same/similar, then wire is uniform  
+(Allow converse argument) 
+ 
+ 
+(1) 
+ 
+(1) 
+ 
+(1) 
+ 
+ 
+ 
+ 
+ 
+3 
  
 Total for question 18 
  
 11 
  
-PMT
  
- 
+
 Question 
 Number 
 Answer 
  
 Mark 
-19(a)(i) 
-See resultant force = weight (of system) – upthrust  
-Use of (Σ)F = ma 
+19(a) (i) 
+Use of E=hf  (to find photon energy) 
+E = 1.3 ൈ10ିଵ଼ (J) 
  
-a = 4.5 m s−2 
+The photon energy is greater than the work function  
  
-Example of calculation 
-(470 kg) a = (470 kg)( 9.81 N kg1)  2500 N 
-a = 4.49 m s−2 
+So electrons (have sufficient energy to be) released (from the 
+surface of the zinc) and the electroscope loses charge 
  
+OR 
+Use of ∅ =h f0  (to find threshold frequency) 
+f0 = 1.0 ൈ10ଵହ ሺHz) 
+ 
+The frequency of the UV is greater than the threshold frequency  
+ 
+So electrons (have sufficient energy to be) released (from the 
+surface of the zinc) and the electroscope loses charge 
+ 
+OR 
+Use of KE = hf - ∅ (to find kinetic energy of electrons) 
+KE = 6.4 × 10−19 (J) 
+ 
+Kinetic energy value is positive 
+ 
+So electrons (have sufficient energy to be) released (from the 
+surface of the zinc) and the electroscope loses charge 
+ 
+Example of Calculation 
+E = hf = 6.63 ൈ10ିଷସ J s × 2.0 ×1015 Hz 
+E = 1.3 ൈ10ିଵ଼ J 
+(1) 
 (1) 
  
 (1) 
  
+ 
+ 
 (1) 
+ 
+ 
+(1) 
+(1) 
+ 
+(1) 
+ 
+ 
+ 
+(1) 
+ 
+(1) 
+(1) 
+ 
+(1) 
+ 
+ 
+(1) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+4 
+19(a)(ii) 
+One photon interacts with one electron  
+ 
+(Same frequency so) photon/light/UV energy remains constant 
+ 
+(At a lower intensity) there are fewer photons per second 
+Or (at a lower intensity) there are fewer (photo)electrons per second 
+ 
+So gold leaf’s deflection would reduce more slowly 
+Or so gold leaf takes more time to fall 
+(1) 
+ 
+(1) 
+ 
+ 
+(1) 
+ 
+ 
+(1) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+4 
+ 
+
+ 
+19(b)  
+Max 3 from 
+ 
+Electrons are released instantaneously (even at low intensity) 
+Or in the wave model electrons would be released after a delay 
+ 
+There is a minimum frequency for releasing electrons 
+Or in the wave model electrons are released at any frequency 
+ 
+More intense light does not increase (kinetic) energy of electrons 
+Or in the wave model more intense light increases (kinetic) energy 
+of electrons 
+ 
+There is a maximum kinetic energy of electrons for a specific 
+frequency 
+Or in the wave model there is no maximum kinetic energy of 
+electrons for a specific frequency 
+ 
+ 
+ 
+(1) 
+ 
+ 
+(1) 
+ 
+ 
+(1) 
+ 
+ 
+ 
+ 
+ 
+(1) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
  
  
  
@@ -1285,169 +1192,14 @@ a = 4.49 m s−2
  
  
 3 
-19(a)(ii)  
-Drag increases with speed 
- 
-(The system moves with a constant velocity when:) 
-the resultant force = 0 Or  when weight = upthrust + drag 
- 
-(1) 
- 
- 
-(1) 
- 
- 
- 
- 
-2 
-19(a)(iii) 
-Drag force = 2100 N 
- 
-Example of calculation 
-(470 kg)( 9.81 N kg1)  2500 N = 2111 N  
-(1) 
- 
-1 
-19(b) 
-Correct use of 2500 N divided by 10 (could be later in the calculation) 
-(Do not credit if drag or weight of the system is being used for the 
-calculation of d) 
- 
-Use of W = mg (Divide by 9.81) 
- 
-Use of ρ = m/V (Divide by 1030) 
- 
-Use of 
-3
-2
-d
- π
-3
-4
-
-
-
-
-
-
-
-V
- 
- 
-Diameter of floatation sphere = 0.36 m  
- 
-Example of calculation 
-Upthrust on 1 sphere = 2500 N  10 = 250 N 
-Mass of displaced water = 250 N  9.81 N kg−1 = 25.5 kg 
-Volume of displaced water = 
-3
-3
--
-m
- 
-0248
-.0
-m
- 
-kg
- 
-1030
-kg
- 5.
-25
- water
-displaced
- 
-of
- 
-Volume
-
-
-  
-3
-3
-2
-d
- π
-3
-4
-m
- 
-0248
-.0
-
-
-
-
-
-
-
- 
-d = 0.362 m 
-(1) 
- 
- 
- 
-(1) 
- 
-(1) 
- 
-(1) 
- 
- 
-(1) 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
-5 
-19(c)(i) 
-(Strength is) the stress needed to break 
-Or (High strength means) it needs a large stress to break 
- 
-There is a large tension/upthrust/weight (on the chain) 
-(Not force – must relate to the equipment) 
- 
-(1) 
- 
- 
-(1) 
- 
- 
- 
- 
-2 
-19(c)(ii) 
-(There is an additional force from) the currents in the sea 
-Or (There is an additional force from) the movement of the seawater 
- 
-(ignore references to the normal reaction force from the seabed and 
-other forces that act) 
-(1) 
-1 
  
 Total for question 19 
  
-14 
-PMT
+11 
  
  
  
- 
- 
- 
- 
- 
- 
- 
+
  
  
  
@@ -1499,5 +1251,3 @@ PMT
  
 Pearson Education Limited. Registered company number 872828  
 with its registered office at 80 Strand, London, WC2R 0RL, United Kingdom 
- 
-PMT

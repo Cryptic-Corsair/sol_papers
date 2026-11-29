@@ -5,10 +5,10 @@ Surname
 Other names
 Total Marks
 Paper Reference
-*P51632A0124*
-P51632A
+*P51634A0128*
+P51634A
 ©2018 Pearson Education Ltd.
-1/1/1/1/1/1/
+1/1/1/1/1/1/1/1/
 Turn over    
 Instructions
 • Use black ink or ball-point pen.
@@ -23,8 +23,8 @@ Information
 – use this as a guide as to how much time to spend on each question.
 • Questions labelled with an asterisk (*) are ones where the quality of your  
 written communication will be assessed  
-–  you should take particular care on these questions with your spelling, punctuation 
-and grammar, as well as the clarity of expression.
+–  you should take particular care with your spelling, punctuation and grammar,  
+as well as the clarity of expression, on these questions.
 • The list of data, formulae and relationships is printed at the end of this booklet.
 • Candidates may use a scientific calculator.
 Advice
@@ -33,926 +33,1043 @@ Advice
 • Check your answers if you have time at the end.
 Physics
 Advanced Subsidiary
-Unit 1: Physics on the Go
-Tuesday 15 May 2018 – Morning
+Unit 2: Physics at Work
+Friday 18 May 2018 – Morning
 Time: 1 hour 30 minutes
-WPH01/01
-You must have:
-Ruler
+WPH02/01
+You do not need any other materials.
 Pearson Edexcel 
 International
 Advanced Level
-PMT
+
 2
-*P51632A0224*
+*P51634A0228*
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
 SECTION A
 Answer ALL questions.
- For questions 1–10, in Section A, select one answer from A to D and put a cross in the box 
-. 
+For questions 1–10, in Section A, select one answer from A to D and put a cross in the box 
+.    
 If you change your mind, put a line through the box 
  and then  
 mark your new answer with a cross 
 .
-1 Physical quantities are either scalar or vector.
+1 7wo resistors each oI resistance 4 ȍ are connecteG in SaraOOeO
  
-Select the row of the table which correctly identifies a scalar quantity and a vector quantity.
-Scalar
-Vector
-A
-power
-work done
-B
-velocity
-power
-C
-weight
-velocity
-D
-work done
-weight
+Which oI the IoOOowinJ is the oYeraOO resistance oI the coPEination"
+ 
+ 
+A 1
+2  ȍ
+ 
+ 
+B 2 ȍ
+ 
+ 
+C 4 ȍ
+ 
+ 
+D 8 ȍ
 (Total for Question 1 = 1 mark)
-2 The unit for the viscosity of a fluid may be expressed as Pa s.
+2 A waYe is traYeOOinJ across the sXrIace oI a tanN oI water  7he JraSh shows how the 
+GisSOacePent oI the water at one Sosition on the sXrIace Yaries with tiPe
+DisSOacePent  PP
+0
+0
+0
+0
+20
+0
+0
+–0
+–20
+7iPe  s
  
-Which of the following expresses Pa s in SI base units? 
+Which SroSert\ oI the waYe cannot Ee GeterPineG XsinJ onO\ the inIorPation IroP 
+this JraSh"
  
  
-A kg m sí
+A aPSOitXGe
  
  
-B kg m sí
+B IreTXenc\
  
  
-C kg mí sí
+C tiPe SerioG
  
  
-D kg mí sí
+D waYeOenJth
 (Total for Question 2 = 1 mark)
-3 A material undergoes significant plastic deformation under compression.
- 
-Which of the following describes this material?
- 
- 
-A brittle
- 
- 
-B ductile
- 
- 
-C malleable
- 
- 
-D tough
-(Total for Question 3 = 1 mark)
-PMT
+
 3
-*P51632A0324*
+*P51634A0328*
 Turn over    
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
-4 The manufacturer of a car claims that the car can accelerate from rest to 30 m sí in 7.5 s.
+3 A stXGent PeasXres anG recorGs IoXr YaOXes Ior the OenJth oI a wire
+/enJth  cP
+02
+499
+4
+494
  
-What is the average acceleration of the car over this time period?
- 
- 
-A 0.53 m sí
- 
- 
-B PVí
- 
- 
-C 4.0 m sí
+Which oI the IoOOowinJ shoXOG Ee recorGeG as the Pean YaOXe oI the OenJth in cP"
  
  
-D 8.0 m sí
+A 498
+ 
+ 
+B 0
+ 
+ 
+C 4
+ 
+ 
+D 48
+(Total for Question 3 = 1 mark)
+4 DXrinJ a scan oI an XnEorn EaE\ a series oI XOtrasoXnG SXOses are transPitteG throXJh the 
+Pother¶s EoG\ anG the reIOecteG SXOses are GetecteG
+ 
+7he GXration oI each XOtrasoXnG SXOse is NeSt as sPaOO as SossiEOe
+ 
+Which oI the IoOOowinJ is the reason Ior this"
+ 
+ 
+A So that a OarJe nXPEer oI SXOses can Ee XseG
+ 
+ 
+B So that a shorter waYeOenJth oI XOtrasoXnG can Ee XseG
+ 
+ 
+C 7o enaEOe Pore GetaiO to Ee seen
+ 
+ 
+D 7o NeeS the enerJ\ oI the XOtrasoXnG to a PiniPXP
 (Total for Question 4 = 1 mark)
-5 Three spheres P, Q and R of the same mass are lifted from the ground and suspended 
-from a rigid support as shown.
-rigid support
-P
-ground
-Q
-R
- 
-The greatest change in gravitational potential energy is seen in sphere(s)
- 
- 
-A P.
- 
- 
-B P and Q.
- 
- 
-C P and R.
- 
- 
-D R.
-(Total for Question 5 = 1 mark)
-PMT
+
 4
-*P51632A0424*
+*P51634A0428*
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
-6 The graph shows how the extension x of a spring varies with the applied force F.
-x
-F
-F
-x
+5 A narrow EeaP oI eOectrons is SasseG throXJh a JraShite cr\staO anG is then inciGent on a 
+IOXorescent screen  7he Sattern oEserYeG on the screen is shown
  
-Select the expression that best describes the work done W in extending the spring.
+Which oI the IoOOowinJ concOXsions aEoXt the eOectrons can Ee PaGe IroP this Sattern"
  
  
-A W = Fx
+A 7he eOectrons are EeinJ attracteG to the JraShite nXcOei
  
  
-B W = 1
-2 Fx
+B 7he eOectrons are EeinJ scattereG E\ the JraShite nXcOei
  
  
-C W  1
-2 Fx
+C 7he eOectrons are EeinJ GiIIracteG E\ the JraShite cr\staO
  
  
-D W  1
-2 Fx
+D 7he eOectrons are EeinJ reIracteG E\ the JraShite cr\staO
+(Total for Question 5 = 1 mark)
+6 A OaPS with an inSXt Sower oI 00 W iOOXPinates a totaO sXrIace oI area 20 P2  7he OaPS 
+has an eIIicienc\ oI 0 
+ 
+Which oI the IoOOowinJ is the raGiation IOX[ inciGent on the sXrIace"
+ 
+ 
+A  W P–2
+ 
+ 
+B 0 W P–2
+ 
+ 
+C 20 W P–2
+ 
+ 
+D 8 W P–2
 (Total for Question 6 = 1 mark)
-7 A displacement-time graph for the motion of an object is shown. 
-Displacement
-Time
- 
-Which of the following statements is correct?
- 
- 
-A There is a decreasing resultant force acting on the object in the direction of the motion.
- 
- 
-B There is an increasing resultant force acting on the object in the direction of the motion.
- 
- 
-C There is a resultant force acting on the object opposite to the direction of motion.
- 
- 
-D There is no resultant force acting on the object.
-(Total for Question 7 = 1 mark)
-PMT
+
 5
-*P51632A0524*
+*P51634A0528*
 Turn over    
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
-Questions 8 and 9 refer to the information below.
-A box is placed on a table. The box and table are both stationary.
-box
-floor
-table
-The diagrams show the direction of the forces acting on the box and on the table.
-Box
-force of table on box Nb
-weight of box Wb
-Table
-force of floor on table Nt
-weight of table Wt
-force of box  
-on table Ft
-8 Which pair of forces are equal in magnitude according to Newton’s first law?
+7 7he GiaJraP shows two coSSer Ears 0 anG 1 with sTXare crosssections as shown
+x
+0
+2x
+1
+ 
+7he two Ears are connecteG enG to enG in series in a circXit  7he GriIt YeOocit\ oI the 
+eOectrons in Ear 0 is v.
+ 
+Which oI the IoOOowinJ is the GriIt YeOocit\ oI the eOectrons in Ear 1"
  
  
-A Ft and Nb
+A v
+4
  
  
-B Nt and Nb
+B v
+2
  
  
-C Wb and Nb
+C 2v
  
  
-D Wt and Nt
-(Total for Question 8 = 1 mark)
-9 Which pair of forces are equal in magnitude according to Newton’s third law?
- 
- 
-A Ft and Nb
- 
- 
-B Nt and Nb
- 
- 
-C Wb and Nb
- 
- 
-D Wt and Nt
-(Total for Question 9 = 1 mark)
-PMT
+D 4v
+(Total for Question 7 = 1 mark)
+
 6
-*P51632A0624*
+*P51634A0628*
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
-10 A student investigated Hooke’s law using the equipment shown.  As each additional load 
-was added, the new position of a marker along a metre rule was recorded and the extension 
-calculated.
-fixed bar
-load
-marker
+Questions 8 and 9 refer to the following experiment.
  
-The investigation was repeated with an additional identical spring, arranged as shown. 
-fixed bar
+A OaPS is connecteG to a Sower sXSSO\ oI SotentiaO GiIIerence V  7he OaPS is switcheG 
+on at tiPe t = 0  7he JraSh shows how the cXrrent throXJh the OaPS Yaries with tiPe
+
+2
+
+0
+CXrrent  A
+t  s
+0
+02
+04
+0
+08
+0
+8 A Gata OoJJer is XseG to PeasXre the cXrrent
  
-For a given applied load, which of the following statements is correct?
+Which oI the IoOOowinJ is the reason Ior XsinJ a Gata OoJJer in this e[SeriPent"
  
  
-A The extension is doubled because the spring constant is doubled.
+A it is Pore Srecise
  
  
-B The extension is doubled because the spring constant is halved. 
+B it can taNe reaGinJs in short tiPe interYaOs
  
  
-C The extension is halved because the spring constant is doubled.
+C it can taNe reaGinJs oYer a OonJ OenJth oI tiPe
  
  
-D The extension is halved because the spring constant is halved.
+D it can SOot a JraSh
+(Total for Question 8 = 1 mark)
+9 Which oI the IoOOowinJ is nXPericaOO\ eTXaO to the worN Gone on the OaPS in the 
+Iirst 0 s"
+ 
+ 
+A V × area XnGer JraSh
+ 
+ 
+B (area under graph)
+V
+ 
+ 
+C V × JraGient oI JraSh
+ 
+ 
+D (gradient of graph)
+V
+(Total for Question 9 = 1 mark)
+
+7
+*P51634A0728*
+Turn over    
+ 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA
+10 7he tePSeratXre oI a neJatiYe tePSeratXre coeIIicient therPistor is increaseG
+ 
+Which oI the IoOOowinJ has the Jreatest iPSact on the resistance oI the therPistor when 
+its tePSeratXre is increaseG"
+ 
+ 
+A increaseG Ninetic enerJ\ oI conGXction eOectrons
+ 
+ 
+B increaseG Oattice YiErations
+ 
+ 
+C increaseG nXPEer oI coOOisions Eetween conGXction eOectrons anG atoPs
+ 
+ 
+D increaseG nXPEer oI conGXction eOectrons
 (Total for Question 10 = 1 mark)
 TOTAL FOR SECTION A = 10 MARKS
-PMT
-7
-*P51632A0724*
-Turn over    
+
+8
+*P51634A0828*
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
 SECTION B
 Answer ALL questions in the spaces provided.
-11 A small stone is released at the surface of a lake.  Immediately after it is released the 
-UHVXOWDQWGRZQZDUGIRUFHRQWKHVWRQHLV × í N.  The stone initially accelerates 
-through the water and then reaches a steady downwards speed v as shown.
-stone
-water
-v
+11 A stXGent carrieG oXt an inYestiJation XsinJ conGXctinJ SXtt\  ConGXctinJ SXtt\ is a 
+PateriaO that is a JooG conGXctor anG can Ee PaGe into GiIIerent shaSes
  
-(a) Calculate v.
-(2)
-
-
-GLDPHWHURIVWRQH  × í m
+7he stXGent IorPeG the conGXctinJ SXtt\ into c\OinGers oI GiIIerent si]es  Coins were 
+SXsheG into the conGXctinJ SXtt\ at either enG so that crocoGiOe cOiSs coXOG Ee attacheG to 
+connect the conGXctinJ SXtt\ into a circXit
+crocoGiOe 
+cOiSs
+conGXctinJ SXtt\
+coin
+coin
+ 
+a 7he stXGent PaGe a c\OinGer oI conGXctinJ SXtt\ oI OenJth 00 P anG GiaPeter 90 PP
  
  
-viscosity of water = 9.0 × í Pa s
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-v = ......................................................
+CaOcXOate the resistance oI the c\OinGer oI conGXctinJ SXtt\
  
-(b) State one assumption made when calculating the answer to part (a).
-(1)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-(Total for Question 11 = 3 marks)
-PMT
-8
-*P51632A0824*
- 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA
-12 $ERDWKHDGVDFURVVDULYHUWRZDUGV;DWDVSHHGRIPVí as shown.  The speed of the 
-river from west to east is 0.55 m sí.
-75 m
-PVí
-0.55 m sí
-X
-Y
-north riverbank
-south riverbank
-N
-S
-W
-E
-Diagram not 
-to scale
- 
-The boat reaches the south riverbank at Y.
- 
-Determine the distance XY.
 (3)
  
-width of river = 75 m
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-XY = .......................................................
-(Total for Question 12 = 3 marks)
-PMT
+ 
+resistiYit\ oI conGXctinJ SXtt\ = 42 ×0–2 ȍ P
+ 
+
+
+
+
+
+Resistance = 
+
 9
-*P51632A0924*
+*P51634A0928*
 Turn over    
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
-13 A ball bearing moves across a horizontal bench towards a magnet as shown.
-ball bearing
-magnet
  
-The velocity-time graph for the horizontal motion of the ball bearing up to the point of 
-contact with the magnet is shown.
-0.50
-0.40
-0.30
-
-
-0.00
-
-
-0.3
-0.4
-0.5
-0.6
-0.7
-Time / s
-Velocity / m sí
-0.0
+E 7wo c\OinGers oI conGXctinJ SXtt\ are connecteG in SaraOOeO across a Eatter\  
+7he c\OinGers haYe the saPe OenJth EXt GiIIerent crosssectionaO areas
  
-(a) Explain the shape of the graph.
+ 
+([SOain wh\ the c\OinGer with the OarJer crosssectionaO area wiOO reach a hiJher 
+tePSeratXre than the other c\OinGer
 (3)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
- 
-(b) Calculate the maximum acceleration of the ball bearing.
-(3)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-Maximum acceleration = .......................................................
-(Total for Question 13 = 6 marks)
-PMT
+
+
+
+
+
+
+(Total for Question 11 = 6 marks)
+
 10
-*P51632A01024*
+*P51634A01028*
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
-14 The toughness of a sample of a material can be measured using an Izod impact test. 
- 
-(a) State what is meant by a tough material.
-(1)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
- 
-(b) The diagram shows an Izod impact tester.  A sample of the material is placed in the 
-tester as shown.  A pivoted hammer of mass m is released from a height H and strikes 
-the sample.  The sample breaks.  The height h to which the hammer rises after the 
-impact is measured.
-hammer pivot
-final position
-hammer
-start position
-H
-sample
-h
- 
- 
-(i) Name the point on the hammer to which the heights H and h are measured.
-(1)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
- 
- 
-(ii) State an equation for the energy transferred to the sample.
-(1)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-PMT
+BLANK PAGE
+
 11
-*P51632A01124*
+*P51634A01128*
 Turn over    
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
+12 ChePists Xse IOaPe tests to iGentiI\ the Sresence oI PetaOs in a sXEstance
  
-(c) The Izod impact test can be used to measure the toughness of steel at different 
-temperatures.  The toughness of a particular type of steel varies with temperature as 
-shown in the graph. 
-Toughness
-í
-í
+7he sXEstance is heateG in a IOaPe anG the resXOtinJ coOoXr oI the IOaPe is an inGication 
+oI the PetaO Sresent
+ 
+a SoPe oI the enerJ\ OeYeOs Ior an atoP oI a SarticXOar PetaO are shown
+(nerJ\  e9
 0
-50
-
-
-Temperature / °C
+–8
+–
+–
+–0
  
  
-The brittleness and malleability of the steel also vary with temperature.
+An eOectron in the atoP is e[citeG to the –8 e9 enerJ\ OeYeO  7he eOectron then 
+PaNes the transition to the – e9 enerJ\ OeYeO
  
  
-With reference to brittleness and malleability, explain how the toughness of this type 
-of steel varies with temperature.
+CaOcXOate the waYeOenJth oI the raGiation that woXOG Ee ePitteG as a resXOt oI this 
+transition
 (3)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-(Total for Question 14 = 6 marks)
-PMT
+
+
+
+
+
+
+WaYeOenJth = 
+ 
+E ([SOain wh\ sXEstances containinJ GiIIerent PetaOs wiOO SroGXce GiIIerent coOoXrs 
+oI IOaPes
+(2)
+
+
+
+
+(Total for Question 12 = 5 marks)
+
 12
-*P51632A01224*
+*P51634A01228*
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
-15 In a game of cricket, a player hits the ball, which takes path P.
+13 3oOarisinJ IiOters are oIten XseG when taNinJ ShotoJraShs oXtGoors
  
-Air resistance acted on the ball as it travelled through the air.  If there was no air resistance, 
-the ball would have followed path Q.
-path Q
-path P
-X
+/iJht IroP the sN\ is SartiaOO\ SOaneSoOariseG  A SoOarisinJ IiOter can Ee SOaceG in Iront 
+oI a caPera Oens to PaNe the sN\ aSSear GarNer  7he intensit\ oI the OiJht transPitteG 
+throXJh the SoOarisinJ IiOter is reGXceG coPSareG to the intensit\ withoXt the SoOarisinJ 
+IiOter as shown
  
-(a) (i) Draw a free-body force diagram for the ball when at the position marked X on 
-path P.
+a ([SOain what is Peant E\ SOaneSoOariseG OiJht
 (2)
- 
- *(ii) Explain the differences between path P and path Q.
-(4)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-PMT
+
+
+
+
+
 13
-*P51632A01324*
+*P51634A01328*
 Turn over    
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
  
-(b) The ball was given an initial velocity of 35 m síDWDQDQJOHRIWRWKHKRUL]RQWDO
-The horizontal distance from the player to the ‘boundary’ is 85 m.  The player scores 
-six ‘runs’ if the ball lands beyond the ‘boundary’ before it bounces. 
+E 7he OiJht IroP the sN\ is transPitteG throXJh the SoOarisinJ IiOter into the caPera  
+As the SoOarisinJ IiOter is rotateG the intensit\ oI the OiJht transPitteG throXJh the 
+SoOarisinJ IiOter Yaries as shown
+,ntensit\ oI  
+OiJht transPitteG
+AnJOe oI rotation oI 
+SoOarisinJ IiOter  GeJrees
+0
+90
+80
+20
+0
+0
  
  
-Determine whether six ‘runs’ will be scored.  Ignore the effects of air resistance.
+([SOain wh\ the intensit\ oI the OiJht transPitteG throXJh the SoOarisinJ IiOter Yaries 
+as shown
 (4)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-(Total for Question 15 = 10 marks)
-PMT
+
+
+
+
+
+
+
+
+ 
+c SXJJest wh\ the cOoXGs Gon¶t aSSear to GarNen as PXch as the sN\ when YieweG 
+throXJh the SoOarisinJ IiOter
+(1)
+
+
+(Total for Question 13 = 7 marks)
+
 14
-*P51632A01424*
+*P51634A01428*
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
-16 (a) A student states Newton’s first law of motion as 
-If there is no external force, there will be no motion.
+14 7he ShotoJraSh shows an iceEerJ
  
+A EeaP oI OiJht IroP the SXn traYeOs throXJh the toS Oa\er oI ice anG is inciGent on an air 
+EXEEOe  7he GiaJraP shows the Sath oI two ra\s oI OiJht within the EeaP ra\ A anG ra\ %
+air EXEEOe
+ra\ A
+ra\ %
+ice
+ș
+EeaP oI OiJht 
+IroP the SXn
+1ot to scaOe
  
-Criticise this statement.
-(3)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-PMT
+7he reIractiYe inGe[ oI ice is 
+ 
+a CaOcXOate the sSeeG oI OiJht in ice
+(2)
+
+
+
+
+SSeeG oI OiJht in ice = 
+
 15
-*P51632A01524*
+*P51634A01528*
 Turn over    
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
  
- *(b) The diagrams show a person pushing a trolley and pulling a trolley. 
+E ([SOain wh\ ra\ % IoOOows the Sath shown as it enters the air EXEEOe
+(2)
+
+
+
+
+ 
+c Ra\ A is totaOO\ internaOO\ reIOecteG at the sXrIace oI the air EXEEOe
  
  
-The angle ș between the arms of the person and the horizontal is the same for both 
-pushing and pulling.  Corresponding diagrams showing the forces on the trolley for 
-pushing and pulling are also shown.
-pulling
-normal contact force
-weight
-friction
-force of person 
-on trolley F௘ƍm
-pushing
-normal contact force
-weight
-friction
-force of person 
-on trolley Fm
+DeterPine the PiniPXP si]e oI the anJOe ș
  
- 
-It can be assumed that the frictional force between the trolley and the ground is 
-proportional to the normal contact force of the ground on the trolley. 
- 
- 
-Explain why pulling the trolley a certain distance requires the person to do less work 
-than pushing the trolley the same distance. 
-(5)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-(Total for Question 16 = 8 marks)
-PMT
+(2)
+
+
+
+
+0iniPXP si]e oI anJOe ș= 
+(Total for Question 14 = 6 marks)
+
 16
-*P51632A01624*
+*P51634A01628*
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
-17 A student determined the Young modulus of a material, in the form of a wire, using the 
-equipment shown.  A control wire, with a constant load, was used as a comparison for 
-measuring the extension of the wire under test.
-control wire
-spirit level
-constant load
-wire under test
-micrometer
-applied load
+15 7he JraSh shows how the cXrrent I throXJh a IiOaPent OaPS Yaries with the 
+SotentiaO GiIIerence V aSSOieG across it
+I
+V
  
-Every time a known weight was added to the applied load the micrometer was adjusted 
-until the spirit level was horizontal.  The movement of the applied load was the same as 
-the movement of the micrometer.
- 
-(a) List any additional measurements that are required for the student to determine a 
-value for the Young modulus of the material.
-(2)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
- 
-(b) The student plotted a graph of the applied load against the extension of the wire.
- 
- 
-(i) Sketch the graph that you would expect the student to obtain.
-(1)
-Applied load
-Extension
-PMT
-17
-*P51632A01724*
-Turn over    
- 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA
- 
- 
-(ii) Explain how the student can use the graph to determine the Young modulus of the material.
-(2)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
- 
-(c) A simpler method to determine the Young modulus of a material in the form of a wire 
-is shown.
- 
- 
-The position of a marker along a metre rule is recorded each time the applied load is increased.
-G clamp
-applied load
-marker
-metre rule
-wire under test
- 
- 
-Explain two advantages of using the first method, rather than the second method, to 
-determine the Young modulus.
-(4)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-(Total for Question 17 = 9 marks)
-PMT
-18
-*P51632A01824*
- 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA
-18 The flow of the blood around the body is mostly laminar.  The speed of the blood in the 
-body is greatest on leaving the heart and at this point turbulent flow can occur.
- 
-(a) Add to the diagrams to show laminar flow and turbulent flow.
-(2)
-Laminar flow
-Turbulent flow
-  
-(b) A student wishes to estimate the power output P of the heart.  He argues that the heart 
-has to pump out blood at a speed v and raise it to a height h above the heart.
- 
- 
-He proposes the following equation for P.
-P = 1
-2 ȡ4Y + ȡ4JK
- 
- 
-where 4 is the volume of blood passing a point per second and ȡ is the density of the blood.
- 
- 
-(i) Derive this equation for P using the principle of conservation of energy.
-(4)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-PMT
-19
-*P51632A01924*
-Turn over    
- 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA
- 
- 
-(ii) Calculate the power output P of the heart when pumping blood to a height of 0.40 m 
-above the heart.  Assume that the speed of the blood has not changed since leaving 
-the heart.
-(3)
-
-
- ȡ NJPí
-
-
- 4 = 95 cm3 sí
- 
- 
- v = 0.45 m sí
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-P = .......................................................
- 
- (iii) Suggest why, in practice, P will have to be greater than the value calculated in (b)(ii).
-(2)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-(Total for Question 18 = 11 marks)
-PMT
-20
-*P51632A02024*
- 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA
-19 An underwater system for detecting earthquakes is placed on the seabed.  The system 
-LQFOXGHVDSUHVVXUHVHQVRUDQGJODVVVSKHUHV7KHV\VWHPLVFRQQHFWHGWRDGHWDFKDEOH
-anchor.  Regular signals are sent, via satellite, to a central control station.
-connecting 
-chain
-glass sphere
-seabed
-pressure sensor
-anchor
- 
-(a) The system and anchor are released just below the surface of the sea.  They accelerate 
-for a few seconds and then fall to the seabed at a constant velocity.
- 
- 
-(i) Calculate the initial acceleration of the system and anchor. 
-(3)
-
-
- WRWDOXSWKUXVWDFWLQJRQWKHV\VWHPDQGDQFKRU 1
- 
- 
- total mass of system and anchor = 470 kg
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-Initial acceleration = .......................................................
- 
- 
-(ii) Explain why, after a few seconds, the system and anchor fall to the seabed at a 
-constant velocity.
-(2)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-PMT
-21
-*P51632A02124*
- 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA 
-DO NOT WRITE IN THIS AREA
-Turn over    
- 
- (iii) Calculate the drag force acting on the system and anchor as they fall at a constant velocity.
-(1)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-Drag force = .......................................................
- 
-(b) The system is re-floated every two years so that the batteries can be replaced.   
-To re-float the system, the anchor is detached from the system and the glass spheres 
-cause the system to rise to the surface of the water, leaving the anchor behind.
-
-
-7KHWRWDOXSWKUXVWRQWKHV\VWHPGXHWRWKHJODVVVSKHUHVLV1,WFDQEH
-assumed that the upthrust on the rest of the system is negligible.
- 
- 
-Calculate the diameter of one glass sphere.
+a ([SOain the shaSe oI the JraSh in terPs oI SarticOe EehaYioXr
 (5)
-
-
-GHQVLW\RIVHDZDWHU NJPí
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-Diameter of one glass sphere = .......................................................
-PMT
-22
-*P51632A02224*
+
+
+
+
+
+
+
+
+
+
+
+17
+*P51634A01728*
+Turn over    
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
  
-(c) When selecting the material for the connecting chain, all the forces that act on the 
-chain are considered.
+E 7he cXrrentSotentiaO GiIIerence JraSh Ior a SarticXOar IiOaPent OaPS is shown EeOow
+00
+00
+400
+00
+200
+00
+I  PA
+V  9
+0
+0
+20
+0
+40
+0
+0
+0
+80
  
  
-(i) Explain why the connecting chain should be made of a high strength material.
+7his IiOaPent OaPS is connecteG across a Eatter\ oI ePI 0 9 as shown EeOow
+0 9
+9
+ 
+ 
+7he YoOtPeter reaGinJ is 42 9
+ 
+ 
+DeterPine the internaO resistance oI the Eatter\
+(3)
+
+
+
+
+
+,nternaO resistance = 
+(Total for Question 15 = 8 marks)
+
+18
+*P51634A01828*
+ 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA
+16 7he TXaOit\ oI the soXnG hearG E\ Oisteners at a concert GeSenGs on the GesiJn oI the 
+concert haOO
+ 
+a 7wo OoXGsSeaNers S anG S2 are connecteG to the saPe soXrce  7he\ are SOaceG 
+a sPaOO Gistance aSart in a concert haOO  7he OoXGness oI the soXnG hearG IroP the 
+sSeaNers Yaries throXJhoXt the concert haOO
+S
+S2
+A
+ 
+ 
+3oint A is 0 P IroP S anG 400 P IroP S2
+ 
+ 
+S anG S2 ePit a soXnG oI IreTXenc\  +]
+ 
+ 
+([SOain wh\ the soXnG hearG at A wiOO Ee TXiet  <oXr answer shoXOG incOXGe 
+a caOcXOation
+(4)
+ 
+ 
+sSeeG oI soXnG in air = 40 P s–
+
+
+
+
+
+
+
+
+
+19
+*P51634A01928*
+Turn over    
+ 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA
+ 
+E 7he IorPation oI stanGinJ waYes within the concert haOO Pa\ aOso create Soints where 
+the soXnG hearG is OoXG or TXiet  7wo PethoGs XseG to SreYent the IorPation oI 
+stanGinJ waYes are XsinJ soIt IaErics on the waOOs or XsinJ tiOes SOaceG on the waOOs at 
+Yar\inJ anJOes
+ 
+ 
+SXJJest how each oI these two PethoGs reGXces the IorPation oI stanGinJ waYes
+(3)
+
+
+
+
+
+
+(Total for Question 16 = 7 marks)
+
+20
+*P51634A02028*
+ 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA
+17 7he ShotoJraSh shows a new GesiJn oI car that can traYeO with PiniPaO oSeration IroP 
+the GriYer coPSareG to a conYentionaO car
+ 
+7he new car contains s\stePs to Getect other YehicOes  2ne s\steP Xses a SXOseecho 
+techniTXe with Oaser OiJht anG another s\steP Xses the DoSSOer eIIect with PicrowaYes
+ 
+a 2ne oI these new cars traYeOs EehinG a trXcN  %oth YehicOes are traYeOOinJ at the 
+saPe sSeeG
+ 
+ 
+3XOses oI Oaser OiJht are transPitteG IroP the new car anG the tiPe taNen Ior each 
+reIOecteG SXOse to retXrn is PeasXreG
+ 
+ 
+7he tiPe Eetween a SXOse EeinJ transPitteG anG retXrninJ is PeasXreG to Ee 2 × 0– s
+ 
+ 
+CaOcXOate the Gistance Eetween the new car anG the trXcN
+(3)
+
+
+
+
+
+
+Distance = 
+
+21
+*P51634A02128*
+Turn over    
+ 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA
+ 
+E 7he sSeeG oI the trXcN Gecreases
+ 
+ 
+i ([SOain how the new car Xses the DoSSOer eIIect with PicrowaYes to Getect that 
+the sSeeG oI the trXcN has GecreaseG
+(3)
+
+
+
+
+
+
+
+ 
+ 
+ii 7he new car aXtoPaticaOO\ aSSOies the EraNes when it Getects that the sSeeG oI the 
+trXcN has GecreaseG
+ 
+ 
+ ([SOain wh\ the introGXction oI the new car Pa\ reGXce roaG traIIic acciGents
+(3)
+
+
+
+
+
+
+(Total for Question 17 = 9 marks)
+
+22
+*P51634A02228*
+ 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA
+18 a A 90 9 Eatter\ oI neJOiJiEOe internaO resistance is connecteG as shown
+90 9
+20 ȍ
+0 ȍ
+ 
+ 
+i CaOcXOate the SotentiaO GiIIerence SG across the 20 ȍ resistor
 (2)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
+
+
+
+
+SG = 
  
  
-(ii) Suggest what causes an additional force on the connecting chain when the system 
-is on the seabed.
-(1)
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-...................................................................................................................................................................................................................................................
-(Total for Question 19 = 14 marks)
+ii A stXGent aGGeG to the circXit as shown EeOow in orGer to GeterPine the resistance 5
+oI a resistor
+90 9
+ 9
+R
+20 ȍ
+0 ȍ
+ 
+ 
+ As the stXGent aGMXsteG the YariaEOe resistor the reaGinJ on the YoOtPeter 
+chanJeG  When the YariaEOe resistor haG a resistance oI 29 ȍ  the reaGinJ on 
+the YoOtPeter was 0 9  7his haSSeneG EecaXse the SG across the YariaEOe resistor 
+was eTXaO to the SG across the 20 ȍ resistor
+ 
+ 
+ Show that the YaOXe oI R is aEoXt 00 ȍ
+(2)
+
+
+
+
+
+23
+*P51634A02328*
+ 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA
+Turn over    
+ 
+E A GiIIerent IorP oI the circXit is shown EeOow  7he 20 ȍ anG 0 ȍ resistors were 
+reSOaceG with a wire ;< oI OenJth 000 P  R is 00 ȍ anG the YariaEOe resistor was 
+aOtereG to a GiIIerent YaOXe
+90 9
+SroEe
+wire
+9
+R
+00 ȍ
+;
+W
+<
+ 
+ 
+i 7he stXGent PoYeG the SroEe attacheG to the YoOtPeter aOonJ the wire XntiO at W the 
+reaGinJ on the YoOtPeter was 0 9  7his occXrreG when the OenJth ;W was 0 cP
+ 
+ 
+ CaOcXOate the resistance oI the YariaEOe resistor assXPinJ that the wire ;< has a 
+XniIorP crosssectionaO area
+(2)
+
+
+Resistance oI the YariaEOe resistor = 
+ 
+ 
+ii 7he stXGent GiscoYereG that the wire was thinner Eetween ; anG W than it was 
+Eetween W anG <
+ 
+ 
+ ([SOain wh\ this resXOts in an error in the caOcXOateG YaOXe oI the resistance oI the 
+YariaEOe resistor
+(2)
+
+
+
+
+ 
+ iii DescriEe how the stXGent coXOG checN that the GiaPeter oI the wire is XniIorP
+(3)
+
+
+
+
+
+(Total for Question 18 = 11 marks)
+
+24
+*P51634A02428*
+ 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA
+19 A JoOG OeaI eOectroscoSe is a GeYice that can Ee XseG to Getect charJe  7he GeIOection oI 
+the JoOG OeaI GeSenGs on the aPoXnt oI charJe on the ]inc SOate anG the conGXctinJ roG
+insXOation
+]inc SOate
+JoOG OeaI
+conGXctinJ roG
+ 
+,n a GePonstration oI the ShotoeOectric eIIect a teacher charJeG the ]inc SOate with a 
+neJatiYe charJe anG the JoOG OeaI was GeIOecteG
+ 
+When XOtraYioOet raGiation oI IreTXenc\ 20 × 0 +] was shone onto the ]inc SOate the 
+GeIOection oI the JoOG OeaI reGXceG
+ 
+a i ([SOain wh\ the GeIOection oI the JoOG OeaI reGXceG  <oXr answer shoXOG incOXGe 
+a caOcXOation
+(4)
+ 
+ 
+ worN IXnction Ior ]inc = 9 × 0–9 J
+
+
+
+
+
+
+
+25
+*P51634A02528*
+ 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA
+ 
+ 
+ii ([SOain what woXOG Ee oEserYeG with the JoOG OeaI eOectroscoSe iI XOtraYioOet 
+raGiation oI the saPe IreTXenc\ EXt with a Oower intensit\ was XseG
+(4)
+
+
+
+
+
+
+
+
+ 
+E ,n the earO\ 20th centXr\ the waYe PoGeO was JeneraOO\ acceSteG as an e[SOanation 
+oI the natXre oI OiJht
+ 
+ 
+([SOain wh\ the waYe PoGeO cannot e[SOain the ShotoeOectric eIIect
+(3)
+
+
+
+
+
+
+
+
+(Total for Question 19 = 11 marks)
 TOTAL FOR SECTION B = 70 MARKS 
 TOTAL FOR PAPER = 80 MARKS
-PMT
-23
+
+26
+*P51634A02628*
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
-*P51632A02324*
 BLANK PAGE
-PMT
-24
-*P51632A02424*
+
+27
+*P51634A02728*
  
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA 
 DO NOT WRITE IN THIS AREA
 List of data, formulae and relationships
-Acceleration of free fall 
-J  P V± 
-(close to Earth’s surface)
-Electron charge 
-e ±×±C
-Electron mass 
-me ×±kg
-(OHFWURQYROW
- H9 ×±J
-Gravitational field strength 
-J  1 NJ± 
-(close to Earth’s surface)
-Planck constant 
-h = 6.63 ×–34J s
-Speed of light in a vacuum 
-c = 3.00 ×8m s±
+AcceOeration oI Iree IaOO 
+ g = 98 P s–2 
+cOose to (arth¶s sXrIace
+(Oectron charJe 
+ e = –0 î 0–9C
+(Oectron Pass                                            me = 9 î 0–NJ
+(OectronYoOt                                               e9 = 0 î 0–9J
+*raYitationaO IieOG strenJth                        g = 98 1 NJ– 
+cOose to (arth¶s sXrIace
+3OancN constant                                      h =  î 0–4J s
+SSeeG oI OiJht in a YacXXP 
+ c = 00 î 08P s–
 Unit 1
 Mechanics
  
-Kinematic equations of motion 
-v = u + at
- 
- 
-s = ut + ½at
- 
- 
-v = u + as
- 
-Forces 
-ȈF = ma
+.inePatic eTXations oI Potion 
+ Y XDW
 
 
-J )P
+V XW½at2
+ 
+ 
+ v2 X22as
+
+Forces
+Ȉ) PD
 
 
-: PJ
+J )P
+
+
+: PJ
+
+WorN anG enerJ\ 
+ǻ: )ǻs
+
+
+(N ½mv2
  
-Work and energy 
-ǻW = Fǻs
  
- 
-Ek = ½mv
- 
- 
-ǻEgrav PJǻh
+ǻ(JraY PJǻh
 Materials
  
-Stokes’ law 
-F = 6Șrv
+StoNes¶ Oaw 
+F = Șrv
+
++ooNe¶s Oaw
+) Nǻx
+
+Densit\
+ȡ P9
+
+3ressXre
+S )$
+
+<oXnJ PoGXOXs
+( ıİ where
  
-Hooke’s law 
-F = kǻx
  
-Density 
-ȡ P9
+Stress ı= )$
+
+
+Strainİ ǻ[[
+
+(Oastic strain enerJ\ 
+(eO ½Fǻx
+Turn over    
+
+28
+*P51634A02828*
  
-Pressure
-S )$
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA 
+DO NOT WRITE IN THIS AREA
+Unit 2 
+:DYHV
  
-Young modulus 
-E = ıİ where
+WaYe sSeeG 
+Y IȜ
+
+ReIractiYe inGe[ 
+ȝ2 = sin LsinU = vY2
+(OHFWULFLW\
  
-Stress ı = )$
+3otentiaO GiIIerence 
+9 :4
+
+Resistance
+5 9,
+
+(OectricaO Sower enerJ\ anG  
+3 9,
+
+eIIicienc\ 
+3 , 2R
+
+
+3 9 2R
+
+
+: 9,W
+
+
+ eIIicienc\ = useful energy output
+total energy input
+ × 00
  
-Strain İ = ǻ[[
  
-Elastic strain energy 
-Eel = ½Fǻx
-PMT
+ eIIicienc\ = useful power output
+total power input
+ × 00
+
+ResistiYit\
+5 ȡO$
+
+CXrrent
+, ǻ4ǻt
+ 
+ 
+,= QTY$
+
+Resistors in series
+5 = R + R2 + R
+ 
+Resistors in SaraOOeO 
+1
+1
+1
+1
+1
+2
+3
+R
+R
+R
+R
+=
++
++
+4XDQWXPSK\VLFV
+
+3hoton PoGeO 
+( KI
+ 
+(instein¶s ShotoeOectric  
+KI R½mv2
+Pa[
+ 
+eTXation

@@ -542,12 +542,12 @@ not a stamp, nothing is rendered, leave the file alone.
 
 ## 11. Current state (2026-11-29)
 
-- 24 solved papers in `public/papers/`, all matching `papers.lock.json`.
+- 25 solved papers in `public/papers/`, all matching `papers.lock.json`.
   - WPH11 (new spec): Oct 2023, Jun 2023, Jun 2020, Jan 2020
   - WPH01 (old spec): Jan 2014 to Jun 2019, 14 papers
   - 6PH01 (GCE): Jun 2016
   - WPH12 (new spec Unit 2): Jan 2020
-  - WPH02 (old spec Unit 2): Jun 2016, Jan 2017, Jun 2017, Jan 2018
+  - WPH02 (old spec Unit 2): Jun 2016, Jan 2017, Jun 2017, Jan 2018, Jun 2018
 - WPH02 QP archive: 14 clean papers, 2014 Jan to 2019 Jun, in
   `work/qp-archive/wph02/` with manifest, raw originals and contact sheet.
   On 2026-11-29 the hidden XtremePapers vector URL stamp was removed from 8
@@ -558,7 +558,14 @@ not a stamp, nothing is rendered, leave the file alone.
   the crop-from-mark-scheme drawing rule (no draw questions in this paper, and
   the MS carries no drawings, so nothing was cropped or hand drawn). The
   shipped file was repaired once on 2026-11-29 for the vector stamp incident.
-- Next candidates: WPH02 Oct 2017, Jun 2018, Oct 2018, Jan 2019,
+- Most recent build: WPH02 June 2018 (P51634A), 28 pages, generator
+  `scripts/make_solved_wph02_2018june.py`, all eight gates passed. No draw
+  questions in this paper and the MS carries no drawings, so nothing was
+  cropped or hand drawn. This paper has nine structured questions (11 to 19),
+  not the usual eight, and its 18(a)(ii) show-that target (about 300 ohm)
+  disagrees with its own mark scheme answer (270 ohm), which the examiner
+  report explicitly blesses as the correct calculation, see section 8.
+- Next candidates: WPH02 Oct 2017, Oct 2018, Jan 2019,
   Jun 2019 (QPs already archived), then the earlier WPH02 sessions.
 
 ---
