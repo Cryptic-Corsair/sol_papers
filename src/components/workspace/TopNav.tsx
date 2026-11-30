@@ -38,10 +38,29 @@ const TopNav = memo(function TopNav({ theme, onTheme, onSearch, onAbout }: TopNa
           aria-label="Solved Papers, back to top"
         >
           <svg viewBox="0 0 28 28" className="h-6 w-6 shrink-0" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M1.5 1.5H12.5V12.5H1.5Z M16 1.5L26.5 12.5H16Z M1.5 16H12L12 26.5Z M16 16H26.5V26.5H16Z"
-            />
+            <defs>
+              <radialGradient id="logo-mesh-a" cx="18%" cy="12%" r="92%">
+                <stop offset="0%" stopColor="var(--unit-coral)" />
+                <stop offset="58%" stopColor="var(--rust)" />
+                <stop offset="100%" stopColor="var(--unit-violet)" />
+              </radialGradient>
+              <radialGradient id="logo-mesh-b" cx="88%" cy="8%" r="100%">
+                <stop offset="0%" stopColor="var(--unit-amber)" />
+                <stop offset="100%" stopColor="var(--unit-coral)" />
+              </radialGradient>
+              <radialGradient id="logo-mesh-c" cx="10%" cy="90%" r="100%">
+                <stop offset="0%" stopColor="var(--unit-green)" />
+                <stop offset="100%" stopColor="var(--rust)" />
+              </radialGradient>
+              <radialGradient id="logo-mesh-d" cx="100%" cy="100%" r="100%">
+                <stop offset="0%" stopColor="var(--unit-violet)" />
+                <stop offset="100%" stopColor="var(--unit-coral)" />
+              </radialGradient>
+            </defs>
+            <path fill="url(#logo-mesh-a)" d="M1.5 1.5H12.5V12.5H1.5Z" />
+            <path fill="url(#logo-mesh-b)" d="M16 1.5L26.5 12.5H16Z" />
+            <path fill="url(#logo-mesh-c)" d="M1.5 16H12L12 26.5Z" />
+            <path fill="url(#logo-mesh-d)" d="M16 16H26.5V26.5H16Z" />
           </svg>
         </button>
 
