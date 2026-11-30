@@ -19,6 +19,7 @@ export type Variant = {
   code: string
   spec: string
   title: string
+  unitName: string
   color: UnitColor
   papers: Paper[]
 }
@@ -41,6 +42,7 @@ export const UNITS: Unit[] = [
         code: 'WPH11',
         spec: 'New spec',
         title: 'International A Level · current specification',
+        unitName: 'Mechanics & Materials',
         color: 'coral',
         papers: [
           { code: 'WPH11/01', session: 'October 2023', href: '/papers/wph11-2023-oct-solved.pdf', qp: '/qp/wph11-2023-oct-qp.pdf', pages: 24, marks: 80 },
@@ -54,6 +56,7 @@ export const UNITS: Unit[] = [
         code: 'WPH01',
         spec: 'Old spec',
         title: 'International A Level · legacy specification',
+        unitName: 'Physics on the Move',
         color: 'green',
         papers: [
           { code: 'WPH01/01', session: 'June 2019', href: '/papers/wph01-2019-june-solved.pdf', qp: '/qp/wph01-2019-june-qp.pdf', pages: 24, marks: 80 },
@@ -77,6 +80,7 @@ export const UNITS: Unit[] = [
         code: '6PH01',
         spec: 'GCE',
         title: 'GCE A Level · legacy specification',
+        unitName: 'Physics on the Move',
         color: 'violet',
         papers: [
           { code: '6PH01/01', session: 'June 2016', href: '/papers/6ph01-2016-june-solved.pdf', qp: '/qp/6ph01-2016-june-qp.pdf', pages: 24, marks: 80 },
@@ -93,6 +97,7 @@ export const UNITS: Unit[] = [
         code: 'WPH12',
         spec: 'IAL',
         title: 'International A Level · current specification',
+        unitName: 'Physics at Work',
         color: 'amber',
         papers: [
           { code: 'WPH12/01', session: 'January 2020', href: '/papers/wph12-2020-jan-solved.pdf', qp: '/qp/wph12-2020-jan-qp.pdf', pages: 24, marks: 80 },
@@ -103,6 +108,7 @@ export const UNITS: Unit[] = [
         code: 'WPH02',
         spec: 'Old spec',
         title: 'International A Level · legacy specification',
+        unitName: 'Physics at Work',
         color: 'green',
         papers: [
           { code: 'WPH02/01', session: 'June 2018', href: '/papers/wph02-2018-june-solved.pdf', qp: '/qp/wph02-2018-june-qp.pdf', pages: 28, marks: 80 },
