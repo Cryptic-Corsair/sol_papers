@@ -8,87 +8,103 @@
  */
 
 :root {
-  --paper: #fff6ea;
-  --card: #fffdf7;
-  --card-2: #fbf1e2;
-  --ink: #3d2b1f;
-  --muted: #947d69;
-  --faint: #c5b2a3;
-  --rust: #a15c42;
-  --coral: #ff6b6b;
-  --coral-ink: #aa4e48;
-  --blush: #ffe9e7;
-  --badge: #493326;
-  --badge-ink: #fff6ea;
-  --tan: #d6c19a;
-  --night-card: #32251b;
+  --paper: #201e19;
+  --card: #2b2922;
+  --card-2: #363228;
+  --ink: #f4efe3;
+  --muted: #b2a68f;
+  --faint: #817661;
+  --rust: #d6b17a;
+  --coral: #c98d70;
+  --coral-ink: #30251e;
+  --blush: #49392e;
+  --badge: #e6c99a;
+  --badge-ink: #30271d;
+  --tan: #514735;
+  --night-card: #26231d;
   --night-border: rgba(255, 255, 255, 0.08);
-  --night-ink: #fdf3e7;
-  --night-muted: #a0978d;
-  --dot: rgba(61, 43, 31, 0.05);
+  --night-ink: #f4efe3;
+  --night-muted: #a99d87;
+  --dot: rgba(244, 239, 227, 0.035);
+  --unit-coral: #d98b78;
+  --unit-green: #91b39a;
+  --unit-violet: #b5a0d8;
+  --unit-amber: #d8b36f;
 }
 
 [data-theme='light'] {
-  --paper: #fff6ea;
-  --card: #fffdf8;
-  --card-2: #fff3ec;
-  --ink: #40291f;
-  --muted: #97705f;
-  --faint: #c9a895;
-  --rust: #b2553d;
-  --coral: #ff6b6b;
-  --coral-ink: #a94741;
-  --blush: #ffe9e7;
-  --badge: #55382b;
-  --badge-ink: #fff6ea;
-  --tan: #f3e2d3;
-  --night-card: #3a2a20;
+  --paper: #f5f2ed;
+  --card: #fffdfa;
+  --card-2: #eee9e1;
+  --ink: #292722;
+  --muted: #777168;
+  --faint: #a59e93;
+  --rust: #a85e45;
+  --coral: #c96d5b;
+  --coral-ink: #87483d;
+  --blush: #f4e6e0;
+  --badge: #302c27;
+  --badge-ink: #fffaf2;
+  --tan: #e5d9c9;
+  --night-card: #39332c;
   --night-border: rgba(255, 255, 255, 0.08);
-  --night-ink: #fdf3e7;
-  --night-muted: #a89689;
-  --dot: rgba(64, 41, 31, 0.05);
+  --night-ink: #f7f0e7;
+  --night-muted: #b7a99a;
+  --dot: rgba(41, 39, 34, 0.035);
+  --unit-coral: #b95e4f;
+  --unit-green: #477c60;
+  --unit-violet: #75609c;
+  --unit-amber: #93651e;
 }
 
 [data-theme='night'] {
-  --paper: #17131d;
-  --card: #30263d;
-  --card-2: #3a2e4b;
-  --ink: #faf7fc;
-  --muted: #a79bc0;
-  --faint: #6f6488;
-  --rust: #e0c4eb;
-  --coral: #e0c4eb;
-  --coral-ink: #2c2237;
-  --blush: #43355a;
-  --badge: #e0c4eb;
-  --badge-ink: #2c2237;
-  --tan: #43355a;
-  --night-card: #221b2e;
-  --night-border: rgba(255, 255, 255, 0.07);
-  --night-ink: #f1eaf8;
-  --night-muted: #9d92b3;
-  --dot: rgba(250, 247, 252, 0.06);
+  --paper: #15171b;
+  --card: #202329;
+  --card-2: #292e35;
+  --ink: #f0f1ed;
+  --muted: #a5abb2;
+  --faint: #737b84;
+  --rust: #c5a8e8;
+  --coral: #d49aab;
+  --coral-ink: #f0dce2;
+  --blush: #3b303b;
+  --badge: #c5a8e8;
+  --badge-ink: #211c29;
+  --tan: #393343;
+  --night-card: #1b1e24;
+  --night-border: rgba(255, 255, 255, 0.08);
+  --night-ink: #f0f1ed;
+  --night-muted: #a5abb2;
+  --dot: rgba(240, 241, 237, 0.035);
+  --unit-coral: #e0a0ae;
+  --unit-green: #91c2a1;
+  --unit-violet: #c1ade8;
+  --unit-amber: #e2bd7d;
 }
 
 [data-theme='dune'] {
-  --paper: #1e1b16;
-  --card: #2e2820;
-  --card-2: #3a3226;
-  --ink: #fcf8ee;
-  --muted: #a39781;
-  --faint: #6e6454;
-  --rust: #ecc79d;
-  --coral: #ecc79d;
-  --coral-ink: #322a1e;
-  --blush: #443a2b;
-  --badge: #ecc79d;
-  --badge-ink: #322a1e;
-  --tan: #443a2b;
-  --night-card: #262019;
-  --night-border: rgba(255, 255, 255, 0.07);
-  --night-ink: #f4ecdf;
-  --night-muted: #a39781;
-  --dot: rgba(252, 248, 238, 0.06);
+  --paper: #201e19;
+  --card: #2b2922;
+  --card-2: #363228;
+  --ink: #f4efe3;
+  --muted: #b2a68f;
+  --faint: #817661;
+  --rust: #d6b17a;
+  --coral: #c98d70;
+  --coral-ink: #f1d8c8;
+  --blush: #49392e;
+  --badge: #e6c99a;
+  --badge-ink: #30271d;
+  --tan: #514735;
+  --night-card: #26231d;
+  --night-border: rgba(255, 255, 255, 0.08);
+  --night-ink: #f4efe3;
+  --night-muted: #a99d87;
+  --dot: rgba(244, 239, 227, 0.035);
+  --unit-coral: #d99a7e;
+  --unit-green: #a3b58a;
+  --unit-violet: #b8a5c9;
+  --unit-amber: #dfbd7d;
 }
 
 @theme inline {
@@ -211,6 +227,16 @@
     border-radius: 9999px;
   }
 }
+
+/* Theme-aware semantic accents used by unit labels and chips. */
+.unit-text-coral { color: var(--unit-coral); }
+.unit-text-green { color: var(--unit-green); }
+.unit-text-violet { color: var(--unit-violet); }
+.unit-text-amber { color: var(--unit-amber); }
+.unit-chip-coral { color: var(--unit-coral); background: color-mix(in srgb, var(--unit-coral) 14%, var(--card)); }
+.unit-chip-green { color: var(--unit-green); background: color-mix(in srgb, var(--unit-green) 14%, var(--card)); }
+.unit-chip-violet { color: var(--unit-violet); background: color-mix(in srgb, var(--unit-violet) 14%, var(--card)); }
+.unit-chip-amber { color: var(--unit-amber); background: color-mix(in srgb, var(--unit-amber) 14%, var(--card)); }
 
 /* Shared, theme-aware atmospheric wash for primary sections and cards. */
 .atmospheric-card {
