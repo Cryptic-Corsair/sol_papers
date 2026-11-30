@@ -41,62 +41,70 @@ const PaperRow = memo(function PaperRow({
   onPreview,
 }: PaperRowProps) {
   return (
-    <div className="group flex items-center gap-3 py-3.5 transition-colors sm:gap-4 sm:py-4">
-      {/* tick */}
+    <article
+      className={`group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-2xl border border-transparent px-2.5 py-3 transition-all duration-200 hover:border-ink/[0.07] hover:bg-ink/[0.025] sm:gap-x-4 sm:px-3 sm:py-3.5 ${ticked ? 'bg-ink/[0.025]' : ''}`}
+    >
       <button
         type="button"
         onClick={() => onTick(paper.href)}
         aria-pressed={ticked}
         aria-label={ticked ? `Untick ${paper.session} paper` : `Tick ${paper.session} paper`}
-        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 transition-all active:scale-95 sm:h-11 sm:w-11 ${
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border transition-all active:scale-95 sm:h-10 sm:w-10 ${
           ticked
-            ? 'border-coral bg-coral text-white shadow-[0_6px_16px_-6px_rgba(255,107,107,0.7)]'
-            : 'border-ink/15 text-transparent hover:border-coral/70 hover:bg-coral/5'
+            ? `border-transparent ${UNIT_CHIP[variantColor]}`
+            : 'border-ink/20 text-transparent hover:border-ink/40 hover:bg-ink/[0.04]'
         }`}
       >
-        <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+        <Check className="h-4 w-4" strokeWidth={2.8} aria-hidden="true" />
       </button>
 
-      {/* title */}
       <button
         type="button"
         onClick={() => onPreview(paper)}
-        className="min-w-0 flex-1 text-left"
+        className="min-w-0 py-0.5 text-left"
         aria-label={`Preview ${paper.session} solved paper`}
       >
-        <p className="truncate font-sans text-base font-bold text-ink sm:text-lg">
-          {paper.session} · Paper 1
-        </p>
-        <p className="mt-0.5 truncate text-sm text-muted sm:text-[15px]">
-          worked against {paper.session} MS
-        </p>
+        <span className="block truncate font-display text-base font-semibold tracking-tight text-ink sm:text-lg">
+          {paper.session} <span className="font-sans font-medium text-ink/55">· Paper 1</span>
+        </span>
+        <span className="mt-0.5 block truncate text-xs font-medium text-muted sm:text-sm">
+          Worked against {paper.session} mark scheme
+        </span>
+        <span className="mt-1.5 block text-[11px] font-semibold tracking-wide text-muted md:hidden">
+          {paper.pages} pages <span className="mx-1 text-faint">/</span> {paper.marks} marks
+        </span>
       </button>
 
-      {/* meta */}
-      <p className="hidden shrink-0 text-[15px] text-muted md:block">
-        {paper.pages} pages · {paper.marks} marks
-      </p>
+      <div className="col-span-1 col-start-2 row-start-2 hidden items-center gap-2 text-xs font-semibold text-muted md:flex lg:col-span-1 lg:col-start-3 lg:row-start-1">
+        <span className="rounded-full border border-ink/[0.08] bg-card/70 px-3 py-1.5">
+          {paper.pages} pages
+        </span>
+        <span className="rounded-full border border-ink/[0.08] bg-card/70 px-3 py-1.5">
+          {paper.marks} marks
+        </span>
+      </div>
 
-      {/* actions */}
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div className="col-start-3 row-span-2 row-start-1 flex shrink-0 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => onPreview(paper)}
-          className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-card px-4 py-2.5 font-display text-sm font-semibold text-ink/85 transition-all hover:border-ink/30 hover:bg-ink/[0.04] active:scale-[0.98] sm:px-5"
+          aria-label={`Preview ${paper.session} paper`}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/12 bg-card/75 text-ink/75 transition-all hover:border-ink/25 hover:bg-card hover:text-ink active:scale-95 sm:h-10 sm:w-auto sm:gap-2 sm:px-4"
         >
           <Eye className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Preview</span>
+          <span className="hidden text-sm font-semibold sm:inline">Preview</span>
         </button>
         <a
           href={paper.href}
           download
-          className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-display text-sm font-semibold transition-all hover:brightness-[0.98] active:scale-[0.98] sm:px-5 ${UNIT_CHIP[variantColor]}`}
+          aria-label={`Download ${paper.session} solved paper`}
+          className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-all hover:brightness-105 active:scale-95 sm:h-10 sm:w-auto sm:gap-2 sm:px-4 ${UNIT_CHIP[variantColor]}`}
         >
           <Download className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Download</span>
+          <span className="hidden text-sm font-semibold sm:inline">Download</span>
         </a>
       </div>
-    </div>
+    </article>
   )
 })
 
@@ -118,53 +126,71 @@ const UnitCard = memo(function UnitCard({
   onPreview,
 }: UnitCardProps) {
   const tickedCount = variant.papers.filter((p) => ticked.has(p.href)).length
-  const allTicked = variant.papers.every((p) => ticked.has(p.href))
+  const allTicked = variant.papers.length > 0 && tickedCount === variant.papers.length
+  const progress = variant.papers.length ? (tickedCount / variant.papers.length) * 100 : 0
 
   return (
     <section
       aria-label={`${variant.code} ${unit.name}`}
-      className="rounded-[2rem] border border-ink/10 atmospheric-card px-5 py-6 shadow-[0_18px_44px_-28px_rgba(61,43,31,0.3)] sm:px-8 sm:py-8"
+      className="atmospheric-card overflow-hidden rounded-[1.75rem] border border-ink/10 shadow-[0_18px_44px_-30px_rgba(30,24,18,0.38)] sm:rounded-[2rem]"
     >
-      {/* header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
-        <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-5">
+      <header className="flex flex-col gap-5 px-5 pb-5 pt-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:pb-6 sm:pt-7">
+        <div className="flex min-w-0 items-center gap-4 sm:gap-5">
           <span
-            className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl font-display text-2xl font-semibold sm:h-14 sm:w-14 ${UNIT_CHIP[variant.color]}`}
+            className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl font-display text-xl font-semibold sm:h-[3.65rem] sm:w-[3.65rem] sm:text-2xl ${UNIT_CHIP[variant.color]}`}
             aria-hidden="true"
           >
             {unit.index}
           </span>
           <div className="min-w-0">
-            <p className={`text-sm font-extrabold tracking-[0.14em] ${UNIT_TEXT[variant.color]}`}>
+            <p className={`text-[11px] font-extrabold tracking-[0.2em] ${UNIT_TEXT[variant.color]}`}>
               {variant.code}
             </p>
-            <h3 className="mt-0.5 font-display text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+            <h3 className="mt-1 font-display text-xl font-semibold leading-tight tracking-tight text-ink sm:text-2xl">
               {variant.title}
             </h3>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-          <p className="text-[15px] font-semibold text-ink/70">
-            {tickedCount > 0 ? `${tickedCount} / ${variant.papers.length} ticked` : `${variant.papers.length} solved`}
-          </p>
+
+        <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-5">
+          <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
+            <div className="flex items-baseline justify-between gap-2 text-xs font-semibold">
+              <span className="text-ink">{tickedCount} of {variant.papers.length} completed</span>
+              <span className="text-muted">{Math.round(progress)}%</span>
+            </div>
+            <div
+              className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10"
+              role="progressbar"
+              aria-label="Paper completion"
+              aria-valuemin={0}
+              aria-valuemax={variant.papers.length}
+              aria-valuenow={tickedCount}
+            >
+              <div
+                className={`h-full rounded-full transition-[width] duration-300 ${UNIT_CHIP[variant.color]}`}
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
           <button
             type="button"
             onClick={() => onTickAll(variant)}
-            className="rounded-full border border-ink/15 bg-card px-4 py-2 font-display text-sm font-semibold text-ink transition-all hover:border-ink/30 hover:bg-ink/[0.04] active:scale-[0.98] sm:px-5"
+            className="shrink-0 rounded-full border border-ink/15 bg-card/70 px-4 py-2.5 font-display text-xs font-semibold text-ink transition-all hover:border-ink/30 hover:bg-card active:scale-[0.98] sm:px-5"
           >
             {allTicked ? 'Untick all' : 'Tick all'}
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* rows */}
-      <div className="mt-4 divide-y divide-ink/[0.06]">
-        {variant.papers.map((p) => (
+      <div className="mx-5 border-t border-ink/[0.09] sm:mx-8" />
+
+      <div className="space-y-1 px-3 py-3 sm:px-5 sm:py-4">
+        {variant.papers.map((paper) => (
           <PaperRow
-            key={p.href}
-            paper={p}
+            key={paper.href}
+            paper={paper}
             variantColor={variant.color}
-            ticked={ticked.has(p.href)}
+            ticked={ticked.has(paper.href)}
             onTick={onTick}
             onPreview={onPreview}
           />
