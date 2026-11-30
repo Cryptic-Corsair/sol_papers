@@ -6,7 +6,8 @@ import { TOTAL_PAPERS } from '@/lib/papers'
 
 const HeroCard = memo(function HeroCard({ onBrowse }: { onBrowse: () => void }) {
   return (
-    <section className="relative overflow-hidden rounded-[2rem] border border-ink/10 bg-gradient-to-bl from-card via-card to-card-2 px-6 py-10 shadow-[0_24px_60px_-30px_rgba(61,43,31,0.3)] sm:px-10 sm:py-14 md:px-14 md:py-16">
+    <section className="relative isolate overflow-hidden rounded-[2rem] border border-ink/10 bg-gradient-to-br from-card via-card to-card-2 px-6 py-10 shadow-[0_24px_60px_-30px_rgba(61,43,31,0.3)] sm:px-10 sm:py-14 md:px-14 md:py-16">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-90" style={{ background: 'radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--rust) 15%, transparent), transparent 48%), radial-gradient(ellipse at 92% 100%, color-mix(in srgb, var(--coral) 12%, transparent), transparent 52%)' }} />
       <div className="relative z-10">
         <div className="min-w-0">
           {/* badge row */}
