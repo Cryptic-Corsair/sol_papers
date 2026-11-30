@@ -161,7 +161,7 @@ export default function Home() {
               </p>
               <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
                 <h2 className="font-display text-5xl font-semibold tracking-tight text-ink sm:text-6xl">
-                  {unit.name}
+                  {variant.unitName}
                 </h2>
                 <p className="font-display text-xs font-bold tracking-[0.25em] text-faint uppercase">
                   {solved} papers
