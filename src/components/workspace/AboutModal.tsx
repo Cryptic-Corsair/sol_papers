@@ -86,7 +86,7 @@ export function AboutModal({
               }
             }}
             transition={{ type: 'spring', damping: 32, stiffness: 300 }}
-            className="flex h-[min(88dvh,900px)] max-h-[88dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[28px] border border-b-0 border-ink/10 bg-card shadow-[0_-24px_80px_-24px_rgba(0,0,0,0.42)]"
+            className="flex h-[min(88dvh,900px)] max-h-[88dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[28px] border border-b-0 border-ink/10 atmospheric-card shadow-[0_-24px_80px_-24px_rgba(0,0,0,0.42)]"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-modal="true"
