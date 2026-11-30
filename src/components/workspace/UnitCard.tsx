@@ -123,7 +123,7 @@ const UnitCard = memo(function UnitCard({
   return (
     <section
       aria-label={`${variant.code} ${unit.name}`}
-      className="rounded-[2rem] border border-ink/10 bg-card px-5 py-6 shadow-[0_18px_44px_-28px_rgba(61,43,31,0.3)] sm:px-8 sm:py-8"
+      className="rounded-[2rem] border border-ink/10 atmospheric-card px-5 py-6 shadow-[0_18px_44px_-28px_rgba(61,43,31,0.3)] sm:px-8 sm:py-8"
     >
       {/* header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
