@@ -33,6 +33,9 @@ const VariantCapsule = memo(function VariantCapsule({
     [active, onChange, options.length],
   )
 
+  const widthClass =
+    options.length === 3 ? 'max-w-2xl' : options.length === 2 ? 'max-w-md' : 'max-w-[13rem]'
+
   return (
     <div
       role="tablist"
@@ -47,9 +50,7 @@ const VariantCapsule = memo(function VariantCapsule({
           move(-1)
         }
       }}
-      className={`relative grid w-full rounded-full border border-ink/10 bg-card p-1.5 shadow-[0_10px_26px_-18px_rgba(61,43,31,0.45)] ${
-        options.length > 1 ? 'max-w-md' : 'max-w-[13rem]'
-      }`}
+      className={`relative grid w-full rounded-full border border-ink/10 bg-card p-1.5 shadow-[0_10px_26px_-18px_rgba(61,43,31,0.45)] ${widthClass}`}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {/* sliding thumb */}
