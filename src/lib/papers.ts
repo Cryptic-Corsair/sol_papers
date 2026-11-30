@@ -56,7 +56,7 @@ export const UNITS: Unit[] = [
         code: 'WPH01',
         spec: 'Old spec',
         title: 'International A Level · legacy specification',
-        unitName: 'Physics on the Move',
+        unitName: 'Physics on the Go',
         color: 'green',
         papers: [
           { code: 'WPH01/01', session: 'June 2019', href: '/papers/wph01-2019-june-solved.pdf', qp: '/qp/wph01-2019-june-qp.pdf', pages: 24, marks: 80 },
@@ -108,7 +108,7 @@ export const UNITS: Unit[] = [
         code: 'WPH02',
         spec: 'Old spec',
         title: 'International A Level · legacy specification',
-        unitName: 'Waves and Electricity',
+        unitName: 'Physics at Work',
         color: 'green',
         papers: [
           { code: 'WPH02/01', session: 'June 2018', href: '/papers/wph02-2018-june-solved.pdf', qp: '/qp/wph02-2018-june-qp.pdf', pages: 28, marks: 80 },
