@@ -5,17 +5,17 @@ import { Check, Download, Eye } from 'lucide-react'
 import type { Paper, Unit, UnitColor, Variant } from '@/lib/papers'
 
 const UNIT_TEXT: Record<UnitColor, string> = {
-  coral: 'text-coral',
-  green: 'text-emerald-600',
-  violet: 'text-violet-500',
-  amber: 'text-amber-600',
+  coral: 'unit-text-coral',
+  green: 'unit-text-green',
+  violet: 'unit-text-violet',
+  amber: 'unit-text-amber',
 }
 
 const UNIT_CHIP: Record<UnitColor, string> = {
-  coral: 'bg-blush text-coral-ink',
-  green: 'bg-emerald-50 text-emerald-700',
-  violet: 'bg-violet-50 text-violet-600',
-  amber: 'bg-amber-50 text-amber-700',
+  coral: 'unit-chip-coral',
+  green: 'unit-chip-green',
+  violet: 'unit-chip-violet',
+  amber: 'unit-chip-amber',
 }
 
 export const UNIT_CHIP_DARK: Record<UnitColor, string> = {
