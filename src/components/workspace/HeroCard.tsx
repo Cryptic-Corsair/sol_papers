@@ -45,7 +45,6 @@ const HeroCard = memo(function HeroCard({ onBrowse }: { onBrowse: () => void }) 
           </p>
         </div>
 
-        <HeroDecoration />
       </div>
 
       {/* stats row */}
