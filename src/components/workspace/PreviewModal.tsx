@@ -121,7 +121,7 @@ function PreviewShell({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.985 }}
             transition={{ type: 'spring', damping: 26, stiffness: 260 }}
-            className={`flex flex-col overflow-hidden border border-ink/10 bg-card shadow-2xl ${
+            className={`flex flex-col overflow-hidden border border-ink/10 atmospheric-card shadow-2xl ${
               focus
                 ? 'h-dvh max-h-none w-full max-w-none rounded-none'
                 : 'h-full max-h-[94vh] w-full max-w-5xl rounded-none sm:h-[94vh] sm:rounded-[2rem]'
