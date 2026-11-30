@@ -4,19 +4,6 @@ import { memo } from 'react'
 import { ArrowUp, BookOpen } from 'lucide-react'
 import { TOTAL_PAPERS } from '@/lib/papers'
 
-const HeroDecoration = memo(function HeroDecoration() {
-  return (
-    <div className="pointer-events-none absolute -right-28 -top-28 hidden h-[27rem] w-[27rem] place-items-center opacity-85 lg:grid xl:-right-40 xl:-top-40 xl:h-[36rem] xl:w-[36rem]" aria-hidden="true">
-      <svg viewBox="0 0 200 200" fill="none" className="h-full w-full">
-        <path d="M24 24H91V91H24Z" fill="var(--rust)" fillOpacity=".16" />
-        <path d="M109 24L176 91H109Z" fill="var(--rust)" fillOpacity=".34" />
-        <path d="M24 109H91V176L24 109Z" fill="var(--rust)" fillOpacity=".24" />
-        <path d="M109 109H176V176H109Z" fill="var(--rust)" fillOpacity=".12" />
-      </svg>
-    </div>
-  )
-})
-
 const HeroCard = memo(function HeroCard({ onBrowse }: { onBrowse: () => void }) {
   return (
     <section className="relative overflow-hidden rounded-[2rem] border border-ink/10 bg-gradient-to-bl from-card via-card to-card-2 px-6 py-10 shadow-[0_24px_60px_-30px_rgba(61,43,31,0.3)] sm:px-10 sm:py-14 md:px-14 md:py-16">
