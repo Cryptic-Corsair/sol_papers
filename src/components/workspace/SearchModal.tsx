@@ -43,7 +43,7 @@ function SearchPanel({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 12, scale: 0.99 }}
         transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-        className="flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-[26px] border border-ink/10 bg-card shadow-[0_32px_90px_-28px_rgba(0,0,0,0.48)]"
+        className="flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-[26px] border border-ink/10 atmospheric-card shadow-[0_32px_90px_-28px_rgba(0,0,0,0.48)]"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
