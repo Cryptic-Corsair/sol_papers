@@ -154,7 +154,7 @@ export default function Home() {
               key={unit.index}
               id={`unit-${unit.index}`}
               className="scroll-mt-24 pt-14 sm:pt-20"
-              aria-label={`Unit ${unit.index} ${unit.name}`}
+              aria-label={`Unit ${unit.index} ${variant.unitName}`}
             >
               <p className="font-display text-xs font-bold tracking-[0.3em] text-muted uppercase">
                 Unit {unit.index}
