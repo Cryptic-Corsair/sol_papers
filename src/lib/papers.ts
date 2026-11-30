@@ -80,7 +80,7 @@ export const UNITS: Unit[] = [
         code: '6PH01',
         spec: 'GCE',
         title: 'GCE A Level · legacy specification',
-        unitName: 'Physics on the Move',
+        unitName: 'Physics on the Go',
         color: 'violet',
         papers: [
           { code: '6PH01/01', session: 'June 2016', href: '/papers/6ph01-2016-june-solved.pdf', qp: '/qp/6ph01-2016-june-qp.pdf', pages: 24, marks: 80 },
