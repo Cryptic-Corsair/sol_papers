@@ -97,7 +97,7 @@ export const UNITS: Unit[] = [
         code: 'WPH12',
         spec: 'IAL',
         title: 'International A Level · current specification',
-        unitName: 'Physics at Work',
+        unitName: 'Waves and Electricity',
         color: 'amber',
         papers: [
           { code: 'WPH12/01', session: 'January 2020', href: '/papers/wph12-2020-jan-solved.pdf', qp: '/qp/wph12-2020-jan-qp.pdf', pages: 24, marks: 80 },
@@ -108,7 +108,7 @@ export const UNITS: Unit[] = [
         code: 'WPH02',
         spec: 'Old spec',
         title: 'International A Level · legacy specification',
-        unitName: 'Physics at Work',
+        unitName: 'Waves and Electricity',
         color: 'green',
         papers: [
           { code: 'WPH02/01', session: 'June 2018', href: '/papers/wph02-2018-june-solved.pdf', qp: '/qp/wph02-2018-june-qp.pdf', pages: 28, marks: 80 },
