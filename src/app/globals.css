@@ -212,6 +212,15 @@
   }
 }
 
+/* Shared, theme-aware atmospheric wash for primary sections and cards. */
+.atmospheric-card {
+  background-color: var(--card);
+  background-image:
+    radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--rust) 15%, transparent), transparent 48%),
+    radial-gradient(ellipse at 92% 100%, color-mix(in srgb, var(--coral) 12%, transparent), transparent 52%),
+    linear-gradient(135deg, var(--card), var(--card-2));
+}
+
 /* Simple floating workspace navigation */
 .floating-nav-wrap {
   position: sticky;
