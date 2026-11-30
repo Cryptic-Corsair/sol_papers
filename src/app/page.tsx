@@ -204,7 +204,7 @@ export default function Home() {
       {/* Batch bar */}
       {ticked.size > 0 && (
         <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
-          <div className="pointer-events-auto flex w-[min(94vw,620px)] items-center gap-3 rounded-3xl border border-ink/10 bg-card px-5 py-4 shadow-[0_24px_60px_-20px_rgba(61,43,31,0.5)] animate-slide-up sm:gap-5 sm:px-7">
+          <div className="pointer-events-auto flex w-[min(94vw,620px)] items-center gap-3 rounded-3xl border border-ink/10 atmospheric-card px-5 py-4 shadow-[0_24px_60px_-20px_rgba(61,43,31,0.5)] animate-slide-up sm:gap-5 sm:px-7">
             <p className="min-w-0 flex-1 truncate font-sans text-base font-bold text-ink sm:text-lg">
               {zipBusy ? zipState : `${ticked.size} paper${ticked.size === 1 ? '' : 's'} ticked`}
             </p>
