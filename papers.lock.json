@@ -79,6 +79,16 @@
       "bytes": 1884359
     },
     {
+      "file": "wph02-2015-june-solved.pdf",
+      "sha256": "24bd6e450d58230fd5252258cc1be68884b804fe49cd636d4a8ae1b810aa7887",
+      "bytes": 600187
+    },
+    {
+      "file": "wph02-2016-jan-solved.pdf",
+      "sha256": "64e1d4ebeb50ff838459589ef466f2a6bb4c84f8df7e60cd49d63b27667b0359",
+      "bytes": 858836
+    },
+    {
       "file": "wph02-2016-june-solved.pdf",
       "sha256": "df7c672da484a597eb5c0f6106ca6a6a2652cb43fd6a453d3cf858cb50072ae0",
       "bytes": 646666
@@ -127,6 +137,11 @@
       "file": "wph12-2020-jan-solved.pdf",
       "sha256": "aac8bce9fea4ad3e7820cde6a0a104c9d5d148edc06b980180874e1d5b927ed6",
       "bytes": 681287
+    },
+    {
+      "file": "wph12-2020-june-solved.pdf",
+      "sha256": "e71d46ddefa9450cc11a76f130f1e45b91d63dcf75fa08cf57f23e5d9360874e",
+      "bytes": 1701977
     }
   ]
 }

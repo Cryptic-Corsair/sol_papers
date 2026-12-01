@@ -5,10 +5,16 @@ import urllib.request
 
 BASE = "http://localhost:3000"
 SAMPLES = [
+    "papers/wph02-2015-june-solved.pdf",
+    "papers/wph02-2016-jan-solved.pdf",
     "papers/wph02-2017-jan-solved.pdf",
     "papers/wph01-2019-june-solved.pdf",
     "papers/wph02-2018-june-solved.pdf",
     "papers/wph01-2014-jan-solved.pdf",
+    "papers/wph12-2020-june-solved.pdf",
+    "qp/wph02-2015-june-qp.pdf",
+    "qp/wph02-2016-jan-qp.pdf",
+    "qp/wph12-2020-june-qp.pdf",
     "qp/wph02-2017-jan-qp.pdf",
     "qp/wph11-2023-june-qp.pdf",
     "qp/wph01-2014-jan-qp.pdf",

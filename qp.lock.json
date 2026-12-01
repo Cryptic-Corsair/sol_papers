@@ -79,6 +79,16 @@
       "bytes": 2226903
     },
     {
+      "file": "wph02-2015-june-qp.pdf",
+      "sha256": "b22ba5f74f86bcb8068e60cc646c5d94c92b040b6b35cb5ee7ceff27f44170c6",
+      "bytes": 344036
+    },
+    {
+      "file": "wph02-2016-jan-qp.pdf",
+      "sha256": "df652176baabc4deb25c71d754d8dafbbc32c3d58cf637c75ade5526071ca993",
+      "bytes": 686364
+    },
+    {
       "file": "wph02-2016-june-qp.pdf",
       "sha256": "f8016b922332e8474970939d6c73d8351f4165d8c0250bd8a5a83fd2142e5c0a",
       "bytes": 954524
@@ -127,6 +137,11 @@
       "file": "wph12-2020-jan-qp.pdf",
       "sha256": "f7f4cb50b83e8c22ed8ab0a4d1d43fa6239e99ef8f02506e611cfba1266c4932",
       "bytes": 582257
+    },
+    {
+      "file": "wph12-2020-june-qp.pdf",
+      "sha256": "ebced568e5b3b8bfa6bcdb29d4733fffbe68219c2978062d403736fe714f5184",
+      "bytes": 1528673
     }
   ]
 }

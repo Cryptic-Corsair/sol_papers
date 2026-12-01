@@ -75,6 +75,8 @@ SOURCES = {
     'wph01-2018-oct-solved.pdf': ('work/sources/wph01-2018-oct-qp.pdf', 'as-is'),
     'wph01-2019-jan-solved.pdf': ('work/sources/wph01-2019-jan-qp.pdf', 'as-is'),
     'wph01-2019-june-solved.pdf': ('work/june2019/qp.pdf', 'pmt-forms'),
+    'wph02-2015-june-solved.pdf': ('work/qp-archive/wph02/wph02-2015-june.pdf', 'as-is'),
+    'wph02-2016-jan-solved.pdf': ('work/qp-archive/wph02/wph02-2016-jan.pdf', 'as-is'),
     'wph02-2016-june-solved.pdf': ('work/qp-archive/wph02/wph02-2016-june.pdf', 'as-is'),
     'wph02-2017-jan-solved.pdf': ('work/qp-archive/wph02/wph02-2017-jan.pdf', 'as-is'),
     'wph02-2017-june-solved.pdf': ('work/qp-archive/wph02/wph02-2017-june.pdf', 'as-is'),
@@ -85,6 +87,7 @@ SOURCES = {
     'wph11-2023-june-solved.pdf': ('public/papers/wph11-2023-june-solved.pdf', 'ink-strip'),
     'wph11-2023-oct-solved.pdf': ('work/sources/wph11-2023-oct-qp.pdf', 'as-is'),
     'wph12-2020-jan-solved.pdf': ('work/sources/wph12-2020-jan-qp.pdf', 'as-is'),
+    'wph12-2020-june-solved.pdf': ('work/sources/wph12-2020-june-qp.pdf', 'as-is'),
 }
 
 PMTCOUNT = 0
