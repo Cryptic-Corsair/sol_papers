@@ -404,11 +404,18 @@ export function PdfViewer({
     }
   }, [paper.href, paper.qp])
 
-  // Track the available width so pages fit the pane exactly.
+  // Track the available width so pages fit the pane exactly. The padding is
+  // read from the computed style (px-4 on phones, px-10 on larger screens) —
+  // a hardcoded guess here is what once pushed every page off-centre to the
+  // right, bleeding past the screen edge.
   useEffect(() => {
     const host = scrollRef.current
     if (!host) return
-    const measure = () => setContainerWidth(Math.max(0, host.clientWidth - 32))
+    const measure = () => {
+      const cs = window.getComputedStyle(host)
+      const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)
+      setContainerWidth(Math.max(0, host.clientWidth - padX))
+    }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(host)
@@ -441,6 +448,15 @@ export function PdfViewer({
       cancelAnimationFrame(raf)
     }
   }, [status, numPages, single])
+
+  // Single-page mode: a freshly swapped page always starts at the top. The
+  // pane scrolls when a zoom step makes the page larger than it, so without
+  // this the next page would open at the previous one's scroll position.
+  useEffect(() => {
+    if (!single) return
+    const host = scrollRef.current
+    if (host) host.scrollTo({ top: 0 })
+  }, [currentPage, single])
 
   const goToPage = useCallback(
     (page: number) => {
@@ -899,7 +915,7 @@ export function PdfViewer({
           inert the moment Annotate is off, so the paper is just paper */}
       <div
         ref={scrollRef}
-        className={`min-h-0 flex-1 px-4 py-6 sm:px-10 sm:py-8 ${single ? 'overflow-hidden' : 'scroll-thin overflow-auto'}`}
+        className="min-h-0 flex-1 scroll-thin overflow-auto px-4 py-6 sm:px-10 sm:py-8"
         onPointerDownCapture={() => {
           // Touching the paper closes any open tool drawer or settings
           // drawer, like every annotator does.
@@ -916,7 +932,11 @@ export function PdfViewer({
           </div>
         )}
         {status === 'ready' && primary && (
-          <div className={single ? 'flex h-full items-start justify-center' : ''}>
+          // mx-auto + w-fit + min-w-full: the column always centres while it
+          // fits, and once a zoom step makes it wider than the pane it grows
+          // symmetrically and stays fully reachable by pan — never pinned to
+          // one edge.
+          <div className="mx-auto w-fit min-w-full">
             <AnnotationSurface
               engine={ink.engine}
               prefs={ink.prefs}
