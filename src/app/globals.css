@@ -539,7 +539,7 @@
   --r-page-shadow: 0 2px 14px rgba(15, 17, 21, 0.18);
 }
 
-/* No visible scrollbar on the reader's tool rail: it scrolls when narrow. */
+/* No visible scrollbar on the reader's tool rows: they scroll when narrow. */
 .rail-scroll {
   scrollbar-width: none;
 }
@@ -547,84 +547,110 @@
   display: none;
 }
 
-.r-btn {
-  height: 34px;
-  min-width: 34px;
+/* ------------------------------------------------------------------ buttons
+   .r-ibtn   — quiet chrome buttons (the two rows, panels): transparent
+               chips that fill on hover, accent when active.
+   .r-toolbtn — the annotation tools: soft square chips for the filled
+               minimalist glyphs; the active tool wears the accent. */
+.r-ibtn {
+  height: 36px;
+  min-width: 36px;
   padding: 0 8px;
-  border-radius: 9px;
-  border: 1px solid var(--r-border);
+  border-radius: 10px;
+  border: none;
   background: transparent;
   color: var(--r-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease,
-    transform 0.12s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease,
+    box-shadow 0.15s ease;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
   position: relative;
 }
-/* Guarantee the 44 px Apple-HIG touch target without growing the bar. */
-.r-btn::after {
+/* Guarantee the 44 px touch target without growing the bar. */
+.r-ibtn::after {
   content: '';
   position: absolute;
   inset: -6px -5px;
   border-radius: 12px;
   pointer-events: none;
 }
-.paper-reader[data-rtheme='dark'] .r-btn {
-  background: rgba(255, 255, 255, 0.05);
-}
-/* State rules carry .paper-reader so they out-rank the dark-theme base
-   (same specificity, later in the file wins). */
-.paper-reader .r-btn:hover {
+.paper-reader .r-ibtn:hover {
   background: var(--r-panel-hi);
   color: var(--r-text);
-  border-color: var(--r-border-hi);
 }
-.paper-reader .r-btn[data-active='true']:hover {
-  background: var(--r-accent);
-  color: var(--r-accent-ink);
-  border-color: var(--r-accent);
-  filter: brightness(1.05);
+.r-ibtn:active {
+  transform: scale(0.94);
 }
-.r-btn:active {
-  transform: scale(0.95);
-}
-.r-btn:focus-visible {
+.r-ibtn:focus-visible {
   outline: 2px solid var(--r-accent);
   outline-offset: 1px;
 }
-.paper-reader .r-btn[data-active='true'] {
+.paper-reader .r-ibtn[data-active='true'] {
   background: var(--r-accent);
-  border-color: var(--r-accent);
   color: var(--r-accent-ink);
 }
-.r-btn:disabled {
+.paper-reader .r-ibtn[data-active='true']:hover {
+  filter: brightness(1.05);
+  color: var(--r-accent-ink);
+}
+.r-ibtn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
   pointer-events: none;
 }
-/* Ink tools wear their color as a small underline so the active nib reads
-   at a glance, like the reference readers. */
-.r-btn .ink-underline {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 4px;
-  height: 3px;
-  border-radius: 9999px;
-  pointer-events: none;
+
+.r-toolbtn {
+  height: 40px;
+  min-width: 40px;
+  padding: 0 9px;
+  border-radius: 12px;
+  border: 1px solid var(--r-border);
+  background: transparent;
+  color: var(--r-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease,
+    box-shadow 0.15s ease, transform 0.12s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
 }
-.r-btn:disabled .ink-underline {
-  display: none;
+.paper-reader .r-toolbtn:hover {
+  background: var(--r-panel-hi);
+  border-color: var(--r-border-hi);
+}
+.r-toolbtn:active {
+  transform: scale(0.94);
+}
+.r-toolbtn:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 1px;
+}
+.paper-reader .r-toolbtn[data-active='true'] {
+  background: var(--r-accent);
+  border-color: var(--r-accent);
+  color: var(--r-accent-ink);
+  box-shadow: 0 1px 10px color-mix(in srgb, var(--r-accent) 35%, transparent);
+}
+.r-toolbtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .r-drawer {
@@ -871,57 +897,120 @@
   color: var(--r-text);
 }
 
-/* Zoom menu rows. */
-.r-pop-item {
+/* The floating selection action bar — rides the lasso capture. */
+.r-fab {
+  position: absolute;
+  z-index: 30;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  min-height: 32px;
-  padding: 4px 10px;
-  border-radius: 8px;
+  gap: 2px;
+  height: 38px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  border: 1px solid var(--r-border);
+  background: var(--r-panel);
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.55);
+  touch-action: manipulation;
+}
+.r-fab-count {
+  padding: 0 8px 0 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--r-muted);
+  white-space: nowrap;
+}
+.r-fab-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
   border: none;
   background: transparent;
   color: var(--r-muted);
-  font-size: 12.5px;
-  font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.r-pop-item:hover {
+.r-fab-btn:hover {
   background: var(--r-panel-hi);
   color: var(--r-text);
 }
-.r-pop-item[data-active='true'] {
-  color: var(--r-text);
+.r-fab-btn:active {
+  transform: scale(0.92);
+}
+.r-fab-danger {
+  color: #ef4444;
+}
+.r-fab-danger:hover {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
 }
 
-/* Library sidebar rows. */
-.r-lib-row {
+/* The zoom slider in settings — accent rail, round thumb. */
+.r-zoom-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+.r-zoom-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--r-border-hi);
+}
+.r-zoom-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 9999px;
+  background: var(--r-accent);
+  border: none;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+.r-zoom-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--r-border-hi);
+}
+.r-zoom-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--r-accent);
+  border: none;
+}
+
+/* Library sidebar cards. */
+.r-lib-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: transparent;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--r-border);
+  background: color-mix(in srgb, var(--r-panel-hi) 40%, transparent);
   color: var(--r-text);
   text-align: left;
   cursor: pointer;
   transition: all 0.14s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.r-lib-row:hover {
+.r-lib-card:hover {
   background: var(--r-panel-hi);
-  border-color: var(--r-border);
+  border-color: var(--r-border-hi);
+  transform: translateX(1px);
 }
-.r-lib-row[data-active='true'] {
-  background: color-mix(in srgb, var(--r-accent) 14%, transparent);
+.r-lib-card[data-active='true'] {
+  background: color-mix(in srgb, var(--r-accent) 13%, transparent);
   border-color: color-mix(in srgb, var(--r-accent) 55%, transparent);
+  box-shadow: inset 3px 0 0 var(--r-accent);
 }
 .r-lib-now {
   flex-shrink: 0;
@@ -936,11 +1025,24 @@
 }
 
 @media (pointer: coarse) {
-  .r-btn {
-    height: 38px;
-    min-width: 38px;
+  .r-ibtn {
+    height: 40px;
+    min-width: 40px;
+  }
+  .r-toolbtn {
+    height: 44px;
+    min-width: 44px;
   }
   .r-row {
     min-height: 44px;
   }
+  .r-fab {
+    height: 42px;
+  }
+  .r-fab-btn {
+    width: 32px;
+    height: 32px;
+  }
 }
+
+/* reader chrome end */

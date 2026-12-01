@@ -211,6 +211,46 @@ describe('InkEngine', () => {
     expect(e.strokeCount()).toBe(0)
   })
 
+  test('duplicate selection copies strokes, one undo step restores', () => {
+    const e = new InkEngine()
+    const a = mkStroke(1, [[0.1, 0.1], [0.2, 0.2]])
+    e.addStroke(a)
+    e.setSelection([a])
+    e.duplicateSelection()
+    // Two strokes now; the clone is selected, not the original.
+    expect(e.strokeCount()).toBe(2)
+    const sel = e.selectedStrokes()
+    expect(sel.length).toBe(1)
+    expect(sel[0].id).not.toBe(a.id)
+    expect(sel[0].pts[0][0]).toBeCloseTo(0.1 + 0.012, 6)
+    // One undo removes BOTH copies of the duplicate event (the clone).
+    e.undo()
+    expect(e.strokeCount()).toBe(1)
+    expect(e.pageStrokes(1)[0]).toBe(a)
+  })
+
+  test('lasso loop rides the selection and moves with it', () => {
+    const e = new InkEngine()
+    const a = mkStroke(1, [[0.2, 0.2], [0.3, 0.3]])
+    e.addStroke(a)
+    e.setSelection([a])
+    expect(e.selectionLoopPts()).toBeNull()
+    const loop = [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5], [0.1, 0.5], [0.1, 0.1]]
+    e.setSelectionLoop(loop)
+    expect(e.selectionLoopPts()!.length).toBe(5)
+    // contentRev untouched by selection-only UI state
+    const before = e.contentRev
+    e.translateSelectionLoop(0.02, -0.01)
+    expect(e.contentRev).toBe(before)
+    expect(e.selectionLoopPts()![0][0]).toBeCloseTo(0.12, 6)
+    expect(e.selectionLoopPts()![0][1]).toBeCloseTo(0.09, 6)
+    // A fresh selection drops the old loop.
+    e.setSelection([a])
+    expect(e.selectionLoopPts()).toBeNull()
+    e.clearSelection()
+    expect(e.selectionLoopPts()).toBeNull()
+  })
+
   test('loadFrom merges session strokes drawn before the record arrives', () => {
     const e = new InkEngine()
     const early = mkStroke(1, [[0.9, 0.9]])

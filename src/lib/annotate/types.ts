@@ -43,9 +43,16 @@ export type ShapeKind =
 
 export type ShapeStyle = 'solid' | 'dashed'
 
-/** Everything the toolbar can select. 'lasso' is kept only so prefs saved by
- *  an older build still load; it maps onto 'select' at read time. */
-export type ToolId = 'select' | InkTool | 'pen2' | 'eraser' | 'lasso' | 'shapes' | 'text'
+/** Whether a shape drag with Shift held constrains to a perfect square (or circle). */
+export function shapeIsSquareable(kind: ShapeKind): boolean {
+  return kind === 'rect' || kind === 'ellipse' || kind === 'triangle' || kind === 'rightTriangle' || kind === 'star' || kind === 'diamond'
+}
+
+/**
+ * Everything the toolbar can select. 'select' is kept only so prefs saved
+ * by an older build still load; it maps onto 'lasso' at read time.
+ */
+export type ToolId = InkTool | 'pen2' | 'eraser' | 'lasso' | 'shapes' | 'text' | 'select'
 
 /**
  * Which hardware may draw.
@@ -110,8 +117,9 @@ export interface InkPrefs {
   hlColor: string
   hlSize: number
   inputMode: InputMode
-  /** Shapes: which primitive, line style, weight, fill and angle snap. */
+  /** Shapes: which primitive, its color, line style, weight, fill and snap. */
   shape: ShapeKind
+  shapeColor: string
   shapeStyle: ShapeStyle
   shapeSize: number
   shapeFill: boolean
@@ -152,6 +160,26 @@ export const ERASER_RADIUS = 0.016
 export const ERASER_RADIUS_FINE = 0.007
 /** How many papers' ink to keep on the device (LRU). */
 export const KEEP_PAPERS = 3
+
+/**
+ * Zoom steps (relative to fit width). 1 = the page exactly fills the pane
+ * width; 0.7 = the spacious 70% default on tablets and larger screens.
+ */
+export const ZOOM_STEPS = [0.55, 0.7, 0.85, 1, 1.2, 1.45, 1.75, 2.1, 2.5] as const
+/** Fit width — the default on phones, where the page must fill the pane. */
+export const FIT_ZOOM_INDEX = 3
+/** The 70% step — the default on tablets (landscape) and desktops. */
+export const TABLET_DEFAULT_ZOOM_INDEX = 1
+
+/**
+ * The zoom a reader opens with before the user ever picks one: 70% on
+ * tablets and larger screens, fit width on phones. Once the user changes
+ * zoom in settings the choice persists everywhere.
+ */
+export function defaultZoomIndex(): number {
+  if (typeof window === 'undefined') return TABLET_DEFAULT_ZOOM_INDEX
+  return window.innerWidth >= 768 ? TABLET_DEFAULT_ZOOM_INDEX : FIT_ZOOM_INDEX
+}
 
 /** All shape kinds in drawer order (physics-first, like the reference). */
 export const SHAPE_KINDS: Array<{ kind: ShapeKind; label: string }> = [
@@ -195,7 +223,15 @@ export interface ReaderPrefs {
 export const READER_PREFS_KEY = 'sp-reader-prefs'
 
 export function loadReaderPrefs(): ReaderPrefs {
-  const fallback: ReaderPrefs = { theme: 'dark', pageDisplay: 'continuous', zoomIndex: 3, zoomGestures: false }
+  // Zoom is FIXED at the responsive default until the user deliberately
+  // picks a level in settings — 70% on tablets and bigger screens, fit
+  // width on phones. A saved choice always wins afterwards.
+  const fallback: ReaderPrefs = {
+    theme: 'dark',
+    pageDisplay: 'continuous',
+    zoomIndex: defaultZoomIndex(),
+    zoomGestures: false,
+  }
   try {
     const raw = window.localStorage.getItem(READER_PREFS_KEY)
     if (!raw) return fallback

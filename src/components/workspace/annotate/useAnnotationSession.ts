@@ -48,6 +48,7 @@ export const DEFAULT_PREFS: InkPrefs = {
   hlSize: HL_SIZES[1],
   inputMode: 'any',
   shape: 'line',
+  shapeColor: '#1f1d1a',
   shapeStyle: 'solid',
   shapeSize: SHAPE_SIZES[1],
   shapeFill: false,
@@ -64,8 +65,8 @@ function loadPrefs(): InkPrefs {
     if (!raw) return DEFAULT_PREFS
     const p = JSON.parse(raw) as Partial<InkPrefs>
     let tool = TOOLS.includes(p.tool as (typeof TOOLS)[number]) ? (p.tool as InkPrefs['tool']) : DEFAULT_PREFS.tool
-    // Old builds saved the lasso; the select tool covers it now.
-    if (tool === 'lasso') tool = 'select'
+    // Old builds saved the select tool; the lasso covers it now.
+    if (tool === 'select') tool = 'lasso'
     return {
       tool,
       penColor: PEN_COLORS.includes(p.penColor as never) ? p.penColor! : DEFAULT_PREFS.penColor,
@@ -76,6 +77,7 @@ function loadPrefs(): InkPrefs {
       hlSize: HL_SIZES.includes(p.hlSize as never) ? p.hlSize! : DEFAULT_PREFS.hlSize,
       inputMode: p.inputMode === 'stylus' ? 'stylus' : 'any',
       shape: asShapeKind(p.shape ?? 'line'),
+      shapeColor: /^#[0-9a-f]{3,8}$/i.test(String(p.shapeColor)) ? (p.shapeColor as string) : DEFAULT_PREFS.shapeColor,
       shapeStyle: p.shapeStyle === 'dashed' ? 'dashed' : 'solid',
       shapeSize: SHAPE_SIZES.includes(p.shapeSize as never) ? p.shapeSize! : DEFAULT_PREFS.shapeSize,
       shapeFill: p.shapeFill === true,

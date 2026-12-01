@@ -23,10 +23,15 @@
  *    like every desktop PDF annotator; holding Space turns a drag into a pan.
  *
  * Tool sessions:
- *  - select: drag empty space to lasso (pen/mouse) or pan (touch); tap picks
- *    the topmost mark; drag inside the selection moves it.
+ *  - lasso: drag anywhere to throw a freehand rope loop — it closes into an
+ *    animated marching-ants ring, everything captured is tinted, and a small
+ *    floating action bar (delete · duplicate · deselect) rides the selection.
+ *    Dragging inside the loop moves the captured marks; tap picks a single
+ *    mark; tap outside drops the selection. Touch lassos too (second finger
+ *    still pans/zooms).
  *  - pen / highlighter: freehand streams (coalesced events, capped length).
- *  - shapes: drag between two corners; the primitive previews live.
+ *  - shapes: drag between two corners; the primitive previews live; Shift
+ *    squares the drag (perfect squares and circles).
  *  - text: a tap opens the inline editor (drag does nothing).
  *  - eraser: sweep removes whole marks (stroke mode) or fine details.
  *
@@ -40,6 +45,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -47,23 +53,26 @@ import { createPortal } from 'react-dom'
 import type { InkEngine } from '@/lib/annotate/engine'
 import { newStrokeId } from '@/lib/annotate/engine'
 import {
+  ERASER_RADIUS,
+  ERASER_RADIUS_FINE,
+  shapeIsSquareable,
+  type InkPrefs,
+  type ShapeKind,
+  type Stroke,
+} from '@/lib/annotate/types'
+import {
   lassoSelect,
   pathLength,
   pointInBBox,
+  pointInPolygon,
   shapeOutlinePts,
   snapShapeEnd,
   strokeBBox,
   strokeHit,
 } from '@/lib/annotate/geometry'
-import {
-  ERASER_RADIUS,
-  ERASER_RADIUS_FINE,
-  type InkPrefs,
-  type ShapeKind,
-  type Stroke,
-} from '@/lib/annotate/types'
 import { InkRegistryContext, type InkHandle } from './ink-registry'
 import { TextEditor, type TextEditorState } from './TextEditor'
+import { IconClose, IconDuplicate, IconTrash } from '../icons'
 
 const PINCH_UP = 1.2 // distance must grow 20% for one zoom-in step
 const PINCH_DOWN = 1 / PINCH_UP
@@ -91,11 +100,25 @@ function shapeDragEnd(
   u: number,
   v: number,
   snap: boolean,
+  square: boolean,
 ): [number, number] {
+  let end: [number, number] = [u, v]
   if (kind && SNAP_KINDS.has(kind) && snap) {
-    return snapShapeEnd(start[0], start[1], u, v)
+    end = snapShapeEnd(start[0], start[1], u, v)
   }
-  return [u, v]
+  // Shift squares the drag box: perfect squares, circles, upright stars.
+  if (square && kind && shapeIsSquareable(kind)) {
+    return squareBoxEnd(start, end[0], end[1])
+  }
+  return end
+}
+
+/** Grow the drag box from its start corner to a square (dominant axis wins). */
+function squareBoxEnd(a: number[], u: number, v: number): [number, number] {
+  const dx = u - a[0]
+  const dy = v - a[1]
+  const s = Math.max(Math.abs(dx), Math.abs(dy))
+  return [a[0] + Math.sign(dx || 1) * s, a[1] + Math.sign(dy || 1) * s]
 }
 
 interface PointerInfo {
@@ -189,6 +212,8 @@ export function AnnotationSurface({
   const spacePanRef = useRef(false)
   /** Whether the in-flight shape drag snaps (fixed at pointerdown). */
   const shapeSnapRef = useRef(false)
+  /** Whether the in-flight shape drag squares to a perfect box (Shift). */
+  const shapeSquareRef = useRef(false)
   // Latest values for the event handlers (handlers only run after commit).
   useEffect(() => {
     prefsRef.current = prefs
@@ -396,17 +421,18 @@ export function AnnotationSurface({
       return
     }
     if (tool === 'shapes') {
-      const { shape, shapeStyle, shapeFill, shapeSize, shapeSnap, penColor } = prefsRef.current
+      const { shape, shapeStyle, shapeFill, shapeSize, shapeSnap, shapeColor } = prefsRef.current
       const handle = handleFor(page)
       const pt = handle?.clientToPage(e.clientX, e.clientY)
       if (!pt) return
       shapeSnapRef.current = shapeSnap || !!e.shiftKey
+      shapeSquareRef.current = !!e.shiftKey
       const p = [Math.round(pt.u * 10000) / 10000, Math.round(pt.v * 10000) / 10000, 0.5]
       const stroke: Stroke = {
         id: newStrokeId(),
         page,
         tool: 'shape',
-        color: penColor,
+        color: shapeColor,
         size: shapeSize,
         sim: false,
         pts: [p, [...p]],
@@ -443,14 +469,21 @@ export function AnnotationSurface({
       }
       return
     }
-    // Select tool. Pressing inside the selection moves it; pressing on a
-    // mark selects and drags it; pen/mouse drags on empty paper lasso;
-    // touch drags on empty paper pan (tap selects — see pan.tap).
+    // Lasso tool. Dragging throws a freehand rope loop (pen, mouse AND
+    // finger — the lasso is a capture gesture, not ink); dragging inside an
+    // existing loop moves the capture; tapping picks one mark; tapping
+    // empty paper drops the selection.
     const handle = handleFor(page)
     const pt = handle ? handle.clientToPage(e.clientX, e.clientY) : null
     if (!pt) return
     const sel = engineRef.current.selectedStrokes()
-    if (sel.length > 0 && sel[0].page === page && pointInBBox(pt.u, pt.v, unionBBox(sel), 0.006)) {
+    const loop = engineRef.current.selectionLoopPts()
+    if (
+      sel.length > 0 &&
+      sel[0].page === page &&
+      (pointInBBox(pt.u, pt.v, unionBBox(sel), 0.008) ||
+        (loop && loop.length > 2 && pointInPolygon(pt.u, pt.v, loop)))
+    ) {
       sessionRef.current = {
         kind: 'moveSel',
         pointerId: e.pointerId,
@@ -484,10 +517,8 @@ export function AnnotationSurface({
       handle?.setHidden(new Set([hit.id]))
       return
     }
-    if (type === 'touch') {
-      startPan(e, { page, x: e.clientX, y: e.clientY })
-      return
-    }
+    // A fresh loop replaces whatever was selected before it.
+    engineRef.current.clearSelection()
     sessionRef.current = { kind: 'lasso', pointerId: e.pointerId, page, pageEl, type, path: [[pt.u, pt.v]] }
     handle?.renderLive({ lasso: [[pt.u, pt.v]] })
   }
@@ -513,7 +544,7 @@ export function AnnotationSurface({
       const pt = handle.clientToPage(e.clientX, e.clientY)
       if (!pt) return
       const start = s.stroke.pts[0]
-      const end = shapeDragEnd(s.stroke.shape, start, pt.u, pt.v, shapeSnapRef.current)
+      const end = shapeDragEnd(s.stroke.shape, start, pt.u, pt.v, shapeSnapRef.current, shapeSquareRef.current || !!e.shiftKey)
       s.stroke.pts = [
         start,
         [Math.round(end[0] * 10000) / 10000, Math.round(end[1] * 10000) / 10000, 0.5],
@@ -792,9 +823,12 @@ export function AnnotationSurface({
             engineRef.current.clearSelection()
           }
         } else {
-          engineRef.current.setSelection(
-            lassoSelect(engineRef.current.pageStrokes(session.page), session.path),
-          )
+          const captured = lassoSelect(engineRef.current.pageStrokes(session.page), session.path)
+          engineRef.current.setSelection(captured)
+          if (captured.length > 0) {
+            // Close the rope into a ring the marching ants can run around.
+            engineRef.current.setSelectionLoop([...session.path, [...session.path[0]]])
+          }
         }
         handle?.renderLive(null)
         break
@@ -805,28 +839,13 @@ export function AnnotationSurface({
         handle?.setHidden(null)
         if (session.moved && !cancelled) {
           engineRef.current.moveStrokes(session.strokes, session.dx, session.dy)
+          engineRef.current.translateSelectionLoop(session.dx, session.dy)
         }
         handle?.renderLive(null)
         break
       }
       case 'pan': {
         sessionRef.current = null
-        if (
-          !cancelled &&
-          session.tap &&
-          prefsRef.current.tool === 'select' &&
-          Math.hypot(e.clientX - session.tap.x, e.clientY - session.tap.y) < TOUCH_TAP_PX
-        ) {
-          // A tap with the select tool picks the topmost mark (or clears).
-          const handle = handleFor(session.tap.page)
-          const pt = handle?.clientToPage(e.clientX, e.clientY)
-          if (pt) {
-            const hit = topHit(session.tap.page, pt.u, pt.v, TAP_HIT_R)
-            if (hit) engineRef.current.setSelection([hit])
-            else engineRef.current.clearSelection()
-          }
-          break
-        }
         if (
           !cancelled &&
           session.tap &&
@@ -897,7 +916,8 @@ export function AnnotationSurface({
     return () => window.removeEventListener('blur', onBlur)
   }, [])
 
-  // Leaving annotate mode: commit anything in flight, release all pointers.
+  // Leaving annotate mode: commit anything in flight, release all pointers,
+  // and drop the selection — the paper is just paper again.
   useEffect(() => {
     if (active) return
     const s = sessionRef.current
@@ -911,6 +931,7 @@ export function AnnotationSurface({
     pointersRef.current.clear()
     gestureIdsRef.current = new Set()
     stopFling()
+    engineRef.current.clearSelection()
     if (ringRef.current) ringRef.current.style.opacity = '0'
   }, [active])
 
@@ -943,18 +964,37 @@ export function AnnotationSurface({
       ? 'none'
       : prefs.tool === 'text'
         ? 'text'
-        : prefs.tool === 'select'
-          ? 'default'
-          : 'crosshair'
+        : 'crosshair'
   const eraserRadius =
     prefs.eraserMode === 'precision' ? ERASER_RADIUS_FINE : ERASER_RADIUS
   const ringSize = Math.max(18, Math.round(eraserRadius * 2 * renderWidth))
+
+  // ---- floating selection action bar --------------------------------------
+  // Rides the selection's top edge, inside its page slot, so it scrolls and
+  // stays put with the paper. Recomputed on every engine revision (the
+  // subscription above re-renders this component).
+  useSyncExternalStore(engine.subscribe, engine.getSnapshot)
+  const selBar = useMemo(() => {
+    const selected = engine.selectedStrokes()
+    if (selected.length === 0) return null
+    const page = selected[0].page
+    const pageEl = document.querySelector<HTMLElement>(`[data-page="${page}"]`)
+    if (!pageEl) return null
+    const w = pageEl.getBoundingClientRect().width
+    if (w <= 0) return null
+    const bbox = unionBBox(selected)
+    const BAR_W = 208
+    const left = Math.min(Math.max(bbox[2] * w - BAR_W * 0.62, 8), Math.max(8, w - BAR_W - 8))
+    const above = bbox[1] * w - 50
+    const top = above < 6 ? bbox[1] * w + 12 : above
+    return { pageEl, left, top, n: selected.length }
+  }, [engine, engine.rev, renderWidth])
 
   return (
     <InkRegistryContext.Provider value={registryValue}>
       <div
         ref={wrapRef}
-        className={`relative flex flex-col gap-4 ${active ? 'ink-surface-active select-none' : ''}`}
+        className={`relative flex flex-col gap-5 ${active ? 'ink-surface-active select-none' : ''}`}
         style={active ? { cursor } : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -993,6 +1033,45 @@ export function AnnotationSurface({
             />
           </TextEditorPortal>
         )}
+        {active && selBar && (
+          <SelectionPortal pageEl={selBar.pageEl}>
+            <div
+              className="r-fab"
+              style={{ left: selBar.left, top: selBar.top }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+            >
+              <span className="r-fab-count">{selBar.n} selected</span>
+              <button
+                type="button"
+                className="r-fab-btn"
+                onClick={() => engine.duplicateSelection()}
+                aria-label="Duplicate selection"
+                title="Duplicate"
+              >
+                <IconDuplicate size={16} />
+              </button>
+              <button
+                type="button"
+                className="r-fab-btn r-fab-danger"
+                onClick={() => engine.deleteSelection()}
+                aria-label="Delete selection"
+                title="Delete (Del)"
+              >
+                <IconTrash size={16} />
+              </button>
+              <button
+                type="button"
+                className="r-fab-btn"
+                onClick={() => engine.clearSelection()}
+                aria-label="Deselect"
+                title="Deselect (Esc)"
+              >
+                <IconClose size={15} />
+              </button>
+            </div>
+          </SelectionPortal>
+        )}
       </div>
     </InkRegistryContext.Provider>
   )
@@ -1001,6 +1080,10 @@ export function AnnotationSurface({
 function TextEditorPortal({ pageEl, children }: { pageEl: HTMLElement; children: ReactNode }) {
   // The portal lives inside the page slot, so the editor scrolls (and until
   // the next zoom, stays put) with the paper exactly like real ink.
+  return createPortal(children, pageEl)
+}
+
+function SelectionPortal({ pageEl, children }: { pageEl: HTMLElement; children: ReactNode }) {
   return createPortal(children, pageEl)
 }
 

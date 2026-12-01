@@ -46,6 +46,10 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
   const hiddenRef = useRef<Set<string> | null>(null)
   const sceneRef = useRef<LiveScene | null>(null)
   const rafRef = useRef(0)
+  /** Marching-ants animation: rAF id + advancing dash phase. */
+  const antsRafRef = useRef(0)
+  const antsPhaseRef = useRef(0)
+  const antsLastRef = useRef(0)
   const sizeRef = useRef({ w: 0, h: 0 })
   const engineRef = useRef(engine)
   const pageRef = useRef(page)
@@ -78,20 +82,36 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
     // and repainted from scratch each frame.
     painters.live.resize(w, h)
     const scene = sceneRef.current
-    // Persistent selection overlay (independent of any active gesture).
+    // Persistent selection overlay (independent of any active gesture):
+    // captured marks get a translucent wash, the lasso loop runs its
+    // marching ants; while dragging, both follow the ghost offset.
     const sel = engineRef.current.selectedStrokes().filter((s) => s.page === pageRef.current)
     if (sel.length > 0 && !scene?.ghost) {
-      painters.live.paintSelectionBox(unionBBox(sel), w)
+      painters.live.paintSelectionTint(sel, w)
+    }
+    const loop = engineRef.current.selectionLoopPts()
+    if (loop && loop.length > 1) {
+      painters.live.paintLassoLoop(loop, w, antsPhaseRef.current, {
+        dx: scene?.ghost?.dx ?? 0,
+        dy: scene?.ghost?.dy ?? 0,
+        fill: !!scene?.lasso,
+      })
     }
     if (!scene) return
     if (scene.ghost) {
       painters.live.paintGhost(scene.ghost.strokes, scene.ghost.dx, scene.ghost.dy, w)
-      painters.live.paintSelectionBox(
-        unionBBox(scene.ghost.strokes),
-        w,
-        scene.ghost.dx,
-        scene.ghost.dy,
-      )
+      const movedSel = engineRef.current
+        .selectedStrokes()
+        .filter((s) => s.page === pageRef.current && !scene.ghost!.strokes.includes(s))
+      if (movedSel.length > 0) painters.live.paintSelectionTint(movedSel, w)
+      if (!loop) {
+        painters.live.paintSelectionBox(
+          unionBBox(scene.ghost.strokes),
+          w,
+          scene.ghost.dx,
+          scene.ghost.dy,
+        )
+      }
     }
     if (scene.stroke) painters.live.paintLiveStroke(scene.stroke, w)
     if (scene.lasso && scene.lasso.length > 1) painters.live.paintLassoPath(scene.lasso, w)
@@ -104,6 +124,49 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
       paintLiveNow()
     })
   }
+
+  /**
+   * The marching ants: while anything on THIS page is selected, the dash
+   * phase creeps forward ~30 times a second and the live canvas repaints.
+   * Selection cleared (on any page) stops the loop.
+   */
+  useEffect(() => {
+    const stop = () => {
+      if (antsRafRef.current) {
+        cancelAnimationFrame(antsRafRef.current)
+        antsRafRef.current = 0
+      }
+    }
+    const tick = (now: number) => {
+      const anySelection = engineRef.current.selectedStrokes().length > 0
+      if (!anySelection) {
+        antsRafRef.current = 0
+        return
+      }
+      if (now - antsLastRef.current >= 33) {
+        antsPhaseRef.current = (antsPhaseRef.current + (now - antsLastRef.current) * 0.018) % 24
+        antsLastRef.current = now
+        scheduleLive()
+      }
+      antsRafRef.current = requestAnimationFrame(tick)
+    }
+    const update = () => {
+      if (engineRef.current.selectedStrokes().length > 0) {
+        if (!antsRafRef.current) {
+          antsLastRef.current = performance.now()
+          antsRafRef.current = requestAnimationFrame(tick)
+        }
+      } else {
+        stop()
+      }
+    }
+    update()
+    const unsubscribe = engine.subscribe(update)
+    return () => {
+      unsubscribe()
+      stop()
+    }
+  }, [engine])
 
   // Set up / tear down canvases when nearness or geometry changes.
   useEffect(() => {

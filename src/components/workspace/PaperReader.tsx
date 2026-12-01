@@ -3,21 +3,25 @@
 /*
  * PaperReader — the full-screen reading and annotation environment.
  *
- * The shell owns practice state and safety: the Blank/Solved mode (guarded
- * until the blank document has loaded), full-screen practice mode, the
- * reader theme (dark by default — the paper stays white in both themes —
- * with light and system-follow options, persisted independently of the
- * site theme), and the Annotate gate.
+ * The shell owns practice state and safety:
+ * - the Blank/Solved mode (guarded until the blank document has loaded);
+ * - full-screen practice mode, built to STICK: the browser's back key is
+ *   swallowed while full screen is active (a guard history entry is pushed
+ *   on entry and re-pushed on every back press), and when the user leaves
+ *   the browser and comes back the full screen is re-acquired — best
+ *   effort, on the first gesture. Exiting is deliberate: the full-screen
+ *   button, F, or Esc (desktop);
+ * - the reader theme (dark by default — the paper stays white in both
+ *   themes — with light and system-follow options, persisted);
+ * - the Annotate gate (tools appear only when asked).
  *
- * All chrome lives in PdfViewer: the top row (library menu, identity, page
- * navigation, zoom, the utility-row arrow, Annotate, close), the
- * arrow-revealed utility row, the Annotate-gated tool rail, and the paper
- * library sidebar.
+ * All chrome lives in PdfViewer: the two permanent rows, the Annotate-
+ * gated tool rows, the floating page pill, and the paper library sidebar.
  *
- * Keyboard: A flips Annotate (handled by the viewer), S flips Blank/Solved
- * (guarded until the blank document has loaded), F full screen, Escape
- * closes the reader (the viewer's capture handler consumes Escape for
- * selection/panels/annotate first).
+ * Keyboard: A flips Annotate, S flips Blank/Solved (guarded until the
+ * blank document has loaded), F full screen, Escape closes the reader
+ * (the viewer's capture handler consumes Escape for selection/panels/
+ * annotate first).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -68,10 +72,19 @@ function ReaderShell({
   const [annotating, setAnnotating] = useState(false)
   const [prefs, setPrefsState] = useState<ReaderPrefs>(() =>
     typeof window === 'undefined'
-      ? { theme: 'dark', pageDisplay: 'continuous', zoomIndex: 3, zoomGestures: false }
+      ? { theme: 'dark', pageDisplay: 'continuous', zoomIndex: 1, zoomGestures: false }
       : loadReaderPrefs(),
   )
   const shellRef = useRef<HTMLDivElement>(null)
+  // Full-screen stickiness: the guard history entry and the deliberate-exit
+  // flag live in refs so the popstate handler never sees stale state. The
+  // focus mirror is written from an effect (never during render).
+  const focusRef = useRef(focus)
+  const guardPushedRef = useRef(false)
+  const ignoreNextPopRef = useRef(false)
+  useEffect(() => {
+    focusRef.current = focus
+  }, [focus])
 
   const setPrefs = useCallback((patch: Partial<ReaderPrefs>) => {
     setPrefsState((prev) => {
@@ -89,27 +102,126 @@ function ReaderShell({
   const rtheme =
     prefs.theme === 'system' ? (systemDark ? 'dark' : 'light') : prefs.theme
 
+  const pushGuard = useCallback(() => {
+    if (guardPushedRef.current || typeof window.history === 'undefined') return
+    try {
+      window.history.pushState({ spReaderFs: Date.now() }, '')
+      guardPushedRef.current = true
+    } catch {
+      /* some embedded webviews refuse pushState — full screen still works */
+    }
+  }, [])
+
   const enterFocus = useCallback(() => {
     setFocus(true)
+    pushGuard()
     // Best effort only: browsers without element fullscreen (iOS Safari)
     // still get the CSS full-viewport layout.
     shellRef.current?.requestFullscreen?.().catch(() => {})
-  }, [])
+  }, [pushGuard])
 
-  const exitFocus = useCallback(() => {
+  const exitFocus = useCallback((deliberate = true) => {
     setFocus(false)
     if (document.fullscreenElement) {
       document.exitFullscreen?.().catch(() => {})
     }
+    // Pop the guard entry so browser history stays clean for the next page.
+    if (deliberate && guardPushedRef.current) {
+      guardPushedRef.current = false
+      ignoreNextPopRef.current = true
+      try {
+        window.history.back()
+      } catch {
+        /* ignore */
+      }
+    }
   }, [])
 
-  // Leaving native fullscreen (Esc, browser gesture) leaves practice mode.
+  // Leaving native fullscreen via Esc or a browser gesture is a deliberate
+  // exit; the back key never gets here (it is swallowed by popstate below).
   useEffect(() => {
     const onChange = () => {
-      if (!document.fullscreenElement) setFocus(false)
+      if (!document.fullscreenElement && focusRef.current) setFocus(false)
     }
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+
+  // The back key must not leave full screen: swallow it and keep the guard
+  // alive. Only a deliberate exit pops the guard entry.
+  useEffect(() => {
+    const onPop = () => {
+      if (ignoreNextPopRef.current) {
+        ignoreNextPopRef.current = false
+        return
+      }
+      if (focusRef.current) {
+        // Still in full-screen practice: re-arm the guard, stay put.
+        try {
+          window.history.pushState({ spReaderFs: Date.now() }, '')
+          guardPushedRef.current = true
+        } catch {
+          guardPushedRef.current = false
+        }
+      }
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  // Leaving the browser (tab switch, app switch) must not cost the practice
+  // session: on return, re-acquire native full screen immediately, and arm a
+  // one-shot gesture re-acquire for browsers that demand a user gesture.
+  useEffect(() => {
+    if (!focus) return
+    const reacquire = () => {
+      if (!focusRef.current) return false
+      const el = shellRef.current
+      if (!el || document.fullscreenElement) return false
+      try {
+        const p = el.requestFullscreen?.()
+        if (p && typeof p.catch === 'function') p.catch(() => {})
+        return true
+      } catch {
+        return false
+      }
+    }
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      if (reacquire()) return
+      // Browsers that refuse without a gesture: retry once, on the first
+      // tap or key after coming back.
+      const onGesture = () => {
+        reacquire()
+        window.removeEventListener('pointerdown', onGesture, true)
+        window.removeEventListener('keydown', onGesture, true)
+      }
+      window.addEventListener('pointerdown', onGesture, true)
+      window.addEventListener('keydown', onGesture, true)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [focus])
+
+  // Tearing the reader down (close, library switch, unmount) must release
+  // native full screen and pop the guard entry.
+  useEffect(() => {
+    return () => {
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {})
+      }
+      if (guardPushedRef.current) {
+        guardPushedRef.current = false
+        ignoreNextPopRef.current = true
+        try {
+          window.history.back()
+        } catch {
+          /* ignore */
+        }
+      }
+    }
   }, [])
 
   useEffect(() => {
@@ -170,7 +282,7 @@ function ReaderShell({
           annotating={annotating}
           onAnnotatingChange={setAnnotating}
           focus={focus}
-          onToggleFocus={focus ? exitFocus : enterFocus}
+          onToggleFocus={focus ? () => exitFocus() : enterFocus}
           onClose={onClose}
           onSwitchPaper={onSwitchPaper}
         />

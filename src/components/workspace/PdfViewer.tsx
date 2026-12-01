@@ -38,16 +38,20 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { FileWarning, Loader2 } from 'lucide-react'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import type { Paper } from '@/lib/papers'
-import type { ReaderPrefs } from '@/lib/annotate/types'
+import {
+  ZOOM_STEPS,
+  defaultZoomIndex,
+  type ReaderPrefs,
+} from '@/lib/annotate/types'
 import { AnnotationSurface } from './annotate/AnnotationSurface'
 import { InkLayer } from './annotate/InkLayer'
 import { useAnnotationSession } from './annotate/useAnnotationSession'
 import ReaderToolbar, { type ToolDrawer } from './ReaderToolbar'
-import { ReaderTopBar, DEFAULT_ZOOM_INDEX, ZOOM_STEPS } from './ReaderTopBar'
-import { ReaderUtilityRow } from './ReaderUtilityRow'
+import { ReaderTopBar } from './ReaderTopBar'
 import { ReaderSidebar } from './ReaderSidebar'
 import { ReaderSettings, type SettingsPanel } from './ReaderSettings'
 import { ReaderSearch } from './ReaderSearch'
+import { IconChevronDown, IconChevronLeft, IconChevronRight } from './icons'
 
 const RENDER_MARGIN = '1400px 0px'
 
@@ -294,13 +298,14 @@ export function PdfViewer({
   const zoomAnchor = useRef<ZoomAnchor | null>(null)
   const lastRenderWidth = useRef(0)
 
-  // Reader chrome panels (tool drawers are owned by the tool rail).
+  // Reader chrome panels (tool drawers are owned by the tool rows).
   const [drawer, setDrawer] = useState<ToolDrawer>(null)
   const [settingsPanel, setSettingsPanel] = useState<SettingsPanel>(null)
   const [searchOpen, setSearchOpen] = useState(false)
-  const [utilityOpen, setUtilityOpen] = useState(false)
   const [libOpen, setLibOpen] = useState(false)
   const [printBusy, setPrintBusy] = useState(false)
+  const [jumping, setJumping] = useState(false)
+  const [jumpValue, setJumpValue] = useState('')
   const [docProxy, setDocProxy] = useState<PDFDocumentProxy | null>(null)
   // The tool rail's collapse wrapper must clip while it animates (so the
   // rail slides in cleanly) but must NOT clip once settled — the tool
@@ -549,9 +554,10 @@ export function PdfViewer({
   )
 
   const resetZoom = useCallback(() => {
-    if (prefsRef.current.zoomIndex === DEFAULT_ZOOM_INDEX) return
+    const dflt = defaultZoomIndex()
+    if (prefsRef.current.zoomIndex === dflt) return
     captureAnchor()
-    onReaderPrefs({ zoomIndex: DEFAULT_ZOOM_INDEX })
+    onReaderPrefs({ zoomIndex: dflt })
   }, [captureAnchor, onReaderPrefs])
 
   const setZoomIndex = useCallback(
@@ -721,7 +727,8 @@ export function PdfViewer({
             break
           }
           const tools: Record<string, Parameters<typeof setPrefsRef.current>[0]> = {
-            v: { tool: 'select' },
+            l: { tool: 'lasso' },
+            v: { tool: 'lasso' }, // the old select key keeps working
             p: { tool: 'pen' },
             b: { tool: 'pen2' },
             h: { tool: 'highlighter' },
@@ -801,6 +808,16 @@ export function PdfViewer({
     setTimeout(cleanup, 25000)
   }, [url])
 
+  /** Save the active document to the browser's downloads. */
+  const downloadDoc = useCallback(() => {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = url.split('/').pop() || 'paper.pdf'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+  }, [url])
+
   const pagesToShow = useMemo(() => {
     if (single) return [pageRef.current]
     return Array.from({ length: numPages }, (_, i) => i + 1)
@@ -814,22 +831,17 @@ export function PdfViewer({
       onModeChange={onModeChange ?? (() => {})}
       annotating={annotating}
       onAnnotatingChange={onAnnotatingChange}
-      currentPage={currentPage}
-      numPages={numPages}
-      onStepPage={stepPage}
-      onCommitJump={goToPage}
-      zoomIndex={zoomIndex}
-      zoomGestures={readerPrefs.zoomGestures}
-      onZoomIndex={setZoomIndex}
-      onZoomGestures={(v) => onReaderPrefs({ zoomGestures: v })}
-      utilityOpen={utilityOpen}
-      onUtilityToggle={() => setUtilityOpen((v) => !v)}
+      focus={focus}
+      onToggleFocus={onToggleFocus}
+      searchOpen={searchOpen}
+      onSearchToggle={() => setSearchOpen((v) => !v)}
+      settingsOpen={settingsPanel === 'drawer'}
+      onSettingsToggle={() => setSettingsPanel((p) => (p === 'drawer' ? null : 'drawer'))}
       onOpenLibrary={() => {
         setDrawer(null)
         setSettingsPanel(null)
         setLibOpen(true)
       }}
-      onClose={onClose}
     />
   )
 
@@ -870,33 +882,8 @@ export function PdfViewer({
     <div className="relative flex min-h-0 flex-1 flex-col bg-[var(--r-bg)]">
       {topBar}
 
-      {/* utility row — revealed by the top-row arrow */}
-      <AnimatePresence initial={false}>
-        {utilityOpen && (
-          <motion.div
-            key="utility-row"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="overflow-hidden"
-          >
-            <ReaderUtilityRow
-              prefs={readerPrefs}
-              onPrefs={onReaderPrefs}
-              onOpenSearch={() => setSearchOpen((v) => !v)}
-              onPrint={printDoc}
-              printBusy={printBusy}
-              focus={focus}
-              onToggleFocus={onToggleFocus}
-              settingsPanel={settingsPanel}
-              onSettings={setSettingsPanel}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* tool rail — exists only while Annotate is on */}
+      {/* tool rows — exist only while Annotate is on (ink tools + the
+          arrow-revealed third row live inside ReaderToolbar) */}
       <AnimatePresence initial={false}>
         {annotating && (
           <motion.div
@@ -917,6 +904,9 @@ export function PdfViewer({
               currentPage={currentPage}
               drawer={drawer}
               setDrawer={setDrawer}
+              onDownload={downloadDoc}
+              onPrint={printDoc}
+              printBusy={printBusy}
             />
           </motion.div>
         )}
@@ -927,7 +917,7 @@ export function PdfViewer({
           inert the moment Annotate is off, so the paper is just paper */}
       <div
         ref={scrollRef}
-        className={`min-h-0 flex-1 px-4 py-5 sm:px-8 sm:py-7 ${single ? 'overflow-hidden' : 'scroll-thin overflow-auto'}`}
+        className={`min-h-0 flex-1 px-4 py-6 sm:px-10 sm:py-8 ${single ? 'overflow-hidden' : 'scroll-thin overflow-auto'}`}
         onPointerDownCapture={() => {
           // Touching the paper closes any open tool drawer or settings
           // drawer, like every annotator does.
@@ -971,6 +961,79 @@ export function PdfViewer({
         )}
       </div>
 
+      {/* the floating page pill — page navigation lives over the paper,
+          not in the chrome, so both rows stay clean */}
+      {status === 'ready' && numPages > 0 && (
+        <div className="pointer-events-none absolute bottom-5 right-4 z-40 sm:bottom-6 sm:right-6">
+          <div
+            className="pointer-events-auto flex h-9 items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)]/92 shadow-[0_6px_24px_rgba(0,0,0,0.35)] backdrop-blur"
+            role="group"
+            aria-label="Page navigation"
+          >
+            <button
+              type="button"
+              onClick={() => stepPage(-1)}
+              disabled={currentPage <= 1}
+              aria-label="Previous page"
+              title="Previous page (←)"
+              className="r-ibtn !h-8 !min-w-8 !rounded-full"
+            >
+              <IconChevronLeft size={15} />
+            </button>
+            {jumping ? (
+              <input
+                className="h-6 w-10 rounded-md border border-[var(--r-border-hi)] bg-transparent text-center font-mono text-[11px] text-[var(--r-text)] focus:outline-none"
+                value={jumpValue}
+                inputMode="numeric"
+                aria-label="Jump to page"
+                onChange={(e) => setJumpValue(e.target.value.replace(/[^0-9]/g, ''))}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    const n = Number.parseInt(jumpValue, 10)
+                    setJumping(false)
+                    if (!Number.isNaN(n)) goToPage(n)
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    setJumping(false)
+                  }
+                }}
+                onBlur={() => {
+                  const n = Number.parseInt(jumpValue, 10)
+                  setJumping(false)
+                  if (!Number.isNaN(n)) goToPage(n)
+                }}
+                onFocus={(e) => e.currentTarget.select()}
+                autoFocus
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setJumpValue(String(currentPage))
+                  setJumping(true)
+                }}
+                aria-label="Jump to page"
+                title="Jump to page"
+                className="min-w-[3.4rem] px-1 text-center font-mono text-[11.5px] tabular-nums text-[var(--r-muted)] transition hover:text-[var(--r-text)]"
+              >
+                {currentPage} / {numPages}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => stepPage(1)}
+              disabled={currentPage >= numPages}
+              aria-label="Next page"
+              title="Next page (→)"
+              className="r-ibtn !h-8 !min-w-8 !rounded-full"
+            >
+              <IconChevronRight size={15} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* search panel + settings drawer hang off the chrome */}
       <ReaderSearch
         open={searchOpen}
@@ -982,9 +1045,8 @@ export function PdfViewer({
       <ReaderSettings
         prefs={readerPrefs}
         setPrefs={onReaderPrefs}
-        hasQp={!!paper.qp}
-        mode={mode}
-        onModeChange={onModeChange ?? (() => {})}
+        inputMode={ink.prefs.inputMode}
+        onInputMode={(m) => ink.setPrefs({ inputMode: m })}
         panel={settingsPanel}
         setPanel={setSettingsPanel}
       />

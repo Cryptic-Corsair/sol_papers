@@ -27,6 +27,7 @@ const MAX_TEXT_CHARS = 2000
 
 type Op =
   | { kind: 'add'; stroke: Stroke }
+  | { kind: 'addMany'; strokes: Stroke[] }
   | { kind: 'erase'; items: Array<{ stroke: Stroke; page: number; index: number }> }
   | { kind: 'move'; strokes: Stroke[]; dx: number; dy: number }
   | { kind: 'clear'; page: number; items: Array<{ stroke: Stroke; index: number }> }
@@ -134,6 +135,13 @@ export class InkEngine {
   private redoStack: Op[] = []
   private batch: Extract<Op, { kind: 'erase' }> | null = null
   private selection = new Set<string>()
+  /**
+   * The closed polygon the current selection was lassoed with, in page
+   * space. Pure session UI state: it rides on the engine so the per-page
+   * ink layers can paint the marching ants without extra plumbing, but it
+   * is never persisted and never enters the undo history.
+   */
+  private selectionLoop: number[][] | null = null
   private listeners = new Set<() => void>()
 
   /** Bumped on every change (content or selection). */
@@ -218,6 +226,43 @@ export class InkEngine {
     if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift()
     this.redoStack.length = 0
     this.emit(true)
+  }
+
+  /** Add several strokes (a duplicated selection) as ONE undoable step. */
+  addStrokes(strokes: Stroke[]) {
+    if (strokes.length === 0) return
+    for (const stroke of strokes) {
+      this.pageList(stroke.page).push(stroke)
+      this.byId.set(stroke.id, stroke)
+    }
+    this.undoStack.push({ kind: 'addMany', strokes: [...strokes] })
+    if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift()
+    this.redoStack.length = 0
+    this.emit(true)
+  }
+
+  /**
+   * Duplicate the current selection: deep copies nudged down-right, selected
+   * in place of the originals, undoable as one step.
+   */
+  duplicateSelection(): void {
+    const strokes = this.selectedStrokes()
+    if (strokes.length === 0) return
+    const NUDGE = 0.012
+    const clones: Stroke[] = []
+    for (const s of strokes) {
+      const clone: Stroke = {
+        ...s,
+        id: newStrokeId(),
+        pts: s.pts.map((p) => [p[0] + NUDGE, p[1] + NUDGE, p[2]]),
+        bbox: [s.bbox[0] + NUDGE, s.bbox[1] + NUDGE, s.bbox[2] + NUDGE, s.bbox[3] + NUDGE],
+      }
+      clones.push(clone)
+    }
+    this.addStrokes(clones)
+    this.selectionLoop = null
+    this.selection = new Set(clones.map((s) => s.id))
+    this.emit(false)
   }
 
   /** Open a merged undo batch for an eraser sweep (pointerdown → pointerup). */
@@ -332,6 +377,9 @@ export class InkEngine {
       case 'add':
         this.removeStrokeRef(op.stroke)
         break
+      case 'addMany':
+        for (const s of op.strokes) this.removeStrokeRef(s)
+        break
       case 'erase':
         // Replay the removals backwards: each recorded index was exact at
         // its removal moment, so reverse-chronological splicing restores
@@ -393,6 +441,14 @@ export class InkEngine {
         const list = this.pageList(op.stroke.page)
         list.push(op.stroke)
         this.byId.set(op.stroke.id, op.stroke)
+        break
+      }
+      case 'addMany': {
+        for (const s of op.strokes) {
+          const list = this.pageList(s.page)
+          list.push(s)
+          this.byId.set(s.id, s)
+        }
         break
       }
       case 'erase':
@@ -460,24 +516,48 @@ export class InkEngine {
     return out
   }
 
+  /** The closed lasso polygon around the selection, or null. */
+  selectionLoopPts(): number[][] | null {
+    return this.selectionLoop
+  }
+
   isSelected(stroke: Stroke): boolean {
     return this.selection.has(stroke.id)
   }
 
   setSelection(strokes: Stroke[]) {
     this.selection = new Set(strokes.map((s) => s.id))
+    this.selectionLoop = null
+    this.emit(false)
+  }
+
+  /** Attach (or drop) the lasso polygon for the current selection. */
+  setSelectionLoop(loop: number[][] | null) {
+    this.selectionLoop = loop
+    this.emit(false)
+  }
+
+  /** Move the lasso polygon with the selection it encircles. */
+  translateSelectionLoop(dx: number, dy: number) {
+    if (!this.selectionLoop) return
+    for (const p of this.selectionLoop) {
+      p[0] = Math.round((p[0] + dx) * 10000) / 10000
+      p[1] = Math.round((p[1] + dy) * 10000) / 10000
+    }
     this.emit(false)
   }
 
   clearSelection() {
-    if (this.selection.size === 0) return
+    if (this.selection.size === 0 && !this.selectionLoop) return
     this.selection = new Set()
+    this.selectionLoop = null
     this.emit(false)
   }
 
   deleteSelection() {
     const strokes = this.selectedStrokes()
     if (strokes.length === 0) return
+    this.selectionLoop = null
     for (const s of strokes) this.eraseStroke(s)
   }
 
@@ -493,6 +573,7 @@ export class InkEngine {
     const sessionStrokes = this.allStrokes()
     this.pages.clear()
     this.byId.clear()
+    this.selectionLoop = null
     if (record) {
       for (const key of Object.keys(record.pages ?? {})) {
         const page = Number.parseInt(key, 10)

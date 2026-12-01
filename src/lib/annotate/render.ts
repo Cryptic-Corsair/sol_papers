@@ -92,7 +92,14 @@ export function outlinePath(outline: number[][]): Path2D {
 /** Per-canvas painter with a Path2D cache keyed by stroke object. */
 export class InkPainter {
   private ctx: CanvasRenderingContext2D
-  private cache = new WeakMap<Stroke, { key: string; path: Path2D; kind: 'freehand' | 'shape' }>()
+  /**
+   * Cache entries remember the bbox ARRAY identity current when the path
+   * was built. Moves and undo translate strokes by REPLACING the bbox
+   * array (engine.moveStrokesQuiet), so a stale path is caught by one
+   * identity check and rebuilt — otherwise moved ink would repaint at its
+   * old position while the lasso loop moved on.
+   */
+  private cache = new WeakMap<Stroke, { key: string; path: Path2D; bbox: number[]; kind: 'freehand' | 'shape' }>()
 
   constructor(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d')
@@ -123,9 +130,9 @@ export class InkPainter {
   private freehandPathFor(stroke: Stroke, pxPerUnit: number): Path2D {
     const key = String(pxPerUnit)
     const hit = this.cache.get(stroke)
-    if (hit && hit.key === key && hit.kind === 'freehand') return hit.path
+    if (hit && hit.key === key && hit.kind === 'freehand' && hit.bbox === stroke.bbox) return hit.path
     const path = outlinePath(strokeOutline(stroke, pxPerUnit, true))
-    this.cache.set(stroke, { key, path, kind: 'freehand' })
+    this.cache.set(stroke, { key, path, bbox: stroke.bbox, kind: 'freehand' })
     return path
   }
 
@@ -138,7 +145,7 @@ export class InkPainter {
   private shapePathsFor(stroke: Stroke, pxPerUnit: number): { stroke: Path2D; fill: Path2D | null } {
     const key = String(pxPerUnit)
     const hit = this.cache.get(stroke)
-    if (hit && hit.key === key && hit.kind === 'shape') {
+    if (hit && hit.key === key && hit.kind === 'shape' && hit.bbox === stroke.bbox) {
       const built = hit.path as Path2D & { __fill?: Path2D | null }
       return { stroke: built, fill: built.__fill ?? null }
     }
@@ -178,7 +185,7 @@ export class InkPainter {
     }
     const tagged = path as Path2D & { __fill?: Path2D | null }
     tagged.__fill = fill
-    this.cache.set(stroke, { key, path, kind: 'shape' })
+    this.cache.set(stroke, { key, path, bbox: stroke.bbox, kind: 'shape' })
     return { stroke: path, fill }
   }
 
@@ -304,21 +311,84 @@ export class InkPainter {
     ctx.restore()
   }
 
-  paintLassoPath(poly: number[][], pxPerUnit: number) {
+  /**
+   * A soft translucent wash over everything the lasso captured — the
+   * "these marks are picked up" cue every real lasso tool gives.
+   */
+  paintSelectionTint(strokes: Stroke[], pxPerUnit: number) {
     const ctx = this.ctx
     ctx.save()
-    ctx.strokeStyle = '#2563eb'
-    ctx.lineWidth = 1.5
-    ctx.setLineDash([6, 5])
-    ctx.beginPath()
-    ctx.moveTo(poly[0][0] * pxPerUnit, poly[0][1] * pxPerUnit)
-    for (let i = 1; i < poly.length; i++) {
-      ctx.lineTo(poly[i][0] * pxPerUnit, poly[i][1] * pxPerUnit)
+    ctx.fillStyle = 'rgba(37, 99, 235, 0.14)'
+    for (const s of strokes) {
+      if (s.tool === 'text') {
+        ctx.fillRect(s.bbox[0] * pxPerUnit, s.bbox[1] * pxPerUnit, (s.bbox[2] - s.bbox[0]) * pxPerUnit, (s.bbox[3] - s.bbox[1]) * pxPerUnit)
+        continue
+      }
+      if (s.tool === 'shape') {
+        const { stroke: path } = this.shapePathsFor(s, pxPerUnit)
+        ctx.save()
+        ctx.lineWidth = Math.max(6, s.size * pxPerUnit + 6)
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.14)'
+        ctx.stroke(path)
+        ctx.restore()
+        continue
+      }
+      ctx.fill(this.freehandPathFor(s, pxPerUnit))
     }
-    // Auto-close hint while dragging.
-    ctx.lineTo(poly[0][0] * pxPerUnit, poly[0][1] * pxPerUnit)
-    ctx.stroke()
     ctx.restore()
+  }
+
+  /**
+   * Smooth closed curve through the lasso points (midpoint quadratics, so
+   * a fast freehand swirl never reads as a jagged polygon) with a white
+   * underlay for contrast and an animated marching-ants dash on top.
+   */
+  paintLassoLoop(
+    poly: number[][],
+    pxPerUnit: number,
+    dashOffset = 0,
+    opts?: { dx?: number; dy?: number; fill?: boolean },
+  ) {
+    if (poly.length < 2) return
+    const px = pxPerUnit
+    const ox = (opts?.dx ?? 0) * px
+    const oy = (opts?.dy ?? 0) * px
+    const ctx = this.ctx
+    ctx.save()
+    ctx.beginPath()
+    const P = (i: number): number[] => [
+      poly[i][0] * px + ox,
+      poly[i][1] * px + oy,
+    ]
+    const start = P(0)
+    const end = P(poly.length - 1)
+    ctx.moveTo((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
+    for (let i = 0; i < poly.length; i++) {
+      const cur = P(i)
+      const next = P((i + 1) % poly.length)
+      ctx.quadraticCurveTo(cur[0], cur[1], (cur[0] + next[0]) / 2, (cur[1] + next[1]) / 2)
+    }
+    ctx.closePath()
+    if (opts?.fill) {
+      ctx.fillStyle = 'rgba(37, 99, 235, 0.07)'
+      ctx.fill()
+    }
+    // White casing first, so the ants stay readable over ink and print.
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
+    ctx.lineWidth = 3
+    ctx.setLineDash([])
+    ctx.stroke()
+    ctx.strokeStyle = '#2563eb'
+    ctx.lineWidth = 1.6
+    ctx.setLineDash([6.5, 5.5])
+    ctx.lineDashOffset = -dashOffset
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.restore()
+  }
+
+  paintLassoPath(poly: number[][], pxPerUnit: number) {
+    this.paintLassoLoop(poly, pxPerUnit, 0, { fill: true })
   }
 
   /** Paint a translated copy of hidden strokes while a selection is dragged. */
