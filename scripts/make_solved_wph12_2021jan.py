@@ -5,6 +5,8 @@ answer grid (same quality standard as June 2020 / Oct 2023 / Jan 2023).
   * every credited statement is taken from the official MS (WPH12_01_msc_20210304)
   * workings keep the MS example lines and add only the crucial intermediate
     steps the MS skips (e.g. V_LDR = 1.50 - 1.19 = 0.31 V in 13(a))
+  * answers are written as natural candidate prose; mark-scheme shorthand
+    ('Label: ...' colon constructions) is never used
   * light-blue lines = MS alternatives / examiner notes
   * Q19(a): the missing circuit components are drawn in ink (MS: supply,
     ammeter, variable resistor in series; voltmeter in parallel across the
@@ -189,14 +191,15 @@ for pno, bx, ys, idx, reason in MCQ:
 
 # Q3 (D) - options run to x=502: single reason line in the gap below option D
 mcq_reason_below(doc[2], 207.5,
-                 'D is the correct answer: a shorter pulse means the reflections are received '
-                 'over a shorter time.')
+                 'D is the correct answer as the shorter the pulse, the shorter the time over '
+                 'which reflections are received.')
 # Q5 (D) - options run to x=447: single reason line in the gap below option D
 mcq_reason_below(doc[3], 435.5,
-                 'D is the correct answer: V = \u03b5 \u2212 rI, so the y-intercept is the e.m.f. \u03b5.')
+                 'D is the correct answer as V = \u2212rI + \u03b5 in y = mx + c form, so the '
+                 'intercept is the e.m.f. \u03b5.')
 # Q9 (B) - options run to x=483: single reason line in the gap below option D
 mcq_reason_below(doc[5], 277.5,
-                 'B is the correct answer: the momentum of a photon is p = h \u00f7 \u03bb.')
+                 'B is the correct answer as the momentum of a photon is h \u00f7 \u03bb.')
 
 # =====================================================================
 # SECTION B - ink sentences quoted and linked from the mark scheme
@@ -211,26 +214,26 @@ tail_value(p, 385.8, [t_('7.5 \u00d7 10'), sup('\u22124'), t_(' m s'), sup('\u22
 
 # ---- p8 / Q12 (4): superposition at A and B ----
 p = 7
-line(p, 520.3, 0, 'constructive superposition: the two waves arrive in phase (path difference \u03bb),', x=100)
-line(p, 520.3, 1, 'so the crests from S_{1} and S_{2} arrive together and reinforce.')
-line(p, 633.0, 0, 'destructive superposition: the waves arrive in antiphase (path difference 3\u03bb \u00f7 2),', x=100)
-line(p, 633.0, 1, 'so crests meet troughs and the waves cancel.')
+line(p, 520.3, 0, 'At A the two waves arrive in phase (path difference \u03bb), so the superposition', x=100)
+line(p, 520.3, 1, 'is constructive and the crests from S_{1} and S_{2} reinforce.')
+line(p, 633.0, 0, 'At B the waves arrive in antiphase (path difference 3\u03bb \u00f7 2), so the superposition', x=100)
+line(p, 633.0, 1, 'is destructive and the waves cancel.')
 light_line(p, Rb(p, 689.4, 0),
-           'Accept: in phase = phase difference 360\u00b0, antiphase = 180\u00b0; also path differences '
+           'A phase difference of 360\u00b0 or 180\u00b0 is also credited, as are path differences '
            'of n\u03bb and (n + \u00bd)\u03bb.')
 
 # ---- p9 / Q13(a) (2): resistance of the LDR ----
 p = 8
-line(p, 390.9, 0, 'Same current through cell, 5.00 k\u03a9 and LDR:  I = V \u00f7 R = 1.19 \u00f7 5000 = 2.38 \u00d7 10^{\u22124} A')
+line(p, 390.9, 0, 'Same current through the 5.00 k\u03a9 and LDR, so I = V \u00f7 R = 1.19 \u00f7 5000 = 2.38 \u00d7 10^{\u22124} A')
 line(p, 390.9, 1, 'p.d. across the LDR = 1.50 \u2212 1.19 = 0.31 V')
 line(p, 390.9, 2, 'R of LDR = V \u00f7 I = 0.31 \u00f7 2.38 \u00d7 10^{\u22124} = 1300 \u03a9')
 tail_value(p, 503.6, [t_('1300 \u03a9')])
 
 # ---- p9 / Q13(b) (2): why the resistance cannot be found ----
 line(p, 635.7, 0, 'With the lights on, R of the LDR (\u2248 9 \u03a9) is tiny next to the 5.00 k\u03a9, so the fixed')
-line(p, 635.7, 1, 'resistor takes almost all of the 1.50 V:  V = 1.50 \u00d7 5000 \u00f7 (5000 + 9) = 1.497 V')
+line(p, 635.7, 1, 'resistor takes almost all of the 1.50 V, so V = 1.50 \u00d7 5000 \u00f7 (5000 + 9) = 1.497 V')
 line(p, 635.7, 2, 'That is within the 0.01 V resolution of the full 1.50 V, so the p.d. left across')
-line(p, 635.7, 3, 'the LDR (\u2248 0.003 V) cannot be resolved - R of the LDR cannot be found.')
+line(p, 635.7, 3, 'the LDR (\u2248 0.003 V) cannot be resolved, and R of the LDR cannot be found.')
 
 # ---- p10 / Q14 (4): electron vs photon ----
 p = 9
@@ -250,31 +253,32 @@ line(p, 542.0, 2, 'medium / optical density / refractive index).')
 
 # ---- p13 / Q15(b) (3): refractive index of the water ----
 p = 12
-line(p, 528.8, 0, 'Angles from the printed legs (tan \u03b8 = opposite \u00f7 adjacent):')
-line(p, 528.8, 1, 'i = tan^{\u22121}(1.8 \u00f7 3.0) = 31\u00b0 (water);   r = tan^{\u22121}(3.7 \u00f7 4.0) = 43\u00b0 (air)')
-line(p, 528.8, 2, 'n_{1} sin \u03b8_{1} = n_{2} sin \u03b8_{2} with n_{2} = 1.00 for air:')
+line(p, 528.8, 0, 'From the printed legs, tan \u03b8 = opposite \u00f7 adjacent, so')
+line(p, 528.8, 1, 'i = tan^{\u22121}(1.8 \u00f7 3.0) = 31\u00b0 (water)   and   r = tan^{\u22121}(3.7 \u00f7 4.0) = 43\u00b0 (air)')
+line(p, 528.8, 2, 'n_{1} sin \u03b8_{1} = n_{2} sin \u03b8_{2}, with n_{2} = 1.00 for air,')
 line(p, 528.8, 3, 'n_{1} \u00d7 sin 31\u00b0 = 1.00 \u00d7 sin 43\u00b0')
 line(p, 528.8, 4, 'n_{1} = sin 43\u00b0 \u00f7 sin 31\u00b0 = 0.731 \u00f7 0.515 = 1.32')
 light_line(p, Rb(p, 669.7, 0),
-           'The working must be shown: measuring r with a protractor gives \u2248 43\u00b0 (MS note).')
+           'The working must be shown because r measured with a protractor is close to '
+           '43\u00b0 (MS note).')
 tail_value(p, 697.9, [t_('1.3')])
 
 # ---- p14 / Q16* (6): filament bulb vs thermistor ----
 p = 13
-line(p, 356.0, 0, 'Filament bulb: as the p.d. across the filament increases, the current increases')
-line(p, 356.0, 1, 'less than in proportion, so the resistance increases.')
-line(p, 356.0, 2, 'The larger current heats the filament: increased temperature makes the metal')
-line(p, 356.0, 3, 'ions/atoms of the lattice vibrate with greater amplitude.')
+line(p, 356.0, 0, 'For the filament bulb, as the p.d. increases the current increases less than in')
+line(p, 356.0, 1, 'proportion, so the resistance increases.')
+line(p, 356.0, 2, 'The larger current heats the filament and the increased temperature makes the')
+line(p, 356.0, 3, 'metal ions/atoms of the lattice vibrate with greater amplitude.')
 line(p, 356.0, 4, 'The conduction electrons then collide with the ions at a greater rate, which')
 line(p, 356.0, 5, 'opposes their drift, so the resistance rises.')
-line(p, 356.0, 6, 'Thermistor: as the p.d. increases, the current increases at a greater rate, so')
-line(p, 356.0, 7, 'the resistance decreases.')
+line(p, 356.0, 6, 'For the thermistor, as the p.d. increases the current increases at a greater')
+line(p, 356.0, 7, 'rate, so the resistance decreases.')
 line(p, 356.0, 8, 'Heating the thermistor (a semiconductor) releases an increased number of')
 line(p, 356.0, 9, 'conduction electrons (charge carriers).')
 line(p, 356.0, 10, 'With more carriers, I = nAqv gives a larger current for the same p.d., so the')
 line(p, 356.0, 11, 'resistance falls.')
 light_line(p, Rb(p, 694.1, 0),
-           'Structure: both components treated in turn, with the electron')
+           'Both components are treated in turn, with the electron')
 light_line(p, Rb(p, 710.0, 0),
            'movement (collisions vs carrier number) linked to R in each case.')
 
@@ -289,18 +293,18 @@ line(p, 143.7, 5, 'v_{max} = 4.53 \u00d7 10^{6} m s^{\u22121}')
 tail_value(p, 425.4, [t_('4.5 \u00d7 10'), sup('6'), t_(' m s'), sup('\u22121')])
 
 # ---- p15 / Q17(b) (4): wavelength + intensity increased ----
-line(p, 522.4, 0, 'Intensity: more photons per second, so more electrons are released per second,')
-line(p, 522.4, 1, 'but each electron still absorbs one photon of the same energy, so the maximum')
-line(p, 522.4, 2, 'speed (kinetic energy) does not increase because the intensity increased.')
-line(p, 522.4, 3, 'Wavelength: a longer wavelength means lower photon energy, E = hf = hc \u00f7 \u03bb.')
+line(p, 522.4, 0, 'More intense light has more photons per second, so more electrons are released')
+line(p, 522.4, 1, 'per second, but each electron still absorbs one photon of the same energy, so')
+line(p, 522.4, 2, 'the maximum speed (kinetic energy) does not increase.')
+line(p, 522.4, 3, 'A longer wavelength means lower photon energy (E = hf = hc \u00f7 \u03bb).')
 line(p, 522.4, 4, 'From hf = \u03a6 + \u00bdmv^{2}_{max}, a smaller photon energy gives a smaller v^{2}_{max}, so the')
 line(p, 522.4, 5, 'maximum speed of the electrons decreases.')
-line(p, 522.4, 6, 'Overall the student is incorrect: only the number of electrons increases.')
+line(p, 522.4, 6, 'Overall the student is incorrect, since only the number of electrons increases.')
 
 # ---- p16 / Q18(a) (2): demonstrating plane polarisation ----
 p = 15
 line(p, 150.8, 0, 'Shine the laser light through one polarising filter onto a screen.')
-line(p, 150.8, 1, 'Rotate the filter about the beam axis: the transmitted light changes intensity')
+line(p, 150.8, 1, 'Rotate the filter about the beam axis and the transmitted light changes intensity')
 line(p, 150.8, 2, '(going dark at one position). This shows the light is plane polarised.')
 
 # ---- p16 / Q18(b)(i) (1): what d represents ----
@@ -310,7 +314,7 @@ line(p, 604.5, 0,
 # ---- p17 / Q18(b)(ii) (3): lines per millimetre ----
 p = 16
 line(p, 198.8, 0, 'tan \u03b8 = 1.61 \u00f7 2.74 = 0.588   so   \u03b8 = 30.4\u00b0')
-line(p, 198.8, 1, 'n\u03bb = d sin \u03b8, with n = 1 for the first order:')
+line(p, 198.8, 1, 'n\u03bb = d sin \u03b8, with n = 1 for the first order,')
 line(p, 198.8, 2, 'd = 1 \u00d7 532 \u00d7 10^{\u22129} \u00f7 sin 30.4\u00b0 = 1.05 \u00d7 10^{\u22126} m')
 line(p, 198.8, 3, 'lines per metre = 1 \u00f7 1.05 \u00d7 10^{\u22126} = 9.52 \u00d7 10^{5} m^{\u22121}')
 line(p, 198.8, 4, 'lines per millimetre = 9.52 \u00d7 10^{5} \u00f7 1000 = 952 \u2248 950')
@@ -332,7 +336,7 @@ line(p, 137.4, 2, 'R = V \u00f7 I and R = \u03c1l \u00f7 A, so V = \u03c1Il \u00
 line(p, 137.4, 3, '\u03c1 = gradient \u00d7 A \u00f7 I = 4.15 V m^{\u22121} \u00d7 5.31 \u00d7 10^{\u22128} m^{2} \u00f7 0.200 A')
 line(p, 137.4, 4, '\u03c1 = 1.10 \u00d7 10^{\u22126} \u03a9 m')
 light_line(p, Rb(p, 306.4, 0),
-           'The gradient must use more than half of the plotted graph (MS: 4.1-4.2 V m\u207b\u00b9).')
+           'The gradient must use more than half of the plotted graph (range 4.1 to 4.2 V m\u207b\u00b9).')
 tail_value(p, 362.7, [t_('1.1 \u00d7 10'), sup('\u22126'), t_(' \u03a9 m')])
 
 # ---- p19 / Q19(b)(ii) (3): power at 0.75 m ----
@@ -343,31 +347,31 @@ tail_value(p, 583.8, [t_('0.62 W')])
 
 # ---- p20 / Q20(a) (3): is the radiation dangerous? ----
 p = 19
-line(p, 226.8, 0, 'Treating the meter as a point source radiating uniformly in all directions:')
+line(p, 226.8, 0, 'Treating the meter as a point source radiating uniformly in all directions,')
 line(p, 226.8, 1, 'A = 4\u03c0r^{2} = 4\u03c0 \u00d7 (0.25 m)^{2} = 0.79 m^{2}')
 line(p, 226.8, 2, 'I = P \u00f7 A = 1.00 W \u00f7 0.79 m^{2} = 1.27 W m^{\u22122}')
 line(p, 226.8, 3, '1.3 W m^{\u22122} is less than 4.5 W m^{\u22122}, so the radiation is not dangerous at 25 cm.')
 light_line(p, Rb(p, 339.5, 0),
-           'Or: the area over which 1.00 W may spread at the danger limit is P \u00f7 I = 0.22 m\u00b2, '
-           'i.e. r = 0.13 m < 0.25 m.')
+           'Alternatively, A = P \u00f7 I = 0.22 m\u00b2 at the danger limit, i.e. r = 0.13 m < '
+           '0.25 m.')
 
 # ---- p20 / Q20(b) (3): energy per photon ----
 line(p, 495.8, 0, 'E = hf = 6.63 \u00d7 10^{\u221234} \u00d7 902 \u00d7 10^{6} = 5.98 \u00d7 10^{\u221225} J')
-line(p, 495.8, 1, 'in eV:  E = 5.98 \u00d7 10^{\u221225} \u00f7 1.60 \u00d7 10^{\u221219} = 3.74 \u00d7 10^{\u22126} eV')
+line(p, 495.8, 1, 'Converting to eV, E = 5.98 \u00d7 10^{\u221225} \u00f7 1.60 \u00d7 10^{\u221219} = 3.74 \u00d7 10^{\u22126} eV')
 light_line(p, Rb(p, 552.1, 0), 'Use of E = hf (MP1) and the conversion from J to eV (MP2).')
 tail_value(p, 693.0, [t_('3.7 \u00d7 10'), sup('\u22126')])
 
 # ---- p21 / Q20(c) (3): kettle vs daily usage ----
 p = 20
-line(p, 328.2, 0, 'Energy used by the kettle:  E = Pt = 1200 W \u00d7 125 s = 150 000 J')
-line(p, 328.2, 1, 'Daily electricity used:  6.85 kW h = 6.85 \u00d7 1000 \u00d7 3600 J = 2.47 \u00d7 10^{7} J')
+line(p, 328.2, 0, 'Energy used by the kettle is E = Pt = 1200 W \u00d7 125 s = 150 000 J')
+line(p, 328.2, 1, 'Daily electricity used is 6.85 kW h = 6.85 \u00d7 1000 \u00d7 3600 J = 2.47 \u00d7 10^{7} J')
 line(p, 328.2, 2, 'Percentage = 150 000 \u00f7 2.47 \u00d7 10^{7} \u00d7 100 = 0.61%')
 line(p, 328.2, 3, '0.61% is less than 1%, so the student is correct.')
 light_line(p, Rb(p, 440.9, 0), '(The kettle uses 0.042 kW h of the 6.85 kW h total.)')
 
 # ---- p22 / Q21(a)(i) (3): frequency of the recorder note ----
 p = 21
-line(p, 434.7, 0, 'Antinodes at both ends mean the air column is half a wavelength:')
+line(p, 434.7, 0, 'Antinodes at both ends mean the air column is half a wavelength,')
 line(p, 434.7, 1, '\u03bb = 2 \u00d7 length = 2 \u00d7 0.236 m = 0.472 m')
 line(p, 434.7, 2, 'v = f\u03bb, so f = v \u00f7 \u03bb = 330 \u00f7 0.472 = 699 Hz')
 tail_value(p, 603.7, [t_('700 Hz')])
@@ -376,17 +380,17 @@ tail_value(p, 603.7, [t_('700 Hz')])
 p = 22
 line(p, 270.4, 0, 'The warmer air gives a greater speed of sound v. From f = v \u00f7 \u03bb, keeping the')
 line(p, 270.4, 1, 'same frequency now needs a longer wavelength.')
-line(p, 270.4, 2, 'The column is half a wavelength (\u03bb = 2L), so the recorder must be made longer:')
-line(p, 270.4, 3, 'the musician slides the sections further apart (loosens the joints).')
+line(p, 270.4, 2, 'The column is half a wavelength (\u03bb = 2L), so the recorder must be made longer,')
+line(p, 270.4, 3, 'so the musician slides the sections further apart (loosens the joints).')
 light_line(p, Rb(p, 411.3, 0),
-           '(A shorter column would shorten \u03bb and give a higher frequency - not credited.)')
+           '(A shorter column would shorten \u03bb and give a higher frequency, which is not credited.)')
 
 # ---- p24 / Q21(b) (3): percentage increase in tension ----
 p = 23
 line(p, 188.8, 0, 'v = f\u03bb and v = \u221a(T \u00f7 \u03bc), so f\u03bb = \u221a(T \u00f7 \u03bc) and T = \u03bc\u03bb^{2}f^{2} = k f^{2}')
 line(p, 188.8, 1, 'T_{2} \u00f7 T_{1} = (f_{2} \u00f7 f_{1})^{2} = (440 \u00f7 432)^{2} = 1.037')
 line(p, 188.8, 2, 'Percentage increase = (1.037 \u2212 1) \u00d7 100 = 3.7%')
-light_line(p, Rb(p, 273.3, 0), 'Or directly: (440^{2} \u2212 432^{2}) \u00f7 432^{2} \u00d7 100 = 3.7%.')
+light_line(p, Rb(p, 273.3, 0), 'Or directly from (440^{2} \u2212 432^{2}) \u00f7 432^{2} \u00d7 100 = 3.7%.')
 tail_value(p, 357.9, [t_('3.7%')])
 
 # =====================================================================

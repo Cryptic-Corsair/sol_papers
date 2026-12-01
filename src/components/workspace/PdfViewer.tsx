@@ -1,43 +1,54 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import {
-  ChevronLeft,
-  ChevronRight,
-  FileWarning,
-  Loader2,
-  Minus,
-  Plus,
-} from 'lucide-react'
-import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
-import type { Paper } from '@/lib/papers'
-
 /*
- * In-site PDF reader built on pdf.js.
+ * In-site PDF reader built on pdf.js — the full-screen annotation
+ * environment.
  *
- * Native iframe PDF embedding is unreliable: iOS Safari and Android Chrome
- * never render PDFs inside iframes, and some browsers disable the built-in
- * viewer entirely. Rendering every page onto a canvas works everywhere, so
- * the archive can be read without leaving the site.
+ * Rendering: every page lands on its own canvas, lazily as it approaches
+ * the viewport and released again once far off screen, so even 32-page
+ * papers stay light on memory. Pages are letterboxed into fixed slots, so
+ * layout never shifts while canvases stream in.
  *
- * Pages render lazily as they approach the viewport and are released again
- * once far off screen, so even 32 page papers stay light on memory.
+ * Practice: a solved paper is its blank question paper plus an ink layer,
+ * page for page, with identical geometry. Both documents are loaded up
+ * front and every page slot keeps the two canvases stacked; switching mode
+ * only flips which layer is opaque. Scroll position, zoom and page number
+ * are pixel-identical in both modes — the swap is instant, and the ink on
+ * top is shared, so annotations survive every switch.
  *
- * Practice mode: a solved paper is its blank question paper plus an ink
- * layer, page for page, with identical geometry. Both documents are loaded
- * up front and every page slot keeps the two canvases stacked; switching
- * mode only flips which layer is opaque. Scroll position, zoom and page
- * number are therefore pixel-identical in both modes — there is nothing to
- * re-align, and the swap is instant with no spinner flash.
+ * Chrome layout (spacious by design):
+ * - Top row (always): library menu, paper identity, Blank/Solved, page
+ *   navigation, zoom (fixed until changed in its menu), the utility-row
+ *   arrow, the Annotate gate and close.
+ * - Utility row (arrow-revealed): search, print, theme, full screen, page
+ *   display, shortcuts, about, settings.
+ * - Tool rail (Annotate-gated): the ink tools with their drawers.
  *
- * Controls: arrows / PageUp / PageDown step pages, Home / End jump, the
- * page counter doubles as a jump box, +/- zoom, 0 or a click on the zoom
- * percentage resets, ctrl/cmd + mouse wheel zooms. Zoom changes are
- * scroll-anchored: the content under the reading line stays put.
+ * Zoom is fixed at fit width by default; pinch and (Ctrl+)wheel gestures
+ * additionally wait for "pinch & wheel zoom" in the zoom menu.
+ *
+ * Page display: continuous (all pages in one scroll) or single page at a
+ * time (the slot stack swaps with the page).
+ *
+ * The library sidebar swaps papers in place; the shell remounts per paper.
  */
 
-const ZOOM_STEPS = [0.55, 0.7, 0.85, 1, 1.2, 1.45, 1.75, 2.1, 2.5]
-const DEFAULT_ZOOM_INDEX = 3
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { FileWarning, Loader2 } from 'lucide-react'
+import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
+import type { Paper } from '@/lib/papers'
+import type { ReaderPrefs } from '@/lib/annotate/types'
+import { AnnotationSurface } from './annotate/AnnotationSurface'
+import { InkLayer } from './annotate/InkLayer'
+import { useAnnotationSession } from './annotate/useAnnotationSession'
+import ReaderToolbar, { type ToolDrawer } from './ReaderToolbar'
+import { ReaderTopBar, DEFAULT_ZOOM_INDEX, ZOOM_STEPS } from './ReaderTopBar'
+import { ReaderUtilityRow } from './ReaderUtilityRow'
+import { ReaderSidebar } from './ReaderSidebar'
+import { ReaderSettings, type SettingsPanel } from './ReaderSettings'
+import { ReaderSearch } from './ReaderSearch'
+
 const RENDER_MARGIN = '1400px 0px'
 
 export type ViewerMode = 'solved' | 'blank'
@@ -46,13 +57,18 @@ type Status = 'loading' | 'error' | 'ready'
 
 /** Reading position captured before a zoom change, restored right after. */
 interface ZoomAnchor {
+  mode: 'line' | 'point'
   pageNumber: number
   pageTop: number
   pageHeight: number
-  /** Absolute document offset of the reading line (35% down the pane). */
   mark: number
   scrollTop: number
   scrollHeight: number
+  pageEl: HTMLElement | null
+  fracX: number
+  fracY: number
+  clientX: number
+  clientY: number
 }
 
 interface DocEntry {
@@ -173,13 +189,14 @@ interface SlotProps {
   renderWidth: number
   ratio: number
   mode: ViewerMode
+  engine: ReturnType<typeof useAnnotationSession>['engine']
 }
 
 /**
  * One page slot. Fixed height from the page geometry, so the layout never
  * shifts while canvases stream in; both sheets render inside the same slot.
  */
-const PageSlot = function PageSlot({ pageNumber, primary, blank, renderWidth, ratio, mode }: SlotProps) {
+const PageSlot = function PageSlot({ pageNumber, primary, blank, renderWidth, ratio, mode, engine }: SlotProps) {
   const outerRef = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
 
@@ -204,7 +221,7 @@ const PageSlot = function PageSlot({ pageNumber, primary, blank, renderWidth, ra
     <div
       ref={outerRef}
       data-page={pageNumber}
-      className="relative mx-auto overflow-hidden bg-white shadow-[0_2px_14px_rgba(0,0,0,0.35)]"
+      className="relative mx-auto overflow-hidden bg-white shadow-[var(--r-page-shadow)]"
       style={{
         width: renderWidth || '100%',
         height: renderWidth ? Math.round(renderWidth * ratio) : undefined,
@@ -228,6 +245,9 @@ const PageSlot = function PageSlot({ pageNumber, primary, blank, renderWidth, ra
             renderWidth={renderWidth}
             visible={!showBlank}
           />
+          {/* Ink sits above both sheets — present in blank AND solved view,
+              so switching never disturbs what the user has written. */}
+          <InkLayer page={pageNumber} renderWidth={renderWidth} ratio={ratio} engine={engine} near={near} />
         </>
       )}
     </div>
@@ -239,37 +259,92 @@ export function PdfViewer({
   mode = 'solved',
   onModeChange,
   onBlankReadyChange,
+  readerPrefs,
+  onReaderPrefs,
+  annotating,
+  onAnnotatingChange,
+  focus,
+  onToggleFocus,
+  onClose,
+  onSwitchPaper,
 }: {
   paper: Paper
   mode?: ViewerMode
   onModeChange?: (mode: ViewerMode) => void
   /** Reports when the blank counterpart is loaded and toggling is safe. */
   onBlankReadyChange?: (ready: boolean) => void
+  readerPrefs: ReaderPrefs
+  onReaderPrefs: (patch: Partial<ReaderPrefs>) => void
+  /** Annotate gate: ink tools exist only while this is on. */
+  annotating: boolean
+  onAnnotatingChange: (v: boolean) => void
+  focus: boolean
+  onToggleFocus: () => void
+  onClose: () => void
+  /** Library sidebar: swap to another paper in place. */
+  onSwitchPaper: (paper: Paper) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [primary, setPrimary] = useState<DocEntry | null>(null)
   const [blank, setBlank] = useState<DocEntry | null>(null)
-  const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX)
   const [containerWidth, setContainerWidth] = useState(0)
   const [currentPage, setCurrentPage] = useState(1)
   const pageRef = useRef(1)
-  const [jumping, setJumping] = useState(false)
-  const [jumpValue, setJumpValue] = useState('')
   const zoomAnchor = useRef<ZoomAnchor | null>(null)
   const lastRenderWidth = useRef(0)
-  const zoom = ZOOM_STEPS[zoomIndex]
+
+  // Reader chrome panels (tool drawers are owned by the tool rail).
+  const [drawer, setDrawer] = useState<ToolDrawer>(null)
+  const [settingsPanel, setSettingsPanel] = useState<SettingsPanel>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [utilityOpen, setUtilityOpen] = useState(false)
+  const [libOpen, setLibOpen] = useState(false)
+  const [printBusy, setPrintBusy] = useState(false)
+  const [docProxy, setDocProxy] = useState<PDFDocumentProxy | null>(null)
+  // The tool rail's collapse wrapper must clip while it animates (so the
+  // rail slides in cleanly) but must NOT clip once settled — the tool
+  // drawers hang below the rail and would be cut off otherwise.
+  const [railClipping, setRailClipping] = useState(false)
+
+  // Annotation session: engine per paper, tool prefs, save pipeline.
+  const ink = useAnnotationSession(paper)
+  const textEditingRef = useRef(false)
+  const onEditorOpenChange = useCallback((open: boolean) => {
+    textEditingRef.current = open
+  }, [])
+
+  // Latest reader prefs for gesture handlers (handlers only run after commit).
+  const prefsRef = useRef(readerPrefs)
+  prefsRef.current = readerPrefs
+
+  const zoomIndex = readerPrefs.zoomIndex
+  const zoom = ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, Math.max(0, zoomIndex))]
   const renderWidth = Math.round(containerWidth * zoom)
   const numPages = primary?.numPages ?? 0
   const ratio = primary?.ratio ?? 842 / 595
   const blankReady = !!blank
+  const single = readerPrefs.pageDisplay === 'single'
   const url = mode === 'blank' && paper.qp ? paper.qp : paper.href
 
-  // Lift readiness so the dialog can guard the S shortcut against toggling
+  const closePanels = useCallback(() => {
+    setDrawer(null)
+    setSettingsPanel((p) => (p === 'shortcuts' || p === 'about' ? p : p === 'drawer' ? null : p))
+    setSearchOpen(false)
+    setLibOpen(false)
+  }, [])
+
+  // Lift readiness so the shell can guard the S shortcut against toggling
   // to a document that has not finished loading yet.
   useEffect(() => {
     onBlankReadyChange?.(blankReady)
   }, [blankReady, onBlankReadyChange])
+
+  // Expose the live proxy for the search panel (solved doc preferred: it
+  // contains everything the blank one does, plus the worked text).
+  useEffect(() => {
+    setDocProxy(primary?.doc ?? null)
+  }, [primary])
 
   // Load both documents once per paper. The solved paper activates as soon
   // as it arrives; the blank one keeps loading in the background so the
@@ -280,9 +355,12 @@ export function PdfViewer({
     setStatus('loading')
     setPrimary(null)
     setBlank(null)
+    setDocProxy(null)
     setCurrentPage(1)
     pageRef.current = 1
-    setZoomIndex(DEFAULT_ZOOM_INDEX)
+    setDrawer(null)
+    setSettingsPanel(null)
+    setSearchOpen(false)
 
     const load = async (docUrl: string, role: 'primary' | 'blank') => {
       try {
@@ -298,16 +376,7 @@ export function PdfViewer({
           cMapPacked: true,
           standardFontDataUrl: '/pdfjs/standard_fonts/',
           wasmUrl: '/pdfjs/wasm/',
-          // Non-embedded standard fonts (e.g. Oct 2023 references
-          // TimesNewRomanPSMT without embedding it) must resolve to pdf.js's
-          // bundled metric-compatible substitutes. With the default
-          // useSystemFonts:true pdf.js skips the asset pack and lets the
-          // canvas resolve the raw PostScript name against the OS, which
-          // silently falls back to an arbitrary face on most platforms.
           useSystemFonts: false,
-          // Fetch support assets (cmaps/standard fonts) on the main thread
-          // rather than inside the worker: same behavior, but observable in
-          // network tooling and avoids worker-fetch restrictions.
           useWorkerFetch: false,
         }).promise
         if (cancelled) {
@@ -354,8 +423,10 @@ export function PdfViewer({
     return () => ro.disconnect()
   }, [status])
 
-  // Highlight the page currently centred in the pane.
+  // Highlight the page currently centred in the pane (continuous mode only;
+  // in single-page mode the page number is the state, not the scroll).
   useEffect(() => {
+    if (single) return
     const host = scrollRef.current
     if (!host || status !== 'ready') return
     let raf = 0
@@ -377,31 +448,21 @@ export function PdfViewer({
       host.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(raf)
     }
-  }, [status, numPages])
+  }, [status, numPages, single])
 
   const goToPage = useCallback(
     (page: number) => {
+      const target = Math.min(numPages, Math.max(1, page))
+      pageRef.current = target
+      setCurrentPage(target)
+      if (single) return
       const host = scrollRef.current
       if (!host) return
-      const target = host.querySelector<HTMLElement>(`[data-page="${page}"]`)
-      if (target) host.scrollTo({ top: Math.max(0, target.offsetTop - 16), behavior: 'smooth' })
+      const el = host.querySelector<HTMLElement>(`[data-page="${target}"]`)
+      if (el) host.scrollTo({ top: Math.max(0, el.offsetTop - 16), behavior: 'smooth' })
     },
-    [],
+    [numPages, single],
   )
-
-  // Commit the page-jump box: parse, clamp, scroll. Guarded on `jumping` so
-  // the blur fired while the box closes can never double-commit, and an
-  // empty or invalid entry simply closes the box.
-  const commitJump = useCallback(() => {
-    if (!jumping) return
-    setJumping(false)
-    const n = Number.parseInt(jumpValue, 10)
-    if (Number.isNaN(n) || numPages === 0) return
-    const target = Math.min(numPages, Math.max(1, n))
-    pageRef.current = target
-    setCurrentPage(target)
-    goToPage(target)
-  }, [jumping, jumpValue, numPages, goToPage])
 
   // One step forward or back from the page the reader currently shows.
   // Writes pageRef synchronously so rapid key repeats never race the
@@ -409,55 +470,121 @@ export function PdfViewer({
   const stepPage = useCallback(
     (delta: number) => {
       if (numPages === 0) return
-      const next = Math.min(numPages, Math.max(1, pageRef.current + delta))
-      if (next === pageRef.current) return
-      pageRef.current = next
-      setCurrentPage(next)
-      goToPage(next)
+      goToPage(pageRef.current + delta)
     },
     [numPages, goToPage],
   )
 
   // Freeze the reading position so a zoom change can restore it after the
   // new slot geometry is committed (see the layout effect below).
-  const captureAnchor = useCallback(() => {
+  // With `at`, the anchor is instead one exact content point (pinch zoom
+  // between two fingers): that point stays under that screen position.
+  const captureAnchor = useCallback((at?: { x: number; y: number }) => {
     const host = scrollRef.current
     if (!host) return
+    const hostRect = host.getBoundingClientRect()
+    if (at) {
+      const pages = host.querySelectorAll<HTMLElement>('[data-page]')
+      for (const el of pages) {
+        const r = el.getBoundingClientRect()
+        if (at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom) {
+          zoomAnchor.current = {
+            mode: 'point',
+            pageNumber: Number(el.dataset.page),
+            pageTop: el.offsetTop,
+            pageHeight: el.offsetHeight,
+            mark: 0,
+            pageEl: el,
+            fracX: (at.x - r.left) / r.width,
+            fracY: (at.y - r.top) / r.height,
+            clientX: at.x,
+            clientY: at.y,
+            scrollTop: host.scrollTop,
+            scrollHeight: host.scrollHeight,
+          }
+          return
+        }
+      }
+    }
     const el = host.querySelector<HTMLElement>(`[data-page="${pageRef.current}"]`)
     zoomAnchor.current = {
+      mode: 'line',
       pageNumber: el ? pageRef.current : 0,
       pageTop: el?.offsetTop ?? 0,
       pageHeight: el?.offsetHeight ?? 0,
       mark: host.scrollTop + host.clientHeight * 0.35,
+      pageEl: null,
+      fracX: 0,
+      fracY: 0,
+      clientX: 0,
+      clientY: 0,
       scrollTop: host.scrollTop,
       scrollHeight: host.scrollHeight,
     }
   }, [])
 
+  /** Pinch zoom: one step anchored at the fingers' midpoint. Gated by the
+   *  zoom-gestures switch — the paper stays fixed until it is enabled. */
+  const zoomAtClient = useCallback(
+    (clientX: number, clientY: number, dir: 1 | -1) => {
+      if (!prefsRef.current.zoomGestures) return
+      const i = prefsRef.current.zoomIndex
+      const next = Math.min(ZOOM_STEPS.length - 1, Math.max(0, i + dir))
+      if (next === i) return
+      captureAnchor({ x: clientX, y: clientY })
+      onReaderPrefs({ zoomIndex: next })
+    },
+    [captureAnchor, onReaderPrefs],
+  )
+
   const stepZoom = useCallback(
     (delta: number) => {
+      const i = prefsRef.current.zoomIndex
+      const next = Math.min(ZOOM_STEPS.length - 1, Math.max(0, i + delta))
+      if (next === i) return
       captureAnchor()
-      setZoomIndex((i) => Math.min(ZOOM_STEPS.length - 1, Math.max(0, i + delta)))
+      onReaderPrefs({ zoomIndex: next })
     },
-    [captureAnchor],
+    [captureAnchor, onReaderPrefs],
   )
 
   const resetZoom = useCallback(() => {
-    if (zoomIndex === DEFAULT_ZOOM_INDEX) return
+    if (prefsRef.current.zoomIndex === DEFAULT_ZOOM_INDEX) return
     captureAnchor()
-    setZoomIndex(DEFAULT_ZOOM_INDEX)
-  }, [zoomIndex, captureAnchor])
+    onReaderPrefs({ zoomIndex: DEFAULT_ZOOM_INDEX })
+  }, [captureAnchor, onReaderPrefs])
+
+  const setZoomIndex = useCallback(
+    (i: number) => {
+      const next = Math.min(ZOOM_STEPS.length - 1, Math.max(0, i))
+      if (next === prefsRef.current.zoomIndex) return
+      captureAnchor()
+      onReaderPrefs({ zoomIndex: next })
+    },
+    [captureAnchor, onReaderPrefs],
+  )
 
   // Keep the content under the reading line stationary across zoom changes:
   // restore the captured anchor after React has committed the new slot
-  // heights, before the browser paints. Falls back to a proportional scroll
-  // restore if the anchored page cannot be found.
+  // heights, before the browser paints. Point anchors (pinch) keep one exact
+  // content point under one exact screen position on both axes.
   useLayoutEffect(() => {
     const host = scrollRef.current
     const anchor = zoomAnchor.current
     zoomAnchor.current = null
     if (!host || !anchor || status !== 'ready' || lastRenderWidth.current === renderWidth) return
     lastRenderWidth.current = renderWidth
+    const hostRect = host.getBoundingClientRect()
+    if (anchor.mode === 'point' && anchor.pageEl?.isConnected) {
+      const r = anchor.pageEl.getBoundingClientRect()
+      if (r.width > 0 && r.height > 0) {
+        const contentX = host.scrollLeft + (r.left - hostRect.left) + anchor.fracX * r.width
+        const contentY = host.scrollTop + (r.top - hostRect.top) + anchor.fracY * r.height
+        host.scrollLeft = contentX - (anchor.clientX - hostRect.left)
+        host.scrollTop = contentY - (anchor.clientY - hostRect.top)
+        return
+      }
+    }
     const max = Math.max(0, host.scrollHeight - host.clientHeight)
     const el =
       anchor.pageNumber > 0
@@ -473,14 +600,86 @@ export function PdfViewer({
     }
   }, [renderWidth, status])
 
-  // Keyboard model of the reader. Owned here (not by the dialog shell) so
-  // every control lives next to the state it drives.
+  // Keyboard model of the reader. Tool shortcuts mirror the reference
+  // readers; Escape has an ordered ladder (selection → panels → annotate →
+  // shell) and undo/redo/delete run in the capture phase so they beat the
+  // shell. Tool keys first enable annotate mode, then pick the tool.
+  const inkPrefsRef = useRef(ink.prefs)
+  inkPrefsRef.current = ink.prefs
+  const setPrefsRef = useRef(ink.setPrefs)
+  setPrefsRef.current = ink.setPrefs
+  const annotatingRef = useRef(annotating)
+  annotatingRef.current = annotating
+  const onAnnotatingChangeRef = useRef(onAnnotatingChange)
+  onAnnotatingChangeRef.current = onAnnotatingChange
+
   useEffect(() => {
     if (status !== 'ready') return
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      const typing =
+        el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+
+      // Capture-phase cluster: selection edits and undo/redo always win.
+      const engine = ink.engine
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) engine.redo()
+        else engine.undo()
+        return
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault()
+        engine.redo()
+        return
+      }
+      if (e.key === 'Escape') {
+        if (engine.selectedStrokes().length > 0) {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          engine.clearSelection()
+          return
+        }
+        // The inline text editor commits on its own Escape (its handler runs
+        // after this capture handler returns without stopping propagation).
+        if (textEditingRef.current) return
+        if (settingsPanel || drawer || searchOpen || libOpen) {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          if (settingsPanel === 'shortcuts' || settingsPanel === 'about') setSettingsPanel('drawer')
+          else {
+            setSettingsPanel(null)
+            setDrawer(null)
+            setSearchOpen(false)
+            setLibOpen(false)
+          }
+          return
+        }
+        // Annotate exits before the whole reader does.
+        if (annotatingRef.current) {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          onAnnotatingChangeRef.current(false)
+          return
+        }
+        // Otherwise the shell's own Escape handler closes the reader.
+        return
+      }
+      // While typing (page jump, search, a text note) the keys below must
+      // never hijack the caret — except Ctrl+F which re-focuses search.
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault()
+        setSearchOpen(true)
+        return
+      }
+      if (typing) return
+      if ((e.key === 'Delete' || e.key === 'Backspace') && engine.selectedStrokes().length > 0) {
+        e.preventDefault()
+        engine.deleteSelection()
+        return
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+
       switch (e.key) {
         case 'ArrowLeft':
         case 'PageUp':
@@ -511,14 +710,44 @@ export function PdfViewer({
         case '0':
           resetZoom()
           break
+        case ' ':
+          // Space-pan is handled by the surface; nothing to do here.
+          break
+        default: {
+          const k = e.key.toLowerCase()
+          if (k === 'a') {
+            e.preventDefault()
+            onAnnotatingChangeRef.current(!annotatingRef.current)
+            break
+          }
+          const tools: Record<string, Parameters<typeof setPrefsRef.current>[0]> = {
+            v: { tool: 'select' },
+            p: { tool: 'pen' },
+            b: { tool: 'pen2' },
+            h: { tool: 'highlighter' },
+            e: { tool: 'eraser' },
+            x: { tool: 'eraser' },
+            t: { tool: 'text' },
+            u: { tool: 'shapes' },
+          }
+          const patch = tools[k]
+          if (patch) {
+            // A tool key implies wanting to annotate: turn the gate on.
+            if (!annotatingRef.current) onAnnotatingChangeRef.current(true)
+            setPrefsRef.current(patch)
+            setDrawer(null)
+          }
+        }
       }
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [status, numPages, stepPage, goToPage, stepZoom, resetZoom])
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [status, numPages, stepPage, goToPage, stepZoom, resetZoom, ink, settingsPanel, drawer, searchOpen, libOpen])
 
-  // Ctrl/cmd + wheel zooms like a desktop PDF reader, with a short cooldown
-  // so one trackpad gesture does not skim through every step.
+  // Wheel zoom is a deliberate gesture: Ctrl/cmd + wheel, and only while
+  // "pinch & wheel zoom" is enabled in the zoom menu. A plain wheel always
+  // scrolls. A short cooldown keeps one trackpad gesture from skimming
+  // through every step.
   useEffect(() => {
     const host = scrollRef.current
     if (!host || status !== 'ready') return
@@ -526,6 +755,7 @@ export function PdfViewer({
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return
       e.preventDefault()
+      if (!prefsRef.current.zoomGestures) return
       const now = performance.now()
       if (now - last < 120) return
       last = now
@@ -536,201 +766,240 @@ export function PdfViewer({
     return () => host.removeEventListener('wheel', onWheel)
   }, [status, stepZoom])
 
+  /** Print the active document through a hidden iframe (no download). */
+  const printDoc = useCallback(() => {
+    setPrintBusy(true)
+    const frame = document.createElement('iframe')
+    frame.style.position = 'fixed'
+    frame.style.right = '0'
+    frame.style.bottom = '0'
+    frame.style.width = '0'
+    frame.style.height = '0'
+    frame.style.border = '0'
+    frame.setAttribute('aria-hidden', 'true')
+    let done = false
+    const cleanup = () => {
+      if (done) return
+      done = true
+      frame.remove()
+      setPrintBusy(false)
+    }
+    frame.onload = () => {
+      try {
+        frame.contentWindow?.focus()
+        frame.contentWindow?.print()
+      } catch {
+        // Some browsers refuse iframe printing; open the raw PDF instead.
+        window.open(url, '_blank', 'noopener')
+      }
+      setTimeout(cleanup, 1500)
+    }
+    frame.onerror = cleanup
+    frame.src = url
+    document.body.appendChild(frame)
+    // Safety net: never leave the spinner stuck if load never completes.
+    setTimeout(cleanup, 25000)
+  }, [url])
+
+  const pagesToShow = useMemo(() => {
+    if (single) return [pageRef.current]
+    return Array.from({ length: numPages }, (_, i) => i + 1)
+  }, [single, numPages, currentPage, status])
+
+  const topBar = (
+    <ReaderTopBar
+      paper={paper}
+      mode={mode}
+      blankReady={blankReady}
+      onModeChange={onModeChange ?? (() => {})}
+      annotating={annotating}
+      onAnnotatingChange={onAnnotatingChange}
+      currentPage={currentPage}
+      numPages={numPages}
+      onStepPage={stepPage}
+      onCommitJump={goToPage}
+      zoomIndex={zoomIndex}
+      zoomGestures={readerPrefs.zoomGestures}
+      onZoomIndex={setZoomIndex}
+      onZoomGestures={(v) => onReaderPrefs({ zoomGestures: v })}
+      utilityOpen={utilityOpen}
+      onUtilityToggle={() => setUtilityOpen((v) => !v)}
+      onOpenLibrary={() => {
+        setDrawer(null)
+        setSettingsPanel(null)
+        setLibOpen(true)
+      }}
+      onClose={onClose}
+    />
+  )
+
   if (status === 'error') {
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 bg-[#26211d] px-6 text-center">
-        <FileWarning className="h-10 w-10 text-white/40" aria-hidden="true" />
-        <p className="max-w-sm text-sm leading-relaxed text-white/70">
-          This PDF could not be displayed here. It is still available below, exactly as frozen in
-          the archive.
-        </p>
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-full bg-white/90 px-6 py-3 font-display text-sm font-semibold text-[#26211d] transition hover:bg-white"
-        >
-          Open in a new tab
-        </a>
+      <div className="relative flex min-h-0 flex-1 flex-col bg-[var(--r-bg)]">
+        {topBar}
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+          <FileWarning className="h-10 w-10 text-[var(--r-faint)]" aria-hidden="true" />
+          <p className="max-w-sm text-sm leading-relaxed text-[var(--r-muted)]">
+            This PDF could not be displayed here. It is still available in the archive, exactly as
+            frozen.
+          </p>
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-full bg-[var(--r-accent)] px-6 py-3 font-display text-sm font-semibold text-[var(--r-accent-ink)] transition hover:brightness-105"
+          >
+            Open in a new tab
+          </a>
+        </div>
+        <ReaderSidebar
+          open={libOpen}
+          paper={paper}
+          onSwitch={(p) => {
+            setLibOpen(false)
+            onSwitchPaper(p)
+          }}
+          onClose={() => setLibOpen(false)}
+          onCloseReader={onClose}
+        />
       </div>
     )
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#26211d]">
-      {/* reader toolbar */}
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-white/10 px-3 py-2 sm:gap-2 sm:px-4">
-        <span
-          className={`mr-1 truncate font-mono text-[11px] tracking-wide text-white/45 ${
-            paper.qp ? 'hidden md:inline' : ''
-          }`}
-        >
-          {paper.code} · {paper.session}
-        </span>
-        {paper.qp && onModeChange && (
-          <span
-            className="flex shrink-0 items-center rounded-full border border-white/15 p-0.5"
-            role="group"
-            aria-label="Switch between solved and blank paper"
-          >
-            <TogglePill
-              active={mode === 'blank'}
-              disabled={!blankReady}
-              loading={!blankReady}
-              onClick={() => onModeChange('blank')}
-              label="Blank"
-            />
-            <TogglePill
-              active={mode === 'solved'}
-              onClick={() => onModeChange('solved')}
-              label="Solved"
-            />
-          </span>
-        )}
-        <span className="mx-auto flex items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => stepPage(-1)}
-            disabled={currentPage <= 1}
-            aria-label="Previous page"
-            title="Previous page (←)"
-            className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
-          >
-            <ChevronLeft className="h-4.5 w-4.5" aria-hidden="true" />
-          </button>
-          {jumping ? (
-            <input
-              className="h-7 w-12 rounded-md border border-white/25 bg-white/10 text-center font-mono text-xs text-white placeholder-white/30 focus:border-white/60 focus:outline-none"
-              value={jumpValue}
-              inputMode="numeric"
-              aria-label="Jump to page"
-              placeholder={`1-${numPages}`}
-              onChange={(e) => setJumpValue(e.target.value.replace(/[^0-9]/g, ''))}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') commitJump()
-                else if (e.key === 'Escape') setJumping(false)
-              }}
-              onBlur={commitJump}
-              onFocus={(e) => e.currentTarget.select()}
-              autoFocus
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setJumpValue(String(currentPage))
-                setJumping(true)
-              }}
-              aria-label="Jump to page"
-              title="Jump to page"
-              className="min-w-[4.5rem] text-center font-mono text-xs text-white/80 transition hover:text-white"
-            >
-              {numPages > 0 ? `${currentPage} / ${numPages}` : '…'}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => stepPage(1)}
-            disabled={numPages === 0 || currentPage >= numPages}
-            aria-label="Next page"
-            title="Next page (→)"
-            className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
-          >
-            <ChevronRight className="h-4.5 w-4.5" aria-hidden="true" />
-          </button>
-        </span>
-        <span className="ml-auto flex items-center gap-1 sm:gap-1.5">
-          <button
-            type="button"
-            onClick={() => stepZoom(-1)}
-            disabled={zoomIndex === 0}
-            aria-label="Zoom out"
-            title="Zoom out (-)"
-            className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
-          >
-            <Minus className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={resetZoom}
-            aria-label="Reset zoom"
-            title="Reset zoom (0)"
-            className="w-11 text-center font-mono text-xs text-white/80 transition hover:text-white"
-          >
-            {Math.round(zoom * 100)}%
-          </button>
-          <button
-            type="button"
-            onClick={() => stepZoom(1)}
-            disabled={zoomIndex === ZOOM_STEPS.length - 1}
-            aria-label="Zoom in"
-            title="Zoom in (+)"
-            className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </span>
-      </div>
+    <div className="relative flex min-h-0 flex-1 flex-col bg-[var(--r-bg)]">
+      {topBar}
 
-      {/* pages */}
-      <div ref={scrollRef} className="scroll-thin min-h-0 flex-1 overflow-auto px-4 py-4">
+      {/* utility row — revealed by the top-row arrow */}
+      <AnimatePresence initial={false}>
+        {utilityOpen && (
+          <motion.div
+            key="utility-row"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="overflow-hidden"
+          >
+            <ReaderUtilityRow
+              prefs={readerPrefs}
+              onPrefs={onReaderPrefs}
+              onOpenSearch={() => setSearchOpen((v) => !v)}
+              onPrint={printDoc}
+              printBusy={printBusy}
+              focus={focus}
+              onToggleFocus={onToggleFocus}
+              settingsPanel={settingsPanel}
+              onSettings={setSettingsPanel}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* tool rail — exists only while Annotate is on */}
+      <AnimatePresence initial={false}>
+        {annotating && (
+          <motion.div
+            key="tool-rail"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            onAnimationStart={() => setRailClipping(true)}
+            onAnimationComplete={() => setRailClipping(false)}
+            className={railClipping ? 'overflow-hidden' : 'overflow-visible'}
+          >
+            <ReaderToolbar
+              engine={ink.engine}
+              prefs={ink.prefs}
+              setPrefs={ink.setPrefs}
+              saveState={ink.saveState}
+              currentPage={currentPage}
+              drawer={drawer}
+              setDrawer={setDrawer}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* pages — the annotation surface owns pointer routing (drawing, palm
+          rejection, pan/zoom gestures) for everything inside it; it goes
+          inert the moment Annotate is off, so the paper is just paper */}
+      <div
+        ref={scrollRef}
+        className={`min-h-0 flex-1 px-4 py-5 sm:px-8 sm:py-7 ${single ? 'overflow-hidden' : 'scroll-thin overflow-auto'}`}
+        onPointerDownCapture={() => {
+          // Touching the paper closes any open tool drawer or settings
+          // drawer, like every annotator does.
+          setDrawer(null)
+          setSettingsPanel((p) => (p === 'drawer' ? null : p))
+        }}
+      >
         {status === 'loading' && (
           <div className="grid h-full place-items-center">
             <div className="flex flex-col items-center gap-3">
-              <Loader2 className="h-8 w-8 animate-spin text-white/50" aria-hidden="true" />
-              <p className="font-mono text-xs tracking-wide text-white/45">Opening document…</p>
+              <Loader2 className="h-8 w-8 animate-spin text-[var(--r-muted)]" aria-hidden="true" />
+              <p className="font-mono text-xs tracking-wide text-[var(--r-muted)]">Opening document…</p>
             </div>
           </div>
         )}
         {status === 'ready' && primary && (
-          <div className="flex flex-col gap-4">
-            {Array.from({ length: numPages }, (_, i) => (
-              <PageSlot
-                key={i}
-                pageNumber={i + 1}
-                primary={primary}
-                blank={blank}
-                renderWidth={renderWidth}
-                ratio={ratio}
-                mode={mode}
-              />
-            ))}
+          <div className={single ? 'flex h-full items-start justify-center' : ''}>
+            <AnnotationSurface
+              engine={ink.engine}
+              prefs={ink.prefs}
+              active={annotating}
+              renderWidth={renderWidth}
+              scrollHostRef={scrollRef}
+              onZoomAt={zoomAtClient}
+              onEditorOpenChange={onEditorOpenChange}
+            >
+              {pagesToShow.map((n) => (
+                <PageSlot
+                  key={n}
+                  pageNumber={n}
+                  primary={primary}
+                  blank={blank}
+                  renderWidth={renderWidth}
+                  ratio={ratio}
+                  mode={mode}
+                  engine={ink.engine}
+                />
+              ))}
+            </AnnotationSurface>
           </div>
         )}
       </div>
-    </div>
-  )
-}
 
-function TogglePill({
-  active,
-  onClick,
-  label,
-  disabled = false,
-  loading = false,
-}: {
-  active: boolean
-  onClick: () => void
-  label: string
-  disabled?: boolean
-  loading?: boolean
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={active}
-      className={`inline-flex items-center rounded-full px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-wide transition-all sm:px-3.5 ${
-        disabled
-          ? 'cursor-not-allowed text-white/35'
-          : active
-            ? 'bg-white/90 text-[#26211d] shadow-sm'
-            : 'text-white/60 hover:bg-white/10 hover:text-white'
-      }`}
-    >
-      {label}
-      {loading && <Loader2 className="ml-1.5 h-3 w-3 animate-spin" aria-hidden="true" />}
-    </button>
+      {/* search panel + settings drawer hang off the chrome */}
+      <ReaderSearch
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        doc={docProxy}
+        numPages={numPages}
+        onJump={goToPage}
+      />
+      <ReaderSettings
+        prefs={readerPrefs}
+        setPrefs={onReaderPrefs}
+        hasQp={!!paper.qp}
+        mode={mode}
+        onModeChange={onModeChange ?? (() => {})}
+        panel={settingsPanel}
+        setPanel={setSettingsPanel}
+      />
+
+      {/* the library: every paper across units, one click away */}
+      <ReaderSidebar
+        open={libOpen}
+        paper={paper}
+        onSwitch={(p) => {
+          setLibOpen(false)
+          onSwitchPaper(p)
+        }}
+        onClose={() => setLibOpen(false)}
+        onCloseReader={onClose}
+      />
+    </div>
   )
 }

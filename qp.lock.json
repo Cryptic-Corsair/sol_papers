@@ -147,6 +147,11 @@
       "file": "wph12-2021-jan-qp.pdf",
       "sha256": "36613cf4037b9bfbf12d3a40b32da5d2e606a37d5150e7a83d5381056c9ed36f",
       "bytes": 1811835
+    },
+    {
+      "file": "wph12-2021-jun-qp.pdf",
+      "sha256": "03001956ed1e72bdad6966db404ca3f1285d446cbdb112fd90da22f217f0d013",
+      "bytes": 2020788
     }
   ]
 }

@@ -226,6 +226,26 @@
     background-color: color-mix(in srgb, var(--rust) 40%, transparent);
     border-radius: 9999px;
   }
+
+  /* Annotation surface: while inking, the browser must not steal touches
+     for scrolling, selection or iOS long-press callouts. */
+  .ink-surface-active {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Touch affordance hint inside the annotation toolbar: only on devices
+     with a touch-capable (coarse) pointer — fingers on glass. */
+  .touch-gesture-hint {
+    display: none;
+  }
+  @media (pointer: coarse), (any-pointer: coarse) {
+    .touch-gesture-hint {
+      display: block;
+    }
+  }
 }
 
 /* Theme-aware semantic accents used by unit labels and chips. */
@@ -481,4 +501,446 @@
 
 @media (prefers-reduced-motion: reduce) {
   .footer-spectrum__ribbon { animation: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   The paper reader — a self-contained, full-screen annotation environment.
+   Chrome variables are scoped to .paper-reader and flip with data-rtheme;
+   the paper itself always stays white, in both themes.
+   ═══════════════════════════════════════════════════════════════════════ */
+.paper-reader {
+  --r-bg: #0d0d11;
+  --r-chrome: #16161a;
+  --r-panel: #1d1d23;
+  --r-panel-hi: #26262e;
+  --r-border: rgba(255, 255, 255, 0.1);
+  --r-border-hi: rgba(255, 255, 255, 0.22);
+  --r-text: #f4f4f6;
+  --r-muted: rgba(244, 244, 246, 0.55);
+  --r-faint: rgba(244, 244, 246, 0.32);
+  --r-accent: #f5d99b;
+  --r-accent-ink: #2a2317;
+  --r-page-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+  background: var(--r-bg);
+  color: var(--r-text);
+}
+.paper-reader[data-rtheme='light'] {
+  --r-bg: #e9e7e2;
+  --r-chrome: #f6f5f3;
+  --r-panel: #ffffff;
+  --r-panel-hi: #f1efec;
+  --r-border: rgba(15, 17, 21, 0.1);
+  --r-border-hi: rgba(15, 17, 21, 0.28);
+  --r-text: #17181c;
+  --r-muted: rgba(23, 24, 28, 0.58);
+  --r-faint: rgba(23, 24, 28, 0.34);
+  --r-accent: #2a2317;
+  --r-accent-ink: #f5d99b;
+  --r-page-shadow: 0 2px 14px rgba(15, 17, 21, 0.18);
+}
+
+/* No visible scrollbar on the reader's tool rail: it scrolls when narrow. */
+.rail-scroll {
+  scrollbar-width: none;
+}
+.rail-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.r-btn {
+  height: 34px;
+  min-width: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--r-border);
+  background: transparent;
+  color: var(--r-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease,
+    transform 0.12s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+}
+/* Guarantee the 44 px Apple-HIG touch target without growing the bar. */
+.r-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px -5px;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.paper-reader[data-rtheme='dark'] .r-btn {
+  background: rgba(255, 255, 255, 0.05);
+}
+/* State rules carry .paper-reader so they out-rank the dark-theme base
+   (same specificity, later in the file wins). */
+.paper-reader .r-btn:hover {
+  background: var(--r-panel-hi);
+  color: var(--r-text);
+  border-color: var(--r-border-hi);
+}
+.paper-reader .r-btn[data-active='true']:hover {
+  background: var(--r-accent);
+  color: var(--r-accent-ink);
+  border-color: var(--r-accent);
+  filter: brightness(1.05);
+}
+.r-btn:active {
+  transform: scale(0.95);
+}
+.r-btn:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 1px;
+}
+.paper-reader .r-btn[data-active='true'] {
+  background: var(--r-accent);
+  border-color: var(--r-accent);
+  color: var(--r-accent-ink);
+}
+.r-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+/* Ink tools wear their color as a small underline so the active nib reads
+   at a glance, like the reference readers. */
+.r-btn .ink-underline {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.r-btn:disabled .ink-underline {
+  display: none;
+}
+
+.r-drawer {
+  position: absolute;
+  top: calc(100% + 8px);
+  background: var(--r-panel);
+  border: 1px solid var(--r-border);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.55);
+  padding: 12px;
+  z-index: 60;
+  color: var(--r-text);
+  animation: r-drawer-in 0.14s ease-out;
+}
+.paper-reader[data-rtheme='light'] .r-drawer {
+  box-shadow: 0 18px 44px -14px rgba(15, 17, 21, 0.3);
+}
+@keyframes r-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r-drawer {
+    animation: none;
+  }
+}
+
+.r-drawer-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  margin: 0 0 8px;
+  color: var(--r-text);
+}
+
+.r-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+  position: relative;
+  flex-shrink: 0;
+}
+.r-swatch:hover {
+  transform: scale(1.08);
+}
+.r-swatch[data-active='true'] {
+  box-shadow: 0 0 0 2px var(--r-panel), 0 0 0 4px var(--r-accent);
+}
+
+.r-chip {
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--r-border);
+  background: transparent;
+  color: var(--r-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.r-chip:hover {
+  color: var(--r-text);
+  border-color: var(--r-border-hi);
+  background: var(--r-panel-hi);
+}
+.r-chip[data-active='true'] {
+  background: var(--r-accent);
+  border-color: var(--r-accent);
+  color: var(--r-accent-ink);
+}
+
+.r-shape-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 4px 7px;
+  border-radius: 10px;
+  border: 1px solid var(--r-border);
+  background: transparent;
+  color: var(--r-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.r-shape-opt:hover {
+  color: var(--r-text);
+  border-color: var(--r-border-hi);
+  background: var(--r-panel-hi);
+}
+.r-shape-opt[data-active='true'] {
+  color: var(--r-text);
+  border-color: var(--r-accent);
+  background: color-mix(in srgb, var(--r-accent) 14%, transparent);
+}
+
+.r-toggle {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--r-panel-hi);
+  border: 1px solid var(--r-border);
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+  flex-shrink: 0;
+}
+.r-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--r-muted);
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+.r-toggle[data-on='true'] {
+  background: var(--r-accent);
+  border-color: var(--r-accent);
+}
+.r-toggle[data-on='true']::after {
+  transform: translateX(18px);
+  background: var(--r-accent-ink);
+}
+
+.r-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 4px 6px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+  background: transparent;
+  border: none;
+  width: 100%;
+  color: var(--r-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+.r-row:hover {
+  background: var(--r-panel-hi);
+}
+.r-row .r-sub {
+  color: var(--r-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.r-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--r-border);
+  flex-shrink: 0;
+}
+
+/* Drawer section labels — quiet, uppercase, like desktop reader panels. */
+.r-sec {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--r-faint);
+  margin: 12px 1px 6px;
+}
+
+/* Pen 1 / Pen 2 tabs inside the pen drawer. */
+.r-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 30px;
+  flex: 1;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--r-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.r-tab:hover {
+  color: var(--r-text);
+}
+.r-tab[data-active='true'] {
+  background: var(--r-panel-hi);
+  color: var(--r-text);
+  box-shadow: inset 0 0 0 1px var(--r-border);
+}
+
+/* Eraser mode cards. */
+.r-mode-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--r-border);
+  background: transparent;
+  color: var(--r-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.r-mode-card:hover {
+  border-color: var(--r-border-hi);
+  background: var(--r-panel-hi);
+}
+.r-mode-card[data-active='true'] {
+  border-color: var(--r-accent);
+  background: color-mix(in srgb, var(--r-accent) 12%, transparent);
+  color: var(--r-text);
+}
+
+/* Zoom menu rows. */
+.r-pop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--r-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.r-pop-item:hover {
+  background: var(--r-panel-hi);
+  color: var(--r-text);
+}
+.r-pop-item[data-active='true'] {
+  color: var(--r-text);
+}
+
+/* Library sidebar rows. */
+.r-lib-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--r-text);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.r-lib-row:hover {
+  background: var(--r-panel-hi);
+  border-color: var(--r-border);
+}
+.r-lib-row[data-active='true'] {
+  background: color-mix(in srgb, var(--r-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--r-accent) 55%, transparent);
+}
+.r-lib-now {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--r-accent-ink);
+  background: var(--r-accent);
+  border-radius: 9999px;
+  padding: 3px 8px;
+}
+
+@media (pointer: coarse) {
+  .r-btn {
+    height: 38px;
+    min-width: 38px;
+  }
+  .r-row {
+    min-height: 44px;
+  }
 }

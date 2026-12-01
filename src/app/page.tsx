@@ -1,36 +1,23 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Download, Loader2 } from 'lucide-react'
 import TopNav from '@/components/workspace/TopNav'
 import HeroCard from '@/components/workspace/HeroCard'
 import UnitCard from '@/components/workspace/UnitCard'
 import Footer from '@/components/workspace/Footer'
-import { PreviewModal } from '@/components/workspace/PreviewModal'
+import { PaperReader } from '@/components/workspace/PaperReader'
 import { SearchModal } from '@/components/workspace/SearchModal'
 import { AboutModal } from '@/components/workspace/AboutModal'
 import { THEMES, type ThemeId } from '@/components/workspace/themes'
 import VariantCapsule, { type VariantOption } from '@/components/workspace/VariantCapsule'
-import { TOTAL_PAPERS, UNITS, type Paper, type Variant } from '@/lib/papers'
+import { UNITS, type Paper, type Variant } from '@/lib/papers'
 
 const THEME_KEY = 'sp-theme'
-const TICKS_KEY = 'sp-ticks'
 
 function loadInitialTheme(): ThemeId {
   if (typeof window === 'undefined') return 'dune'
   const saved = window.localStorage.getItem(THEME_KEY)
   return THEMES.some((t) => t.id === saved) ? (saved as ThemeId) : 'dune'
-}
-
-function loadInitialTicks(): Set<string> {
-  if (typeof window === 'undefined') return new Set()
-  try {
-    const raw = window.localStorage.getItem(TICKS_KEY)
-    const arr = raw ? (JSON.parse(raw) as string[]) : []
-    return new Set(arr)
-  } catch {
-    return new Set()
-  }
 }
 
 function variantOptions(variants: Variant[]): VariantOption[] {
@@ -43,20 +30,12 @@ const ALL_PAPERS_BY_HREF = new Map(
 )
 
 export default function Home() {
-  const [theme, setTheme] = useState<ThemeId>('dune')
-  const [ticked, setTicked] = useState<Set<string>>(new Set())
-  const [preview, setPreview] = useState<Paper | null>(null)
+  const [theme, setTheme] = useState<ThemeId>(loadInitialTheme)
+  const [open, setOpen] = useState<Paper | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
-  const [zipState, setZipState] = useState('')
   // Active variant index, tracked per unit section.
   const [variantIdx, setVariantIdx] = useState<Record<string, number>>({ '01': 0, '02': 0 })
-
-  // Restore persisted state before first paint where possible (theme + ticks)
-  useEffect(() => {
-    setTheme(loadInitialTheme())
-    setTicked(loadInitialTicks())
-  }, [])
 
   // Reflect theme on <html> and persist it
   useEffect(() => {
@@ -64,72 +43,13 @@ export default function Home() {
     window.localStorage.setItem(THEME_KEY, theme)
   }, [theme])
 
-  // Persist ticks
-  useEffect(() => {
-    window.localStorage.setItem(TICKS_KEY, JSON.stringify([...ticked]))
-  }, [ticked])
-
   const openPaper = useCallback((href: string) => {
-    setPreview(ALL_PAPERS_BY_HREF.get(href) ?? null)
-  }, [])
-
-  const toggleTick = useCallback((href: string) => {
-    setTicked((prev) => {
-      const next = new Set(prev)
-      if (next.has(href)) next.delete(href)
-      else next.add(href)
-      return next
-    })
-  }, [])
-
-  const tickAll = useCallback((variant: Variant) => {
-    setTicked((prev) => {
-      const next = new Set(prev)
-      const all = variant.papers.every((p) => next.has(p.href))
-      if (all) variant.papers.forEach((p) => next.delete(p.href))
-      else variant.papers.forEach((p) => next.add(p.href))
-      return next
-    })
+    setOpen(ALL_PAPERS_BY_HREF.get(href) ?? null)
   }, [])
 
   const jumpTo = useCallback((id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
-
-  const downloadSelected = useCallback(async () => {
-    if (zipState) return
-    const chosen = [...ticked]
-    if (chosen.length === 0) return
-    try {
-      setZipState('PREPARING')
-      const JSZip = (await import('jszip')).default
-      const zip = new JSZip()
-      for (let i = 0; i < chosen.length; i++) {
-        setZipState(`FETCHING ${i + 1} OF ${chosen.length}`)
-        const res = await fetch(chosen[i])
-        if (!res.ok) throw new Error(`fetch failed ${res.status}`)
-        const buf = await res.arrayBuffer()
-        zip.file(chosen[i].split('/').pop() ?? `paper-${i + 1}.pdf`, buf)
-      }
-      setZipState('PACKING')
-      const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = 'solved-papers.zip'
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 4000)
-      setZipState('')
-    } catch {
-      setZipState('FAILED · TRY AGAIN')
-      setTimeout(() => setZipState(''), 3000)
-    }
-  }, [ticked, zipState])
-
-  const zipBusy =
-    zipState === 'PREPARING' || zipState.startsWith('FETCHING') || zipState === 'PACKING'
 
   return (
     <div className="flex min-h-dvh flex-col font-sans text-ink">
@@ -182,10 +102,7 @@ export default function Home() {
                 <UnitCard
                   unit={unit}
                   variant={variant}
-                  ticked={ticked}
-                  onTick={toggleTick}
-                  onTickAll={tickAll}
-                  onPreview={(p) => openPaper(p.href)}
+                  onOpen={(p) => openPaper(p.href)}
                 />
               </div>
             </section>
@@ -193,58 +110,20 @@ export default function Home() {
         })}
       </main>
 
-      <div className={ticked.size > 0 ? 'pb-28' : ''}>
-        <Footer
-          onSearch={() => setSearchOpen(true)}
-          onAbout={() => setAboutOpen(true)}
-          onJump={jumpTo}
-        />
-      </div>
-
-      {/* Batch bar */}
-      {ticked.size > 0 && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
-          <div className="pointer-events-auto flex w-[min(94vw,620px)] items-center gap-3 rounded-3xl border border-ink/10 atmospheric-card px-5 py-4 shadow-[0_24px_60px_-20px_rgba(61,43,31,0.5)] animate-slide-up sm:gap-5 sm:px-7">
-            <p className="min-w-0 flex-1 truncate font-sans text-base font-bold text-ink sm:text-lg">
-              {zipBusy ? zipState : `${ticked.size} paper${ticked.size === 1 ? '' : 's'} ticked`}
-            </p>
-            <button
-              type="button"
-              onClick={() => setTicked(new Set())}
-              className="rounded-full border border-ink/15 bg-card px-5 py-2.5 font-display text-sm font-semibold text-ink transition-all hover:border-ink/30 hover:bg-ink/[0.04] active:scale-[0.98]"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              onClick={downloadSelected}
-              disabled={zipBusy}
-              className="flex items-center gap-2.5 rounded-full bg-ink px-6 py-3 font-display text-sm font-semibold text-paper shadow-[0_10px_24px_-10px_rgba(61,43,31,0.6)] transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-70"
-            >
-              {zipBusy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Download className="h-4 w-4" aria-hidden="true" />
-              )}
-              Download all
-            </button>
-          </div>
-        </div>
-      )}
+      <Footer
+        onSearch={() => setSearchOpen(true)}
+        onAbout={() => setAboutOpen(true)}
+        onJump={jumpTo}
+      />
 
       {/* Modals */}
-      <PreviewModal paper={preview} onClose={() => setPreview(null)} />
+      <PaperReader paper={open} onClose={() => setOpen(null)} onSwitchPaper={(p) => openPaper(p.href)} />
       <SearchModal
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         onPick={(href) => openPaper(href)}
       />
       <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} onJump={jumpTo} />
-
-      {/* Screen-reader announcement for batch selection */}
-      <span className="sr-only" aria-live="polite">
-        {ticked.size > 0 ? `${ticked.size} papers ticked` : ''}
-      </span>
     </div>
   )
 }

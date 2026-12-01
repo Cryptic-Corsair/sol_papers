@@ -1,7 +1,7 @@
 'use client'
 
 import { memo } from 'react'
-import { Check, Download, Eye } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import type { Paper, Unit, UnitColor, Variant } from '@/lib/papers'
 
 const UNIT_TEXT: Record<UnitColor, string> = {
@@ -28,41 +28,22 @@ export const UNIT_CHIP_DARK: Record<UnitColor, string> = {
 interface PaperRowProps {
   paper: Paper
   variantColor: UnitColor
-  ticked: boolean
-  onTick: (href: string) => void
-  onPreview: (paper: Paper) => void
+  onOpen: (paper: Paper) => void
 }
 
 const PaperRow = memo(function PaperRow({
   paper,
   variantColor,
-  ticked,
-  onTick,
-  onPreview,
+  onOpen,
 }: PaperRowProps) {
   return (
     <div className="group flex items-center gap-3 py-3.5 transition-colors sm:gap-4 sm:py-4">
-      {/* tick */}
-      <button
-        type="button"
-        onClick={() => onTick(paper.href)}
-        aria-pressed={ticked}
-        aria-label={ticked ? `Untick ${paper.session} paper` : `Tick ${paper.session} paper`}
-        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 transition-all active:scale-95 sm:h-11 sm:w-11 ${
-          ticked
-            ? 'border-coral bg-coral text-white shadow-[0_6px_16px_-6px_rgba(255,107,107,0.7)]'
-            : 'border-ink/15 text-transparent hover:border-coral/70 hover:bg-coral/5'
-        }`}
-      >
-        <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
-      </button>
-
       {/* title */}
       <button
         type="button"
-        onClick={() => onPreview(paper)}
+        onClick={() => onOpen(paper)}
         className="min-w-0 flex-1 text-left"
-        aria-label={`Preview ${paper.session} solved paper`}
+        aria-label={`Open ${paper.session} solved paper`}
       >
         <p className="truncate font-sans text-base font-bold text-ink sm:text-lg">
           {paper.session} · Paper 1
@@ -81,20 +62,12 @@ const PaperRow = memo(function PaperRow({
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
-          onClick={() => onPreview(paper)}
-          className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-card px-4 py-2.5 font-display text-sm font-semibold text-ink/85 transition-all hover:border-ink/30 hover:bg-ink/[0.04] active:scale-[0.98] sm:px-5"
-        >
-          <Eye className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Preview</span>
-        </button>
-        <a
-          href={paper.href}
-          download
+          onClick={() => onOpen(paper)}
           className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-display text-sm font-semibold transition-all hover:brightness-[0.98] active:scale-[0.98] sm:px-5 ${UNIT_CHIP[variantColor]}`}
         >
-          <Download className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Download</span>
-        </a>
+          <BookOpen className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Open</span>
+        </button>
       </div>
     </div>
   )
@@ -103,23 +76,14 @@ const PaperRow = memo(function PaperRow({
 interface UnitCardProps {
   unit: Unit
   variant: Variant
-  ticked: Set<string>
-  onTick: (href: string) => void
-  onTickAll: (variant: Variant) => void
-  onPreview: (paper: Paper) => void
+  onOpen: (paper: Paper) => void
 }
 
 const UnitCard = memo(function UnitCard({
   unit,
   variant,
-  ticked,
-  onTick,
-  onTickAll,
-  onPreview,
+  onOpen,
 }: UnitCardProps) {
-  const tickedCount = variant.papers.filter((p) => ticked.has(p.href)).length
-  const allTicked = variant.papers.every((p) => ticked.has(p.href))
-
   return (
     <section
       aria-label={`${variant.code} ${variant.unitName}`}
@@ -145,15 +109,8 @@ const UnitCard = memo(function UnitCard({
         </div>
         <div className="flex shrink-0 items-center gap-3 sm:gap-4">
           <p className="text-[15px] font-semibold text-ink/70">
-            {tickedCount > 0 ? `${tickedCount} / ${variant.papers.length} ticked` : `${variant.papers.length} solved`}
+            {variant.papers.length} solved
           </p>
-          <button
-            type="button"
-            onClick={() => onTickAll(variant)}
-            className="rounded-full border border-ink/15 bg-card px-4 py-2 font-display text-sm font-semibold text-ink transition-all hover:border-ink/30 hover:bg-ink/[0.04] active:scale-[0.98] sm:px-5"
-          >
-            {allTicked ? 'Untick all' : 'Tick all'}
-          </button>
         </div>
       </div>
 
@@ -164,9 +121,7 @@ const UnitCard = memo(function UnitCard({
             key={p.href}
             paper={p}
             variantColor={variant.color}
-            ticked={ticked.has(p.href)}
-            onTick={onTick}
-            onPreview={onPreview}
+            onOpen={onOpen}
           />
         ))}
       </div>

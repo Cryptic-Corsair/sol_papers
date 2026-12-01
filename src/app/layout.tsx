@@ -24,7 +24,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: 'Solved Physics Papers · Edexcel IAL and GCE',
   description:
-    "Edexcel IAL Physics past papers with worked answers based on Pearson mark schemes. Preview papers online or download the PDFs.",
+    "Edexcel IAL Physics past papers with worked answers based on Pearson mark schemes. Open papers online and solve them with the built-in pen.",
   authors: [{ name: 'Solved Papers' }],
   openGraph: {
     title: 'Solved Physics Papers · Edexcel IAL and GCE',

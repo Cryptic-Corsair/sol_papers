@@ -81,7 +81,7 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
               </div>
               <p className="mt-6 max-w-lg text-[14px] leading-[1.8] text-ink/70 sm:text-[15px]">
                 Past papers, solved with answers based on Pearson mark schemes and placed directly
-                into each paper. Preview online or download for offline study.
+                into each paper. Open and solve them right in the browser.
               </p>
             </div>
 
@@ -137,8 +137,8 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
                 icon={<Search className="h-4 w-4" aria-hidden="true" />}
               />
               <FooterLink
-                label="Batch download"
-                sub="Collect selected papers into a ZIP"
+                label="Solve a paper"
+                sub="Write on the blank paper in the reader"
                 onClick={() => onJump('unit-01')}
                 icon={<FileCheck2 className="h-4 w-4" aria-hidden="true" />}
               />
@@ -158,11 +158,11 @@ const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) 
             <div className="mt-3 space-y-3 px-3">
               <p className="flex gap-2.5 text-[12px] leading-relaxed text-muted">
                 <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-rust/75" aria-hidden="true" />
-                Your paper selections are saved only in this browser.
+                Your ink is saved only in this browser — no account, nothing sent anywhere.
               </p>
               <p className="flex gap-2.5 text-[12px] leading-relaxed text-muted">
                 <Command className="mt-0.5 h-4 w-4 shrink-0 text-muted/70" aria-hidden="true" />
-                PDFs can be previewed online or downloaded for offline study.
+                Papers open in the reader; the last 3 you annotate stay saved with their progress.
               </p>
               <p className="pt-1 font-mono text-[9px] leading-[1.8] tracking-[0.08em] text-faint">
                 {UNITS.flatMap((u) => u.variants.map((v) => v.code)).join(' · ')}

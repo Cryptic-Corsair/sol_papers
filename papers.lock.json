@@ -145,8 +145,13 @@
     },
     {
       "file": "wph12-2021-jan-solved.pdf",
-      "sha256": "968fd1fa3170e681648f3ac41aba888dbdc2a73af328557c006d70b9f2305cfb",
-      "bytes": 1999624
+      "sha256": "1ce9439919caab925d899a71867e49aaa147f3f5a87819fd25afe5b1b6eb27f3",
+      "bytes": 1999557
+    },
+    {
+      "file": "wph12-2021-jun-solved.pdf",
+      "sha256": "ca34e1f923cc85c9ced2b588468c60eb42b21ed319f99eae67c928a8df03a99d",
+      "bytes": 2218373
     }
   ]
 }

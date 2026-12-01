@@ -28,7 +28,7 @@ const HeroCard = memo(function HeroCard({ onBrowse }: { onBrowse: () => void }) 
           </h1>
 
           <p className="mt-8 max-w-lg text-xl leading-relaxed text-ink/75 sm:text-2xl">
-            Solved Edexcel IAL Physics past papers, with mark-scheme answers placed directly into each paper. Preview them online or download the PDFs.
+            Solved Edexcel IAL Physics past papers, with mark-scheme answers placed directly into each paper. Open them here and solve them with the built-in pen.
           </p>
         </div>
 

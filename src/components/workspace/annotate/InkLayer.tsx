@@ -1,0 +1,202 @@
+'use client'
+
+/*
+ * One page's ink: two stacked canvases above both document layers.
+ *
+ * - committed canvas: every finished stroke on this page. Repainted on
+ *   geometry changes and on engine mutations; strokes being drawn live are
+ *   never touched here until they finish.
+ * - live canvas: in-progress visuals only — the stroke currently under the
+ *   pointer, the lasso being traced, the selection box / drag ghost. Cleared
+ *   and repainted inside one animation frame, at most once per frame.
+ *
+ * The layer is mounted for every page slot whenever the slot is near the
+ * viewport (same IntersectionObserver gating as the document layers), so
+ * saved ink is always visible — with or without annotate mode active, on the
+ * blank sheet and on the solved sheet alike.
+ *
+ * Painting scales page units by the current page width in CSS pixels, so ink
+ * stays pixel-identical at every zoom level and across zoom changes.
+ *
+ * The InkHandle registered with the surface is created once per instance
+ * (state initializer) and touches only refs inside its methods, so it stays
+ * referentially stable; the engine is reached through a ref for the same
+ * reason.
+ */
+
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { InkPainter } from '@/lib/annotate/render'
+import type { InkEngine } from '@/lib/annotate/engine'
+import type { Stroke } from '@/lib/annotate/types'
+import { InkRegistryContext, type InkHandle, type LiveScene } from './ink-registry'
+
+interface InkLayerProps {
+  page: number
+  renderWidth: number
+  ratio: number
+  engine: InkEngine
+  near: boolean
+}
+
+export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerProps) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const committedSlotRef = useRef<HTMLDivElement>(null)
+  const liveSlotRef = useRef<HTMLDivElement>(null)
+  const paintersRef = useRef<{ committed: InkPainter; live: InkPainter } | null>(null)
+  const hiddenRef = useRef<Set<string> | null>(null)
+  const sceneRef = useRef<LiveScene | null>(null)
+  const rafRef = useRef(0)
+  const sizeRef = useRef({ w: 0, h: 0 })
+  const engineRef = useRef(engine)
+  const pageRef = useRef(page)
+  useEffect(() => {
+    engineRef.current = engine
+    pageRef.current = page
+  }, [engine, page])
+
+  // Re-render on engine changes (strokes added/erased/moved, undo, selection).
+  useSyncExternalStore(engine.subscribe, engine.getSnapshot)
+
+  function repaintCommitted() {
+    const painters = paintersRef.current
+    if (!painters) return
+    const { w, h } = sizeRef.current
+    painters.committed.resize(w, h)
+    const hidden = hiddenRef.current
+    for (const s of engineRef.current.pageStrokes(pageRef.current)) {
+      if (hidden?.has(s.id)) continue
+      painters.committed.paintStroke(s, w)
+    }
+  }
+
+  function paintLiveNow() {
+    const painters = paintersRef.current
+    if (!painters) return
+    const { w, h } = sizeRef.current
+    // resize() sizes the backing store, sets the dpr transform and clears —
+    // it must run on EVERY live paint, because the live canvas is cleared
+    // and repainted from scratch each frame.
+    painters.live.resize(w, h)
+    const scene = sceneRef.current
+    // Persistent selection overlay (independent of any active gesture).
+    const sel = engineRef.current.selectedStrokes().filter((s) => s.page === pageRef.current)
+    if (sel.length > 0 && !scene?.ghost) {
+      painters.live.paintSelectionBox(unionBBox(sel), w)
+    }
+    if (!scene) return
+    if (scene.ghost) {
+      painters.live.paintGhost(scene.ghost.strokes, scene.ghost.dx, scene.ghost.dy, w)
+      painters.live.paintSelectionBox(
+        unionBBox(scene.ghost.strokes),
+        w,
+        scene.ghost.dx,
+        scene.ghost.dy,
+      )
+    }
+    if (scene.stroke) painters.live.paintLiveStroke(scene.stroke, w)
+    if (scene.lasso && scene.lasso.length > 1) painters.live.paintLassoPath(scene.lasso, w)
+  }
+
+  function scheduleLive() {
+    if (rafRef.current) return
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0
+      paintLiveNow()
+    })
+  }
+
+  // Set up / tear down canvases when nearness or geometry changes.
+  useEffect(() => {
+    if (!near || renderWidth <= 0) return
+    const w = renderWidth
+    const h = Math.round(renderWidth * ratio)
+    sizeRef.current = { w, h }
+
+    const make = (slot: HTMLDivElement) => {
+      const canvas = document.createElement('canvas')
+      canvas.style.width = '100%'
+      canvas.style.height = '100%'
+      canvas.style.display = 'block'
+      canvas.style.position = 'absolute'
+      canvas.style.inset = '0'
+      slot.replaceChildren(canvas)
+      return new InkPainter(canvas)
+    }
+    const committedSlot = committedSlotRef.current
+    const liveSlot = liveSlotRef.current
+    if (!committedSlot || !liveSlot) return
+    paintersRef.current = { committed: make(committedSlot), live: make(liveSlot) }
+    repaintCommitted()
+    paintLiveNow()
+    return () => {
+      cancelAnimationFrame(rafRef.current)
+      rafRef.current = 0
+      paintersRef.current = null
+      committedSlot.replaceChildren()
+      liveSlot.replaceChildren()
+    }
+  }, [near, renderWidth, ratio, page])
+
+  // Repaint when the engine changes (stroke added/erased/moved, undo/redo,
+  // selection changed) and whenever the geometry forces a fresh subscription.
+  useEffect(() => {
+    const update = () => {
+      repaintCommitted()
+      scheduleLive()
+    }
+    update()
+    return engine.subscribe(update)
+  }, [engine, page, renderWidth, ratio, near])
+
+  // Stable handle for the surface: created once per instance via the state
+  // initializer, touching only refs (and ref-only helpers) inside its methods.
+  const [handle] = useState<InkHandle>(() => ({
+    clientToPage: (clientX, clientY) => {
+      const el = hostRef.current
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      if (r.width === 0 || r.height === 0) return null
+      // Both axes are in units of the page WIDTH (v spans 0..aspect at the
+      // page bottom) — see types.ts; that is what painting and hit-testing
+      // expect.
+      return { u: (clientX - r.left) / r.width, v: (clientY - r.top) / r.width }
+    },
+    renderLive: (scene) => {
+      sceneRef.current = scene
+      scheduleLive()
+    },
+    setHidden: (ids) => {
+      hiddenRef.current = ids
+      repaintCommitted()
+    },
+  }))
+
+  const registry = useContext(InkRegistryContext)
+  useEffect(() => {
+    if (!registry) return
+    registry.register(page, handle)
+    return () => registry.register(page, null)
+  }, [registry, page, handle])
+
+  return (
+    <div ref={hostRef} className="pointer-events-none absolute inset-0 z-10" aria-hidden="true">
+      <div ref={committedSlotRef} className="absolute inset-0" />
+      <div ref={liveSlotRef} className="absolute inset-0" />
+    </div>
+  )
+}
+
+/** Union bounding box of strokes (page units). */
+function unionBBox(strokes: Stroke[]): [number, number, number, number] {
+  let x0 = Infinity
+  let y0 = Infinity
+  let x1 = -Infinity
+  let y1 = -Infinity
+  for (const s of strokes) {
+    x0 = Math.min(x0, s.bbox[0])
+    y0 = Math.min(y0, s.bbox[1])
+    x1 = Math.max(x1, s.bbox[2])
+    y1 = Math.max(y1, s.bbox[3])
+  }
+  return [x0, y0, x1, y1]
+}
