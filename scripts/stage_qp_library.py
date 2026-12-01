@@ -88,6 +88,7 @@ SOURCES = {
     'wph11-2023-oct-solved.pdf': ('work/sources/wph11-2023-oct-qp.pdf', 'as-is'),
     'wph12-2020-jan-solved.pdf': ('work/sources/wph12-2020-jan-qp.pdf', 'as-is'),
     'wph12-2020-june-solved.pdf': ('work/sources/wph12-2020-june-qp.pdf', 'as-is'),
+    'wph12-2021-jan-solved.pdf': ('work/sources/wph12-2021-jan-qp.pdf', 'as-is'),
 }
 
 PMTCOUNT = 0

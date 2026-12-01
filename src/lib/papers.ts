@@ -30,7 +30,7 @@ export type Unit = {
   variants: Variant[]
 }
 
-// Frozen archive. 28 solved papers, checksums pinned in papers.lock.json.
+// Frozen archive. 29 solved papers, checksums pinned in papers.lock.json.
 // Page counts and total marks extracted from the papers themselves (cover page).
 export const UNITS: Unit[] = [
   {
@@ -100,6 +100,7 @@ export const UNITS: Unit[] = [
         unitName: 'Waves and Electricity',
         color: 'amber',
         papers: [
+          { code: 'WPH12/01', session: 'January 2021', href: '/papers/wph12-2021-jan-solved.pdf', qp: '/qp/wph12-2021-jan-qp.pdf', pages: 28, marks: 80 },
           { code: 'WPH12/01', session: 'June 2020', href: '/papers/wph12-2020-june-solved.pdf', qp: '/qp/wph12-2020-june-qp.pdf', pages: 28, marks: 80 },
           { code: 'WPH12/01', session: 'January 2020', href: '/papers/wph12-2020-jan-solved.pdf', qp: '/qp/wph12-2020-jan-qp.pdf', pages: 24, marks: 80 },
         ],

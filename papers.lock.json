@@ -142,6 +142,11 @@
       "file": "wph12-2020-june-solved.pdf",
       "sha256": "e71d46ddefa9450cc11a76f130f1e45b91d63dcf75fa08cf57f23e5d9360874e",
       "bytes": 1701977
+    },
+    {
+      "file": "wph12-2021-jan-solved.pdf",
+      "sha256": "968fd1fa3170e681648f3ac41aba888dbdc2a73af328557c006d70b9f2305cfb",
+      "bytes": 1999624
     }
   ]
 }
