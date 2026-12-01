@@ -63,3 +63,13 @@ work/ink_*.txt
 tool-results/
 reference-search-my-notes/
 .zscripts/supervisor.lock
+
+# local deliverables outbox: mirrors of public/ artifacts, audits, archives
+/download/
+
+# python bytecode
+__pycache__/
+*.pyc
+
+# raw Edexcel downloads kept under canonical names only
+work/sources/cand_*

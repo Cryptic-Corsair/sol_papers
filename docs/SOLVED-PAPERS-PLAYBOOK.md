@@ -589,14 +589,15 @@ not a stamp, nothing is rendered, leave the file alone.
 
 ---
 
-## 11. Current state (2026-11-29)
+## 11. Current state (2026-11-30)
 
-- 25 solved papers in `public/papers/`, all matching `papers.lock.json`.
+- 26 solved papers in `public/papers/`, all matching `papers.lock.json`.
   - WPH11 (new spec): Oct 2023, Jun 2023, Jun 2020, Jan 2020
   - WPH01 (old spec): Jan 2014 to Jun 2019, 14 papers
   - 6PH01 (GCE): Jun 2016
   - WPH12 (new spec Unit 2): Jan 2020
-  - WPH02 (old spec Unit 2): Jun 2016, Jan 2017, Jun 2017, Jan 2018, Jun 2018
+  - WPH02 (old spec Unit 2): Jan 2016, Jun 2016, Jan 2017, Jun 2017,
+    Jan 2018, Jun 2018
 - WPH02 QP archive: 14 clean papers, 2014 Jan to 2019 Jun, in
   `work/qp-archive/wph02/` with manifest, raw originals and contact sheet.
   On 2026-11-29 the hidden XtremePapers vector URL stamp was removed from 8
@@ -623,6 +624,23 @@ not a stamp, nothing is rendered, leave the file alone.
   Its base streams were restored from the repaired QP on 2026-11-29 for the
   PDFium incident (the build save had rewritten them; ink streams kept,
   renamed xobjects re-aliased), PDFium word gate clean.
+- Most recent build: WPH02 January 2016 (P46952A), 24 pages, generator
+  `scripts/make_solved_wph02_2016jan.py`, all eight gates passed, built
+  2026-11-30. The MS (publications code IA043310, 14 pages) carries no
+  WPH02_01 internal token, so January MS identity is proven from the cover
+  strings plus the publications code. This is the first paper to exercise
+  the crop-from-mark-scheme rule end to end: the 12(a) thermistor I-V curve
+  exists in the MS as a raster image with its own axes, so the generator
+  extracts the curve strokes from that bitmap (axes, arrowheads and I/V
+  labels removed, per-column mean, longest-contiguous-run filter per
+  quadrant), asserts the two mark points on the extracted geometry (spans
+  both quadrants, rises with p.d., point-symmetric about the origin within
+  6 px) and maps the points onto the printed QP axes at scale 1.43. The
+  14(b)(ii) second energy level (-3.03 eV) is drawn directly, the MS having
+  no drawing for it. The Jan 2016 MS was fetched by
+  `scripts/fetch_ms_wph02_2016jan.py` (XtremePapers, sha256 ad87e0ce…);
+  the blank QP is the repaired archive copy (clean_sha256 df652176…),
+  staged as-is by `scripts/stage_qp_library.py`.
 - Next candidates: WPH02 Oct 2017, Oct 2018, Jan 2019,
   Jun 2019 (QPs already archived), then the earlier WPH02 sessions.
 - Blank question paper library (2026-11-29): `public/qp/` holds the unsolved
