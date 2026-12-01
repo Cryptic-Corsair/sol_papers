@@ -15,8 +15,10 @@
  *   themes — with light and system-follow options, persisted);
  * - the Annotate gate (tools appear only when asked).
  *
- * All chrome lives in PdfViewer: the two permanent rows, the Annotate-
- * gated tool rows, the floating page pill, and the paper library sidebar.
+ * All chrome lives in PdfViewer: the two permanent rows (row 1 document
+ * bar with the exit button; row 2 practice bar hosting the Annotate gate
+ * and its ink instruments), the opt-in tool strip, and the paper library
+ * sidebar.
  *
  * Keyboard: A flips Annotate, S flips Blank/Solved (guarded until the
  * blank document has loaded), F full screen, Escape closes the reader

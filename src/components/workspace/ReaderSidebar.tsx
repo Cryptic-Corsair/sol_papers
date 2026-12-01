@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { UNITS } from '@/lib/papers'
 import type { Paper } from '@/lib/papers'
-import { IconClose, IconLibrary, IconSearch } from './icons'
+import { Library, Search, X } from 'lucide-react'
 
 const UNIT_TINT: Record<string, string> = {
   '01': 'bg-[#f59e0b]',
@@ -84,7 +84,7 @@ export function ReaderSidebar({
             {/* header */}
             <div className="flex h-[58px] shrink-0 items-center gap-2.5 border-b border-[var(--r-border)] px-4">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--r-panel-hi)] text-[var(--r-text)]">
-                <IconLibrary size={17} />
+                <Library size={17} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-display text-[15px] font-bold tracking-tight text-[var(--r-text)]">Library</p>
@@ -99,14 +99,14 @@ export function ReaderSidebar({
                 title="Close"
                 className="r-ibtn"
               >
-                <IconClose size={18} />
+                <X size={18} />
               </button>
             </div>
 
             {/* filter */}
             <div className="border-b border-[var(--r-border)] px-3 py-2.5">
               <label className="flex h-9 items-center gap-2 rounded-lg border border-[var(--r-border)] bg-[var(--r-panel-hi)] px-2.5 transition-colors focus-within:border-[var(--r-border-hi)]">
-                <IconSearch size={15} className="shrink-0 text-[var(--r-faint)]" />
+                <Search size={15} className="shrink-0 text-[var(--r-faint)]" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -121,7 +121,7 @@ export function ReaderSidebar({
                     aria-label="Clear filter"
                     className="r-ibtn !h-6 !min-w-6 !px-0.5"
                   >
-                    <IconClose size={12} />
+                    <X size={12} />
                   </button>
                 )}
               </label>
@@ -204,7 +204,7 @@ export function ReaderSidebar({
 
             <div className="shrink-0 border-t border-[var(--r-border)] p-3">
               <button type="button" className="r-chip w-full justify-start" onClick={onCloseReader}>
-                <IconClose size={14} />
+                <X size={14} />
                 Close the reader — back to the archive
               </button>
             </div>

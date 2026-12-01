@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import { IconClose, IconSearch } from './icons'
+import { Search, X } from 'lucide-react'
 
 interface ReaderSearchProps {
   open: boolean
@@ -109,12 +109,12 @@ export function ReaderSearch({ open, onClose, doc, numPages, onJump }: ReaderSea
 
   return (
     <div
-      className="absolute right-2 top-[106px] z-50 flex max-h-[min(62dvh,520px)] w-[min(88vw,360px)] flex-col overflow-hidden rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] shadow-[0_18px_50px_-12px_rgba(0,0,0,0.55)] max-sm:!fixed max-sm:!left-1/2 max-sm:!right-auto max-sm:!top-auto max-sm:!bottom-3 max-sm:!z-[80] max-sm:!max-h-[62dvh] max-sm:!w-[min(94vw,420px)] max-sm:-translate-x-1/2"
+      className="absolute right-2 top-[120px] z-50 flex max-h-[min(62dvh,520px)] w-[min(88vw,360px)] flex-col overflow-hidden rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] shadow-[0_18px_50px_-12px_rgba(0,0,0,0.55)] sm:top-[130px] max-sm:!fixed max-sm:!left-1/2 max-sm:!right-auto max-sm:!top-auto max-sm:!bottom-3 max-sm:!z-[80] max-sm:!max-h-[62dvh] max-sm:!w-[min(94vw,420px)] max-sm:-translate-x-1/2"
       role="dialog"
       aria-label="Search in document"
     >
       <div className="flex items-center gap-2 border-b border-[var(--r-border)] px-3 py-2">
-        <IconSearch size={16} className="shrink-0 text-[var(--r-faint)]" />
+        <Search size={16} className="shrink-0 text-[var(--r-faint)]" />
         <input
           ref={inputRef}
           value={query}
@@ -129,7 +129,7 @@ export function ReaderSearch({ open, onClose, doc, numPages, onJump }: ReaderSea
           className="r-ibtn !h-7 !min-w-7 !px-0.5"
           aria-label="Close search"
         >
-          <IconClose size={15} />
+          <X size={15} />
         </button>
       </div>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">

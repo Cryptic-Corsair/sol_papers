@@ -72,7 +72,7 @@ import {
 } from '@/lib/annotate/geometry'
 import { InkRegistryContext, type InkHandle } from './ink-registry'
 import { TextEditor, type TextEditorState } from './TextEditor'
-import { IconClose, IconDuplicate, IconTrash } from '../icons'
+import { Copy, Trash2, X } from 'lucide-react'
 
 const PINCH_UP = 1.2 // distance must grow 20% for one zoom-in step
 const PINCH_DOWN = 1 / PINCH_UP
@@ -1049,7 +1049,7 @@ export function AnnotationSurface({
                 aria-label="Duplicate selection"
                 title="Duplicate"
               >
-                <IconDuplicate size={16} />
+                <Copy size={16} />
               </button>
               <button
                 type="button"
@@ -1058,7 +1058,7 @@ export function AnnotationSurface({
                 aria-label="Delete selection"
                 title="Delete (Del)"
               >
-                <IconTrash size={16} />
+                <Trash2 size={16} />
               </button>
               <button
                 type="button"
@@ -1067,7 +1067,7 @@ export function AnnotationSurface({
                 aria-label="Deselect"
                 title="Deselect (Esc)"
               >
-                <IconClose size={15} />
+                <X size={15} />
               </button>
             </div>
           </SelectionPortal>

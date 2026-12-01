@@ -16,16 +16,18 @@
  * are pixel-identical in both modes — the swap is instant, and the ink on
  * top is shared, so annotations survive every switch.
  *
- * Chrome layout (spacious by design):
- * - Top row (always): library menu, paper identity, Blank/Solved, page
- *   navigation, zoom (fixed until changed in its menu), the utility-row
- *   arrow, the Annotate gate and close.
- * - Utility row (arrow-revealed): search, print, theme, full screen, page
- *   display, shortcuts, about, settings.
- * - Tool rail (Annotate-gated): the ink tools with their drawers.
+ * Chrome layout (the original two-row design):
+ * - Row 1 — the document: library, paper identity, full screen, exit.
+ * - Row 2 — the practice bar, permanent: Blank/Solved, the Annotate gate
+ *   (the pen/eraser/lasso instruments appear in this same row), centred
+ *   page navigation, search, settings and zoom. The opt-in tool strip
+ *   (undo/redo/clear, shapes/text/highlighter, outputs) folds in beneath
+ *   row 2 only when asked — the reader never grows past two rows by
+ *   default.
  *
- * Zoom is fixed at fit width by default; pinch and (Ctrl+)wheel gestures
- * additionally wait for "pinch & wheel zoom" in the zoom menu.
+ * Zoom opens at the responsive default (70% on tablets and larger
+ * screens, fit width on phones); pinch and (Ctrl+)wheel gestures
+ * additionally wait for "pinch & wheel zoom" in settings.
  *
  * Page display: continuous (all pages in one scroll) or single page at a
  * time (the slot stack swaps with the page).
@@ -34,7 +36,6 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import { FileWarning, Loader2 } from 'lucide-react'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import type { Paper } from '@/lib/papers'
@@ -51,7 +52,6 @@ import { ReaderTopBar } from './ReaderTopBar'
 import { ReaderSidebar } from './ReaderSidebar'
 import { ReaderSettings, type SettingsPanel } from './ReaderSettings'
 import { ReaderSearch } from './ReaderSearch'
-import { IconChevronDown, IconChevronLeft, IconChevronRight } from './icons'
 
 const RENDER_MARGIN = '1400px 0px'
 
@@ -298,19 +298,13 @@ export function PdfViewer({
   const zoomAnchor = useRef<ZoomAnchor | null>(null)
   const lastRenderWidth = useRef(0)
 
-  // Reader chrome panels (tool drawers are owned by the tool rows).
+  // Reader chrome panels (tool drawers are owned by row 2 / the strip).
   const [drawer, setDrawer] = useState<ToolDrawer>(null)
   const [settingsPanel, setSettingsPanel] = useState<SettingsPanel>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [libOpen, setLibOpen] = useState(false)
   const [printBusy, setPrintBusy] = useState(false)
-  const [jumping, setJumping] = useState(false)
-  const [jumpValue, setJumpValue] = useState('')
   const [docProxy, setDocProxy] = useState<PDFDocumentProxy | null>(null)
-  // The tool rail's collapse wrapper must clip while it animates (so the
-  // rail slides in cleanly) but must NOT clip once settled — the tool
-  // drawers hang below the rail and would be cut off otherwise.
-  const [railClipping, setRailClipping] = useState(false)
 
   // Annotation session: engine per paper, tool prefs, save pipeline.
   const ink = useAnnotationSession(paper)
@@ -331,13 +325,6 @@ export function PdfViewer({
   const blankReady = !!blank
   const single = readerPrefs.pageDisplay === 'single'
   const url = mode === 'blank' && paper.qp ? paper.qp : paper.href
-
-  const closePanels = useCallback(() => {
-    setDrawer(null)
-    setSettingsPanel((p) => (p === 'shortcuts' || p === 'about' ? p : p === 'drawer' ? null : p))
-    setSearchOpen(false)
-    setLibOpen(false)
-  }, [])
 
   // Lift readiness so the shell can guard the S shortcut against toggling
   // to a document that has not finished loading yet.
@@ -826,17 +813,9 @@ export function PdfViewer({
   const topBar = (
     <ReaderTopBar
       paper={paper}
-      mode={mode}
-      blankReady={blankReady}
-      onModeChange={onModeChange ?? (() => {})}
-      annotating={annotating}
-      onAnnotatingChange={onAnnotatingChange}
       focus={focus}
       onToggleFocus={onToggleFocus}
-      searchOpen={searchOpen}
-      onSearchToggle={() => setSearchOpen((v) => !v)}
-      settingsOpen={settingsPanel === 'drawer'}
-      onSettingsToggle={() => setSettingsPanel((p) => (p === 'drawer' ? null : 'drawer'))}
+      onClose={onClose}
       onOpenLibrary={() => {
         setDrawer(null)
         setSettingsPanel(null)
@@ -882,35 +861,38 @@ export function PdfViewer({
     <div className="relative flex min-h-0 flex-1 flex-col bg-[var(--r-bg)]">
       {topBar}
 
-      {/* tool rows — exist only while Annotate is on (ink tools + the
-          arrow-revealed third row live inside ReaderToolbar) */}
-      <AnimatePresence initial={false}>
-        {annotating && (
-          <motion.div
-            key="tool-rail"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            onAnimationStart={() => setRailClipping(true)}
-            onAnimationComplete={() => setRailClipping(false)}
-            className={railClipping ? 'overflow-hidden' : 'overflow-visible'}
-          >
-            <ReaderToolbar
-              engine={ink.engine}
-              prefs={ink.prefs}
-              setPrefs={ink.setPrefs}
-              saveState={ink.saveState}
-              currentPage={currentPage}
-              drawer={drawer}
-              setDrawer={setDrawer}
-              onDownload={downloadDoc}
-              onPrint={printDoc}
-              printBusy={printBusy}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* row 2 — the permanent practice bar: Blank/Solved, the Annotate
+          gate (ink instruments appear in this same row), centred page
+          navigation, search, settings, zoom. The opt-in tool strip folds
+          in beneath it. */}
+      <ReaderToolbar
+        mode={mode}
+        blankReady={blankReady}
+        onModeChange={onModeChange ?? (() => {})}
+        annotating={annotating}
+        onAnnotatingChange={onAnnotatingChange}
+        engine={ink.engine}
+        prefs={ink.prefs}
+        setPrefs={ink.setPrefs}
+        saveState={ink.saveState}
+        currentPage={currentPage}
+        numPages={numPages}
+        goToPage={goToPage}
+        stepPage={stepPage}
+        zoomIndex={zoomIndex}
+        zoomPct={Math.round(zoom * 100)}
+        onZoomStep={stepZoom}
+        onZoomReset={resetZoom}
+        searchOpen={searchOpen}
+        onSearchToggle={() => setSearchOpen((v) => !v)}
+        settingsOpen={settingsPanel === 'drawer'}
+        onSettingsToggle={() => setSettingsPanel((p) => (p === 'drawer' ? null : 'drawer'))}
+        drawer={drawer}
+        setDrawer={setDrawer}
+        onDownload={downloadDoc}
+        onPrint={printDoc}
+        printBusy={printBusy}
+      />
 
       {/* pages — the annotation surface owns pointer routing (drawing, palm
           rejection, pan/zoom gestures) for everything inside it; it goes
@@ -960,79 +942,6 @@ export function PdfViewer({
           </div>
         )}
       </div>
-
-      {/* the floating page pill — page navigation lives over the paper,
-          not in the chrome, so both rows stay clean */}
-      {status === 'ready' && numPages > 0 && (
-        <div className="pointer-events-none absolute bottom-5 right-4 z-40 sm:bottom-6 sm:right-6">
-          <div
-            className="pointer-events-auto flex h-9 items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)]/92 shadow-[0_6px_24px_rgba(0,0,0,0.35)] backdrop-blur"
-            role="group"
-            aria-label="Page navigation"
-          >
-            <button
-              type="button"
-              onClick={() => stepPage(-1)}
-              disabled={currentPage <= 1}
-              aria-label="Previous page"
-              title="Previous page (←)"
-              className="r-ibtn !h-8 !min-w-8 !rounded-full"
-            >
-              <IconChevronLeft size={15} />
-            </button>
-            {jumping ? (
-              <input
-                className="h-6 w-10 rounded-md border border-[var(--r-border-hi)] bg-transparent text-center font-mono text-[11px] text-[var(--r-text)] focus:outline-none"
-                value={jumpValue}
-                inputMode="numeric"
-                aria-label="Jump to page"
-                onChange={(e) => setJumpValue(e.target.value.replace(/[^0-9]/g, ''))}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    const n = Number.parseInt(jumpValue, 10)
-                    setJumping(false)
-                    if (!Number.isNaN(n)) goToPage(n)
-                  } else if (e.key === 'Escape') {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    setJumping(false)
-                  }
-                }}
-                onBlur={() => {
-                  const n = Number.parseInt(jumpValue, 10)
-                  setJumping(false)
-                  if (!Number.isNaN(n)) goToPage(n)
-                }}
-                onFocus={(e) => e.currentTarget.select()}
-                autoFocus
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setJumpValue(String(currentPage))
-                  setJumping(true)
-                }}
-                aria-label="Jump to page"
-                title="Jump to page"
-                className="min-w-[3.4rem] px-1 text-center font-mono text-[11.5px] tabular-nums text-[var(--r-muted)] transition hover:text-[var(--r-text)]"
-              >
-                {currentPage} / {numPages}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => stepPage(1)}
-              disabled={currentPage >= numPages}
-              aria-label="Next page"
-              title="Next page (→)"
-              className="r-ibtn !h-8 !min-w-8 !rounded-full"
-            >
-              <IconChevronRight size={15} />
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* search panel + settings drawer hang off the chrome */}
       <ReaderSearch

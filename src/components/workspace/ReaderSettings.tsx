@@ -21,21 +21,21 @@
 import type { ReaderPrefs } from '@/lib/annotate/types'
 import { FIT_ZOOM_INDEX, ZOOM_STEPS, defaultZoomIndex } from '@/lib/annotate/types'
 import {
-  IconCheck,
-  IconClose,
-  IconExpand,
-  IconGear,
-  IconHand,
-  IconInfo,
-  IconKeyboard,
-  IconMinus,
-  IconMonitor,
-  IconMoon,
-  IconPages,
-  IconPlus,
-  IconStylus,
-  IconSun,
-} from './icons'
+  Check,
+  FileStack,
+  Hand,
+  Info,
+  Keyboard,
+  Maximize2,
+  Minus,
+  Monitor,
+  Moon,
+  PenTool,
+  Plus,
+  Settings,
+  Sun,
+  X,
+} from 'lucide-react'
 
 export type SettingsPanel = 'drawer' | 'shortcuts' | 'about' | null
 
@@ -67,13 +67,13 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
 
   return (
     <div
-      className="r-drawer !top-[106px] right-2 w-[288px] max-sm:!fixed max-sm:!left-1/2 max-sm:!top-auto max-sm:!bottom-3 max-sm:!z-[80] max-sm:!max-h-[76dvh] max-sm:!overflow-y-auto max-sm:!w-[min(94vw,420px)] max-sm:!translate-x-0"
+      className="r-drawer !top-[120px] sm:!top-[130px] right-2 w-[288px] max-sm:!fixed max-sm:!left-1/2 max-sm:!top-auto max-sm:!bottom-3 max-sm:!z-[80] max-sm:!max-h-[76dvh] max-sm:!overflow-y-auto max-sm:!w-[min(94vw,420px)] max-sm:!translate-x-0"
       role="dialog"
       aria-label="Reader settings"
     >
       <div className="mb-1 flex items-center justify-between px-1">
         <p className="flex items-center gap-2 font-display text-sm font-bold">
-          <IconGear size={15} />
+          <Settings size={15} />
           Settings
         </p>
         <button
@@ -83,7 +83,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
           aria-label="Close settings"
           title="Close"
         >
-          <IconClose size={15} />
+          <X size={15} />
         </button>
       </div>
 
@@ -93,11 +93,11 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
       <button type="button" className="r-row" onClick={cycleTheme} title="Cycle theme">
         <span className="flex items-center gap-2.5">
           {prefs.theme === 'light' ? (
-            <IconSun size={16} />
+            <Sun size={16} />
           ) : prefs.theme === 'system' ? (
-            <IconMonitor size={16} />
+            <Monitor size={16} />
           ) : (
-            <IconMoon size={16} />
+            <Moon size={16} />
           )}
           Theme
         </span>
@@ -113,7 +113,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
         title="One page at a time, or all pages in a scroll"
       >
         <span className="flex items-center gap-2.5">
-          <IconPages size={16} />
+          <FileStack size={16} />
           Page display
         </span>
         <span className="flex items-center gap-1 text-[var(--r-muted)]">
@@ -139,7 +139,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
               aria-label="Zoom out"
               title="Zoom out (−)"
             >
-              <IconMinus size={16} />
+              <Minus size={16} />
             </button>
             <button
               type="button"
@@ -149,7 +149,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
               aria-label="Zoom in"
               title="Zoom in (+)"
             >
-              <IconPlus size={16} />
+              <Plus size={16} />
             </button>
           </span>
         </div>
@@ -195,7 +195,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
         title="Pinch, wheel and Ctrl+wheel zoom on the paper"
       >
         <span className="flex items-center gap-2.5">
-          <IconExpand size={16} />
+          <Maximize2 size={16} />
           Pinch &amp; wheel zoom
         </span>
         <span className="r-toggle" data-on={prefs.zoomGestures ? 'true' : 'false'} aria-hidden="true" />
@@ -211,12 +211,12 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
         title={inputMode === 'any' ? 'Palms are still ignored while writing' : 'Fingers scroll instead of drawing'}
       >
         <span className="flex items-center gap-2.5">
-          {inputMode === 'any' ? <IconHand size={16} /> : <IconStylus size={16} />}
+          {inputMode === 'any' ? <Hand size={16} /> : <PenTool size={16} />}
           Drawing input
         </span>
         <span className="flex items-center gap-1 text-[var(--r-muted)]">
           <span className="r-sub">{inputMode === 'any' ? 'Finger + stylus' : 'Stylus only'}</span>
-          {inputMode === 'stylus' && <IconCheck size={14} />}
+          {inputMode === 'stylus' && <Check size={14} />}
         </span>
       </button>
       <p className="px-2 pb-1 font-mono text-[10px] leading-relaxed text-[var(--r-faint)]">
@@ -229,13 +229,13 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
       </p>
       <button type="button" className="r-row" onClick={() => setPanel('shortcuts')}>
         <span className="flex items-center gap-2.5">
-          <IconKeyboard size={16} />
+          <Keyboard size={16} />
           Shortcuts
         </span>
       </button>
       <button type="button" className="r-row" onClick={() => setPanel('about')}>
         <span className="flex items-center gap-2.5">
-          <IconInfo size={16} />
+          <Info size={16} />
           About
         </span>
       </button>

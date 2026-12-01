@@ -509,17 +509,19 @@
    the paper itself always stays white, in both themes.
    ═══════════════════════════════════════════════════════════════════════ */
 .paper-reader {
-  --r-bg: #0d0d11;
-  --r-chrome: #16161a;
-  --r-panel: #1d1d23;
-  --r-panel-hi: #26262e;
-  --r-border: rgba(255, 255, 255, 0.1);
-  --r-border-hi: rgba(255, 255, 255, 0.22);
-  --r-text: #f4f4f6;
-  --r-muted: rgba(244, 244, 246, 0.55);
-  --r-faint: rgba(244, 244, 246, 0.32);
-  --r-accent: #f5d99b;
-  --r-accent-ink: #2a2317;
+  /* Warm, dark and quiet — the original reader palette. */
+  --r-bg: #201c17;
+  --r-chrome: #2b2721;
+  --r-chrome-2: #26211c;
+  --r-panel: #332e27;
+  --r-panel-hi: #3d372f;
+  --r-border: rgba(255, 251, 243, 0.1);
+  --r-border-hi: rgba(255, 251, 243, 0.24);
+  --r-text: #f5f1ea;
+  --r-muted: rgba(245, 241, 234, 0.58);
+  --r-faint: rgba(245, 241, 234, 0.34);
+  --r-accent: #f1ede3;
+  --r-accent-ink: #272218;
   --r-page-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
   background: var(--r-bg);
   color: var(--r-text);
@@ -527,6 +529,7 @@
 .paper-reader[data-rtheme='light'] {
   --r-bg: #e9e7e2;
   --r-chrome: #f6f5f3;
+  --r-chrome-2: #efedea;
   --r-panel: #ffffff;
   --r-panel-hi: #f1efec;
   --r-border: rgba(15, 17, 21, 0.1);
@@ -548,10 +551,57 @@
 }
 
 /* ------------------------------------------------------------------ buttons
-   .r-ibtn   — quiet chrome buttons (the two rows, panels): transparent
-               chips that fill on hover, accent when active.
-   .r-toolbtn — the annotation tools: soft square chips for the filled
-               minimalist glyphs; the active tool wears the accent. */
+   .r-cbtn   — the row-1 circular outline buttons (library, full screen,
+               exit), restored from the original shell.
+   .r-ibtn   — quiet chrome buttons (row 2, panels): transparent chips
+               that fill on hover, accent when active.
+   .r-toolbtn — the annotation tools: soft square chips; the active tool
+               wears the accent. */
+.r-cbtn {
+  height: 42px;
+  width: 42px;
+  border-radius: 9999px;
+  border: 1px solid var(--r-border-hi);
+  background: transparent;
+  color: var(--r-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease,
+    transform 0.12s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (min-width: 640px) {
+  .r-cbtn {
+    height: 44px;
+    width: 44px;
+  }
+}
+.paper-reader .r-cbtn:hover {
+  background: var(--r-panel-hi);
+  border-color: var(--r-border-hi);
+}
+.r-cbtn:active {
+  transform: scale(0.94);
+}
+.r-cbtn:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 2px;
+}
+.paper-reader .r-cbtn[data-active='true'] {
+  background: var(--r-accent);
+  border-color: var(--r-accent);
+  color: var(--r-accent-ink);
+}
+.r-cbtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .r-ibtn {
   height: 36px;
   min-width: 36px;
