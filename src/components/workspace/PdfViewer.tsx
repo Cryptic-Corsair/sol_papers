@@ -288,7 +288,28 @@ export function PdfViewer({
       try {
         const pdfjs = await import('pdfjs-dist')
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
-        const doc = await pdfjs.getDocument({ url: docUrl }).promise
+        // Standard-14 fonts are frequently NOT embedded in past-paper PDFs
+        // (e.g. Oct 2023 QPs reference TimesNewRomanPSMT directly). Without
+        // these assets pdf.js cannot substitute a metric-compatible font and
+        // falls back to a generic face, which visibly changes the type.
+        const doc = await pdfjs.getDocument({
+          url: docUrl,
+          cMapUrl: '/pdfjs/cmaps/',
+          cMapPacked: true,
+          standardFontDataUrl: '/pdfjs/standard_fonts/',
+          wasmUrl: '/pdfjs/wasm/',
+          // Non-embedded standard fonts (e.g. Oct 2023 references
+          // TimesNewRomanPSMT without embedding it) must resolve to pdf.js's
+          // bundled metric-compatible substitutes. With the default
+          // useSystemFonts:true pdf.js skips the asset pack and lets the
+          // canvas resolve the raw PostScript name against the OS, which
+          // silently falls back to an arbitrary face on most platforms.
+          useSystemFonts: false,
+          // Fetch support assets (cmaps/standard fonts) on the main thread
+          // rather than inside the worker: same behavior, but observable in
+          // network tooling and avoids worker-fetch restrictions.
+          useWorkerFetch: false,
+        }).promise
         if (cancelled) {
           void doc.destroy()
           return

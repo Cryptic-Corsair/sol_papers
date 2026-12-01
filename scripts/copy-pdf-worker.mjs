@@ -1,7 +1,8 @@
-// Keeps public/pdf.worker.min.mjs in sync with the installed pdfjs-dist.
-// The viewer loads the worker from /pdf.worker.min.mjs, so a version drift
-// after a reinstall would break rendering. Run automatically on install.
-import { copyFileSync, existsSync, readFileSync } from 'node:fs'
+// Keeps public/pdf.worker.min.mjs and the pdf.js support assets in sync with
+// the installed pdfjs-dist. The worker is loaded from /pdf.worker.min.mjs and
+// getDocument() points at /pdfjs/{cmaps,standard_fonts,wasm}; drift after a
+// reinstall would break rendering. Run automatically on install.
+import { cpSync, copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
@@ -15,4 +16,11 @@ if (!existsSync(src)) {
   process.exit(1)
 }
 copyFileSync(src, dest)
-console.log(`pdf worker copied (pdfjs-dist ${pkg.version})`)
+
+for (const asset of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
+  const assetSrc = new URL('.', `file://${pkgPath}`).pathname + asset
+  const assetDest = new URL(`../public/pdfjs/${asset}`, import.meta.url).pathname
+  if (!existsSync(assetSrc)) continue
+  cpSync(assetSrc, assetDest, { recursive: true })
+}
+console.log(`pdf worker + support assets copied (pdfjs-dist ${pkg.version})`)
