@@ -130,7 +130,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
               <button type="button" className="grid h-8 w-8 place-items-center rounded-full text-[var(--r-muted)] transition hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)] disabled:opacity-30" onClick={() => setZoom(zoomIndex + 1)} disabled={zoomIndex === ZOOM_STEPS.length - 1} aria-label="Zoom in"><Plus size={15} /></button>
             </div>
           </div>
-          <input type="range" min={0} max={ZOOM_STEPS.length - 1} step={1} value={zoomIndex} onChange={(e) => setZoom(Number(e.target.value)} aria-label="Zoom level" aria-valuetext={`${zoomPct} percent`} className="r-zoom-slider mt-3 w-full" />
+          <input type="range" min={0} max={ZOOM_STEPS.length - 1} step={1} value={zoomIndex} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Zoom level" aria-valuetext={`${zoomPct} percent`} className="r-zoom-slider mt-3 w-full" />
           <div className="mt-2 flex items-center justify-between gap-2">
             <button type="button" className="rounded-full border border-[var(--r-border)] px-3 py-1.5 text-[10px] font-medium text-[var(--r-muted)] transition hover:text-[var(--r-text)]" onClick={() => setZoom(FIT_ZOOM_INDEX)} data-active={zoomIndex === FIT_ZOOM_INDEX ? 'true' : 'false'}>Fit width</button>
             <button type="button" className="rounded-full border border-[var(--r-border)] px-3 py-1.5 text-[10px] font-medium text-[var(--r-muted)] transition hover:text-[var(--r-text)]" onClick={() => setZoom(defaultZoomIndex())} data-active={zoomIndex === defaultZoomIndex() ? 'true' : 'false'}>Default</button>
