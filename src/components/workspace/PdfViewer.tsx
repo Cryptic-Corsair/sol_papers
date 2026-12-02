@@ -838,9 +838,19 @@ export function PdfViewer({
         setLibOpen(true)
       }}
       searchOpen={searchOpen}
-      onSearchToggle={() => setSearchOpen((v) => !v)}
+      onSearchToggle={() => {
+        setSettingsPanel(null)
+        setDrawer(null)
+        setLibOpen(false)
+        setSearchOpen((open) => !open)
+      }}
       settingsOpen={settingsPanel === 'drawer'}
-      onSettingsToggle={() => setSettingsPanel((p) => (p === 'drawer' ? null : 'drawer'))}
+      onSettingsToggle={() => {
+        setSearchOpen(false)
+        setDrawer(null)
+        setLibOpen(false)
+        setSettingsPanel((panel) => (panel === 'drawer' ? null : 'drawer'))
+      }}
     />
   )
 
@@ -881,10 +891,8 @@ export function PdfViewer({
     <div className="relative flex min-h-0 flex-1 flex-col bg-[var(--r-bg)]">
       {topBar}
 
-      {/* row 2 — the permanent practice bar: Blank/Solved, the Annotate
-          gate (ink instruments appear in this same row), centred page
-          navigation, search, settings, zoom. The opt-in tool strip folds
-          in beneath it. */}
+      {/* row 2 — paper mode, zoom and the Annotate gate. Search and
+          reader settings live in the document top bar. */}
       <ReaderToolbar
         mode={mode}
         blankReady={blankReady}
@@ -966,7 +974,10 @@ export function PdfViewer({
         onClose={() => setSearchOpen(false)}
         doc={docProxy}
         numPages={numPages}
-        onJump={goToPage}
+        onJump={(page) => {
+          setSearchOpen(false)
+          goToPage(page)
+        }}
       />
       <ReaderSettings
         prefs={readerPrefs}
