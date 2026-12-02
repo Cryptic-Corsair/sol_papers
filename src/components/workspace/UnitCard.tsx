@@ -1,7 +1,7 @@
 'use client'
 
 import { memo } from 'react'
-import { BookOpen } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import type { Paper, Unit, UnitColor, Variant } from '@/lib/papers'
 
 const UNIT_TEXT: Record<UnitColor, string> = {
@@ -65,7 +65,7 @@ const PaperRow = memo(function PaperRow({
           onClick={() => onOpen(paper)}
           className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-display text-sm font-semibold transition-all hover:brightness-[0.98] active:scale-[0.98] sm:px-5 ${UNIT_CHIP[variantColor]}`}
         >
-          <BookOpen className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">Open</span>
         </button>
       </div>
