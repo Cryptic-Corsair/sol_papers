@@ -20,8 +20,6 @@
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   Download,
   Eraser,
@@ -127,9 +125,6 @@ interface ReaderToolbarProps {
   saveState: SaveState
   /** The page the reader currently shows — "clear this page" needs it. */
   currentPage: number
-  numPages: number
-  goToPage: (page: number) => void
-  stepPage: (delta: number) => void
   zoomIndex: number
   zoomPct: number
   onZoomStep: (delta: number) => void
@@ -156,9 +151,6 @@ const ReaderToolbar = memo(function ReaderToolbar({
   setPrefs,
   saveState,
   currentPage,
-  numPages,
-  goToPage,
-  stepPage,
   zoomIndex,
   zoomPct,
   onZoomStep,
@@ -217,10 +209,6 @@ const ReaderToolbar = memo(function ReaderToolbar({
   } | null>(null)
   // Which pen the pen drawer edits; fixed the moment the drawer opens.
   const [penTab, setPenTab] = useState<1 | 2>(prefs.tool === 'pen2' ? 2 : 1)
-  // Page-jump state lives with the page counter, like the original reader.
-  const [jumping, setJumping] = useState(false)
-  const [jumpValue, setJumpValue] = useState('')
-
   // The dock and its drawers use viewport coordinates, allowing the dock to
   // float freely while the PDF itself scrolls underneath it.
   const dockRef = useRef<HTMLDivElement>(null)
@@ -448,12 +436,6 @@ const ReaderToolbar = memo(function ReaderToolbar({
     })
   }
 
-  const commitJump = () => {
-    const n = Number.parseInt(jumpValue, 10)
-    setJumping(false)
-    if (!Number.isNaN(n)) goToPage(n)
-  }
-
   return (
     <div ref={toolbarRootRef} className="relative z-40 shrink-0 bg-[var(--r-chrome-2)]">
       {/* ================================================ row 2 — permanent */}
@@ -487,64 +469,6 @@ const ReaderToolbar = memo(function ReaderToolbar({
           <PenLine size={16} aria-hidden="true" />
           <span className="hidden sm:inline">{annotating ? 'Annotating' : 'Annotate'}</span>
         </button>
-
-        {/* page navigation — centred, exactly like the original toolbar */}
-        <span className="mx-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
-          <button
-            type="button"
-            onClick={() => stepPage(-1)}
-            disabled={currentPage <= 1}
-            aria-label="Previous page"
-            title="Previous page (←)"
-            className="r-ibtn !h-8 !min-w-8 !rounded-full !px-0"
-          >
-            <ChevronLeft size={16} aria-hidden="true" />
-          </button>
-          {jumping ? (
-            <input
-              className="h-7 w-12 rounded-md border border-[var(--r-border-hi)] bg-transparent text-center font-mono text-xs text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
-              value={jumpValue}
-              inputMode="numeric"
-              aria-label="Jump to page"
-              placeholder={`1-${numPages}`}
-              onChange={(e) => setJumpValue(e.target.value.replace(/[^0-9]/g, ''))}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') commitJump()
-                else if (e.key === 'Escape') {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  setJumping(false)
-                }
-              }}
-              onBlur={commitJump}
-              onFocus={(e) => e.currentTarget.select()}
-              autoFocus
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setJumpValue(String(currentPage))
-                setJumping(true)
-              }}
-              aria-label="Jump to page"
-              title="Jump to page"
-              className="min-w-[3.4rem] px-1 text-center font-mono text-[11.5px] tabular-nums text-[var(--r-muted)] transition hover:text-[var(--r-text)] sm:text-xs"
-            >
-              {numPages > 0 ? `${currentPage} / ${numPages}` : '…'}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => stepPage(1)}
-            disabled={numPages === 0 || currentPage >= numPages}
-            aria-label="Next page"
-            title="Next page (→)"
-            className="r-ibtn !h-8 !min-w-8 !rounded-full !px-0"
-          >
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
-        </span>
 
         <button
           type="button"
