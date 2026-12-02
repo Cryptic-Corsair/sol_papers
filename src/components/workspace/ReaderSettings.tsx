@@ -18,6 +18,7 @@
  * ink" note, so no third overlay layer is needed.
  */
 
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { ReaderPrefs } from '@/lib/annotate/types'
 import { FIT_ZOOM_INDEX, ZOOM_STEPS, defaultZoomIndex } from '@/lib/annotate/types'
 import {
@@ -44,9 +45,48 @@ interface ReaderSettingsProps {
   onInputMode: (m: 'any' | 'stylus') => void
   panel: SettingsPanel
   setPanel: (p: SettingsPanel) => void
+  anchorRef: RefObject<HTMLButtonElement | null>
 }
 
-export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel, setPanel }: ReaderSettingsProps) {
+export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel, setPanel, anchorRef }: ReaderSettingsProps) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
+
+  useLayoutEffect(() => {
+    if (panel !== 'drawer') {
+      setPosition(null)
+      return
+    }
+    const placePanel = () => {
+      const anchor = anchorRef.current
+      const panelNode = panelRef.current
+      if (!anchor || !panelNode) return
+      if (window.innerWidth <= 640) {
+        setPosition(null)
+        return
+      }
+      const anchorRect = anchor.getBoundingClientRect()
+      const panelRect = panelNode.getBoundingClientRect()
+      const margin = 12
+      const gap = 10
+      const left = Math.max(margin, Math.min(anchorRect.right - panelRect.width, window.innerWidth - panelRect.width - margin))
+      const below = anchorRect.bottom + gap
+      const top = below + panelRect.height <= window.innerHeight - margin
+        ? below
+        : Math.max(margin, anchorRect.top - panelRect.height - gap)
+      setPosition({ top, left })
+    }
+    placePanel()
+    const frame = requestAnimationFrame(placePanel)
+    window.addEventListener('resize', placePanel)
+    window.addEventListener('scroll', placePanel, true)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', placePanel)
+      window.removeEventListener('scroll', placePanel, true)
+    }
+  }, [panel, anchorRef])
+
   const cycleTheme = () => {
     const order: Array<ReaderPrefs['theme']> = ['dark', 'light', 'system']
     const next = order[(order.indexOf(prefs.theme) + 1) % order.length]
@@ -64,7 +104,9 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
 
   return (
     <div
-      className="fixed right-3 top-[174px] z-[110] w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-[22px] border border-[var(--r-border-hi)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-[0_22px_64px_rgba(0,0,0,0.34),0_4px_14px_rgba(0,0,0,0.18)] max-sm:fixed max-sm:left-1/2 max-sm:right-auto max-sm:top-auto max-sm:bottom-3 max-sm:w-[min(94vw,420px)] max-sm:-translate-x-1/2"
+      ref={panelRef}
+      className="fixed z-[110] w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-[22px] border border-[var(--r-border-hi)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-[0_22px_64px_rgba(0,0,0,0.34),0_4px_14px_rgba(0,0,0,0.18)] max-sm:left-1/2 max-sm:right-auto max-sm:top-auto max-sm:bottom-3 max-sm:w-[min(94vw,420px)] max-sm:-translate-x-1/2"
+      style={position ? { top: position.top, left: position.left } : undefined}
       role="dialog"
       aria-label="Reader settings"
     >
