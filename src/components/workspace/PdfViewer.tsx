@@ -19,8 +19,8 @@
  * Chrome layout (the original two-row design):
  * - Row 1 — the document: library, paper identity, full screen, exit.
  * - Row 2 — the practice bar, permanent: Blank/Solved, the Annotate gate
- *   (the pen/eraser/lasso instruments appear in this same row), centred
- *   page navigation, search, settings and zoom. The opt-in tool strip
+ *   (the pen/eraser/lasso instruments appear in this same row), search,
+ *   settings and zoom. The opt-in tool strip
  *   (undo/redo/clear, shapes/text/highlighter, outputs) folds in beneath
  *   row 2 only when asked — the reader never grows past two rows by
  *   default.
@@ -892,9 +892,6 @@ export function PdfViewer({
         setPrefs={ink.setPrefs}
         saveState={ink.saveState}
         currentPage={currentPage}
-        numPages={numPages}
-        goToPage={goToPage}
-        stepPage={stepPage}
         zoomIndex={zoomIndex}
         zoomPct={Math.round(zoom * 100)}
         onZoomStep={stepZoom}
