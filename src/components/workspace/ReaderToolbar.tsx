@@ -18,6 +18,7 @@
  */
 
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ChevronLeft,
   ChevronRight,
@@ -571,8 +572,9 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </span>
       </div>
 
-      {/* A single floating capsule: horizontally scrollable, draggable and rotatable. */}
-      {annotating && (
+      {/* The dock is portalled to the document body so fixed viewport coordinates
+          are not offset by transformed reader/page ancestors. */}
+      {annotating && createPortal((
         <div
           ref={dockRef}
           data-orientation={dockLayout.orientation}
@@ -779,7 +781,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
             )}
           </div>
         </div>
-      )}
+      ), document.body)}
 
       {/* ======================================================== drawers */}
       {drawer === 'pen' && (
