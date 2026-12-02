@@ -811,16 +811,6 @@ export function PdfViewer({
     setTimeout(cleanup, 25000)
   }, [url])
 
-  /** Save the active document to the browser's downloads. */
-  const downloadDoc = useCallback(() => {
-    const a = document.createElement('a')
-    a.href = url
-    a.download = url.split('/').pop() || 'paper.pdf'
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-  }, [url])
-
   const pagesToShow = useMemo(() => {
     if (single) return [pageRef.current]
     return Array.from({ length: numPages }, (_, i) => i + 1)
@@ -920,7 +910,6 @@ export function PdfViewer({
             setLibOpen(false)
           }
         }}
-        onDownload={downloadDoc}
         onPrint={printDoc}
         printBusy={printBusy}
       />
