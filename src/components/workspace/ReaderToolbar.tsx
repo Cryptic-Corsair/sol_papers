@@ -22,6 +22,7 @@ import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ChevronUp,
+  Download,
   Eraser,
   Hand,
   Highlighter,
@@ -131,6 +132,7 @@ interface ReaderToolbarProps {
   drawer: ToolDrawer
   setDrawer: (d: ToolDrawer) => void
   onPrint: () => void
+  onDownload: () => void
   printBusy: boolean
 }
 
@@ -153,6 +155,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
   drawer,
   setDrawer,
   onPrint,
+  onDownload,
   printBusy,
 }: ReaderToolbarProps) {
   useSyncExternalStore(engine.subscribe, engine.getSnapshot)
@@ -646,6 +649,11 @@ const ReaderToolbar = memo(function ReaderToolbar({
                 <ToolButton orientation={dockLayout.orientation} disabled={printBusy} onClick={onPrint} title="Print this paper" label="Print">
                   {printBusy ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Printer size={18} aria-hidden="true" />}
                 </ToolButton>
+                {mode === 'blank' && (
+                  <ToolButton orientation={dockLayout.orientation} onClick={onDownload} title="Download this question paper" label="Download">
+                    <Download size={18} aria-hidden="true" />
+                  </ToolButton>
+                )}
                 <span className="mx-2 flex shrink-0 items-center gap-1.5 px-1" title={SAVE_TEXT[saveState]}>
                   <span className={`h-2 w-2 rounded-full ${SAVE_DOT[saveState]}`} aria-hidden="true" />
                   <span className="hidden whitespace-nowrap font-mono text-[9px] text-[var(--r-faint)] sm:inline">{SAVE_TEXT[saveState]}</span>
