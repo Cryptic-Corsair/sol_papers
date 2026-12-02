@@ -280,7 +280,8 @@ const ReaderToolbar = memo(function ReaderToolbar({
       Math.max(8, rect.left + rect.width / 2 - width / 2),
       Math.max(8, window.innerWidth - width - 8),
     )
-    const top = Math.min(rect.bottom + 8, Math.max(8, window.innerHeight - 300))
+    const drawerMaxHeight = Math.min(520, window.innerHeight * 0.7)
+    const top = Math.min(rect.bottom + 8, Math.max(8, window.innerHeight - drawerMaxHeight - 8))
     return { left, top }
   }
 
@@ -391,7 +392,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
           ...current,
           orientation: 'vertical',
           x: Math.max(12, window.innerWidth - 100),
-          y: Math.max(128, Math.min(current.y, window.innerHeight - 220)),
+          y: Math.max(12, Math.min(current.y, window.innerHeight - Math.min(640, window.innerHeight * 0.78) - 12)),
           dockedTop: false,
         }
       }
