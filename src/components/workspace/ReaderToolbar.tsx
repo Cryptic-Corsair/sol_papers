@@ -226,6 +226,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
   const dockRef = useRef<HTMLDivElement>(null)
   const toolbarRootRef = useRef<HTMLDivElement>(null)
   const [portalRoot, setPortalRoot] = useState<Element | null>(null)
+  const [dockThemeStyle, setDockThemeStyle] = useState<React.CSSProperties>({})
   const stripRef = useRef<HTMLDivElement>(null)
   const [drawerAnchor, setDrawerAnchor] = useState({ left: 8, top: 156 })
 
@@ -245,6 +246,22 @@ const ReaderToolbar = memo(function ReaderToolbar({
     document.addEventListener('fullscreenchange', resolvePortalRoot)
     return () => document.removeEventListener('fullscreenchange', resolvePortalRoot)
   }, [])
+
+  useEffect(() => {
+    const reader = toolbarRootRef.current?.closest('.paper-reader')
+    if (!reader) return
+    const syncTheme = () => {
+      const computed = window.getComputedStyle(reader)
+      const names = ['--r-chrome', '--r-border-hi', '--r-panel-hi', '--r-text', '--r-muted', '--r-faint', '--r-accent', '--r-accent-ink', '--r-border']
+      const next: React.CSSProperties = {}
+      for (const name of names) (next as Record<string, string>)[name] = computed.getPropertyValue(name).trim()
+      setDockThemeStyle(next)
+    }
+    syncTheme()
+    const observer = new MutationObserver(syncTheme)
+    observer.observe(reader, { attributes: true, attributeFilter: ['data-rtheme', 'class', 'style'] })
+    return () => observer.disconnect()
+  }, [annotating])
 
   useEffect(() => {
     try {
@@ -596,7 +613,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
           data-orientation={dockLayout.orientation}
           data-docked-top={dockLayout.dockedTop ? 'true' : 'false'}
           className={`fixed z-[70] flex items-center border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_10px_30px_rgba(0,0,0,0.2)] transition-[border-radius,width,height] duration-200 ${dockLayout.orientation === 'vertical' ? 'max-h-[78dvh] w-[64px] flex-col rounded-[22px] p-1' : dockLayout.dockedTop ? 'h-[58px] w-screen flex-row rounded-b-[14px] border-x-0 border-t-0 px-3 py-1' : 'h-[58px] w-[min(560px,calc(100vw-24px))] flex-row rounded-full px-2 py-1'}`}
-          style={{ left: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? 0 : dockLayout.x, top: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? (toolbarRootRef.current?.getBoundingClientRect().bottom ?? dockLayout.y) : dockLayout.y }}
+          style={{ ...dockThemeStyle, left: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? 0 : dockLayout.x, top: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? (toolbarRootRef.current?.getBoundingClientRect().bottom ?? dockLayout.y) : dockLayout.y }}
         >
           <button
             type="button"
