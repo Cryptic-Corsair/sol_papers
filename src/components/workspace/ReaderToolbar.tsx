@@ -440,7 +440,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
     <div ref={toolbarRootRef} className="relative z-40 shrink-0 bg-[var(--r-chrome-2)]">
       {/* ================================================ row 2 — permanent */}
       <div className="rail-scroll relative flex h-[50px] w-full min-w-0 items-center overflow-x-auto border-b border-[var(--r-border)] px-3 sm:px-4">
-        <div className="flex min-w-max flex-1 items-center gap-1">
+        <div className="flex min-w-max shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={onSettingsToggle}
@@ -478,7 +478,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
           </div>
         </div>
 
-        <span className="min-w-4 flex-1" aria-hidden="true" />
+        <span className="w-5 shrink-0 sm:w-7" aria-hidden="true" />
 
         <span className="flex shrink-0 items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)]/70 p-0.5" role="group" aria-label="Switch between the blank question paper and the solved paper">
           <ModePill active={mode === 'blank'} disabled={!blankReady} loading={!blankReady} onClick={() => onModeChange('blank')} label="Blank" />
