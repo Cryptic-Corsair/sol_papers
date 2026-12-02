@@ -67,180 +67,102 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
 
   return (
     <div
-      className="r-drawer !top-[120px] sm:!top-[130px] right-2 w-[288px] max-sm:!fixed max-sm:!left-1/2 max-sm:!top-auto max-sm:!bottom-3 max-sm:!z-[80] max-sm:!max-h-[76dvh] max-sm:!overflow-y-auto max-sm:!w-[min(94vw,420px)] max-sm:!translate-x-0"
+      className="absolute right-3 top-[calc(100%+10px)] z-[105] w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-[22px] border border-[var(--r-border-hi)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-[0_22px_64px_rgba(0,0,0,0.34),0_4px_14px_rgba(0,0,0,0.18)] max-sm:fixed max-sm:left-1/2 max-sm:right-auto max-sm:top-auto max-sm:bottom-3 max-sm:w-[min(94vw,420px)] max-sm:-translate-x-1/2"
       role="dialog"
       aria-label="Reader settings"
     >
-      <div className="mb-1 flex items-center justify-between px-1">
-        <p className="flex items-center gap-2 font-display text-sm font-bold">
-          <Settings size={15} />
-          Settings
-        </p>
-        <button
-          type="button"
-          onClick={() => setPanel(null)}
-          className="r-ibtn !h-7 !min-w-7 !px-1"
-          aria-label="Close settings"
-          title="Close"
-        >
-          <X size={15} />
+      <div className="flex items-center justify-between border-b border-[var(--r-border)] px-4 py-3.5">
+        <div>
+          <p className="text-[14px] font-semibold tracking-[-0.02em]">Reader settings</p>
+          <p className="mt-0.5 text-[11px] text-[var(--r-muted)]">Adjust your reading workspace</p>
+        </div>
+        <button type="button" onClick={() => setPanel(null)} className="grid h-8 w-8 place-items-center rounded-full text-[var(--r-muted)] transition hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)]" aria-label="Close settings">
+          <X size={16} />
         </button>
       </div>
 
-      <p className="px-2 pb-1 pt-1 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--r-faint)]">
-        Appearance
-      </p>
-      <button type="button" className="r-row" onClick={cycleTheme} title="Cycle theme">
-        <span className="flex items-center gap-2.5">
-          {prefs.theme === 'light' ? (
-            <Sun size={16} />
-          ) : prefs.theme === 'system' ? (
-            <Monitor size={16} />
-          ) : (
-            <Moon size={16} />
-          )}
-          Theme
-        </span>
-        <span className="flex items-center gap-1 text-[var(--r-muted)]">
-          <span className="r-sub">{themeLabel}</span>
-        </span>
-      </button>
+      <div className="max-h-[min(72dvh,620px)] space-y-4 overflow-y-auto p-3.5">
+        <section>
+          <div className="mb-2 flex items-center justify-between px-1">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--r-muted)]">Appearance</p>
+            <span className="text-[11px] text-[var(--r-faint)]">Theme</span>
+          </div>
+          <div className="grid grid-cols-3 gap-1 rounded-2xl border border-[var(--r-border)] bg-[var(--r-chrome-2)] p-1">
+            {([
+              { value: 'light', label: 'Light', icon: <Sun size={15} /> },
+              { value: 'dark', label: 'Dark', icon: <Moon size={15} /> },
+              { value: 'system', label: 'System', icon: <Monitor size={15} /> },
+            ] as const).map((item) => (
+              <button key={item.value} type="button" onClick={() => setPrefs({ theme: item.value })} aria-pressed={prefs.theme === item.value}
+                className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-[11px] font-medium transition"
+                style={prefs.theme === item.value ? { background: 'var(--r-panel-hi)', color: 'var(--r-text)', boxShadow: '0 1px 4px rgba(0,0,0,.12)' } : { color: 'var(--r-muted)' }}>
+                {item.icon}<span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
 
-      <button
-        type="button"
-        className="r-row"
-        onClick={() => setPrefs({ pageDisplay: prefs.pageDisplay === 'single' ? 'continuous' : 'single' })}
-        title="One page at a time, or all pages in a scroll"
-      >
-        <span className="flex items-center gap-2.5">
-          <FileStack size={16} />
-          Page display
-        </span>
-        <span className="flex items-center gap-1 text-[var(--r-muted)]">
-          <span className="r-sub">{prefs.pageDisplay === 'single' ? 'Single page' : 'Continuous'}</span>
-        </span>
-      </button>
+        <section>
+          <div className="mb-2 flex items-center justify-between px-1">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--r-muted)]">Page layout</p>
+            <span className="text-[11px] text-[var(--r-faint)]">Display</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              { value: 'single', label: 'Single page', hint: 'One page at a time', icon: <FileStack size={17} /> },
+              { value: 'continuous', label: 'Continuous', hint: 'Scroll through pages', icon: <Maximize2 size={17} /> },
+            ] as const).map((item) => (
+              <button key={item.value} type="button" onClick={() => setPrefs({ pageDisplay: item.value })} aria-pressed={prefs.pageDisplay === item.value}
+                className="flex items-start gap-2.5 rounded-2xl border px-3 py-3 text-left transition"
+                style={prefs.pageDisplay === item.value ? { borderColor: 'var(--r-border-hi)', background: 'var(--r-panel-hi)' } : { borderColor: 'var(--r-border)', background: 'transparent' }}>
+                <span className="mt-0.5 text-[var(--r-muted)]">{item.icon}</span>
+                <span className="min-w-0"><span className="block text-[12px] font-semibold">{item.label}</span><span className="mt-0.5 block text-[10px] leading-relaxed text-[var(--r-muted)]">{item.hint}</span></span>
+              </button>
+            ))}
+          </div>
+        </section>
 
-      <p className="px-2 pb-1 pt-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--r-faint)]">
-        Zoom
-      </p>
-      <div className="rounded-xl border border-[var(--r-border)] bg-[var(--r-panel-hi)] px-3 pb-3 pt-2.5">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[22px] font-bold tabular-nums tracking-tight text-[var(--r-text)]">
-            {zoomPct}
-            <span className="text-[13px] font-semibold text-[var(--r-muted)]">%</span>
-          </span>
-          <span className="flex items-center gap-1">
-            <button
-              type="button"
-              className="r-ibtn !h-8 !min-w-8"
-              onClick={() => setZoom(zoomIndex - 1)}
-              disabled={zoomIndex === 0}
-              aria-label="Zoom out"
-              title="Zoom out (−)"
-            >
-              <Minus size={16} />
-            </button>
-            <button
-              type="button"
-              className="r-ibtn !h-8 !min-w-8"
-              onClick={() => setZoom(zoomIndex + 1)}
-              disabled={zoomIndex === ZOOM_STEPS.length - 1}
-              aria-label="Zoom in"
-              title="Zoom in (+)"
-            >
-              <Plus size={16} />
-            </button>
-          </span>
-        </div>
-        <input
-          type="range"
-          min={0}
-          max={ZOOM_STEPS.length - 1}
-          step={1}
-          value={zoomIndex}
-          onChange={(e) => setZoom(Number(e.target.value))}
-          aria-label="Zoom level"
-          aria-valuetext={`${zoomPct} percent`}
-          className="r-zoom-slider mt-2 w-full"
-        />
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            className="r-chip !min-h-[26px] !px-2.5 text-[11px]"
-            data-active={zoomIndex === FIT_ZOOM_INDEX ? 'true' : 'false'}
-            onClick={() => setZoom(FIT_ZOOM_INDEX)}
-            title="The page exactly fills the pane width"
-          >
-            Fit width
+        <section className="rounded-2xl border border-[var(--r-border)] bg-[var(--r-chrome-2)] p-3.5">
+          <div className="flex items-center justify-between">
+            <div><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--r-muted)]">Zoom</p><p className="mt-1 text-[25px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{zoomPct}<span className="ml-0.5 text-[13px] font-medium text-[var(--r-muted)]">%</span></p></div>
+            <div className="flex items-center gap-1">
+              <button type="button" className="grid h-8 w-8 place-items-center rounded-full text-[var(--r-muted)] transition hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)] disabled:opacity-30" onClick={() => setZoom(zoomIndex - 1)} disabled={zoomIndex === 0} aria-label="Zoom out"><Minus size={15} /></button>
+              <button type="button" className="grid h-8 w-8 place-items-center rounded-full text-[var(--r-muted)] transition hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)] disabled:opacity-30" onClick={() => setZoom(zoomIndex + 1)} disabled={zoomIndex === ZOOM_STEPS.length - 1} aria-label="Zoom in"><Plus size={15} /></button>
+            </div>
+          </div>
+          <input type="range" min={0} max={ZOOM_STEPS.length - 1} step={1} value={zoomIndex} onChange={(e) => setZoom(Number(e.target.value)} aria-label="Zoom level" aria-valuetext={`${zoomPct} percent`} className="r-zoom-slider mt-3 w-full" />
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <button type="button" className="rounded-full border border-[var(--r-border)] px-3 py-1.5 text-[10px] font-medium text-[var(--r-muted)] transition hover:text-[var(--r-text)]" onClick={() => setZoom(FIT_ZOOM_INDEX)} data-active={zoomIndex === FIT_ZOOM_INDEX ? 'true' : 'false'}>Fit width</button>
+            <button type="button" className="rounded-full border border-[var(--r-border)] px-3 py-1.5 text-[10px] font-medium text-[var(--r-muted)] transition hover:text-[var(--r-text)]" onClick={() => setZoom(defaultZoomIndex())} data-active={zoomIndex === defaultZoomIndex() ? 'true' : 'false'}>Default</button>
+            <span className="ml-auto text-[10px] tabular-nums text-[var(--r-faint)]">{Math.round(ZOOM_STEPS[0] * 100)}–{Math.round(ZOOM_STEPS[ZOOM_STEPS.length - 1] * 100)}%</span>
+          </div>
+        </section>
+
+        <section>
+          <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--r-muted)]">Input & gestures</p>
+          <button type="button" onClick={() => onInputMode(inputMode === 'any' ? 'stylus' : 'any')} className="flex w-full items-center justify-between rounded-2xl border border-[var(--r-border)] px-3 py-3 text-left transition hover:bg-[var(--r-panel-hi)]">
+            <span className="flex items-center gap-2.5"><Hand size={17} className="text-[var(--r-muted)]" /><span><span className="block text-[12px] font-semibold">Drawing input</span><span className="mt-0.5 block text-[10px] text-[var(--r-muted)]">{inputMode === 'any' ? 'Finger + stylus' : 'Stylus only · fingers scroll'}</span></span></span>
+            <span className="rounded-full border border-[var(--r-border)] px-2.5 py-1 text-[10px] font-semibold text-[var(--r-muted)]">{inputMode === 'any' ? 'All touch' : 'Stylus'}</span>
           </button>
-          <button
-            type="button"
-            className="r-chip !min-h-[26px] !px-2.5 text-[11px]"
-            data-active={zoomIndex === defaultZoomIndex() ? 'true' : 'false'}
-            onClick={() => setZoom(defaultZoomIndex())}
-            title="The default: 70% on tablets and bigger screens"
-          >
-            Default
+          <button type="button" onClick={() => setPrefs({ zoomGestures: !prefs.zoomGestures })} className="mt-2 flex w-full items-center justify-between rounded-2xl border border-[var(--r-border)] px-3 py-3 text-left transition hover:bg-[var(--r-panel-hi)]">
+            <span className="flex items-center gap-2.5"><Maximize2 size={17} className="text-[var(--r-muted)]" /><span><span className="block text-[12px] font-semibold">Pinch & wheel zoom</span><span className="mt-0.5 block text-[10px] text-[var(--r-muted)]">Zoom directly on the paper</span></span></span>
+            <span className="relative h-5 w-9 rounded-full transition" style={{ background: prefs.zoomGestures ? 'var(--r-accent)' : 'var(--r-panel-hi)', border: '1px solid var(--r-border-hi)' }}><span className="absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all" style={{ left: prefs.zoomGestures ? '18px' : '3px', background: prefs.zoomGestures ? 'var(--r-accent-ink)' : 'var(--r-muted)' }} /></span>
           </button>
-          <span className="ml-auto font-mono text-[10px] text-[var(--r-faint)]">
-            {Math.round(ZOOM_STEPS[0] * 100)}–{Math.round(ZOOM_STEPS[ZOOM_STEPS.length - 1] * 100)}%
-          </span>
-        </div>
+          <p className="mt-2 px-1 text-[10px] leading-relaxed text-[var(--r-faint)]">In stylus-only mode, fingers scroll and palms never ink. Your annotations are saved on this device.</p>
+        </section>
+
+        <section>
+          <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--r-muted)]">Help</p>
+          <div className="overflow-hidden rounded-2xl border border-[var(--r-border)]">
+            <button type="button" onClick={() => setPanel('shortcuts')} className="flex w-full items-center justify-between px-3.5 py-3 text-left text-[12px] font-medium transition hover:bg-[var(--r-panel-hi)]"><span className="flex items-center gap-2.5"><Keyboard size={16} className="text-[var(--r-muted)]" />Keyboard shortcuts</span><span className="text-[var(--r-faint)]">›</span></button>
+            <div className="h-px bg-[var(--r-border)]" />
+            <button type="button" onClick={() => setPanel('about')} className="flex w-full items-center justify-between px-3.5 py-3 text-left text-[12px] font-medium transition hover:bg-[var(--r-panel-hi)]"><span className="flex items-center gap-2.5"><Info size={16} className="text-[var(--r-muted)]" />About this reader</span><span className="text-[var(--r-faint)]">›</span></button>
+          </div>
+        </section>
       </div>
-      <button
-        type="button"
-        className="r-row"
-        onClick={() => setPrefs({ zoomGestures: !prefs.zoomGestures })}
-        title="Pinch, wheel and Ctrl+wheel zoom on the paper"
-      >
-        <span className="flex items-center gap-2.5">
-          <Maximize2 size={16} />
-          Pinch &amp; wheel zoom
-        </span>
-        <span className="r-toggle" data-on={prefs.zoomGestures ? 'true' : 'false'} aria-hidden="true" />
-      </button>
-
-      <p className="px-2 pb-1 pt-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--r-faint)]">
-        Ink input
-      </p>
-      <button
-        type="button"
-        className="r-row"
-        onClick={() => onInputMode(inputMode === 'any' ? 'stylus' : 'any')}
-        title={inputMode === 'any' ? 'Palms are still ignored while writing' : 'Fingers scroll instead of drawing'}
-      >
-        <span className="flex items-center gap-2.5">
-          {inputMode === 'any' ? <Hand size={16} /> : <PenTool size={16} />}
-          Drawing input
-        </span>
-        <span className="flex items-center gap-1 text-[var(--r-muted)]">
-          <span className="r-sub">{inputMode === 'any' ? 'Finger + stylus' : 'Stylus only'}</span>
-          {inputMode === 'stylus' && <Check size={14} />}
-        </span>
-      </button>
-      <p className="px-2 pb-1 font-mono text-[10px] leading-relaxed text-[var(--r-faint)]">
-        In stylus mode fingers scroll and palms never ink. Work saves on this device — the last 3
-        annotated papers keep their progress.
-      </p>
-
-      <p className="px-2 pb-1 pt-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--r-faint)]">
-        Other
-      </p>
-      <button type="button" className="r-row" onClick={() => setPanel('shortcuts')}>
-        <span className="flex items-center gap-2.5">
-          <Keyboard size={16} />
-          Shortcuts
-        </span>
-      </button>
-      <button type="button" className="r-row" onClick={() => setPanel('about')}>
-        <span className="flex items-center gap-2.5">
-          <Info size={16} />
-          About
-        </span>
-      </button>
     </div>
   )
+
 }
 
 /* ------------------------------------------------------------- shortcuts */
