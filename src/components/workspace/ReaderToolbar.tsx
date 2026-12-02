@@ -79,12 +79,12 @@ const COLOR_NAMES: Record<string, string> = {
 
 /** Drawer widths, so the anchor can center each drawer under its button. */
 const DRAWER_WIDTH: Record<Exclude<ToolDrawer, null>, number> = {
-  pen: 258,
-  highlighter: 252,
-  eraser: 244,
-  shapes: 322,
-  text: 244,
-  clear: 244,
+  pen: 340,
+  highlighter: 320,
+  eraser: 320,
+  shapes: 360,
+  text: 320,
+  clear: 320,
 }
 
 const STRIP_KEY = 'sp-extra-row'
@@ -293,8 +293,11 @@ const ReaderToolbar = memo(function ReaderToolbar({
       Math.max(8, rect.left + rect.width / 2 - width / 2),
       Math.max(8, window.innerWidth - width - 8),
     )
-    const drawerMaxHeight = Math.min(520, window.innerHeight * 0.7)
-    const top = Math.min(rect.bottom + 8, Math.max(8, window.innerHeight - drawerMaxHeight - 8))
+    const drawerMaxHeight = Math.min(620, window.innerHeight * 0.72)
+    const below = window.innerHeight - rect.bottom - 16
+    const top = below >= Math.min(300, drawerMaxHeight)
+      ? rect.bottom + 8
+      : Math.max(8, rect.top - drawerMaxHeight - 8)
     return { left, top }
   }
 
@@ -1065,31 +1068,44 @@ function Drawer({
     ) : (
       <Trash2 size={14} aria-hidden="true" />
     )
+  const descriptions: Record<string, string> = {
+    Pens: 'Choose an ink colour and stroke weight',
+    Eraser: 'Choose how marks are removed',
+    Shapes: 'Choose a shape and refine its appearance',
+    'Text box': 'Set the size of notes added to the page',
+    Highlighter: 'Choose a highlight colour and width',
+    'Clear annotations': 'Remove marks from this paper',
+  }
   return (
     <div
-      className="r-drawer !fixed !z-[90] !max-w-[calc(100vw-16px)] !max-h-[min(70dvh,520px)] !overflow-y-auto"
-      style={{ width: Math.min(width, window.innerWidth - 16), left, top, position: 'fixed' }}
+      className="r-tool-drawer"
+      style={{ width: Math.min(width, window.innerWidth - 24), left, top }}
       role="dialog"
       aria-label={`${title} settings`}
     >
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 font-display text-[13px] font-bold">
-          <span className="grid h-6 w-6 place-items-center rounded-md bg-[var(--r-panel-hi)] text-[var(--r-muted)]">
+      <div className="r-tool-drawer__header">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--r-border)] bg-[var(--r-panel-hi)] text-[var(--r-muted)]">
             {glyph}
           </span>
-          {title}
-        </p>
+          <div className="min-w-0">
+            <p className="truncate text-[14px] font-semibold tracking-[-0.02em]">{title}</p>
+            <p className="mt-0.5 truncate text-[11px] text-[var(--r-muted)]">{descriptions[title]}</p>
+          </div>
+        </div>
         <button
           type="button"
           onClick={onClose}
           aria-label={`Close ${title} settings`}
           title="Close"
-          className="r-ibtn !h-7 !min-w-7 !px-1"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--r-muted)] transition hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--r-accent)]"
         >
-          <X size={14} aria-hidden="true" />
+          <X size={16} aria-hidden="true" />
         </button>
       </div>
-      {children}
+      <div className="r-tool-drawer__body">
+        {children}
+      </div>
     </div>
   )
 }
