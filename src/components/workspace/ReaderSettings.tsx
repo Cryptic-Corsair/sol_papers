@@ -105,7 +105,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
   return (
     <div
       ref={panelRef}
-      className="fixed z-[110] w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-[22px] border border-[var(--r-border-hi)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-[0_22px_64px_rgba(0,0,0,0.34),0_4px_14px_rgba(0,0,0,0.18)] max-sm:left-1/2 max-sm:right-auto max-sm:top-auto max-sm:bottom-3 max-sm:w-[min(94vw,420px)] max-sm:-translate-x-1/2"
+      className="fixed z-[160] w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-[22px] border border-[var(--r-border-hi)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-[0_22px_64px_rgba(0,0,0,0.34),0_4px_14px_rgba(0,0,0,0.18)] max-sm:left-1/2 max-sm:right-auto max-sm:top-auto max-sm:bottom-3 max-sm:w-[min(94vw,420px)] max-sm:-translate-x-1/2"
       style={position ? { top: position.top, left: position.left } : undefined}
       role="dialog"
       aria-label="Reader settings"
