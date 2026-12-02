@@ -300,6 +300,7 @@ export function PdfViewer({
   const [drawer, setDrawer] = useState<ToolDrawer>(null)
   const [settingsPanel, setSettingsPanel] = useState<SettingsPanel>(null)
   const [searchOpen, setSearchOpen] = useState(false)
+  const settingsButtonRef = useRef<HTMLButtonElement>(null)
   const [libOpen, setLibOpen] = useState(false)
   const [printBusy, setPrintBusy] = useState(false)
   const [docProxy, setDocProxy] = useState<PDFDocumentProxy | null>(null)
@@ -843,6 +844,7 @@ export function PdfViewer({
         setSearchOpen((open) => !open)
       }}
       settingsOpen={settingsPanel === 'drawer'}
+      settingsButtonRef={settingsButtonRef}
       onSettingsToggle={() => {
         setSearchOpen(false)
         setDrawer(null)
@@ -992,6 +994,7 @@ export function PdfViewer({
         onInputMode={(m) => ink.setPrefs({ inputMode: m })}
         panel={settingsPanel}
         setPanel={setSettingsPanel}
+        anchorRef={settingsButtonRef}
       />
 
       {/* the library: every paper across units, one click away */}
