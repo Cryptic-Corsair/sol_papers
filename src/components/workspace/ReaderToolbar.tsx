@@ -247,12 +247,16 @@ const ReaderToolbar = memo(function ReaderToolbar({
   useEffect(() => {
     const onResize = () => {
       setDockLayout((current) => {
-        const width = current.orientation === 'horizontal' ? Math.min(680, window.innerWidth - 24) : 88
-        const height = current.orientation === 'horizontal' ? 84 : Math.min(640, window.innerHeight * 0.78)
+        const width = current.orientation === 'horizontal' ? Math.min(560, window.innerWidth - 24) : 64
+        const height = current.orientation === 'horizontal' ? 58 : Math.min(640, window.innerHeight * 0.78)
         return {
           ...current,
-          x: Math.max(12, Math.min(current.x, window.innerWidth - width - 12)),
-          y: Math.max(12, Math.min(current.y, window.innerHeight - height - 12)),
+          x: current.dockedTop && current.orientation === 'horizontal'
+            ? 0
+            : Math.max(12, Math.min(current.x, window.innerWidth - width - 12)),
+          y: current.dockedTop && current.orientation === 'horizontal'
+            ? 166
+            : Math.max(12, Math.min(current.y, window.innerHeight - height - 12)),
         }
       })
     }
