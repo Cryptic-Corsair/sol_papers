@@ -6,7 +6,7 @@
  * snippet. Clicking a result jumps the reader to that page.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Loader2 } from 'lucide-react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { Search, X } from 'lucide-react'
@@ -18,6 +18,7 @@ interface ReaderSearchProps {
   numPages: number
   /** Called with the 1-based page number of a clicked result. */
   onJump: (page: number) => void
+  anchorRef: RefObject<HTMLButtonElement | null>
 }
 
 interface Hit {
@@ -27,13 +28,36 @@ interface Hit {
 
 const MAX_HITS = 80
 
-export function ReaderSearch({ open, onClose, doc, numPages, onJump }: ReaderSearchProps) {
+export function ReaderSearch({ open, onClose, doc, numPages, onJump, anchorRef }: ReaderSearchProps) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<Hit[] | null>(null)
   const [scanning, setScanning] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const runIdRef = useRef(0)
 
+  useLayoutEffect(() => {
+    if (!open) { setPosition(null); return }
+    const placePanel = () => {
+      const anchor = anchorRef.current
+      const panel = panelRef.current
+      if (!anchor || !panel) return
+      if (window.innerWidth <= 640) { setPosition(null); return }
+      const a = anchor.getBoundingClientRect()
+      const p = panel.getBoundingClientRect()
+      const margin = 12, gap = 10
+      const left = Math.max(margin, Math.min(a.right - p.width, window.innerWidth - p.width - margin))
+      const below = a.bottom + gap
+      const top = below + p.height <= window.innerHeight - margin ? below : Math.max(margin, a.top - p.height - gap)
+      setPosition({ top, left })
+    }
+    placePanel()
+    const frame = requestAnimationFrame(placePanel)
+    window.addEventListener('resize', placePanel)
+    window.addEventListener('scroll', placePanel, true)
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', placePanel); window.removeEventListener('scroll', placePanel, true) }
+  }, [open, anchorRef])
   // Fresh results per open, focus the field.
   useEffect(() => {
     if (open) {
@@ -109,7 +133,9 @@ export function ReaderSearch({ open, onClose, doc, numPages, onJump }: ReaderSea
 
   return (
     <div
-      className="fixed right-3 top-[174px] z-[110] flex max-h-[min(62dvh,520px)] w-[min(88vw,360px)] flex-col overflow-hidden rounded-2xl border border-[var(--r-border-hi)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-[0_22px_64px_rgba(0,0,0,.34)] max-sm:left-1/2 max-sm:right-auto max-sm:top-auto max-sm:bottom-3 max-sm:w-[min(94vw,420px)] max-sm:-translate-x-1/2"
+      ref={panelRef}
+      style={position ? { top: position.top, left: position.left } : undefined}
+      className="fixed z-[160] flex max-h-[min(62dvh,520px)] w-[min(88vw,360px)] flex-col overflow-hidden rounded-2xl border border-[var(--r-border-hi)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-[0_22px_64px_rgba(0,0,0,.34)] max-sm:left-1/2 max-sm:right-auto max-sm:top-auto max-sm:bottom-3 max-sm:w-[min(94vw,420px)] max-sm:-translate-x-1/2"
       role="dialog"
       aria-label="Search in document"
     >
