@@ -53,10 +53,9 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
 
   useLayoutEffect(() => {
-    if (panel !== 'drawer') {
-      setPosition(null)
-      return
-    }
+    // Position is only meaningful in drawer mode; when another panel is open the
+    // component renders null and placePanel re-measures on reopen.
+    if (panel !== 'drawer') return
     const placePanel = () => {
       const anchor = anchorRef.current
       const panelNode = panelRef.current

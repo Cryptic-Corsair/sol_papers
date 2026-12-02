@@ -303,7 +303,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
 
   const showDrawer = (
     d: Exclude<ToolDrawer, null>,
-    anchorKey = d,
+    anchorKey: string = d,
     penIndex?: 1 | 2,
   ) => {
     if (d === 'pen') setPenTab(penIndex ?? (prefs.tool === 'pen2' ? 2 : 1))
@@ -486,7 +486,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
           data-orientation={dockLayout.orientation}
           data-docked-top={dockLayout.dockedTop ? 'true' : 'false'}
           className={`fixed z-[110] flex items-center border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_10px_30px_rgba(0,0,0,0.2)] transition-[border-radius,width,height] duration-200 ${dockLayout.orientation === 'vertical' ? 'max-h-[78dvh] w-[64px] flex-col rounded-[22px] p-1' : dockLayout.dockedTop ? 'h-[58px] w-screen flex-row rounded-b-[14px] border-x-0 border-t-0 px-3 py-1' : 'h-[58px] w-[min(560px,calc(100vw-24px))] flex-row rounded-full px-2 py-1'}`}
-          style={{ ...dockThemeStyle, left: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? 0 : dockLayout.x, top: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? (toolbarRootRef.current?.getBoundingClientRect().bottom ?? dockLayout.y) : dockLayout.y }}
+          style={{ ...dockThemeStyle, left: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? 0 : dockLayout.x, top: dockLayout.y }}
         >
           <button
             type="button"
