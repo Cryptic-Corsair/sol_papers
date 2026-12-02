@@ -184,6 +184,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
       return true
     }
   })
+  const [moreOpen, setMoreOpen] = useState(false)
   const [dockLayout, setDockLayout] = useState<DockLayout>(() => {
     const width = typeof window === 'undefined' ? 680 : Math.min(680, window.innerWidth - 24)
     const fallback: DockLayout = {
@@ -337,6 +338,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
     e.preventDefault()
     e.stopPropagation()
     setDrawer(null)
+    setMoreOpen(false)
     e.currentTarget.setPointerCapture(e.pointerId)
     dragRef.current = {
       pointerId: e.pointerId,
@@ -363,11 +365,11 @@ const ReaderToolbar = memo(function ReaderToolbar({
     dragRef.current = null
     const width = dockLayout.orientation === 'horizontal' ? Math.min(680, window.innerWidth - 24) : 88
     let next = { ...dockLayout }
-    if (dockLayout.orientation === 'horizontal' && dockLayout.y <= 164) {
+    if (dockLayout.orientation === 'horizontal' && dockLayout.y <= 184) {
       next = {
         ...next,
-        x: Math.max(12, Math.min(dockLayout.x, window.innerWidth - width - 12)),
-        y: 116,
+        x: 0,
+        y: 166,
         dockedTop: true,
       }
     } else if (dockLayout.orientation === 'vertical') {
@@ -386,6 +388,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
 
   const toggleDockOrientation = () => {
     setDrawer(null)
+    setMoreOpen(false)
     setDockLayout((current) => {
       if (current.orientation === 'horizontal') {
         return {
@@ -570,8 +573,8 @@ const ReaderToolbar = memo(function ReaderToolbar({
           ref={dockRef}
           data-orientation={dockLayout.orientation}
           data-docked-top={dockLayout.dockedTop ? 'true' : 'false'}
-          className={`fixed z-[70] flex items-stretch rounded-[24px] border border-[var(--r-border-hi)] bg-[var(--r-chrome)] p-1.5 shadow-[0_16px_42px_rgba(0,0,0,0.24),0_2px_8px_rgba(0,0,0,0.12)] ${dockLayout.orientation === 'vertical' ? 'max-h-[78dvh] w-[88px] flex-col' : 'h-[78px] w-[min(680px,calc(100vw-24px))] flex-row'}`}
-          style={{ left: dockLayout.x, top: dockLayout.y }}
+          className={`fixed z-[70] flex items-center border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_10px_30px_rgba(0,0,0,0.2)] transition-[border-radius,width,height] duration-200 ${dockLayout.orientation === 'vertical' ? 'max-h-[78dvh] w-[64px] flex-col rounded-[22px] p-1' : dockLayout.dockedTop ? 'h-[58px] w-screen flex-row rounded-b-[14px] border-x-0 border-t-0 px-3 py-1' : 'h-[58px] w-[min(560px,calc(100vw-24px))] flex-row rounded-full px-2 py-1'}`}
+          style={{ left: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? 0 : dockLayout.x, top: dockLayout.y }}
         >
           <button
             type="button"
@@ -581,7 +584,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
             onPointerMove={moveDockDrag}
             onPointerUp={endDockDrag}
             onPointerCancel={endDockDrag}
-            className={`group flex shrink-0 items-center justify-center rounded-[18px] text-[var(--r-faint)] transition-colors hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)] active:cursor-grabbing ${dockLayout.orientation === 'vertical' ? 'h-8 w-full' : 'my-auto h-[58px] w-7'}`}
+            className={`group flex shrink-0 items-center justify-center rounded-full text-[var(--r-faint)] transition-colors hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)] active:cursor-grabbing ${dockLayout.orientation === 'vertical' ? 'h-8 w-full' : 'h-9 w-8'}`}
             style={{ touchAction: 'none', cursor: 'grab' }}
           >
             <span className="grid grid-cols-2 gap-[4px]" aria-hidden="true">
@@ -595,7 +598,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
           <div
             ref={stripRef}
             onScroll={reanchor}
-            className={`rail-scroll flex min-w-0 flex-1 gap-1.5 ${dockLayout.orientation === 'vertical' ? 'max-h-[min(66dvh,560px)] flex-col items-center overflow-x-hidden overflow-y-auto' : 'flex-row items-center overflow-x-auto overflow-y-hidden'}`}
+            className={`rail-scroll flex min-w-0 flex-1 gap-1 ${dockLayout.orientation === 'vertical' ? 'max-h-[min(66dvh,560px)] flex-col items-center overflow-x-hidden overflow-y-auto' : 'flex-row items-center overflow-x-auto overflow-y-hidden'}`}
           >
             <ToolButton
               orientation={dockLayout.orientation}
@@ -745,28 +748,31 @@ const ReaderToolbar = memo(function ReaderToolbar({
             )}
           </div>
 
-          <div className={`flex shrink-0 items-center justify-center gap-0.5 ${dockLayout.orientation === 'vertical' ? 'w-full flex-col pt-1' : 'h-full flex-row pl-1'}`}>
+          <div className={`relative flex shrink-0 items-center justify-center ${dockLayout.orientation === 'vertical' ? 'w-full flex-col pt-1' : 'h-full flex-row pl-1'}`}>
             <button
               type="button"
-              data-dock-control="orientation"
-              onClick={toggleDockOrientation}
-              aria-label={dockLayout.orientation === 'horizontal' ? 'Make toolbar vertical' : 'Make toolbar horizontal'}
-              title={dockLayout.orientation === 'horizontal' ? 'Make vertical' : 'Make horizontal'}
+              data-dock-control="more"
+              onClick={() => setMoreOpen((v) => !v)}
+              aria-expanded={moreOpen}
+              aria-label="More annotation toolbar controls"
+              title="More controls"
               className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--r-muted)] transition-colors hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)]"
             >
-              <RotateCw size={16} aria-hidden="true" />
+              <MoreHorizontal size={19} aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              data-dock-control="collapse"
-              onClick={toggleExtra}
-              aria-expanded={extraOpen}
-              aria-label={extraOpen ? 'Show only the main tools' : 'Show all annotation tools'}
-              title={extraOpen ? 'Show only main tools' : 'Show all tools'}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--r-muted)] transition-colors hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)]"
-            >
-              {extraOpen ? <ChevronUp size={17} aria-hidden="true" /> : <MoreHorizontal size={18} aria-hidden="true" />}
-            </button>
+            {moreOpen && (
+              <div className={`absolute z-[95] flex min-w-[190px] flex-col gap-1 rounded-2xl border border-[var(--r-border-hi)] bg-[var(--r-chrome)] p-2 shadow-[0_12px_32px_rgba(0,0,0,0.24)] ${dockLayout.orientation === 'vertical' ? 'left-[calc(100%+8px)] bottom-0' : 'right-0 top-[calc(100%+9px)]'}`}>
+                <button type="button" onClick={() => { toggleDockOrientation(); setMoreOpen(false) }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]">
+                  <RotateCw size={16} /> {dockLayout.orientation === 'horizontal' ? 'Move to vertical edge' : 'Make horizontal'}
+                </button>
+                <button type="button" onClick={() => { toggleExtra(); setMoreOpen(false) }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]">
+                  <ChevronUp size={16} /> {extraOpen ? 'Show main tools only' : 'Show all tools'}
+                </button>
+                <button type="button" onClick={() => { setDockLayout((v) => ({ ...v, dockedTop: false, x: Math.max(12, (window.innerWidth - 560) / 2), y: Math.max(180, v.y) })); setMoreOpen(false) }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]">
+                  <Hand size={16} /> Detach from top
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1214,17 +1220,14 @@ function ToolButton({
       aria-pressed={isActive}
       aria-label={label}
       title={title}
-      className="group flex h-[66px] w-[64px] shrink-0 flex-col items-center justify-center gap-1 rounded-full text-[var(--r-muted)] transition-colors hover:text-[var(--r-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--r-accent)] disabled:cursor-not-allowed disabled:opacity-30"
+      className="group flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--r-muted)] transition-colors hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--r-accent)] disabled:cursor-not-allowed disabled:opacity-30"
       data-active={isActive ? 'true' : 'false'}
       data-anchor={anchor}
       data-orientation={orientation}
     >
-      <span className={`relative flex h-9 w-9 items-center justify-center gap-1.5 rounded-full transition-colors ${isActive ? 'bg-[var(--r-accent)] text-[var(--r-accent-ink)]' : 'text-[var(--r-text)] group-hover:bg-[var(--r-panel-hi)]'}`}>
+      <span className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors ${isActive ? 'bg-[var(--r-accent)] text-[var(--r-accent-ink)]' : 'text-[var(--r-text)] group-hover:bg-[var(--r-panel-hi)]'}`}>
         {children}
         {chevron && <ChevronUp size={9} className="absolute -right-1 -top-0.5 opacity-55" aria-hidden="true" />}
-      </span>
-      <span className={`max-w-[62px] truncate text-[10px] font-semibold leading-none tracking-[0.01em] ${isActive ? 'text-[var(--r-text)]' : 'text-[var(--r-muted)]'}`}>
-        {label}
       </span>
     </button>
   )
