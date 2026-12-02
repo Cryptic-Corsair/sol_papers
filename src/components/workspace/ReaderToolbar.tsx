@@ -1,28 +1,20 @@
 'use client'
 
 /*
- * Row 2 — the permanent practice toolbar — plus the opt-in tool strip.
+ * Reader controls and a separate floating annotation dock.
  *
- * Reading (annotate off), the original layout:
+ * The permanent reader row keeps Blank/Solved, page navigation, search,
+ * settings and zoom. While annotating, a single capsule dock floats above the
+ * paper. Its first five tools are always present; expanding reveals the
+ * secondary tools in the same horizontally-scrollable rail.
  *
- *   [BLANK | SOLVED] [✎ Annotate]      ‹ 1 / 24 ›      [search][settings] [− 100% +]
+ * The four-dot grip moves the dock. The orientation control changes it
+ * between horizontal and vertical layouts; the dock snaps beneath the reader
+ * rows when brought to the top, or to a screen edge in vertical mode.
  *
- * Annotating (annotate on): the four ink instruments appear in THIS row —
- * exactly where they belong — and a chevron folds the tool strip in and
- * out beneath it:
- *
- *   [undo] [redo] [clear] │ [shapes] [text] [highlighter] │ [download] [print]
- *
- * So the reader is always two rows; the strip only ever exists when the
- * user expands it, and remembers its state between visits.
- *
- * Tool buttons keep the tap-again convention: choosing another tool
- * switches immediately; tapping the ACTIVE tool again opens its drawer.
- * Only one drawer is ever open, anchored under the button that opened it
- * (a bottom sheet on phones), and any paper interaction closes it.
- *
- * Iconography: lucide throughout — the original voice. The two pens are
- * told apart by their glyphs and by a live dot of each pen's ink color.
+ * Hand reuses the reader's stylus-only input mode, so fingers pan the paper
+ * while a stylus can continue to write. Tool settings stay in anchored
+ * drawers, and the existing annotation engine remains unchanged.
  */
 
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -289,17 +281,24 @@ const ReaderToolbar = memo(function ReaderToolbar({
     return { left, top }
   }
 
-  const openDrawer = (d: Exclude<ToolDrawer, null>, _where: 'row2' | 'strip' = 'strip') => {
-    const w = DRAWER_WIDTH[d]
-    if (d === 'pen') setPenTab(prefs.tool === 'pen2' ? 2 : 1)
+  const showDrawer = (
+    d: Exclude<ToolDrawer, null>,
+    anchorKey = d,
+    penIndex?: 1 | 2,
+  ) => {
+    if (d === 'pen') setPenTab(penIndex ?? (prefs.tool === 'pen2' ? 2 : 1))
     if (d === 'clear') setConfirmClearAll(false)
+    setDrawerAnchor(anchorFor(anchorKey, DRAWER_WIDTH[d]))
+    setDrawer(d)
+  }
+
+  const openDrawer = (d: Exclude<ToolDrawer, null>) => {
     if (drawer === d) {
       setDrawer(null)
       return
     }
     const key = d === 'pen' && prefs.tool === 'pen2' ? 'pen2' : d
-    setDrawerAnchor(anchorFor(key, w))
-    setDrawer(d)
+    showDrawer(d, key)
   }
 
   const reanchor = () => {
@@ -326,14 +325,8 @@ const ReaderToolbar = memo(function ReaderToolbar({
 
   const toolDoubleTap = (itsDrawer: Exclude<ToolDrawer, null>, tool: ToolId) => {
     setPrefs({ tool, inputMode: 'any' })
-    if (itsDrawer === 'pen') {
-      setPenTab(tool === 'pen2' ? 2 : 1)
-      const key = tool === 'pen2' ? 'pen2' : 'pen'
-      setDrawerAnchor(anchorFor(key, DRAWER_WIDTH.pen))
-      setDrawer('pen')
-    } else {
-      openDrawer(itsDrawer)
-    }
+    const key = itsDrawer === 'pen' ? (tool === 'pen2' ? 'pen2' : 'pen') : itsDrawer
+    showDrawer(itsDrawer, key, itsDrawer === 'pen' ? (tool === 'pen2' ? 2 : 1) : undefined)
   }
 
   const startDockDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -596,7 +589,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
           <div
             ref={stripRef}
             onScroll={reanchor}
-            className={`rail-scroll flex min-w-0 flex-1 ${dockLayout.orientation === 'vertical' ? 'max-h-[min(66dvh,560px)] flex-col items-center overflow-x-hidden overflow-y-auto' : 'flex-row items-center overflow-x-auto overflow-y-hidden'}`}
+            className={`rail-scroll flex min-w-0 flex-1 gap-1.5 ${dockLayout.orientation === 'vertical' ? 'max-h-[min(66dvh,560px)] flex-col items-center overflow-x-hidden overflow-y-auto' : 'flex-row items-center overflow-x-auto overflow-y-hidden'}`}
           >
             <ToolButton
               orientation={dockLayout.orientation}
@@ -683,7 +676,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
                   }}
                   onDoubleClick={() => {
                     setPrefs({ tool: 'shapes', inputMode: 'any' })
-                    openDrawer('shapes')
+                    showDrawer('shapes')
                   }}
                   title="Shapes — lines, arrows and geometry"
                   label="Shapes"
