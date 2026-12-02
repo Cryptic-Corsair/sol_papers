@@ -837,6 +837,10 @@ export function PdfViewer({
         setSettingsPanel(null)
         setLibOpen(true)
       }}
+      searchOpen={searchOpen}
+      onSearchToggle={() => setSearchOpen((v) => !v)}
+      settingsOpen={settingsPanel === 'drawer'}
+      onSettingsToggle={() => setSettingsPanel((p) => (p === 'drawer' ? null : 'drawer'))}
     />
   )
 
@@ -896,10 +900,6 @@ export function PdfViewer({
         zoomPct={Math.round(zoom * 100)}
         onZoomStep={stepZoom}
         onZoomReset={resetZoom}
-        searchOpen={searchOpen}
-        onSearchToggle={() => setSearchOpen((v) => !v)}
-        settingsOpen={settingsPanel === 'drawer'}
-        onSettingsToggle={() => setSettingsPanel((p) => (p === 'drawer' ? null : 'drawer'))}
         drawer={drawer}
         setDrawer={setDrawer}
         onDownload={downloadDoc}
