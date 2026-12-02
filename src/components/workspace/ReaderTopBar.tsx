@@ -14,6 +14,7 @@
 
 import { Library, Maximize2, Minimize2, Search, Settings, X } from 'lucide-react'
 import type { Paper } from '@/lib/papers'
+import type { RefObject } from 'react'
 
 /** "WPH11/01" → 1, so the title can read `WPH11/01 · October 2023 · Paper 1`. */
 function paperNumber(code: string): number | null {
@@ -33,6 +34,7 @@ interface ReaderTopBarProps {
   onSearchToggle: () => void
   settingsOpen: boolean
   onSettingsToggle: () => void
+  settingsButtonRef: RefObject<HTMLButtonElement | null>
 }
 
 export function ReaderTopBar({
@@ -45,6 +47,7 @@ export function ReaderTopBar({
   onSearchToggle,
   settingsOpen,
   onSettingsToggle,
+  settingsButtonRef,
 }: ReaderTopBarProps) {
   const n = paperNumber(paper.code)
   return (
@@ -85,6 +88,7 @@ export function ReaderTopBar({
           <Search size={18} aria-hidden="true" />
         </button>
         <button
+          ref={settingsButtonRef}
           type="button"
           onClick={onSettingsToggle}
           aria-pressed={settingsOpen}
