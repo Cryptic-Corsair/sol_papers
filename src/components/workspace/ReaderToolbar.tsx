@@ -1048,6 +1048,7 @@ function ToolButton({
   chevron = false,
   activeOverride,
   anchor,
+  prominent,
 }: {
   active?: boolean
   disabled?: boolean
