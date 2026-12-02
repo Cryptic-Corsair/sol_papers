@@ -225,7 +225,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
   // float freely while the PDF itself scrolls underneath it.
   const dockRef = useRef<HTMLDivElement>(null)
   const toolbarRootRef = useRef<HTMLDivElement>(null)
-  const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
+  const [portalRoot, setPortalRoot] = useState<Element | null>(null)
   const stripRef = useRef<HTMLDivElement>(null)
   const [drawerAnchor, setDrawerAnchor] = useState({ left: 8, top: 156 })
 
