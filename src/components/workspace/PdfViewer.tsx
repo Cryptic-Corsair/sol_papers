@@ -301,6 +301,7 @@ export function PdfViewer({
   const [settingsPanel, setSettingsPanel] = useState<SettingsPanel>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const settingsButtonRef = useRef<HTMLButtonElement>(null)
+  const searchButtonRef = useRef<HTMLButtonElement>(null)
   const [libOpen, setLibOpen] = useState(false)
   const [printBusy, setPrintBusy] = useState(false)
   const [docProxy, setDocProxy] = useState<PDFDocumentProxy | null>(null)
@@ -845,6 +846,7 @@ export function PdfViewer({
       }}
       settingsOpen={settingsPanel === 'drawer'}
       settingsButtonRef={settingsButtonRef}
+      searchButtonRef={searchButtonRef}
       onSettingsToggle={() => {
         setSearchOpen(false)
         setDrawer(null)
@@ -986,6 +988,7 @@ export function PdfViewer({
           setSearchOpen(false)
           goToPage(page)
         }}
+        anchorRef={searchButtonRef}
       />
       <ReaderSettings
         prefs={readerPrefs}
