@@ -26,24 +26,26 @@
  */
 
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
   Download,
   Eraser,
+  Hand,
   Highlighter,
   Loader2,
   Lasso,
   Minus,
+  MoreHorizontal,
   Pen as PenIcon,
   Pencil,
   PenLine,
   Plus,
   Printer,
   Redo2,
+  Ruler,
+  RotateCw,
   Search,
   Settings,
   Shapes,
@@ -95,12 +97,16 @@ const DRAWER_WIDTH: Record<Exclude<ToolDrawer, null>, number> = {
   clear: 244,
 }
 
-/** Row 2 occupies 47px (46 + its border); drawers hang 8px below it. */
-const ROW2_DRAWER_TOP = 55
-/** Strip drawers hang below row 2 + the open strip (46 + 1 + 46 + 8). */
-const STRIP_DRAWER_TOP = 101
-
 const STRIP_KEY = 'sp-extra-row'
+const DOCK_KEY = 'sp-annotation-dock-v2'
+
+type DockOrientation = 'horizontal' | 'vertical'
+interface DockLayout {
+  x: number
+  y: number
+  orientation: DockOrientation
+  dockedTop: boolean
+}
 
 const SAVE_DOT: Record<SaveState, string> = {
   idle: 'bg-emerald-400/80',
@@ -176,36 +182,87 @@ const ReaderToolbar = memo(function ReaderToolbar({
 }: ReaderToolbarProps) {
   useSyncExternalStore(engine.subscribe, engine.getSnapshot)
   const [confirmClearAll, setConfirmClearAll] = useState(false)
+  // extraOpen is the expanded state. Retracting the dock keeps the five
+  // primary instruments visible and hides only the secondary tools.
   const [extraOpen, setExtraOpen] = useState(() => {
     try {
-      return window.localStorage.getItem(STRIP_KEY) === 'open'
+      const saved = window.localStorage.getItem(STRIP_KEY)
+      return saved === null ? true : saved === 'open'
     } catch {
-      return false
+      return true
+    }
+  })
+  const [dockLayout, setDockLayout] = useState<DockLayout>(() => {
+    const width = typeof window === 'undefined' ? 680 : Math.min(680, window.innerWidth - 24)
+    const fallback: DockLayout = {
+      x: typeof window === 'undefined' ? 12 : Math.max(12, (window.innerWidth - width) / 2),
+      y: 122,
+      orientation: 'horizontal',
+      dockedTop: true,
+    }
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(DOCK_KEY) || 'null') as Partial<DockLayout> | null
+      if (!saved) return fallback
+      return {
+        x: Number.isFinite(saved.x) ? Number(saved.x) : fallback.x,
+        y: Number.isFinite(saved.y) ? Number(saved.y) : fallback.y,
+        orientation: saved.orientation === 'vertical' ? 'vertical' : 'horizontal',
+        dockedTop: saved.dockedTop === true,
+      }
+    } catch {
+      return fallback
     }
   })
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const dragRef = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    originX: number
+    originY: number
+  } | null>(null)
   // Which pen the pen drawer edits; fixed the moment the drawer opens.
   const [penTab, setPenTab] = useState<1 | 2>(prefs.tool === 'pen2' ? 2 : 1)
   // Page-jump state lives with the page counter, like the original reader.
   const [jumping, setJumping] = useState(false)
   const [jumpValue, setJumpValue] = useState('')
-  const [stripClipping, setStripClipping] = useState(false)
 
-  // Drawers anchor to the toolbar root (never inside the scrollable rows,
-  // which would clip them). Anchors are computed from the button that
-  // opened them, compensated for the row's scroll position.
-  const rootRef = useRef<HTMLDivElement>(null)
-  const row2Ref = useRef<HTMLDivElement>(null)
+  // The dock and its drawers use viewport coordinates, allowing the dock to
+  // float freely while the PDF itself scrolls underneath it.
+  const dockRef = useRef<HTMLDivElement>(null)
   const stripRef = useRef<HTMLDivElement>(null)
-  const [row2Anchor, setRow2Anchor] = useState(10)
-  const [stripAnchor, setStripAnchor] = useState(10)
+  const [drawerAnchor, setDrawerAnchor] = useState({ left: 8, top: 156 })
 
-  // A drawer opened from a row that then disappears must not linger.
+  // A drawer opened from a tool that disappears must not linger.
   useEffect(() => {
     if ((!annotating || !extraOpen) && (drawer === 'shapes' || drawer === 'text' || drawer === 'highlighter' || drawer === 'clear')) {
       setDrawer(null)
     }
   }, [annotating, extraOpen, drawer, setDrawer])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(DOCK_KEY, JSON.stringify(dockLayout))
+    } catch {
+      /* best effort */
+    }
+  }, [dockLayout])
+
+  useEffect(() => {
+    const onResize = () => {
+      setDockLayout((current) => {
+        const width = current.orientation === 'horizontal' ? Math.min(680, window.innerWidth - 24) : 88
+        const height = current.orientation === 'horizontal' ? 84 : Math.min(640, window.innerHeight * 0.78)
+        return {
+          ...current,
+          x: Math.max(12, Math.min(current.x, window.innerWidth - width - 12)),
+          y: Math.max(12, Math.min(current.y, window.innerHeight - height - 12)),
+        }
+      })
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   const toggleExtra = () => {
     setExtraOpen((v) => {
@@ -218,17 +275,21 @@ const ReaderToolbar = memo(function ReaderToolbar({
     })
   }
 
-  /** Center `drawer` under the button registered as `key`, clamped to the bar. */
-  const anchorFor = (row: HTMLDivElement | null, key: string, w: number) => {
-    const rootW = rootRef.current?.clientWidth ?? 0
-    const btn = row?.querySelector<HTMLButtonElement>(`[data-anchor="${key}"]`)
-    if (!btn || !rootW) return 10
-    const raw = btn.offsetLeft - (row?.scrollLeft ?? 0) + btn.offsetWidth / 2 - w / 2
-    return Math.min(Math.max(8, raw), Math.max(8, rootW - w - 8))
+  /** Position a drawer under its anchor, clamped to the visible viewport. */
+  const anchorFor = (key: string, w: number) => {
+    const btn = stripRef.current?.querySelector<HTMLButtonElement>(`[data-anchor="${key}"]`)
+    if (!btn) return { left: 8, top: 156 }
+    const rect = btn.getBoundingClientRect()
+    const width = Math.min(w, window.innerWidth - 16)
+    const left = Math.min(
+      Math.max(8, rect.left + rect.width / 2 - width / 2),
+      Math.max(8, window.innerWidth - width - 8),
+    )
+    const top = Math.min(rect.bottom + 8, Math.max(8, window.innerHeight - 300))
+    return { left, top }
   }
 
-  /** The only way drawers open, so their fresh state is set at open time. */
-  const openDrawer = (d: Exclude<ToolDrawer, null>, where: 'row2' | 'strip') => {
+  const openDrawer = (d: Exclude<ToolDrawer, null>, _where: 'row2' | 'strip' = 'strip') => {
     const w = DRAWER_WIDTH[d]
     if (d === 'pen') setPenTab(prefs.tool === 'pen2' ? 2 : 1)
     if (d === 'clear') setConfirmClearAll(false)
@@ -236,39 +297,115 @@ const ReaderToolbar = memo(function ReaderToolbar({
       setDrawer(null)
       return
     }
-    // The pen drawer anchors under the pen that opened it.
     const key = d === 'pen' && prefs.tool === 'pen2' ? 'pen2' : d
-    if (where === 'row2') setRow2Anchor(anchorFor(row2Ref.current, key, w))
-    else setStripAnchor(anchorFor(stripRef.current, key, w))
+    setDrawerAnchor(anchorFor(key, w))
     setDrawer(d)
   }
 
-  /** Keep an open drawer under its button while its row scrolls. */
   const reanchor = () => {
     if (!drawer) return
-    const w = DRAWER_WIDTH[drawer]
-    if (drawer === 'pen' || drawer === 'eraser') {
-      const key = drawer === 'pen' && prefs.tool === 'pen2' ? 'pen2' : drawer
-      setRow2Anchor(anchorFor(row2Ref.current, key, w))
-    } else {
-      setStripAnchor(anchorFor(stripRef.current, drawer, w))
-    }
+    const key = drawer === 'pen' && prefs.tool === 'pen2' ? 'pen2' : drawer
+    setDrawerAnchor(anchorFor(key, DRAWER_WIDTH[drawer]))
   }
 
   const pickTool = (tool: ToolId) => {
-    setPrefs({ tool })
+    setPrefs({ tool, inputMode: 'any' })
     setDrawer(null)
   }
 
-  /** Tap-again convention: same tool re-opens (or closes) its drawer. A
-   *  double-click lands as two taps, which would toggle the drawer shut —
-   *  so the second tap of a double is forced back open instead. */
+  /** Selecting a drawing instrument exits Hand mode; tapping the same tool
+   *  again opens its settings drawer. */
   const toolTap = (tool: ToolId, itsDrawer: Exclude<ToolDrawer, null>) => {
-    if (prefs.tool === tool) openDrawer(itsDrawer, 'row2')
+    if (prefs.inputMode === 'stylus') {
+      pickTool(tool)
+      return
+    }
+    if (prefs.tool === tool) openDrawer(itsDrawer)
     else pickTool(tool)
   }
-  const toolDoubleTap = (itsDrawer: Exclude<ToolDrawer, null>) => {
-    openDrawer(itsDrawer, 'row2')
+
+  const toolDoubleTap = (itsDrawer: Exclude<ToolDrawer, null>, tool: ToolId) => {
+    setPrefs({ tool, inputMode: 'any' })
+    if (itsDrawer === 'pen') {
+      setPenTab(tool === 'pen2' ? 2 : 1)
+      const key = tool === 'pen2' ? 'pen2' : 'pen'
+      setDrawerAnchor(anchorFor(key, DRAWER_WIDTH.pen))
+      setDrawer('pen')
+    } else {
+      openDrawer(itsDrawer)
+    }
+  }
+
+  const startDockDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: dockLayout.x,
+      originY: dockLayout.y,
+    }
+  }
+
+  const moveDockDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== e.pointerId) return
+    const width = dockLayout.orientation === 'horizontal' ? Math.min(680, window.innerWidth - 24) : 88
+    const height = dockLayout.orientation === 'horizontal' ? 84 : Math.min(640, window.innerHeight * 0.78)
+    const x = Math.max(12, Math.min(drag.originX + e.clientX - drag.startX, window.innerWidth - width - 12))
+    const y = Math.max(12, Math.min(drag.originY + e.clientY - drag.startY, window.innerHeight - height - 12))
+    setDockLayout((current) => ({ ...current, x, y, dockedTop: false }))
+  }
+
+  const endDockDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== e.pointerId) return
+    dragRef.current = null
+    const width = dockLayout.orientation === 'horizontal' ? Math.min(680, window.innerWidth - 24) : 88
+    let next = { ...dockLayout }
+    if (dockLayout.orientation === 'horizontal' && dockLayout.y <= 164) {
+      next = {
+        ...next,
+        x: Math.max(12, Math.min(dockLayout.x, window.innerWidth - width - 12)),
+        y: 116,
+        dockedTop: true,
+      }
+    } else if (dockLayout.orientation === 'vertical') {
+      const nearLeft = dockLayout.x < 120
+      const nearRight = dockLayout.x > window.innerWidth - 120
+      if (nearLeft || nearRight) next.x = nearLeft ? 12 : window.innerWidth - width - 12
+      next.dockedTop = false
+    }
+    setDockLayout(next)
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {
+      /* pointer capture may already have been released */
+    }
+  }
+
+  const toggleDockOrientation = () => {
+    setDockLayout((current) => {
+      if (current.orientation === 'horizontal') {
+        return {
+          ...current,
+          orientation: 'vertical',
+          x: Math.max(12, window.innerWidth - 100),
+          y: Math.max(128, Math.min(current.y, window.innerHeight - 220)),
+          dockedTop: false,
+        }
+      }
+      const width = Math.min(680, window.innerWidth - 24)
+      return {
+        ...current,
+        orientation: 'horizontal',
+        x: Math.max(12, (window.innerWidth - width) / 2),
+        y: Math.max(116, Math.min(current.y, window.innerHeight - 100)),
+        dockedTop: false,
+      }
+    })
   }
 
   const commitJump = () => {
@@ -278,11 +415,9 @@ const ReaderToolbar = memo(function ReaderToolbar({
   }
 
   return (
-    <div ref={rootRef} className="relative shrink-0 bg-[var(--r-chrome-2)]">
+    <div className="relative z-40 shrink-0 bg-[var(--r-chrome-2)]">
       {/* ================================================ row 2 — permanent */}
       <div
-        ref={row2Ref}
-        onScroll={reanchor}
         className="rail-scroll relative flex h-[46px] items-center gap-1.5 overflow-x-auto border-b border-[var(--r-border)] px-2 sm:px-3"
       >
         <span
@@ -312,88 +447,6 @@ const ReaderToolbar = memo(function ReaderToolbar({
           <PenLine size={16} aria-hidden="true" />
           <span className="hidden sm:inline">{annotating ? 'Annotating' : 'Annotate'}</span>
         </button>
-
-        {/* the ink instruments — in this row, exactly where they belong */}
-        {annotating && (
-          <>
-            <span className="r-divider mx-0.5 hidden sm:block" aria-hidden="true" />
-
-            <ToolButton
-              active={prefs.tool === 'pen'}
-              anchor="pen"
-              onClick={() => toolTap('pen', 'pen')}
-              onDoubleClick={() => toolDoubleTap('pen')}
-              title="Pen 1 (P) — tap again for its color and nib"
-              prominent
-              label="Pen 1"
-            >
-              <Pencil size={17} aria-hidden="true" />
-              <span
-                className="h-[7px] w-[7px] shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]"
-                style={{ background: prefs.penColor }}
-                aria-hidden="true"
-              />
-            </ToolButton>
-            <ToolButton
-              active={prefs.tool === 'pen2'}
-              anchor="pen2"
-              onClick={() => {
-                if (prefs.tool === 'pen2') {
-                  setPenTab(2)
-                  openDrawer('pen', 'row2')
-                } else pickTool('pen2')
-              }}
-              onDoubleClick={() => {
-                setPenTab(2)
-                toolDoubleTap('pen')
-              }}
-              title="Pen 2 (B) — a second favourite nib"
-              prominent
-              label="Pen 2"
-            >
-              <PenIcon size={17} aria-hidden="true" />
-              <span
-                className="h-[7px] w-[7px] shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]"
-                style={{ background: prefs.pen2Color }}
-                aria-hidden="true"
-              />
-            </ToolButton>
-            <ToolButton
-              active={prefs.tool === 'eraser'}
-              anchor="eraser"
-              onClick={() => toolTap('eraser', 'eraser')}
-              onDoubleClick={() => toolDoubleTap('eraser')}
-              title="Eraser (E) — tap again for the mode"
-              prominent
-              label="Eraser"
-            >
-              <Eraser size={17} aria-hidden="true" />
-            </ToolButton>
-            <ToolButton
-              active={prefs.tool === 'lasso' || prefs.tool === 'select'}
-              anchor="lasso"
-              onClick={() => pickTool('lasso')}
-              title="Lasso (L) — circle marks to capture, drag inside to move"
-              prominent
-              label="Lasso"
-            >
-              <Lasso size={17} aria-hidden="true" />
-            </ToolButton>
-
-            {/* the chevron that folds the tool strip in and out */}
-            <button
-              type="button"
-              onClick={toggleExtra}
-              aria-expanded={extraOpen}
-              aria-label={extraOpen ? 'Hide the tool strip' : 'Show undo, shapes, text, highlighter and more'}
-              title={extraOpen ? 'Hide the tool strip' : 'Undo, shapes, text, highlighter, download…'}
-              className="r-ibtn !h-8 !min-w-8 shrink-0 !px-1"
-              data-active={extraOpen ? 'true' : 'false'}
-            >
-              {extraOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
-            </button>
-          </>
-        )}
 
         {/* page navigation — centred, exactly like the original toolbar */}
         <span className="mx-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
@@ -512,126 +565,216 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </span>
       </div>
 
-      {/* ==================================== the tool strip — opt-in, foldable */}
-      <AnimatePresence initial={false}>
-        {annotating && extraOpen && (
-          <motion.div
-            key="tool-strip"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            onAnimationStart={() => setStripClipping(true)}
-            onAnimationComplete={() => setStripClipping(false)}
-            className={stripClipping ? 'overflow-hidden' : ''}
+      {/* A single floating capsule: horizontally scrollable, draggable and rotatable. */}
+      {annotating && (
+        <div
+          ref={dockRef}
+          data-orientation={dockLayout.orientation}
+          data-docked-top={dockLayout.dockedTop ? 'true' : 'false'}
+          className={`fixed z-[70] flex items-stretch rounded-[24px] border border-[var(--r-border-hi)] bg-[var(--r-chrome)] p-1.5 shadow-[0_16px_42px_rgba(0,0,0,0.24),0_2px_8px_rgba(0,0,0,0.12)] ${dockLayout.orientation === 'vertical' ? 'max-h-[78dvh] w-[88px] flex-col' : 'h-[78px] w-[min(680px,calc(100vw-24px))] flex-row'}`}
+          style={{ left: dockLayout.x, top: dockLayout.y }}
+        >
+          <button
+            type="button"
+            aria-label="Drag annotation toolbar"
+            title="Drag to move the toolbar"
+            onPointerDown={startDockDrag}
+            onPointerMove={moveDockDrag}
+            onPointerUp={endDockDrag}
+            onPointerCancel={endDockDrag}
+            className={`group flex shrink-0 items-center justify-center rounded-[18px] text-[var(--r-faint)] transition-colors hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)] active:cursor-grabbing ${dockLayout.orientation === 'vertical' ? 'h-8 w-full' : 'my-auto h-[58px] w-7'}`}
+            style={{ touchAction: 'none', cursor: 'grab' }}
           >
-            <div
-              ref={stripRef}
-              onScroll={reanchor}
-              className="rail-scroll relative flex h-[46px] items-center gap-1 overflow-x-auto border-b border-[var(--r-border)] px-2 sm:gap-1.5 sm:px-3"
+            <span className="grid grid-cols-2 gap-[4px]" aria-hidden="true">
+              <span className="h-[4px] w-[4px] rounded-full bg-current" />
+              <span className="h-[4px] w-[4px] rounded-full bg-current" />
+              <span className="h-[4px] w-[4px] rounded-full bg-current" />
+              <span className="h-[4px] w-[4px] rounded-full bg-current" />
+            </span>
+          </button>
+
+          <div
+            ref={stripRef}
+            onScroll={reanchor}
+            className={`rail-scroll flex min-w-0 flex-1 ${dockLayout.orientation === 'vertical' ? 'max-h-[min(66dvh,560px)] flex-col items-center overflow-x-hidden overflow-y-auto' : 'flex-row items-center overflow-x-auto overflow-y-hidden'}`}
+          >
+            <ToolButton
+              orientation={dockLayout.orientation}
+              active={prefs.tool === 'pen' && prefs.inputMode !== 'stylus'}
+              anchor="pen"
+              onClick={() => toolTap('pen', 'pen')}
+              onDoubleClick={() => toolDoubleTap('pen', 'pen')}
+              title="Pen 1 (P) — tap again for color and nib"
+              label="Pen 1"
             >
-              <ToolButton
-                disabled={!engine.canUndo}
-                onClick={() => engine.undo()}
-                title="Undo (Ctrl/Cmd+Z)"
-                label="Undo"
-              >
-                <Undo2 size={16} aria-hidden="true" />
-              </ToolButton>
-              <ToolButton
-                disabled={!engine.canRedo}
-                onClick={() => engine.redo()}
-                title="Redo (Ctrl/Cmd+Shift+Z)"
-                label="Redo"
-              >
-                <Redo2 size={16} aria-hidden="true" />
-              </ToolButton>
-              <ToolButton
-                onClick={() => openDrawer('clear', 'strip')}
-                title="Clear page or all pages"
-                label="Clear"
-                activeOverride={drawer === 'clear' ? true : undefined}
-                anchor="clear"
-              >
-                <Trash2 size={16} aria-hidden="true" />
-              </ToolButton>
+              <Pencil size={18} aria-hidden="true" />
+              <span className="h-[7px] w-[7px] shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" style={{ background: prefs.penColor }} aria-hidden="true" />
+            </ToolButton>
+            <ToolButton
+              orientation={dockLayout.orientation}
+              active={prefs.tool === 'pen2' && prefs.inputMode !== 'stylus'}
+              anchor="pen2"
+              onClick={() => {
+                setPenTab(2)
+                toolTap('pen2', 'pen')
+              }}
+              onDoubleClick={() => toolDoubleTap('pen', 'pen2')}
+              title="Pen 2 (B) — your second favourite nib"
+              label="Pen 2"
+            >
+              <PenIcon size={18} aria-hidden="true" />
+              <span className="h-[7px] w-[7px] shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" style={{ background: prefs.pen2Color }} aria-hidden="true" />
+            </ToolButton>
+            <ToolButton
+              orientation={dockLayout.orientation}
+              active={prefs.tool === 'eraser' && prefs.inputMode !== 'stylus'}
+              anchor="eraser"
+              onClick={() => toolTap('eraser', 'eraser')}
+              onDoubleClick={() => toolDoubleTap('eraser', 'eraser')}
+              title="Eraser (E) — tap again for eraser mode"
+              label="Eraser"
+            >
+              <Eraser size={18} aria-hidden="true" />
+            </ToolButton>
+            <ToolButton
+              orientation={dockLayout.orientation}
+              active={(prefs.tool === 'lasso' || prefs.tool === 'select') && prefs.inputMode !== 'stylus'}
+              anchor="lasso"
+              onClick={() => pickTool('lasso')}
+              title="Lasso (L) — select and move annotations"
+              label="Lasso"
+            >
+              <Lasso size={18} aria-hidden="true" />
+            </ToolButton>
+            <ToolButton
+              orientation={dockLayout.orientation}
+              active={prefs.inputMode === 'stylus'}
+              anchor="hand"
+              onClick={() => {
+                setPrefs({ inputMode: prefs.inputMode === 'stylus' ? 'any' : 'stylus' })
+                setDrawer(null)
+              }}
+              title="Hand — use fingers to scroll without drawing"
+              label="Hand"
+            >
+              <Hand size={18} aria-hidden="true" />
+            </ToolButton>
 
-              <span className="r-divider mx-0.5 hidden sm:block" aria-hidden="true" />
-
-              <ToolButton
-                active={prefs.tool === 'shapes'}
-                anchor="shapes"
-                onClick={() => {
-                  // Picking a primitive is the whole point: the palette
-                  // opens with the tool, and a second tap closes it again.
-                  setPrefs({ tool: 'shapes' })
-                  openDrawer('shapes', 'strip')
-                }}
-                onDoubleClick={() => openDrawer('shapes', 'strip')}
-                title="Shapes (U) — pick a primitive, style and weight"
-                label="Shapes"
-                chevron
-              >
-                <Shapes size={17} aria-hidden="true" />
-              </ToolButton>
-              <ToolButton
-                active={prefs.tool === 'text'}
-                anchor="text"
-                onClick={() => {
-                  if (prefs.tool === 'text') openDrawer('text', 'strip')
-                  else pickTool('text')
-                }}
-                onDoubleClick={() => openDrawer('text', 'strip')}
-                title="Text box (T) — tap the paper to type, tap a note to edit"
-                label="Text"
-              >
-                <Type size={17} aria-hidden="true" />
-              </ToolButton>
-              <ToolButton
-                active={prefs.tool === 'highlighter'}
-                anchor="highlighter"
-                onClick={() => {
-                  if (prefs.tool === 'highlighter') openDrawer('highlighter', 'strip')
-                  else pickTool('highlighter')
-                }}
-                onDoubleClick={() => openDrawer('highlighter', 'strip')}
-                title="Highlighter (H) — tap again for colors and width"
-                label="Highlighter"
-              >
-                <Highlighter size={17} aria-hidden="true" />
-              </ToolButton>
-
-              <span className="r-divider mx-0.5 hidden sm:block" aria-hidden="true" />
-
-              <ToolButton disabled={printBusy} onClick={onPrint} title="Print this paper" label="Print">
-                {printBusy ? (
-                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <Printer size={16} aria-hidden="true" />
-                )}
-              </ToolButton>
-              <ToolButton onClick={onDownload} title="Download this document" label="Download">
-                <Download size={16} aria-hidden="true" />
-              </ToolButton>
-
-              {/* save indicator — quiet, desktop only */}
-              <span
-                className="ml-auto hidden shrink-0 items-center gap-1.5 pl-2 lg:inline-flex"
-                title="Ink lives in this browser only. The last 3 annotated papers are kept with their progress; older ink is removed automatically."
-              >
-                <span className={`h-2 w-2 shrink-0 rounded-full ${SAVE_DOT[saveState]}`} aria-hidden="true" />
-                <span className="whitespace-nowrap font-mono text-[10px] tracking-wide text-[var(--r-muted)]">
-                  {SAVE_TEXT[saveState]}
+            {extraOpen && (
+              <>
+                <ToolButton
+                  orientation={dockLayout.orientation}
+                  active={prefs.tool === 'highlighter' && prefs.inputMode !== 'stylus'}
+                  anchor="highlighter"
+                  onClick={() => toolTap('highlighter', 'highlighter')}
+                  onDoubleClick={() => toolDoubleTap('highlighter', 'highlighter')}
+                  title="Highlighter (H) — tap again for color and width"
+                  label="Highlight"
+                >
+                  <Highlighter size={18} aria-hidden="true" />
+                </ToolButton>
+                <ToolButton
+                  orientation={dockLayout.orientation}
+                  active={prefs.tool === 'shapes' && prefs.shape !== 'line' && prefs.inputMode !== 'stylus'}
+                  anchor="shapes"
+                  onClick={() => {
+                    setPrefs({ tool: 'shapes', inputMode: 'any' })
+                    openDrawer('shapes')
+                  }}
+                  onDoubleClick={() => {
+                    setPrefs({ tool: 'shapes', inputMode: 'any' })
+                    openDrawer('shapes')
+                  }}
+                  title="Shapes — lines, arrows and geometry"
+                  label="Shapes"
+                  chevron
+                >
+                  <Shapes size={18} aria-hidden="true" />
+                </ToolButton>
+                <ToolButton
+                  orientation={dockLayout.orientation}
+                  active={prefs.tool === 'text' && prefs.inputMode !== 'stylus'}
+                  anchor="text"
+                  onClick={() => toolTap('text', 'text')}
+                  onDoubleClick={() => toolDoubleTap('text', 'text')}
+                  title="Text — add and edit notes"
+                  label="Text"
+                >
+                  <Type size={18} aria-hidden="true" />
+                </ToolButton>
+                <ToolButton
+                  orientation={dockLayout.orientation}
+                  active={prefs.tool === 'shapes' && prefs.shape === 'line' && prefs.inputMode !== 'stylus'}
+                  anchor="ruler"
+                  onClick={() => {
+                    setPrefs({ tool: 'shapes', shape: 'line', inputMode: 'any' })
+                    setDrawer(null)
+                  }}
+                  title="Ruler — draw straight lines"
+                  label="Ruler"
+                >
+                  <Ruler size={18} aria-hidden="true" />
+                </ToolButton>
+                <span className={dockLayout.orientation === 'vertical' ? 'my-1 h-px w-9 shrink-0 bg-[var(--r-border)]' : 'mx-1 h-8 w-px shrink-0 bg-[var(--r-border)]'} aria-hidden="true" />
+                <ToolButton orientation={dockLayout.orientation} disabled={!engine.canUndo} onClick={() => engine.undo()} title="Undo (Ctrl/Cmd+Z)" label="Undo">
+                  <Undo2 size={18} aria-hidden="true" />
+                </ToolButton>
+                <ToolButton orientation={dockLayout.orientation} disabled={!engine.canRedo} onClick={() => engine.redo()} title="Redo (Ctrl/Cmd+Shift+Z)" label="Redo">
+                  <Redo2 size={18} aria-hidden="true" />
+                </ToolButton>
+                <ToolButton
+                  orientation={dockLayout.orientation}
+                  onClick={() => openDrawer('clear')}
+                  title="Clear annotations"
+                  label="Clear"
+                  activeOverride={drawer === 'clear' ? true : undefined}
+                  anchor="clear"
+                >
+                  <Trash2 size={18} aria-hidden="true" />
+                </ToolButton>
+                <ToolButton orientation={dockLayout.orientation} disabled={printBusy} onClick={onPrint} title="Print this paper" label="Print">
+                  {printBusy ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Printer size={18} aria-hidden="true" />}
+                </ToolButton>
+                <ToolButton orientation={dockLayout.orientation} onClick={onDownload} title="Download this document" label="Download">
+                  <Download size={18} aria-hidden="true" />
+                </ToolButton>
+                <span className="mx-2 flex shrink-0 items-center gap-1.5 px-1" title={SAVE_TEXT[saveState]}>
+                  <span className={`h-2 w-2 rounded-full ${SAVE_DOT[saveState]}`} aria-hidden="true" />
+                  <span className="hidden whitespace-nowrap font-mono text-[9px] text-[var(--r-faint)] sm:inline">{SAVE_TEXT[saveState]}</span>
                 </span>
-              </span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              </>
+            )}
+          </div>
+
+          <div className={`flex shrink-0 items-center justify-center gap-0.5 ${dockLayout.orientation === 'vertical' ? 'w-full flex-col pt-1' : 'h-full flex-row pl-1'}`}>
+            <button
+              type="button"
+              data-dock-control="orientation"
+              onClick={toggleDockOrientation}
+              aria-label={dockLayout.orientation === 'horizontal' ? 'Make toolbar vertical' : 'Make toolbar horizontal'}
+              title={dockLayout.orientation === 'horizontal' ? 'Make vertical' : 'Make horizontal'}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--r-muted)] transition-colors hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)]"
+            >
+              <RotateCw size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              data-dock-control="collapse"
+              onClick={toggleExtra}
+              aria-expanded={extraOpen}
+              aria-label={extraOpen ? 'Show only the main tools' : 'Show all annotation tools'}
+              title={extraOpen ? 'Show only main tools' : 'Show all tools'}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--r-muted)] transition-colors hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)]"
+            >
+              {extraOpen ? <ChevronUp size={17} aria-hidden="true" /> : <MoreHorizontal size={18} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ======================================================== drawers */}
       {drawer === 'pen' && (
-        <Drawer width={DRAWER_WIDTH.pen} left={row2Anchor} top={ROW2_DRAWER_TOP} title="Pens" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.pen} left={drawerAnchor.left} top={drawerAnchor.top} title="Pens" onClose={() => setDrawer(null)}>
           <div className="mb-3 flex items-center gap-1 rounded-lg border border-[var(--r-border)] p-0.5">
             {([1, 2] as const).map((n) => (
               <button
@@ -674,7 +817,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'eraser' && (
-        <Drawer width={DRAWER_WIDTH.eraser} left={row2Anchor} top={ROW2_DRAWER_TOP} title="Eraser" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.eraser} left={drawerAnchor.left} top={drawerAnchor.top} title="Eraser" onClose={() => setDrawer(null)}>
           <div className="flex flex-col gap-1.5">
             <button
               type="button"
@@ -711,7 +854,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'clear' && (
-        <Drawer width={DRAWER_WIDTH.clear} left={stripAnchor} top={STRIP_DRAWER_TOP} title="Clear annotations" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.clear} left={drawerAnchor.left} top={drawerAnchor.top} title="Clear annotations" onClose={() => setDrawer(null)}>
           <div className="flex flex-col gap-1.5">
             <button
               type="button"
@@ -753,7 +896,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'shapes' && (
-        <Drawer width={DRAWER_WIDTH.shapes} left={stripAnchor} top={STRIP_DRAWER_TOP} title="Shapes" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.shapes} left={drawerAnchor.left} top={drawerAnchor.top} title="Shapes" onClose={() => setDrawer(null)}>
           <div className="grid grid-cols-5 gap-1.5">
             {SHAPE_KINDS.map(({ kind, label }) => (
               <button
@@ -846,7 +989,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'text' && (
-        <Drawer width={DRAWER_WIDTH.text} left={stripAnchor} top={STRIP_DRAWER_TOP} title="Text box" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.text} left={drawerAnchor.left} top={drawerAnchor.top} title="Text box" onClose={() => setDrawer(null)}>
           <p className="r-sec">Size</p>
           <div className="flex items-center gap-1.5 px-0.5">
             {TEXT_SIZES.map((s, i) => (
@@ -869,7 +1012,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'highlighter' && (
-        <Drawer width={DRAWER_WIDTH.highlighter} left={stripAnchor} top={STRIP_DRAWER_TOP} title="Highlighter" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.highlighter} left={drawerAnchor.left} top={drawerAnchor.top} title="Highlighter" onClose={() => setDrawer(null)}>
           <ColorRow
             colors={HL_COLORS}
             active={prefs.hlColor}
@@ -1010,8 +1153,8 @@ function Drawer({
     )
   return (
     <div
-      className="r-drawer max-sm:!fixed max-sm:!left-1/2 max-sm:!top-auto max-sm:!bottom-3 max-sm:!z-[80] max-sm:!max-h-[70dvh] max-sm:!overflow-y-auto max-sm:!w-[min(94vw,420px)] max-sm:-translate-x-1/2"
-      style={{ width, left, top }}
+      className="r-drawer !fixed !z-[90] !max-w-[calc(100vw-16px)] !max-h-[min(70dvh,520px)] !overflow-y-auto"
+      style={{ width: Math.min(width, window.innerWidth - 16), left, top, position: 'fixed' }}
       role="dialog"
       aria-label={`${title} settings`}
     >
@@ -1048,7 +1191,7 @@ function ToolButton({
   chevron = false,
   activeOverride,
   anchor,
-  prominent,
+  orientation = 'horizontal',
 }: {
   active?: boolean
   disabled?: boolean
@@ -1060,7 +1203,7 @@ function ToolButton({
   chevron?: boolean
   activeOverride?: boolean
   anchor?: string
-  prominent?: boolean
+  orientation?: DockOrientation
 }) {
   const isActive = activeOverride ?? active
   return (
@@ -1072,16 +1215,18 @@ function ToolButton({
       aria-pressed={isActive}
       aria-label={label}
       title={title}
-      className="r-toolbtn shrink-0"
-      data-variant={prominent ? 'primary' : undefined}
+      className="group flex h-[66px] w-[64px] shrink-0 flex-col items-center justify-center gap-1 rounded-full text-[var(--r-muted)] transition-colors hover:text-[var(--r-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--r-accent)] disabled:cursor-not-allowed disabled:opacity-30"
       data-active={isActive ? 'true' : 'false'}
       data-anchor={anchor}
+      data-orientation={orientation}
     >
-      {children}
-      <span className="hidden text-[11.5px] font-semibold sm:inline">{label}</span>
-      {chevron && (
-        <ChevronUp size={9} className="-mr-0.5 opacity-70" aria-hidden="true" />
-      )}
+      <span className={`relative flex h-9 w-9 items-center justify-center gap-1.5 rounded-full transition-colors ${isActive ? 'bg-[var(--r-accent)] text-[var(--r-accent-ink)]' : 'text-[var(--r-text)] group-hover:bg-[var(--r-panel-hi)]'}`}>
+        {children}
+        {chevron && <ChevronUp size={9} className="absolute -right-1 -top-0.5 opacity-55" aria-hidden="true" />}
+      </span>
+      <span className={`max-w-[62px] truncate text-[10px] font-semibold leading-none tracking-[0.01em] ${isActive ? 'text-[var(--r-text)]' : 'text-[var(--r-muted)]'}`}>
+        {label}
+      </span>
     </button>
   )
 }
