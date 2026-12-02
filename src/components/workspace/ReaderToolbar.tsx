@@ -187,10 +187,10 @@ const ReaderToolbar = memo(function ReaderToolbar({
   })
   const [moreOpen, setMoreOpen] = useState(false)
   const [dockLayout, setDockLayout] = useState<DockLayout>(() => {
-    const width = typeof window === 'undefined' ? 680 : Math.min(680, window.innerWidth - 24)
+    const width = typeof window === 'undefined' ? 560 : Math.min(560, window.innerWidth - 24)
     const fallback: DockLayout = {
       x: typeof window === 'undefined' ? 12 : Math.max(12, (window.innerWidth - width) / 2),
-      y: 122,
+      y: 166,
       orientation: 'horizontal',
       dockedTop: true,
     }
