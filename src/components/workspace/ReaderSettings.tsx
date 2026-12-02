@@ -21,7 +21,6 @@
 import type { ReaderPrefs } from '@/lib/annotate/types'
 import { FIT_ZOOM_INDEX, ZOOM_STEPS, defaultZoomIndex } from '@/lib/annotate/types'
 import {
-  Check,
   FileStack,
   Hand,
   Info,
@@ -30,9 +29,7 @@ import {
   Minus,
   Monitor,
   Moon,
-  PenTool,
   Plus,
-  Settings,
   Sun,
   X,
 } from 'lucide-react'
