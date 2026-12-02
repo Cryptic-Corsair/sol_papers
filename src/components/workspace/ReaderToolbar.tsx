@@ -227,7 +227,10 @@ const ReaderToolbar = memo(function ReaderToolbar({
 
   // A drawer opened from a tool that disappears must not linger.
   useEffect(() => {
-    if ((!annotating || !extraOpen) && (drawer === 'shapes' || drawer === 'text' || drawer === 'highlighter' || drawer === 'clear')) {
+    if (
+      !annotating ||
+      (!extraOpen && (drawer === 'shapes' || drawer === 'text' || drawer === 'highlighter' || drawer === 'clear'))
+    ) {
       setDrawer(null)
     }
   }, [annotating, extraOpen, drawer, setDrawer])
@@ -332,6 +335,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
   const startDockDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.preventDefault()
     e.stopPropagation()
+    setDrawer(null)
     e.currentTarget.setPointerCapture(e.pointerId)
     dragRef.current = {
       pointerId: e.pointerId,
@@ -380,6 +384,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
   }
 
   const toggleDockOrientation = () => {
+    setDrawer(null)
     setDockLayout((current) => {
       if (current.orientation === 'horizontal') {
         return {
