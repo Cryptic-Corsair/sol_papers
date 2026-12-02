@@ -73,3 +73,10 @@ __pycache__/
 
 # raw Edexcel downloads kept under canonical names only
 work/sources/cand_*
+
+# scratch, uploads and audit snapshots: never part of the deployed site
+/work/
+/upload/
+/tool-results/
+/repo-export/
+/.sync-backup/
