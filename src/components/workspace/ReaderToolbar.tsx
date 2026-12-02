@@ -37,8 +37,6 @@ import {
   Redo2,
   Ruler,
   RotateCw,
-  Search,
-  Settings,
   Shapes,
   Trash2,
   Type,
