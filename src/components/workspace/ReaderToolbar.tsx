@@ -224,6 +224,8 @@ const ReaderToolbar = memo(function ReaderToolbar({
   // The dock and its drawers use viewport coordinates, allowing the dock to
   // float freely while the PDF itself scrolls underneath it.
   const dockRef = useRef<HTMLDivElement>(null)
+  const toolbarRootRef = useRef<HTMLDivElement>(null)
+  const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
   const stripRef = useRef<HTMLDivElement>(null)
   const [drawerAnchor, setDrawerAnchor] = useState({ left: 8, top: 156 })
 
@@ -236,6 +238,13 @@ const ReaderToolbar = memo(function ReaderToolbar({
       setDrawer(null)
     }
   }, [annotating, extraOpen, drawer, setDrawer])
+
+  useEffect(() => {
+    const resolvePortalRoot = () => setPortalRoot(document.fullscreenElement ?? document.body)
+    resolvePortalRoot()
+    document.addEventListener('fullscreenchange', resolvePortalRoot)
+    return () => document.removeEventListener('fullscreenchange', resolvePortalRoot)
+  }, [])
 
   useEffect(() => {
     try {
@@ -339,26 +348,30 @@ const ReaderToolbar = memo(function ReaderToolbar({
     showDrawer(itsDrawer, key, itsDrawer === 'pen' ? (tool === 'pen2' ? 2 : 1) : undefined)
   }
 
+  const dockSize = () => dockLayout.orientation === 'horizontal'
+    ? { width: dockLayout.dockedTop ? window.innerWidth : Math.min(560, window.innerWidth - 24), height: 58 }
+    : { width: 64, height: Math.min(640, window.innerHeight * 0.78) }
+
   const startDockDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.preventDefault()
     e.stopPropagation()
     setDrawer(null)
     setMoreOpen(false)
+    const rect = dockRef.current?.getBoundingClientRect()
     e.currentTarget.setPointerCapture(e.pointerId)
     dragRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      originX: dockLayout.x,
-      originY: dockLayout.y,
+      originX: rect?.left ?? dockLayout.x,
+      originY: rect?.top ?? dockLayout.y,
     }
   }
 
   const moveDockDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
     const drag = dragRef.current
     if (!drag || drag.pointerId !== e.pointerId) return
-    const width = dockLayout.orientation === 'horizontal' ? Math.min(680, window.innerWidth - 24) : 88
-    const height = dockLayout.orientation === 'horizontal' ? 84 : Math.min(640, window.innerHeight * 0.78)
+    const { width, height } = dockSize()
     const x = Math.max(12, Math.min(drag.originX + e.clientX - drag.startX, window.innerWidth - width - 12))
     const y = Math.max(12, Math.min(drag.originY + e.clientY - drag.startY, window.innerHeight - height - 12))
     setDockLayout((current) => ({ ...current, x, y, dockedTop: false }))
@@ -367,20 +380,23 @@ const ReaderToolbar = memo(function ReaderToolbar({
   const endDockDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
     const drag = dragRef.current
     if (!drag || drag.pointerId !== e.pointerId) return
+    const finalX = drag.originX + e.clientX - drag.startX
+    const finalY = drag.originY + e.clientY - drag.startY
     dragRef.current = null
-    const width = dockLayout.orientation === 'horizontal' ? Math.min(680, window.innerWidth - 24) : 88
+    const { width } = dockSize()
     let next = { ...dockLayout }
-    if (dockLayout.orientation === 'horizontal' && dockLayout.y <= 184) {
-      next = {
-        ...next,
-        x: 0,
-        y: 166,
-        dockedTop: true,
-      }
+    const readerBottom = toolbarRootRef.current?.getBoundingClientRect().bottom ?? 166
+    if (dockLayout.orientation === 'horizontal' && finalY <= readerBottom + 48) {
+      next = { ...next, x: 0, y: readerBottom, dockedTop: true }
     } else if (dockLayout.orientation === 'vertical') {
-      const nearLeft = dockLayout.x < 120
-      const nearRight = dockLayout.x > window.innerWidth - 120
-      if (nearLeft || nearRight) next.x = nearLeft ? 12 : window.innerWidth - width - 12
+      const nearLeft = finalX < 120
+      const nearRight = finalX > window.innerWidth - 120
+      next.x = nearLeft ? 12 : nearRight ? window.innerWidth - width - 12 : Math.max(12, Math.min(finalX, window.innerWidth - width - 12))
+      next.y = Math.max(12, Math.min(finalY, window.innerHeight - dockSize().height - 12))
+      next.dockedTop = false
+    } else {
+      next.x = Math.max(12, Math.min(finalX, window.innerWidth - width - 12))
+      next.y = Math.max(12, Math.min(finalY, window.innerHeight - 58 - 12))
       next.dockedTop = false
     }
     setDockLayout(next)
@@ -422,7 +438,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
   }
 
   return (
-    <div className="relative z-40 shrink-0 bg-[var(--r-chrome-2)]">
+    <div ref={toolbarRootRef} className="relative z-40 shrink-0 bg-[var(--r-chrome-2)]">
       {/* ================================================ row 2 — permanent */}
       <div
         className="rail-scroll relative flex h-[46px] items-center gap-1.5 overflow-x-auto border-b border-[var(--r-border)] px-2 sm:px-3"
@@ -574,13 +590,13 @@ const ReaderToolbar = memo(function ReaderToolbar({
 
       {/* The dock is portalled to the document body so fixed viewport coordinates
           are not offset by transformed reader/page ancestors. */}
-      {annotating && createPortal((
+      {annotating && portalRoot && createPortal((
         <div
           ref={dockRef}
           data-orientation={dockLayout.orientation}
           data-docked-top={dockLayout.dockedTop ? 'true' : 'false'}
           className={`fixed z-[70] flex items-center border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_10px_30px_rgba(0,0,0,0.2)] transition-[border-radius,width,height] duration-200 ${dockLayout.orientation === 'vertical' ? 'max-h-[78dvh] w-[64px] flex-col rounded-[22px] p-1' : dockLayout.dockedTop ? 'h-[58px] w-screen flex-row rounded-b-[14px] border-x-0 border-t-0 px-3 py-1' : 'h-[58px] w-[min(560px,calc(100vw-24px))] flex-row rounded-full px-2 py-1'}`}
-          style={{ left: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? 0 : dockLayout.x, top: dockLayout.y }}
+          style={{ left: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? 0 : dockLayout.x, top: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? (toolbarRootRef.current?.getBoundingClientRect().bottom ?? dockLayout.y) : dockLayout.y }}
         >
           <button
             type="button"
@@ -781,7 +797,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
             )}
           </div>
         </div>
-      ), document.body)}
+      ), portalRoot)}
 
       {/* ======================================================== drawers */}
       {drawer === 'pen' && (
