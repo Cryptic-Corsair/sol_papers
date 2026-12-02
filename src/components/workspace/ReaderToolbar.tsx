@@ -129,10 +129,6 @@ interface ReaderToolbarProps {
   zoomPct: number
   onZoomStep: (delta: number) => void
   onZoomReset: () => void
-  searchOpen: boolean
-  onSearchToggle: () => void
-  settingsOpen: boolean
-  onSettingsToggle: () => void
   drawer: ToolDrawer
   setDrawer: (d: ToolDrawer) => void
   onDownload: () => void
@@ -155,10 +151,6 @@ const ReaderToolbar = memo(function ReaderToolbar({
   zoomPct,
   onZoomStep,
   onZoomReset,
-  searchOpen,
-  onSearchToggle,
-  settingsOpen,
-  onSettingsToggle,
   drawer,
   setDrawer,
   onDownload,
@@ -441,30 +433,6 @@ const ReaderToolbar = memo(function ReaderToolbar({
       {/* ================================================ row 2 — permanent */}
       <div className="rail-scroll relative flex h-[50px] w-full min-w-0 items-center overflow-x-auto border-b border-[var(--r-border)] px-3 sm:px-4">
         <div className="flex min-w-max shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={onSettingsToggle}
-            aria-pressed={settingsOpen}
-            aria-haspopup="dialog"
-            aria-label="Reader settings"
-            title="Settings"
-            className="r-ibtn !h-9 !w-9 !shrink-0 !rounded-xl"
-            data-active={settingsOpen ? 'true' : 'false'}
-          >
-            <Settings size={17} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={onSearchToggle}
-            aria-pressed={searchOpen}
-            aria-label="Search in document"
-            title="Search (Ctrl/Cmd+F)"
-            className="r-ibtn !h-9 !w-9 !shrink-0 !rounded-xl"
-            data-active={searchOpen ? 'true' : 'false'}
-          >
-            <Search size={17} aria-hidden="true" />
-          </button>
-          <span className="mx-1 h-6 w-px shrink-0 bg-[var(--r-border)]" aria-hidden="true" />
           <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)]/45 px-1 py-0.5" role="group" aria-label="Zoom controls">
             <button type="button" onClick={() => onZoomStep(-1)} disabled={zoomIndex === 0} aria-label="Zoom out" title="Zoom out (−)" className="r-ibtn !h-8 !w-8 !min-w-8 !rounded-lg !px-0">
               <Minus size={15} aria-hidden="true" />
