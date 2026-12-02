@@ -703,6 +703,45 @@
   pointer-events: none;
 }
 
+
+/* Main annotation instruments: a clearer, consistent control group.
+   Scoped to the four tools in the permanent toolbar row. */
+.r-toolbtn[data-variant='primary'] {
+  height: 42px;
+  min-width: 94px;
+  padding: 0 12px;
+  gap: 8px;
+  border-radius: 13px;
+  border-color: var(--r-border-hi);
+  background: var(--r-panel);
+  color: var(--r-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.paper-reader .r-toolbtn[data-variant='primary']:hover {
+  background: var(--r-panel-hi);
+  border-color: var(--r-border-hi);
+}
+.paper-reader .r-toolbtn[data-variant='primary'][data-active='true'] {
+  background: var(--r-accent);
+  border-color: var(--r-accent);
+  color: var(--r-accent-ink);
+  box-shadow: none;
+}
+.r-toolbtn[data-variant='primary'] > svg {
+  flex: 0 0 auto;
+}
+.r-toolbtn[data-variant='primary'] > span {
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .r-toolbtn[data-variant='primary'] {
+    min-width: 42px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+}
+
 .r-drawer {
   position: absolute;
   top: calc(100% + 8px);
