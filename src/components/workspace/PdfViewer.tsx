@@ -776,6 +776,16 @@ export function PdfViewer({
     return () => host.removeEventListener('wheel', onWheel)
   }, [status, stepZoom])
 
+  /** Download the active question paper. Solved papers intentionally have no download action. */
+  const downloadDoc = useCallback(() => {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = url.split('/').pop() || 'question-paper.pdf'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+  }, [url])
+
   /** Print the active document through a hidden iframe (no download). */
   const printDoc = useCallback(() => {
     setPrintBusy(true)
@@ -911,6 +921,7 @@ export function PdfViewer({
           }
         }}
         onPrint={printDoc}
+        onDownload={downloadDoc}
         printBusy={printBusy}
       />
 
