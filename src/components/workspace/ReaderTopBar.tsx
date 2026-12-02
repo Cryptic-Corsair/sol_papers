@@ -35,6 +35,7 @@ interface ReaderTopBarProps {
   settingsOpen: boolean
   onSettingsToggle: () => void
   settingsButtonRef: RefObject<HTMLButtonElement | null>
+  searchButtonRef: RefObject<HTMLButtonElement | null>
 }
 
 export function ReaderTopBar({
@@ -48,6 +49,7 @@ export function ReaderTopBar({
   settingsOpen,
   onSettingsToggle,
   settingsButtonRef,
+  searchButtonRef,
 }: ReaderTopBarProps) {
   const n = paperNumber(paper.code)
   return (
@@ -77,6 +79,7 @@ export function ReaderTopBar({
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <button
+          ref={searchButtonRef}
           type="button"
           onClick={onSearchToggle}
           aria-pressed={searchOpen}
