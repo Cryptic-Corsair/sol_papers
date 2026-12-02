@@ -908,7 +908,14 @@ export function PdfViewer({
         onZoomStep={stepZoom}
         onZoomReset={resetZoom}
         drawer={drawer}
-        setDrawer={setDrawer}
+        setDrawer={(nextDrawer) => {
+          setDrawer(nextDrawer)
+          if (nextDrawer) {
+            setSearchOpen(false)
+            setSettingsPanel(null)
+            setLibOpen(false)
+          }
+        }}
         onDownload={downloadDoc}
         onPrint={printDoc}
         printBusy={printBusy}
