@@ -109,7 +109,7 @@ export function ReaderSearch({ open, onClose, doc, numPages, onJump }: ReaderSea
 
   return (
     <div
-      className="absolute right-2 top-[120px] z-50 flex max-h-[min(62dvh,520px)] w-[min(88vw,360px)] flex-col overflow-hidden rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] shadow-[0_18px_50px_-12px_rgba(0,0,0,0.55)] sm:top-[130px] max-sm:!fixed max-sm:!left-1/2 max-sm:!right-auto max-sm:!top-auto max-sm:!bottom-3 max-sm:!z-[80] max-sm:!max-h-[62dvh] max-sm:!w-[min(94vw,420px)] max-sm:-translate-x-1/2"
+      className="fixed right-3 top-[174px] z-[110] flex max-h-[min(62dvh,520px)] w-[min(88vw,360px)] flex-col overflow-hidden rounded-2xl border border-[var(--r-border-hi)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-[0_22px_64px_rgba(0,0,0,.34)] max-sm:left-1/2 max-sm:right-auto max-sm:top-auto max-sm:bottom-3 max-sm:w-[min(94vw,420px)] max-sm:-translate-x-1/2"
       role="dialog"
       aria-label="Search in document"
     >
