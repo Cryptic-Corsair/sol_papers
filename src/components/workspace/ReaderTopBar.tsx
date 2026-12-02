@@ -12,7 +12,7 @@
  * voice of this reader.
  */
 
-import { Library, Maximize2, Minimize2, X } from 'lucide-react'
+import { Library, Maximize2, Minimize2, Search, Settings, X } from 'lucide-react'
 import type { Paper } from '@/lib/papers'
 
 /** "WPH11/01" → 1, so the title can read `WPH11/01 · October 2023 · Paper 1`. */
@@ -29,6 +29,10 @@ interface ReaderTopBarProps {
   onToggleFocus: () => void
   onClose: () => void
   onOpenLibrary: () => void
+  searchOpen: boolean
+  onSearchToggle: () => void
+  settingsOpen: boolean
+  onSettingsToggle: () => void
 }
 
 export function ReaderTopBar({
@@ -37,6 +41,10 @@ export function ReaderTopBar({
   onToggleFocus,
   onClose,
   onOpenLibrary,
+  searchOpen,
+  onSearchToggle,
+  settingsOpen,
+  onSettingsToggle,
 }: ReaderTopBarProps) {
   const n = paperNumber(paper.code)
   return (
@@ -64,7 +72,31 @@ export function ReaderTopBar({
         </p>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          onClick={onSearchToggle}
+          aria-pressed={searchOpen}
+          aria-label="Search in document"
+          title="Search (Ctrl/Cmd+F)"
+          className="r-cbtn shrink-0"
+          data-active={searchOpen ? 'true' : 'false'}
+        >
+          <Search size={18} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={onSettingsToggle}
+          aria-pressed={settingsOpen}
+          aria-haspopup="dialog"
+          aria-label="Reader settings"
+          title="Settings"
+          className="r-cbtn shrink-0"
+          data-active={settingsOpen ? 'true' : 'false'}
+        >
+          <Settings size={18} aria-hidden="true" />
+        </button>
+        <span className="mx-1 h-7 w-px bg-[var(--r-border)]" aria-hidden="true" />
         <button
           type="button"
           onClick={onToggleFocus}
