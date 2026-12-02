@@ -16,14 +16,12 @@
  * are pixel-identical in both modes — the swap is instant, and the ink on
  * top is shared, so annotations survive every switch.
  *
- * Chrome layout (the original two-row design):
- * - Row 1 — the document: library, paper identity, full screen, exit.
- * - Row 2 — the practice bar, permanent: Blank/Solved, the Annotate gate
- *   (the pen/eraser/lasso instruments appear in this same row), search,
- *   settings and zoom. The opt-in tool strip
- *   (undo/redo/clear, shapes/text/highlighter, outputs) folds in beneath
- *   row 2 only when asked — the reader never grows past two rows by
- *   default.
+ * Chrome layout:
+ * - Row 1 — the document: library, paper identity, search, settings,
+ *   full screen and exit.
+ * - Row 2 — paper identity, Blank/Solved, Annotate and zoom. There is no
+ *   page indicator or page navigator in this control row.
+ * - Annotation tools live in their own movable dock.
  *
  * Zoom opens at the responsive default (70% on tablets and larger
  * screens, fit width on phones); pinch and (Ctrl+)wheel gestures
@@ -894,6 +892,7 @@ export function PdfViewer({
       {/* row 2 — paper mode, zoom and the Annotate gate. Search and
           reader settings live in the document top bar. */}
       <ReaderToolbar
+        paperLabel={`${paper.code} · ${paper.session}`}
         mode={mode}
         blankReady={blankReady}
         onModeChange={onModeChange ?? (() => {})}
