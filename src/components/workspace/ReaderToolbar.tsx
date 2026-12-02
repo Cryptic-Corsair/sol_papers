@@ -349,7 +349,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
   }
 
   const dockSize = () => dockLayout.orientation === 'horizontal'
-    ? { width: dockLayout.dockedTop ? window.innerWidth : Math.min(560, window.innerWidth - 24), height: 58 }
+    ? { width: Math.min(560, window.innerWidth - 24), height: 58 }
     : { width: 64, height: Math.min(640, window.innerHeight * 0.78) }
 
   const startDockDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -420,12 +420,12 @@ const ReaderToolbar = memo(function ReaderToolbar({
           dockedTop: false,
         }
       }
-      const width = Math.min(680, window.innerWidth - 24)
+      const width = Math.min(560, window.innerWidth - 24)
       return {
         ...current,
         orientation: 'horizontal',
         x: Math.max(12, (window.innerWidth - width) / 2),
-        y: Math.max(116, Math.min(current.y, window.innerHeight - 100)),
+        y: Math.max(12, Math.min(current.y, window.innerHeight - 70)),
         dockedTop: false,
       }
     })
