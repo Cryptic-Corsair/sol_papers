@@ -3,8 +3,8 @@
 /*
  * Reader controls and a separate floating annotation dock.
  *
- * The permanent reader row keeps Blank/Solved, page navigation, search,
- * settings and zoom. While annotating, a single capsule dock floats above the
+ * The permanent reader row keeps Blank/Solved, search, settings and zoom.
+ * While annotating, a single capsule dock floats above the
  * paper. Its first five tools are always present; expanding reveals the
  * secondary tools in the same horizontally-scrollable rail.
  *
