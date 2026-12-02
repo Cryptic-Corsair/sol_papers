@@ -324,6 +324,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
               onClick={() => toolTap('pen', 'pen')}
               onDoubleClick={() => toolDoubleTap('pen')}
               title="Pen 1 (P) — tap again for its color and nib"
+              prominent
               label="Pen 1"
             >
               <Pencil size={17} aria-hidden="true" />
@@ -347,6 +348,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
                 toolDoubleTap('pen')
               }}
               title="Pen 2 (B) — a second favourite nib"
+              prominent
               label="Pen 2"
             >
               <PenIcon size={17} aria-hidden="true" />
@@ -362,6 +364,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
               onClick={() => toolTap('eraser', 'eraser')}
               onDoubleClick={() => toolDoubleTap('eraser')}
               title="Eraser (E) — tap again for the mode"
+              prominent
               label="Eraser"
             >
               <Eraser size={17} aria-hidden="true" />
@@ -371,6 +374,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
               anchor="lasso"
               onClick={() => pickTool('lasso')}
               title="Lasso (L) — circle marks to capture, drag inside to move"
+              prominent
               label="Lasso"
             >
               <Lasso size={17} aria-hidden="true" />
@@ -1055,6 +1059,7 @@ function ToolButton({
   chevron?: boolean
   activeOverride?: boolean
   anchor?: string
+  prominent?: boolean
 }) {
   const isActive = activeOverride ?? active
   return (
@@ -1067,6 +1072,7 @@ function ToolButton({
       aria-label={label}
       title={title}
       className="r-toolbtn shrink-0"
+      data-variant={prominent ? 'primary' : undefined}
       data-active={isActive ? 'true' : 'false'}
       data-anchor={anchor}
     >
