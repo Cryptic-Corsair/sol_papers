@@ -113,6 +113,7 @@ const SAVE_TEXT: Record<SaveState, string> = {
 }
 
 interface ReaderToolbarProps {
+  paperLabel: string
   mode: ViewerMode
   blankReady: boolean
   onModeChange: (mode: ViewerMode) => void
@@ -136,6 +137,7 @@ interface ReaderToolbarProps {
 }
 
 const ReaderToolbar = memo(function ReaderToolbar({
+  paperLabel,
   mode,
   blankReady,
   onModeChange,
@@ -430,29 +432,20 @@ const ReaderToolbar = memo(function ReaderToolbar({
   return (
     <div ref={toolbarRootRef} className="relative z-40 shrink-0 bg-[var(--r-chrome-2)]">
       {/* ================================================ row 2 — permanent */}
-      <div className="rail-scroll relative flex h-[50px] w-full min-w-0 items-center overflow-x-auto border-b border-[var(--r-border)] px-3 sm:px-4">
-        <div className="flex min-w-max shrink-0 items-center gap-1">
-          <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)]/45 px-1 py-0.5" role="group" aria-label="Zoom controls">
-            <button type="button" onClick={() => onZoomStep(-1)} disabled={zoomIndex === 0} aria-label="Zoom out" title="Zoom out (−)" className="r-ibtn !h-8 !w-8 !min-w-8 !rounded-lg !px-0">
-              <Minus size={15} aria-hidden="true" />
-            </button>
-            <button type="button" onClick={onZoomReset} aria-label="Reset zoom" title="Reset zoom (0)" className="min-w-[48px] px-1 text-center font-mono text-[11.5px] tabular-nums text-[var(--r-muted)] transition hover:text-[var(--r-text)]">
-              {zoomPct}%
-            </button>
-            <button type="button" onClick={() => onZoomStep(1)} disabled={zoomIndex >= ZOOM_STEPS.length - 1} aria-label="Zoom in" title="Zoom in (+)" className="r-ibtn !h-8 !w-8 !min-w-8 !rounded-lg !px-0">
-              <Plus size={15} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
+      <div className="rail-scroll flex h-[60px] w-full min-w-0 items-center gap-3 overflow-x-auto border-b border-[var(--r-border)] px-4 sm:h-[64px] sm:gap-5 sm:px-7">
+        <p
+          className="min-w-0 max-w-[34vw] shrink truncate font-mono text-[11px] font-medium tracking-[0.035em] text-[var(--r-muted)] sm:max-w-[260px] sm:text-[12px]"
+          title={paperLabel}
+        >
+          {paperLabel}
+        </p>
 
-        <span className="w-5 shrink-0 sm:w-7" aria-hidden="true" />
+        <span className="h-7 w-px shrink-0 bg-[var(--r-border)]" aria-hidden="true" />
 
-        <span className="flex shrink-0 items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)]/70 p-0.5" role="group" aria-label="Switch between the blank question paper and the solved paper">
+        <span className="flex shrink-0 items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)]/55 p-[3px]" role="group" aria-label="Switch between the blank question paper and the solved paper">
           <ModePill active={mode === 'blank'} disabled={!blankReady} loading={!blankReady} onClick={() => onModeChange('blank')} label="Blank" />
           <ModePill active={mode === 'solved'} onClick={() => onModeChange('solved')} label="Solved" />
         </span>
-
-        <span className="min-w-4 flex-1" aria-hidden="true" />
 
         <button
           type="button"
@@ -460,12 +453,26 @@ const ReaderToolbar = memo(function ReaderToolbar({
           aria-pressed={annotating}
           aria-label={annotating ? 'Leave annotate mode' : 'Enter annotate mode'}
           title={annotating ? 'Leave annotate mode (A)' : 'Annotate this paper (A)'}
-          className="r-ibtn !h-[36px] !shrink-0 !rounded-full !px-3 font-display text-[12px] font-semibold sm:!px-4"
+          className="r-ibtn !h-[38px] !shrink-0 !rounded-full !px-4 font-display text-[12px] font-semibold tracking-[0.015em] sm:!px-5"
           data-active={annotating ? 'true' : 'false'}
         >
           <PenLine size={16} aria-hidden="true" />
           <span>{annotating ? 'Annotating' : 'Annotate'}</span>
         </button>
+
+        <span className="min-w-4 flex-1" aria-hidden="true" />
+
+        <div className="flex shrink-0 items-center gap-1.5" role="group" aria-label="Zoom controls">
+          <button type="button" onClick={() => onZoomStep(-1)} disabled={zoomIndex === 0} aria-label="Zoom out" title="Zoom out (−)" className="r-ibtn !h-9 !w-9 !min-w-9 !rounded-full !px-0">
+            <Minus size={16} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={onZoomReset} aria-label="Reset zoom" title="Reset zoom (0)" className="min-w-[48px] px-1 text-center font-mono text-[12px] tabular-nums text-[var(--r-muted)] transition hover:text-[var(--r-text)]">
+            {zoomPct}%
+          </button>
+          <button type="button" onClick={() => onZoomStep(1)} disabled={zoomIndex >= ZOOM_STEPS.length - 1} aria-label="Zoom in" title="Zoom in (+)" className="r-ibtn !h-9 !w-9 !min-w-9 !rounded-full !px-0">
+            <Plus size={16} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       {/* The dock is portalled to the document body so fixed viewport coordinates
