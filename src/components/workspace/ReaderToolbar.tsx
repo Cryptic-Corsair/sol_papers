@@ -18,9 +18,10 @@
  * drawers, and the existing annotation engine remains unchanged.
  */
 
-import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  ArrowUpToLine,
   ChevronUp,
   Download,
   Eraser,
@@ -30,6 +31,7 @@ import {
   Lasso,
   Minus,
   MoreHorizontal,
+  Move,
   Pen as PenIcon,
   Pencil,
   PenLine,
@@ -170,6 +172,11 @@ const ReaderToolbar = memo(function ReaderToolbar({
     }
   })
   const [moreOpen, setMoreOpen] = useState(false)
+  // Which way the More menu unfolds — decided at open time from the room the
+  // viewport actually has, so the menu can never be clipped off-screen.
+  const [moreDir, setMoreDir] = useState<'down' | 'up'>('down')
+  const moreBtnRef = useRef<HTMLButtonElement>(null)
+  const moreMenuRef = useRef<HTMLDivElement>(null)
   const [dockLayout, setDockLayout] = useState<DockLayout>(() => {
     const width = typeof window === 'undefined' ? 560 : Math.min(560, window.innerWidth - 24)
     const fallback: DockLayout = {
@@ -192,6 +199,15 @@ const ReaderToolbar = memo(function ReaderToolbar({
     }
   })
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // The More menu belongs to the annotating dock: when annotate switches off,
+  // drop it, so re-entering annotate never resumes a stale open menu. The
+  // render-phase reset is the React-sanctioned adjust-state-on-props-change
+  // pattern and runs only when the prop actually moved.
+  const [wasAnnotating, setWasAnnotating] = useState(annotating)
+  if (wasAnnotating !== annotating) {
+    setWasAnnotating(annotating)
+    if (!annotating) setMoreOpen(false)
+  }
   const dragRef = useRef<{
     pointerId: number
     startX: number
@@ -251,6 +267,36 @@ const ReaderToolbar = memo(function ReaderToolbar({
     }
   }, [dockLayout])
 
+  // The More menu closes on Escape and on any pointer press outside it (the
+  // toggle button itself counts as inside, so it keeps its toggle behavior).
+  // Escape runs on window capture and stops there: closing a menu must not
+  // also walk the reader's Escape ladder, which would otherwise exit annotate
+  // mode straight after the menu closed.
+  useEffect(() => {
+    if (!moreOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        setMoreOpen(false)
+        moreBtnRef.current?.focus()
+      }
+    }
+    const onPointerDown = (e: PointerEvent) => {
+      const t = e.target as Node | null
+      if (!t) return
+      if (moreMenuRef.current?.contains(t)) return
+      if (moreBtnRef.current?.contains(t)) return
+      setMoreOpen(false)
+    }
+    window.addEventListener('keydown', onKey, true)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+    }
+  }, [moreOpen])
+
   useEffect(() => {
     const onResize = () => {
       setDockLayout((current) => {
@@ -262,7 +308,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
             ? 0
             : Math.max(12, Math.min(current.x, window.innerWidth - width - 12)),
           y: current.dockedTop && current.orientation === 'horizontal'
-            ? 166
+            ? (toolbarRootRef.current?.getBoundingClientRect().bottom ?? 166)
             : Math.max(12, Math.min(current.y, window.innerHeight - height - 12)),
         }
       })
@@ -270,6 +316,46 @@ const ReaderToolbar = memo(function ReaderToolbar({
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
+
+  // A dock parked on the deck stays glued to it: the deck's bottom edge moves
+  // whenever the top bar (row 1) or the deck (row 2) changes height — font
+  // swap, rotation, content — so observe BOTH rows instead of guessing a
+  // constant. This also re-snaps layouts saved by older builds, whose parked
+  // y was hardcoded and drifted away from the deck.
+  useLayoutEffect(() => {
+    if (!dockLayout.dockedTop || dockLayout.orientation !== 'horizontal') return
+    const snap = () => {
+      const bottom = toolbarRootRef.current?.getBoundingClientRect().bottom
+      if (bottom == null || !Number.isFinite(bottom)) return
+      setDockLayout((cur) =>
+        cur.dockedTop && cur.orientation === 'horizontal' && Math.abs(cur.y - bottom) > 0.5
+          ? { ...cur, y: bottom }
+          : cur,
+      )
+    }
+    snap()
+    const frame = requestAnimationFrame(snap)
+    const root = toolbarRootRef.current
+    if (!root) return
+    // Row 1 sits directly above the deck; watching it catches top-bar height
+    // changes that leave the deck's own size untouched.
+    const observed: Element[] = [root]
+    const rowAbove = root.previousElementSibling
+    if (rowAbove) observed.push(rowAbove)
+    const observers = observed.map((el) => {
+      const observer = new ResizeObserver(snap)
+      observer.observe(el)
+      return observer
+    })
+    // Late font swaps reshape the top bar without resizing either row node.
+    document.fonts?.ready.then(snap).catch(() => {})
+    window.addEventListener('resize', snap)
+    return () => {
+      cancelAnimationFrame(frame)
+      observers.forEach((observer) => observer.disconnect())
+      window.removeEventListener('resize', snap)
+    }
+  }, [dockLayout.dockedTop, dockLayout.orientation])
 
   const toggleExtra = () => {
     setExtraOpen((v) => {
@@ -307,8 +393,27 @@ const ReaderToolbar = memo(function ReaderToolbar({
   ) => {
     if (d === 'pen') setPenTab(penIndex ?? (prefs.tool === 'pen2' ? 2 : 1))
     if (d === 'clear') setConfirmClearAll(false)
+    setMoreOpen(false)
     setDrawerAnchor(anchorFor(anchorKey, DRAWER_WIDTH[d]))
     setDrawer(d)
+  }
+
+  /** Open the More menu, choosing the unfold direction from the room the
+   *  viewport actually has around the button — it is never clipped. */
+  const openMore = () => {
+    const rect = moreBtnRef.current?.getBoundingClientRect()
+    if (rect) {
+      if (dockLayout.orientation === 'vertical') setMoreDir(rect.top - 220 < 8 ? 'down' : 'up')
+      else setMoreDir(rect.bottom + 220 > window.innerHeight - 8 ? 'up' : 'down')
+    }
+    setMoreOpen((v) => !v)
+  }
+
+  /** Park the dock back on the deck, flush under the toolbar row. */
+  const reattachToDeck = () => {
+    const bottom = toolbarRootRef.current?.getBoundingClientRect().bottom ?? 166
+    setDockLayout({ ...dockLayout, orientation: 'horizontal', x: 0, y: bottom, dockedTop: true })
+    setMoreOpen(false)
   }
 
   const openDrawer = (d: Exclude<ToolDrawer, null>) => {
@@ -327,23 +432,21 @@ const ReaderToolbar = memo(function ReaderToolbar({
   }
 
   const pickTool = (tool: ToolId) => {
-    setPrefs({ tool, inputMode: 'any' })
+    // Deliberately does NOT touch inputMode: stylus-only is an explicit mode
+    // the user switched on, and choosing a tool must not silently undo it.
+    setPrefs({ tool })
     setDrawer(null)
   }
 
-  /** Selecting a drawing instrument exits Hand mode; tapping the same tool
-   *  again opens its settings drawer. */
+  /** Selecting a drawing instrument; tapping the same tool again opens its
+   *  settings drawer. */
   const toolTap = (tool: ToolId, itsDrawer: Exclude<ToolDrawer, null>) => {
-    if (prefs.inputMode === 'stylus') {
-      pickTool(tool)
-      return
-    }
     if (prefs.tool === tool) openDrawer(itsDrawer)
     else pickTool(tool)
   }
 
   const toolDoubleTap = (itsDrawer: Exclude<ToolDrawer, null>, tool: ToolId) => {
-    setPrefs({ tool, inputMode: 'any' })
+    setPrefs({ tool })
     const key = itsDrawer === 'pen' ? (tool === 'pen2' ? 'pen2' : 'pen') : itsDrawer
     showDrawer(itsDrawer, key, itsDrawer === 'pen' ? (tool === 'pen2' ? 2 : 1) : undefined)
   }
@@ -513,7 +616,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
           >
             <ToolButton
               orientation={dockLayout.orientation}
-              active={prefs.tool === 'pen' && prefs.inputMode !== 'stylus'}
+              active={prefs.tool === 'pen'}
               anchor="pen"
               onClick={() => toolTap('pen', 'pen')}
               onDoubleClick={() => toolDoubleTap('pen', 'pen')}
@@ -525,7 +628,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
             </ToolButton>
             <ToolButton
               orientation={dockLayout.orientation}
-              active={prefs.tool === 'pen2' && prefs.inputMode !== 'stylus'}
+              active={prefs.tool === 'pen2'}
               anchor="pen2"
               onClick={() => {
                 setPenTab(2)
@@ -540,7 +643,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
             </ToolButton>
             <ToolButton
               orientation={dockLayout.orientation}
-              active={prefs.tool === 'eraser' && prefs.inputMode !== 'stylus'}
+              active={prefs.tool === 'eraser'}
               anchor="eraser"
               onClick={() => toolTap('eraser', 'eraser')}
               onDoubleClick={() => toolDoubleTap('eraser', 'eraser')}
@@ -551,7 +654,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
             </ToolButton>
             <ToolButton
               orientation={dockLayout.orientation}
-              active={(prefs.tool === 'lasso' || prefs.tool === 'select') && prefs.inputMode !== 'stylus'}
+              active={prefs.tool === 'lasso' || prefs.tool === 'select'}
               anchor="lasso"
               onClick={() => pickTool('lasso')}
               title="Lasso (L) — select and move annotations"
@@ -567,8 +670,8 @@ const ReaderToolbar = memo(function ReaderToolbar({
                 setPrefs({ inputMode: prefs.inputMode === 'stylus' ? 'any' : 'stylus' })
                 setDrawer(null)
               }}
-              title="Hand — use fingers to scroll without drawing"
-              label="Hand"
+              title="Stylus only — fingers scroll, only the pen draws"
+              label="Stylus"
             >
               <Hand size={18} aria-hidden="true" />
             </ToolButton>
@@ -577,7 +680,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
               <>
                 <ToolButton
                   orientation={dockLayout.orientation}
-                  active={prefs.tool === 'highlighter' && prefs.inputMode !== 'stylus'}
+                  active={prefs.tool === 'highlighter'}
                   anchor="highlighter"
                   onClick={() => toolTap('highlighter', 'highlighter')}
                   onDoubleClick={() => toolDoubleTap('highlighter', 'highlighter')}
@@ -588,14 +691,14 @@ const ReaderToolbar = memo(function ReaderToolbar({
                 </ToolButton>
                 <ToolButton
                   orientation={dockLayout.orientation}
-                  active={prefs.tool === 'shapes' && prefs.inputMode !== 'stylus'}
+                  active={prefs.tool === 'shapes'}
                   anchor="shapes"
                   onClick={() => {
-                    setPrefs({ tool: 'shapes', inputMode: 'any' })
+                    setPrefs({ tool: 'shapes' })
                     openDrawer('shapes')
                   }}
                   onDoubleClick={() => {
-                    setPrefs({ tool: 'shapes', inputMode: 'any' })
+                    setPrefs({ tool: 'shapes' })
                     showDrawer('shapes')
                   }}
                   title="Shapes — lines, arrows and geometry"
@@ -606,7 +709,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
                 </ToolButton>
                 <ToolButton
                   orientation={dockLayout.orientation}
-                  active={prefs.tool === 'text' && prefs.inputMode !== 'stylus'}
+                  active={prefs.tool === 'text'}
                   anchor="text"
                   onClick={() => toolTap('text', 'text')}
                   onDoubleClick={() => toolDoubleTap('text', 'text')}
@@ -657,9 +760,11 @@ const ReaderToolbar = memo(function ReaderToolbar({
           <div className={`relative flex shrink-0 items-center justify-center ${dockLayout.orientation === 'vertical' ? 'w-full flex-col pt-1' : 'h-full flex-row pl-1'}`}>
             <button
               type="button"
+              ref={moreBtnRef}
               data-dock-control="more"
-              onClick={() => setMoreOpen((v) => !v)}
+              onClick={openMore}
               aria-expanded={moreOpen}
+              aria-haspopup="menu"
               aria-label="More annotation toolbar controls"
               title="More controls"
               className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--r-muted)] transition-colors hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)]"
@@ -667,16 +772,49 @@ const ReaderToolbar = memo(function ReaderToolbar({
               <MoreHorizontal size={19} aria-hidden="true" />
             </button>
             {moreOpen && (
-              <div className={`absolute z-[95] flex min-w-[190px] flex-col gap-1 rounded-2xl border border-[var(--r-border-hi)] bg-[var(--r-chrome)] p-2 shadow-[0_12px_32px_rgba(0,0,0,0.24)] ${dockLayout.orientation === 'vertical' ? 'left-[calc(100%+8px)] bottom-0' : 'right-0 top-[calc(100%+9px)]'}`}>
-                <button type="button" onClick={() => { toggleDockOrientation(); setMoreOpen(false) }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]">
+              <div
+                ref={moreMenuRef}
+                role="menu"
+                aria-label="More toolbar controls"
+                className={`absolute z-[95] flex min-w-[210px] flex-col gap-1 rounded-2xl border border-[var(--r-border-hi)] bg-[var(--r-chrome)] p-2 shadow-[0_12px_32px_rgba(0,0,0,0.24)] ${
+                  dockLayout.orientation === 'vertical'
+                    ? moreDir === 'up'
+                      ? 'left-[calc(100%+8px)] bottom-0'
+                      : 'left-[calc(100%+8px)] top-0'
+                    : moreDir === 'up'
+                      ? 'right-0 bottom-[calc(100%+9px)]'
+                      : 'right-0 top-[calc(100%+9px)]'
+                }`}
+              >
+                <button type="button" role="menuitem" onClick={() => { toggleDockOrientation(); setMoreOpen(false) }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]">
                   <RotateCw size={16} /> {dockLayout.orientation === 'horizontal' ? 'Move to vertical edge' : 'Make horizontal'}
                 </button>
-                <button type="button" onClick={() => { toggleExtra(); setMoreOpen(false) }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]">
+                <button type="button" role="menuitem" onClick={() => { toggleExtra(); setMoreOpen(false) }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]">
                   <ChevronUp size={16} /> {extraOpen ? 'Show main tools only' : 'Show all tools'}
                 </button>
-                <button type="button" onClick={() => { setDockLayout((v) => ({ ...v, dockedTop: false, x: Math.max(12, (window.innerWidth - 560) / 2), y: Math.max(180, v.y) })); setMoreOpen(false) }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]">
-                  <Hand size={16} /> Detach from top
-                </button>
+                {dockLayout.dockedTop ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      const deckBottom = toolbarRootRef.current?.getBoundingClientRect().bottom ?? 124
+                      setDockLayout((v) => ({
+                        ...v,
+                        dockedTop: false,
+                        x: Math.max(12, (window.innerWidth - Math.min(560, window.innerWidth - 24)) / 2),
+                        y: Math.max(deckBottom + 28, v.y),
+                      }))
+                      setMoreOpen(false)
+                    }}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]"
+                  >
+                    <Move size={16} /> Detach from deck
+                  </button>
+                ) : (
+                  <button type="button" role="menuitem" onClick={reattachToDeck} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]">
+                    <ArrowUpToLine size={16} /> Reattach to deck
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -685,7 +823,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
 
       {/* ======================================================== drawers */}
       {drawer === 'pen' && (
-        <Drawer width={DRAWER_WIDTH.pen} left={drawerAnchor.left} top={drawerAnchor.top} title="Pens" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.pen} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Pens" onClose={() => setDrawer(null)}>
           <div className="mb-3 flex items-center gap-1 rounded-lg border border-[var(--r-border)] p-0.5">
             {([1, 2] as const).map((n) => (
               <button
@@ -728,7 +866,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'eraser' && (
-        <Drawer width={DRAWER_WIDTH.eraser} left={drawerAnchor.left} top={drawerAnchor.top} title="Eraser" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.eraser} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Eraser" onClose={() => setDrawer(null)}>
           <div className="flex flex-col gap-1.5">
             <button
               type="button"
@@ -765,7 +903,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'clear' && (
-        <Drawer width={DRAWER_WIDTH.clear} left={drawerAnchor.left} top={drawerAnchor.top} title="Clear annotations" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.clear} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Clear annotations" onClose={() => setDrawer(null)}>
           <div className="flex flex-col gap-1.5">
             <button
               type="button"
@@ -807,7 +945,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'shapes' && (
-        <Drawer width={DRAWER_WIDTH.shapes} left={drawerAnchor.left} top={drawerAnchor.top} title="Shapes" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.shapes} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Shapes" onClose={() => setDrawer(null)}>
           <div className="grid grid-cols-5 gap-1.5">
             {SHAPE_KINDS.map(({ kind, label }) => (
               <button
@@ -900,7 +1038,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'text' && (
-        <Drawer width={DRAWER_WIDTH.text} left={drawerAnchor.left} top={drawerAnchor.top} title="Text box" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.text} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Text box" onClose={() => setDrawer(null)}>
           <p className="r-sec">Size</p>
           <div className="flex items-center gap-1.5 px-0.5">
             {TEXT_SIZES.map((s, i) => (
@@ -923,7 +1061,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'highlighter' && (
-        <Drawer width={DRAWER_WIDTH.highlighter} left={drawerAnchor.left} top={drawerAnchor.top} title="Highlighter" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.highlighter} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Highlighter" onClose={() => setDrawer(null)}>
           <ColorRow
             colors={HL_COLORS}
             active={prefs.hlColor}
@@ -1039,6 +1177,8 @@ function Drawer({
   top,
   title,
   onClose,
+  themeStyle,
+  portalRoot,
   children,
 }: {
   width: number
@@ -1046,6 +1186,10 @@ function Drawer({
   top: number
   title: string
   onClose: () => void
+  /** The synced --r-* theme variables: portaled to <body>, the drawer leaves
+   *  the .paper-reader scope that defines them. */
+  themeStyle: React.CSSProperties
+  portalRoot: Element | null
   children: React.ReactNode
 }) {
   const glyph =
@@ -1070,10 +1214,14 @@ function Drawer({
     Highlighter: 'Choose a highlight colour and width',
     'Clear annotations': 'Remove marks from this paper',
   }
-  return (
+  // Portaled to <body> beside the dock: inside .paper-reader (a z-90
+  // stacking context) a fixed drawer would always paint UNDER the dock's
+  // body-level z-110 whenever the two overlap. The theme variables ride
+  // along on the root node, exactly like the dock itself.
+  const drawerEl = (
     <div
       className="r-tool-drawer"
-      style={{ width: Math.min(width, window.innerWidth - 24), left, top }}
+      style={{ ...themeStyle, width: Math.min(width, window.innerWidth - 24), left, top }}
       role="dialog"
       aria-label={`${title} settings`}
     >
@@ -1102,6 +1250,7 @@ function Drawer({
       </div>
     </div>
   )
+  return portalRoot ? createPortal(drawerEl, portalRoot) : null
 }
 
 function ToolButton({
