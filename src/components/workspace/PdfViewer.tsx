@@ -681,6 +681,19 @@ export function PdfViewer({
         setSearchOpen(true)
         return
       }
+      // Ctrl/Cmd+K inside the reader toggles the paper library (the home
+      // page's paper index), so one shortcut means "switch paper" both on
+      // the archive and mid-paper. Halt here so the home handler never also
+      // opens the modal on top of the reader.
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        setDrawer(null)
+        setSettingsPanel(null)
+        setSearchOpen(false)
+        setLibOpen((open) => !open)
+        return
+      }
       if (typing) return
       if ((e.key === 'Delete' || e.key === 'Backspace') && engine.selectedStrokes().length > 0) {
         e.preventDefault()
@@ -835,6 +848,7 @@ export function PdfViewer({
       onOpenLibrary={() => {
         setDrawer(null)
         setSettingsPanel(null)
+        setSearchOpen(false)
         setLibOpen(true)
       }}
       searchOpen={searchOpen}
@@ -988,16 +1002,15 @@ export function PdfViewer({
         )}
       </div>
 
-      {/* search panel + settings drawer hang off the chrome */}
+      {/* search panel + settings drawer hang off the chrome. Jumping to a
+          hit keeps the panel open so Enter can cycle through results. */}
       <ReaderSearch
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         doc={docProxy}
         numPages={numPages}
-        onJump={(page) => {
-          setSearchOpen(false)
-          goToPage(page)
-        }}
+        currentPage={currentPage}
+        onJump={goToPage}
         anchorRef={searchButtonRef}
       />
       <ReaderSettings

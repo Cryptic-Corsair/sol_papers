@@ -998,3 +998,245 @@
   outline: 2px solid var(--r-accent);
   outline-offset: 2px;
 }
+
+/* ------------------------------------------------------------------
+   Library tree — the sidebar menu as a three-level folder browser:
+   Unit rows (chevron + tinted folder + name + count pill), year rows
+   nested under a guide line, paper rows nested under a second guide.
+   Rows are flat and quiet — hover, not borders, carries the affordance.
+   Expand/collapse animates via grid-template-rows (0fr → 1fr), so
+   nested levels compose without measuring heights in JS. Chips
+   (r-chip) are global so panels outside the tool drawer (library
+   footer) get the same quiet button.
+   ------------------------------------------------------------------ */
+.r-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--r-border);
+  background: transparent;
+  color: var(--r-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.paper-reader .r-chip:hover:not(:disabled) {
+  background: var(--r-panel-hi);
+  color: var(--r-text);
+  border-color: var(--r-border-hi);
+}
+.r-chip:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 1px;
+}
+.r-chip:disabled { cursor: not-allowed; opacity: .38; }
+
+/* Collapsible block: grid-rows 0fr→1fr animates height cleanly. */
+.r-lib-anim {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.r-lib-anim[data-open='true'] { grid-template-rows: 1fr; }
+.r-lib-anim > .r-lib-animinner { min-height: 0; overflow: hidden; }
+
+/* Chevron — points right when its folder is closed. */
+.r-lib-chev {
+  flex-shrink: 0;
+  color: var(--r-faint);
+  transition: transform .18s ease;
+}
+.r-lib-chev[data-open='false'] { transform: rotate(-90deg); }
+
+/* Unit folder row. */
+.r-lib-unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--r-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s ease, border-color .14s ease;
+}
+.paper-reader .r-lib-unit:hover { background: var(--r-panel-hi); }
+.r-lib-unit:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 1px;
+}
+.r-lib-foldericon { flex-shrink: 0; }
+.r-lib-unitname {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  font-family: var(--font-display, inherit);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.r-lib-unitsub {
+  overflow: hidden;
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--r-faint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Year + paper nesting — one guide line per level. */
+.r-lib-years {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 2px 20px;
+  padding-left: 8px;
+  border-left: 1px solid var(--r-border);
+}
+.r-lib-year {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 5px 8px 5px 3px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--r-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s ease;
+}
+.paper-reader .r-lib-year:hover { background: var(--r-panel-hi); }
+.r-lib-year:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 1px;
+}
+.r-lib-yearlabel {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--r-muted);
+  transition: color .14s ease;
+}
+.paper-reader .r-lib-year:hover .r-lib-yearlabel { color: var(--r-text); }
+.r-lib-papers {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 1px 0 2px 18px;
+  padding-left: 8px;
+  border-left: 1px solid var(--r-border);
+}
+
+/* Count pill shared by unit and year rows. */
+.r-lib-pill {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--r-border);
+  background: var(--r-panel-hi);
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--r-muted);
+  white-space: nowrap;
+}
+
+/* Paper row — one line: session on the left, code + pages on the right. */
+.r-lib-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--r-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s ease, border-color .14s ease;
+}
+.paper-reader .r-lib-card:hover {
+  background: var(--r-panel-hi);
+  border-color: var(--r-border);
+}
+.r-lib-card:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 1px;
+}
+.r-lib-card[data-active='true'] {
+  background: var(--r-panel-hi);
+  border-color: var(--r-border-hi);
+  box-shadow: inset 3px 0 0 var(--r-accent);
+}
+.r-lib-sess {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.r-lib-side {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+.r-lib-code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  border: 1px solid var(--r-border);
+  background: var(--r-panel-hi);
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--r-muted);
+}
+.r-lib-dim {
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 9.5px;
+  color: var(--r-faint);
+}
+.r-lib-now {
+  flex-shrink: 0;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  background: var(--r-accent);
+  color: var(--r-accent-ink);
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Match highlighting in library filter results and search snippets. */
+.r-hl {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--r-accent) 32%, transparent);
+  color: inherit;
+  padding: 0 1px;
+}

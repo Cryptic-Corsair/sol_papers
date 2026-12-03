@@ -13,6 +13,8 @@ import VariantCapsule, { type VariantOption } from '@/components/workspace/Varia
 import { UNITS, type Paper, type Variant } from '@/lib/papers'
 
 const THEME_KEY = 'sp-theme'
+const RECENT_KEY = 'sp-recent-papers'
+const RECENT_KEPT = 8
 
 function loadInitialTheme(): ThemeId {
   if (typeof window === 'undefined') return 'dune'
@@ -29,6 +31,28 @@ const ALL_PAPERS_BY_HREF = new Map(
   UNITS.flatMap((u) => u.variants.flatMap((v) => v.papers.map((p) => [p.href, p] as const))),
 )
 
+/*
+ * Remember the order papers are opened (newest first, deduped). The
+ * search palette turns this into its “Recent” launchpad. Purely a
+ * nicety — storage failures must never block opening a paper.
+ */
+function pushRecent(href: string) {
+  try {
+    let prev: string[] = []
+    const raw = window.localStorage.getItem(RECENT_KEY)
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw)
+      if (Array.isArray(parsed)) prev = parsed.filter((h): h is string => typeof h === 'string')
+    }
+    window.localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify([href, ...prev.filter((h) => h !== href)].slice(0, RECENT_KEPT)),
+    )
+  } catch {
+    /* ignore */
+  }
+}
+
 export default function Home() {
   const [theme, setTheme] = useState<ThemeId>(loadInitialTheme)
   const [open, setOpen] = useState<Paper | null>(null)
@@ -43,7 +67,20 @@ export default function Home() {
     window.localStorage.setItem(THEME_KEY, theme)
   }, [theme])
 
+  // Ctrl/Cmd+K toggles the paper index from anywhere on the page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearchOpen((open) => !open)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   const openPaper = useCallback((href: string) => {
+    pushRecent(href)
     setOpen(ALL_PAPERS_BY_HREF.get(href) ?? null)
   }, [])
 
