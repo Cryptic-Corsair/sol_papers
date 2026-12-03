@@ -320,10 +320,17 @@ const ReaderToolbar = memo(function ReaderToolbar({
   // A dock parked on the deck stays glued to it: the deck's bottom edge moves
   // whenever the top bar (row 1) or the deck (row 2) changes height — font
   // swap, rotation, content — so observe BOTH rows instead of guessing a
-  // constant. This also re-snaps layouts saved by older builds, whose parked
-  // y was hardcoded and drifted away from the deck.
+  // constant. The reader shell also slides in with a spring (framer-motion),
+  // which MOVES the deck without resizing it, invisible to ResizeObserver —
+  // so the edge is followed frame by frame until it stops moving. This also
+  // re-snaps layouts saved by older builds, whose parked y was hardcoded and
+  // drifted away from the deck.
   useLayoutEffect(() => {
     if (!dockLayout.dockedTop || dockLayout.orientation !== 'horizontal') return
+    let frame = 0
+    let frames = 0
+    let last = Number.NaN
+    let stable = 0
     const snap = () => {
       const bottom = toolbarRootRef.current?.getBoundingClientRect().bottom
       if (bottom == null || !Number.isFinite(bottom)) return
@@ -332,9 +339,12 @@ const ReaderToolbar = memo(function ReaderToolbar({
           ? { ...cur, y: bottom }
           : cur,
       )
+      stable = Math.abs(bottom - last) < 0.5 ? stable + 1 : 0
+      last = bottom
+      frames++
+      if (stable < 4 && frames < 120) frame = requestAnimationFrame(snap)
     }
     snap()
-    const frame = requestAnimationFrame(snap)
     const root = toolbarRootRef.current
     if (!root) return
     // Row 1 sits directly above the deck; watching it catches top-bar height
