@@ -25,12 +25,13 @@
  *   height measuring, and nested levels compose cleanly.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ALL_PAPERS, TOTAL_PAPERS, UNITS, type Paper, type Unit } from '@/lib/papers'
 import type { IndexedPaper } from '@/lib/paper-search'
 import { highlightTokens, matchesPaper, paperYear, sortPapers, tokenize } from '@/lib/paper-search'
-import { ChevronDown, Folder, FolderOpen, Library, Search, X } from 'lucide-react'
+import { ChevronDown, Library, Search, X } from 'lucide-react'
 
 const UNIT_TINT: Record<string, string> = {
   '01': '#f59e0b',
@@ -64,6 +65,25 @@ const UNIT_INDEX_BY_HREF = new Map(ALL_PAPERS.map((p) => [p.href, p.unit.index])
 
 const unitKey = (index: string) => index
 const yearKey = (index: string, year: number) => `${index}:${year}`
+
+/*
+ * The panel portals out of the reader, so it leaves .paper-reader's var
+ * scope — mirror the --r-* chrome variables onto it and follow live theme
+ * flips (same pattern as ReaderSettings).
+ */
+const THEME_VARS = [
+  '--r-chrome',
+  '--r-chrome-2',
+  '--r-panel',
+  '--r-panel-hi',
+  '--r-border',
+  '--r-border-hi',
+  '--r-text',
+  '--r-muted',
+  '--r-faint',
+  '--r-accent',
+  '--r-accent-ink',
+] as const
 
 /** Bolds every substring that survives the current filter query. */
 function Hi({ text, query }: { text: string; query: string }) {
@@ -104,6 +124,38 @@ export function ReaderSidebar({
   onCloseReader: () => void
 }) {
   const [query, setQuery] = useState('')
+  // The panel portals to <body>: the annotate dock is a root-level sibling
+  // at z-110 while the reader shell is a z-90 stacking context — any z
+  // inside it could never rise above the dock. At body level 115 > 110 wins.
+  // In fullscreen the dock portals into the fullscreen element, so the
+  // library must follow or it would not render at all.
+  const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    const resolve = () =>
+      setPortalRoot((document.fullscreenElement as HTMLElement | null) ?? document.body)
+    resolve()
+    document.addEventListener('fullscreenchange', resolve)
+    return () => document.removeEventListener('fullscreenchange', resolve)
+  }, [])
+
+  // Mirror the reader's --r-* theme variables onto the portaled panel.
+  const [themeVars, setThemeVars] = useState<CSSProperties>({})
+  useEffect(() => {
+    const reader = document.querySelector('.paper-reader')
+    if (!reader) return
+    const sync = () => {
+      const computed = window.getComputedStyle(reader)
+      const next: Record<string, string> = {}
+      for (const name of THEME_VARS) {
+        next[name] = computed.getPropertyValue(name).trim()
+      }
+      setThemeVars(next)
+    }
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(reader, { attributes: true, attributeFilter: ['data-rtheme', 'class', 'style'] })
+    return () => observer.disconnect()
+  }, [])
   // Folder state persists across open/close within this reader session;
   // the unit AND year of the paper being read start expanded.
   const [expanded, setExpanded] = useState<Set<string>>(() => {
@@ -174,7 +226,11 @@ export function ReaderSidebar({
 
   const tree = filtering ? matchedTree! : TREE
 
-  return (
+  // Pre-hydration there is no portal target; the panel can only be opened
+  // by a click, which happens long after mount anyway.
+  if (!portalRoot) return null
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <>
@@ -184,7 +240,7 @@ export function ReaderSidebar({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="absolute inset-0 z-[114] bg-black/45"
+            className="fixed inset-0 z-[114] bg-black/45"
             onClick={onClose}
             aria-hidden="true"
           />
@@ -194,18 +250,21 @@ export function ReaderSidebar({
             animate={{ x: 0 }}
             exit={{ x: -380 }}
             transition={{ type: 'spring', damping: 32, stiffness: 360 }}
-            className="absolute bottom-0 left-0 top-0 z-[115] flex w-[min(92vw,372px)] flex-col border-r border-[var(--r-border)] bg-[var(--r-chrome)] shadow-2xl"
+            className="fixed bottom-0 left-0 top-0 z-[115] flex w-[min(92vw,372px)] flex-col border-r border-[var(--r-border)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-2xl"
+            style={themeVars}
             role="dialog"
             aria-label="Paper library"
           >
             {/* header */}
-            <div className="flex h-[58px] shrink-0 items-center gap-2.5 border-b border-[var(--r-border)] px-4">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--r-panel-hi)] text-[var(--r-text)]">
-                <Library size={17} />
+            <div className="flex h-[60px] shrink-0 items-center gap-3 border-b border-[var(--r-border)] px-4">
+              <span className="grid h-9 w-9 place-items-center rounded-xl border border-[var(--r-border)] bg-[var(--r-panel-hi)] text-[var(--r-text)]">
+                <Library size={16} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-display text-[15px] font-bold tracking-tight text-[var(--r-text)]">Library</p>
-                <p className="font-mono text-[10px] tracking-wide text-[var(--r-faint)]">
+                <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-[var(--r-text)]">
+                  Library
+                </p>
+                <p className="mt-0.5 truncate font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--r-faint)]">
                   {TOTAL_PAPERS} solved papers · {UNITS.length} units
                 </p>
               </div>
@@ -222,8 +281,8 @@ export function ReaderSidebar({
 
             {/* filter */}
             <div className="shrink-0 border-b border-[var(--r-border)] px-3 py-2.5">
-              <label className="flex h-9 items-center gap-2 rounded-lg border border-[var(--r-border)] bg-[var(--r-panel-hi)] px-2.5 transition-colors focus-within:border-[var(--r-border-hi)]">
-                <Search size={15} className="shrink-0 text-[var(--r-faint)]" />
+              <label className="flex h-10 items-center gap-2.5 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel-hi)] px-3 transition-colors focus-within:border-[var(--r-border-hi)]">
+                <Search size={14} className="shrink-0 text-[var(--r-faint)]" />
                 <input
                   ref={inputRef}
                   value={query}
@@ -237,12 +296,12 @@ export function ReaderSidebar({
                       else onSwitch(firstMatch)
                     }
                   }}
-                  placeholder="Search papers, codes, years…"
+                  placeholder="Filter by year, month, code…"
                   aria-label="Filter papers"
                   enterKeyHint="search"
                   autoComplete="off"
                   spellCheck={false}
-                  className="min-w-0 flex-1 bg-transparent text-[12.5px] text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
+                  className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
                 />
                 {query && (
                   <button
@@ -264,14 +323,22 @@ export function ReaderSidebar({
               )}
             </div>
 
-            {/* the tree */}
-            <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-3">
+            {/* the tree — fades at the bottom so cut-off cards read as scrollable */}
+            <div className="relative min-h-0 flex-1">
+              <div className="scroll-thin absolute inset-0 overflow-y-auto px-3 pb-6 pt-3">
               {tree.map(({ unit, groups, total }) => {
                 const unitOpen = filtering || expanded.has(unitKey(unit.index))
                 const tint = UNIT_TINT[unit.index] ?? 'var(--r-muted)'
+                const matched = filtering
+                  ? (matchedTree?.find((u) => u.unit.index === unit.index)?.matched ?? 0)
+                  : 0
                 return (
-                  <section key={unit.index} className="mb-3.5 last:mb-1">
-                    {/* unit folder */}
+                  <section
+                    key={unit.index}
+                    className="r-lib-group"
+                    data-open={unitOpen ? 'true' : 'false'}
+                  >
+                    {/* unit drawer header */}
                     <button
                       type="button"
                       className="r-lib-unit"
@@ -280,17 +347,26 @@ export function ReaderSidebar({
                       aria-label={`Unit ${Number(unit.index)} — ${unit.name}, ${total} ${total === 1 ? 'paper' : 'papers'}`}
                     >
                       <ChevronDown size={15} className="r-lib-chev" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true" />
-                      {unitOpen ? (
-                        <FolderOpen size={18} className="r-lib-foldericon" style={{ color: tint }} aria-hidden="true" />
-                      ) : (
-                        <Folder size={18} className="r-lib-foldericon" style={{ color: tint }} aria-hidden="true" />
-                      )}
+                      <span
+                        className="r-lib-unitbadge"
+                        style={{
+                          color: tint,
+                          borderColor: `color-mix(in srgb, ${tint} 34%, transparent)`,
+                          background: `color-mix(in srgb, ${tint} 13%, transparent)`,
+                        }}
+                        aria-hidden="true"
+                      >
+                        {String(Number(unit.index)).padStart(2, '0')}
+                      </span>
                       <span className="r-lib-unitname">
                         Unit {Number(unit.index)}
                         <span className="r-lib-unitsub">{unit.name}</span>
                       </span>
-                      <span className="r-lib-pill" title={filtering ? `${(matchedTree?.find((u) => u.unit.index === unit.index)?.matched) ?? 0} of ${total} papers match` : `${total} ${total === 1 ? 'paper' : 'papers'}`}>
-                        {filtering ? `${(matchedTree?.find((u) => u.unit.index === unit.index)?.matched) ?? 0}/${total}` : total}
+                      <span
+                        className="r-lib-pill"
+                        title={filtering ? `${matched} of ${total} papers match` : `${total} ${total === 1 ? 'paper' : 'papers'}`}
+                      >
+                        {filtering ? `${matched}/${total}` : `${total} ${total === 1 ? 'paper' : 'papers'}`}
                       </span>
                     </button>
 
@@ -376,6 +452,11 @@ export function ReaderSidebar({
                   </button>
                 </div>
               )}
+              </div>
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[var(--r-chrome)] to-transparent"
+                aria-hidden="true"
+              />
             </div>
 
             <div className="shrink-0 border-t border-[var(--r-border)] p-3">
@@ -387,6 +468,7 @@ export function ReaderSidebar({
           </motion.aside>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    portalRoot,
   )
 }

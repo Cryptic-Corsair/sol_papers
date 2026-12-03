@@ -1052,68 +1052,97 @@
 }
 .r-lib-chev[data-open='false'] { transform: rotate(-90deg); }
 
-/* Unit folder row. */
+/* Unit card — each unit is a bordered drawer, the way archive shelves read. */
+.r-lib-group {
+  margin-bottom: 12px;
+  padding: 5px;
+  border: 1px solid var(--r-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--r-panel) 45%, transparent);
+  transition: border-color .18s ease, background .18s ease;
+}
+.r-lib-group[data-open='true'] {
+  background: color-mix(in srgb, var(--r-panel) 80%, transparent);
+  border-color: color-mix(in srgb, var(--r-border-hi) 55%, transparent);
+}
+
+/* Unit header row inside its card. */
 .r-lib-unit {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   width: 100%;
-  padding: 7px 8px;
+  min-height: 44px;
+  padding: 5px 6px 5px 7px;
+  border: 0;
   border-radius: 10px;
-  border: 1px solid transparent;
   background: transparent;
   color: var(--r-text);
   text-align: left;
   cursor: pointer;
-  transition: background .14s ease, border-color .14s ease;
+  transition: background .14s ease;
 }
 .paper-reader .r-lib-unit:hover { background: var(--r-panel-hi); }
 .r-lib-unit:focus-visible {
   outline: 2px solid var(--r-accent);
   outline-offset: 1px;
 }
-.r-lib-foldericon { flex-shrink: 0; }
+
+/* Tinted unit number — the folder glyph of this archive. */
+.r-lib-unitbadge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
 .r-lib-unitname {
   display: flex;
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 1px;
-  font-family: var(--font-display, inherit);
-  font-size: 13.5px;
+  gap: 2px;
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.15;
 }
 .r-lib-unitsub {
   overflow: hidden;
-  font-family: var(--font-mono, ui-monospace), monospace;
   font-size: 8.5px;
   font-weight: 600;
   letter-spacing: 0.13em;
-  text-transform: uppercase;
   color: var(--r-faint);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-/* Year + paper nesting — one guide line per level. */
+/* Year + paper nesting — one quiet guide line per level. */
 .r-lib-years {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  margin: 2px 0 2px 20px;
+  margin: 3px 2px 3px 14px;
   padding-left: 8px;
-  border-left: 1px solid var(--r-border);
+  border-left: 1px solid color-mix(in srgb, var(--r-border-hi) 80%, transparent);
 }
 .r-lib-year {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   width: 100%;
-  padding: 5px 8px 5px 3px;
-  border: none;
-  border-radius: 8px;
+  min-height: 38px;
+  padding: 5px 7px 5px 3px;
+  border: 0;
+  border-radius: 9px;
   background: transparent;
   color: var(--r-text);
   text-align: left;
@@ -1129,9 +1158,9 @@
   flex: 1;
   min-width: 0;
   font-family: var(--font-mono, ui-monospace), monospace;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.16em;
   color: var(--r-muted);
   transition: color .14s ease;
 }
@@ -1140,22 +1169,23 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  margin: 1px 0 2px 18px;
+  margin: 1px 0 3px 17px;
   padding-left: 8px;
-  border-left: 1px solid var(--r-border);
+  border-left: 1px solid color-mix(in srgb, var(--r-border-hi) 80%, transparent);
 }
 
-/* Count pill shared by unit and year rows. */
+/* Count capsule — quiet, bordered, mono; the reference's badge language. */
 .r-lib-pill {
   flex-shrink: 0;
-  padding: 2px 7px;
+  padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid var(--r-border);
-  background: var(--r-panel-hi);
+  background: color-mix(in srgb, var(--r-panel-hi) 72%, transparent);
   font-family: var(--font-mono, ui-monospace), monospace;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--r-muted);
   white-space: nowrap;
 }
@@ -1167,7 +1197,8 @@
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  padding: 6px 8px;
+  min-height: 40px;
+  padding: 8px 9px 8px 10px;
   border-radius: 9px;
   border: 1px solid transparent;
   background: transparent;
@@ -1192,9 +1223,10 @@
 .r-lib-sess {
   overflow: hidden;
   min-width: 0;
-  font-size: 12.5px;
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 11px;
   font-weight: 650;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1205,31 +1237,33 @@
   gap: 6px;
 }
 .r-lib-code {
-  padding: 1px 5px;
-  border-radius: 6px;
+  padding: 3px 7px;
+  border-radius: 999px;
   border: 1px solid var(--r-border);
-  background: var(--r-panel-hi);
+  background: color-mix(in srgb, var(--r-panel-hi) 72%, transparent);
   font-family: var(--font-mono, ui-monospace), monospace;
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   color: var(--r-muted);
 }
 .r-lib-dim {
   font-family: var(--font-mono, ui-monospace), monospace;
   font-size: 9.5px;
-  color: var(--r-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--r-muted);
 }
 .r-lib-now {
   flex-shrink: 0;
-  padding: 2.5px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--r-accent);
   color: var(--r-accent-ink);
   font-family: var(--font-mono, ui-monospace), monospace;
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
