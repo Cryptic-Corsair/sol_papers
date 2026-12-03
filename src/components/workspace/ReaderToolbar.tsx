@@ -36,7 +36,6 @@ import {
   Plus,
   Printer,
   Redo2,
-  Ruler,
   RotateCw,
   Shapes,
   Trash2,
@@ -589,7 +588,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
                 </ToolButton>
                 <ToolButton
                   orientation={dockLayout.orientation}
-                  active={prefs.tool === 'shapes' && prefs.shape !== 'line' && prefs.inputMode !== 'stylus'}
+                  active={prefs.tool === 'shapes' && prefs.inputMode !== 'stylus'}
                   anchor="shapes"
                   onClick={() => {
                     setPrefs({ tool: 'shapes', inputMode: 'any' })
@@ -616,19 +615,6 @@ const ReaderToolbar = memo(function ReaderToolbar({
                 >
                   <Type size={18} aria-hidden="true" />
                 </ToolButton>
-                <ToolButton
-                  orientation={dockLayout.orientation}
-                  active={prefs.tool === 'shapes' && prefs.shape === 'line' && prefs.inputMode !== 'stylus'}
-                  anchor="ruler"
-                  onClick={() => {
-                    setPrefs({ tool: 'shapes', shape: 'line', inputMode: 'any' })
-                    setDrawer(null)
-                  }}
-                  title="Ruler — draw straight lines"
-                  label="Ruler"
-                >
-                  <Ruler size={18} aria-hidden="true" />
-                </ToolButton>
                 <span className={dockLayout.orientation === 'vertical' ? 'my-1 h-px w-9 shrink-0 bg-[var(--r-border)]' : 'mx-1 h-8 w-px shrink-0 bg-[var(--r-border)]'} aria-hidden="true" />
                 <ToolButton orientation={dockLayout.orientation} disabled={!engine.canUndo} onClick={() => engine.undo()} title="Undo (Ctrl/Cmd+Z)" label="Undo">
                   <Undo2 size={18} aria-hidden="true" />
@@ -646,13 +632,19 @@ const ReaderToolbar = memo(function ReaderToolbar({
                 >
                   <Trash2 size={18} aria-hidden="true" />
                 </ToolButton>
-                <ToolButton orientation={dockLayout.orientation} disabled={printBusy} onClick={onPrint} title="Print this paper" label="Print">
-                  {printBusy ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Printer size={18} aria-hidden="true" />}
-                </ToolButton>
+                {/* Print and Download are blank-question-paper conveniences.
+                    The solved sheets must never leave the reader, and the
+                    print dialog's "Save as PDF" destination is a download
+                    path, so both tools stay blank-mode only. */}
                 {mode === 'blank' && (
-                  <ToolButton orientation={dockLayout.orientation} onClick={onDownload} title="Download this question paper" label="Download">
-                    <Download size={18} aria-hidden="true" />
-                  </ToolButton>
+                  <>
+                    <ToolButton orientation={dockLayout.orientation} disabled={printBusy} onClick={onPrint} title="Print this paper" label="Print">
+                      {printBusy ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Printer size={18} aria-hidden="true" />}
+                    </ToolButton>
+                    <ToolButton orientation={dockLayout.orientation} onClick={onDownload} title="Download the blank question paper" label="Download">
+                      <Download size={18} aria-hidden="true" />
+                    </ToolButton>
+                  </>
                 )}
                 <span className="mx-2 flex shrink-0 items-center gap-1.5 px-1" title={SAVE_TEXT[saveState]}>
                   <span className={`h-2 w-2 rounded-full ${SAVE_DOT[saveState]}`} aria-hidden="true" />

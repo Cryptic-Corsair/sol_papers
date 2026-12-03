@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
+  poweredByHeader: false,
   // The Next.js dev badge covers the corner of the UI during review.
   devIndicators: false,
   async headers() {
@@ -13,7 +14,28 @@ const nextConfig: NextConfig = {
       {
         // Solved papers are frozen artifacts (papers.lock.json pins sha256).
         // Serve them as immutable so browsers and the CDN never re-validate.
+        // They are also view-in-reader-only content: keep them out of search
+        // indexes (src/proxy.ts additionally refuses non-site fetches).
         source: "/papers/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+        ],
+      },
+      {
+        // The blank question papers are frozen too (qp.lock.json) and just
+        // as immutable once published.
+        source: "/qp/:path*",
         headers: [
           {
             key: "Cache-Control",

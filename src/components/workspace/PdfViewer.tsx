@@ -866,14 +866,24 @@ export function PdfViewer({
             This PDF could not be displayed here. It is still available in the archive, exactly as
             frozen.
           </p>
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-full bg-[var(--r-accent)] px-6 py-3 font-display text-sm font-semibold text-[var(--r-accent-ink)] transition hover:brightness-105"
-          >
-            Open in a new tab
-          </a>
+          {/* The blank question paper is a public document, so a new-tab
+              escape hatch is fine there. The solved sheet may only ever be
+              viewed inside this reader — a raw tab hands the file to the
+              browser's PDF viewer and its download button. */}
+          {mode === 'blank' && paper.qp ? (
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-[var(--r-accent)] px-6 py-3 font-display text-sm font-semibold text-[var(--r-accent-ink)] transition hover:brightness-105"
+            >
+              Open in a new tab
+            </a>
+          ) : (
+            <p className="font-mono text-xs tracking-wide text-[var(--r-faint)]">
+              Solved papers open in this reader only.
+            </p>
+          )}
         </div>
         <ReaderSidebar
           open={libOpen}
