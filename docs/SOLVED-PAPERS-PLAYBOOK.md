@@ -641,6 +641,27 @@ not a stamp, nothing is rendered, leave the file alone.
   `scripts/fetch_ms_wph02_2016jan.py` (XtremePapers, sha256 ad87e0ce…);
   the blank QP is the repaired archive copy (clean_sha256 df652176…),
   staged as-is by `scripts/stage_qp_library.py`.
+- Most recent build: WPH02 June 2019 (P51605A), 28 pages, generator
+  `scripts/make_solved_wph02_2019june.py`, all eight gates passed, built
+  2026-12-05. Sources re-acquired in a fresh sandbox (`work/` had been lost):
+  the MS is the Pearson official file WPH02_01_rms_20190815.pdf (13 pages),
+  the QP came from PMT (last-resort source, XtremePapers has no June 2019
+  WPH02) and its single shared 86-byte `(PMT)Tj` Form XObject was zeroed by
+  `scripts/clean_wph02_2019june_pmt.py` (word diff drops only 28 PMT tokens).
+  The paper has eight structured questions (11 to 18), two BLANK PAGE
+  originals (p16, p20) and a printed source credit on p15
+  (spiff.rit.edu, original Pearson content, left in place). One draw
+  question, 17(c)(ii), whose drawing the MS does not carry: the refracted
+  ray at the plastic-liquid interface is drawn from the printed geometry
+  (incidence 52.24 degrees from the live hypotenuse, refraction 65.40
+  degrees, away from the normal, with arrowhead and dashed normal). New
+  guard added to the generator: notes are checked against printed
+  full-width rules (strokes wider than 80 pt, thinner than 2.5 pt) after
+  the Q1 note was found crossing the rule under its Total line by eye.
+  18(b)(ii) reads the graph curve start live (4.86 V, written as 4.9 V)
+  and asserts the MS windows. Note the printed show-that target is
+  "about 1100 ohm", not 1000; the QP text layer carries Caesar-shifted
+  runs, so given values must be confirmed by render, not extraction.
 - Next candidates: WPH02 Oct 2017, Oct 2018, Jan 2019,
   Jun 2019 (QPs already archived), then the earlier WPH02 sessions.
 - Blank question paper library (2026-11-29): `public/qp/` holds the unsolved

@@ -30,7 +30,7 @@ export type Unit = {
   variants: Variant[]
 }
 
-// Frozen archive. 32 solved papers, checksums pinned in papers.lock.json.
+// Frozen archive. 33 solved papers, checksums pinned in papers.lock.json.
 // Page counts and total marks extracted from the papers themselves (cover page).
 export const UNITS: Unit[] = [
   {
@@ -115,6 +115,7 @@ export const UNITS: Unit[] = [
         unitName: 'Physics at Work',
         color: 'green',
         papers: [
+          { code: 'WPH02/01', session: 'June 2019', href: '/papers/wph02-2019-june-solved.pdf', qp: '/qp/wph02-2019-june-qp.pdf', pages: 28, marks: 80 },
           { code: 'WPH02/01', session: 'June 2018', href: '/papers/wph02-2018-june-solved.pdf', qp: '/qp/wph02-2018-june-qp.pdf', pages: 28, marks: 80 },
           { code: 'WPH02/01', session: 'January 2018', href: '/papers/wph02-2018-jan-solved.pdf', qp: '/qp/wph02-2018-jan-qp.pdf', pages: 28, marks: 80 },
           { code: 'WPH02/01', session: 'June 2017', href: '/papers/wph02-2017-june-solved.pdf', qp: '/qp/wph02-2017-june-qp.pdf', pages: 24, marks: 80 },

@@ -76,6 +76,7 @@ SOURCES = {
     'wph01-2019-jan-solved.pdf': ('work/sources/wph01-2019-jan-qp.pdf', 'as-is'),
     'wph01-2019-june-solved.pdf': ('work/june2019/qp.pdf', 'pmt-forms'),
     'wph02-2015-june-solved.pdf': ('work/qp-archive/wph02/wph02-2015-june.pdf', 'as-is'),
+    'wph02-2019-june-solved.pdf': ('work/sources/wph02-2019-june-qp.pdf', 'as-is'),
     'wph02-2016-jan-solved.pdf': ('work/qp-archive/wph02/wph02-2016-jan.pdf', 'as-is'),
     'wph02-2016-june-solved.pdf': ('work/qp-archive/wph02/wph02-2016-june.pdf', 'as-is'),
     'wph02-2017-jan-solved.pdf': ('work/qp-archive/wph02/wph02-2017-jan.pdf', 'as-is'),
@@ -333,8 +334,11 @@ def battery(path, solved_path):
 
 
 def main():
+    flt = sys.argv[1] if len(sys.argv) > 1 else None
+    items = {k: v for k, v in sorted(SOURCES.items())
+             if flt is None or flt in k}
     os.makedirs(STAGING, exist_ok=True)
-    for solved_name, (src_rel, treatment) in sorted(SOURCES.items()):
+    for solved_name, (src_rel, treatment) in items.items():
         src = os.path.join(ROOT, src_rel)
         assert os.path.exists(src), f'missing source {src_rel}'
         qp_name = solved_name.replace('-solved.pdf', '-qp.pdf')
@@ -365,7 +369,7 @@ def main():
     with open(os.path.join(STAGING, 'stage-report.json'), 'w') as f:
         json.dump(report, f, indent=2)
     bad = [r for r in report if r['flags']]
-    print(f"\nstaged {len(report)} QPs, {len(bad)} with flags")
+    print(f"\nstaged {len(items)} QPs, {len(bad)} with flags")
     sys.exit(1 if bad else 0)
 
 
