@@ -30,7 +30,7 @@ export type Unit = {
   variants: Variant[]
 }
 
-// Frozen archive. 31 solved papers, checksums pinned in papers.lock.json.
+// Frozen archive. 32 solved papers, checksums pinned in papers.lock.json.
 // Page counts and total marks extracted from the papers themselves (cover page).
 export const UNITS: Unit[] = [
   {
@@ -47,6 +47,7 @@ export const UNITS: Unit[] = [
         papers: [
           { code: 'WPH11/01', session: 'October 2023', href: '/papers/wph11-2023-oct-solved.pdf', qp: '/qp/wph11-2023-oct-qp.pdf', pages: 24, marks: 80 },
           { code: 'WPH11/01', session: 'June 2023', href: '/papers/wph11-2023-june-solved.pdf', qp: '/qp/wph11-2023-june-qp.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'January 2022', href: '/papers/wph11-2022-jan-solved.pdf', qp: '/qp/wph11-2022-jan-qp.pdf', pages: 28, marks: 80 },
           { code: 'WPH11/01', session: 'June 2020', href: '/papers/wph11-2020-june-solved.pdf', qp: '/qp/wph11-2020-june-qp.pdf', pages: 28, marks: 80 },
           { code: 'WPH11/01', session: 'January 2020', href: '/papers/wph11-2020-jan-solved.pdf', qp: '/qp/wph11-2020-jan-qp.pdf', pages: 24, marks: 80 },
         ],
