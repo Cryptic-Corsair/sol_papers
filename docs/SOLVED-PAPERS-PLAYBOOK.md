@@ -662,6 +662,19 @@ not a stamp, nothing is rendered, leave the file alone.
   and asserts the MS windows. Note the printed show-that target is
   "about 1100 ohm", not 1000; the QP text layer carries Caesar-shifted
   runs, so given values must be confirmed by render, not extraction.
+- Recreation 2026-12-06: WPH02 June 2016 (P46651A), 24 pages, generator
+  `scripts/make_solved_wph02_2016june.py`, all eight gates passed. The ink had
+  drifted into paraphrase and own terminology (semicircular wavefronts,
+  "band gap", "extinction", "judged by eye", a 589 nm monochromatic comment
+  the MS does not carry), and the shipped file no longer matched the script at
+  all. Every line was rewritten in the mark scheme's own vocabulary; maths
+  questions keep only brief working context. The QP source was switched to the
+  clean archive copy (sha256 equals the locked blank QP) because the stale
+  source still carried the 48 orphan www / com spans, and the generator now
+  asserts zero orphan spans before inking. New QA scripts
+  `verify_wph02_2016june_qp_layer.py` and `pixel_audit_wph02_2016june.py`
+  close the gap the old build had left. Archive README date row corrected to
+  Thursday 9 June 2016 (QP cover assertion).
 - Next candidates: WPH02 Oct 2017, Oct 2018, Jan 2019,
   Jun 2019 (QPs already archived), then the earlier WPH02 sessions.
 - Blank question paper library (2026-11-29): `public/qp/` holds the unsolved
