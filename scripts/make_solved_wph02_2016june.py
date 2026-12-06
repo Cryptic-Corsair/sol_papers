@@ -149,6 +149,7 @@ print('all numeric assertions passed')
 PROBLEMS = []
 SPANS = {}
 BOXES = {}
+RULES = {}
 INKRECTS = {}
 ROWS_USED = {}
 
@@ -162,11 +163,27 @@ for _pno in range(len(doc)):
                     _sp.append(fitz.Rect(_s['bbox']))
     SPANS[_pno] = _sp
     _bx = []
+    _ru = []
     for _dr in doc[_pno].get_drawings():
         _r = _dr['rect']
         if 7.5 <= _r.width <= 10.5 and 7.5 <= _r.height <= 10.5:
             _bx.append(fitz.Rect(_r))
+        # printed rules: long straight line items (question separators, frames).
+        # These are what ink must never cross; text-only guarding missed them.
+        for _it in _dr['items']:
+            if _it[0] != 'l':
+                continue
+            _p1, _p2 = _it[1], _it[2]
+            if abs(_p1.y - _p2.y) < 2.5 and abs(_p1.x - _p2.x) > 150:
+                _y = min(_p1.y, _p2.y)
+                _ru.append(fitz.Rect(min(_p1.x, _p2.x), _y - 1.0,
+                                     max(_p1.x, _p2.x), _y + 2.5))
+            elif abs(_p1.x - _p2.x) < 2.5 and abs(_p1.y - _p2.y) > 150:
+                _x = min(_p1.x, _p2.x)
+                _ru.append(fitz.Rect(_x - 1.0, min(_p1.y, _p2.y),
+                                     _x + 2.5, max(_p1.y, _p2.y)))
     BOXES[_pno] = _bx
+    RULES[_pno] = _ru
     INKRECTS[_pno] = []
 
 
@@ -183,6 +200,9 @@ def _hits(pno, rect, margin=1.0):
     for r in BOXES[pno]:
         if probe.intersects(r):
             return 'box %s' % r
+    for r in RULES[pno]:
+        if probe.intersects(r):
+            return 'printed rule %s' % r
     for r in INKRECTS[pno]:
         if probe.intersects(r):
             return 'ink %s' % r
@@ -425,8 +445,8 @@ MCQ = [
     (3, 60.5, [266.4, 290.4, 314.4, 338.4], 2, (255, 266, 545),
      'beyond the critical angle all the light is reflected (total internal '
      'reflection), so no light is transmitted, C.'),
-    (3, 60.5, [458.4, 482.4, 506.4, 530.4], 0, (190, 556, 345),
-     'A is the untrue one.  A shorter wavelength gives a higher photon energy, so '
+    (3, 60.5, [458.4, 482.4, 506.4, 530.4], 0, (190, 556, 550),
+     'Statement A is not true.  A shorter wavelength gives photons more energy, so '
      'emission increases, not stops.'),
     (3, 60.5, [638.4, 662.4, 686.4, 710.4], 1, (130, 640, 340),
      'the frequency of a wave does not change when it enters a new medium, only '
@@ -571,7 +591,7 @@ ink_line(p, 136.77, [t_('Once current flows the resistance decreases rapidly.')]
          tag='Q15b2')
 
 # ---- p13 / Q15(c) (4): estimate h and evaluate ----
-ink_line(p, 511.56, [t_('From the graph the threshold p.d. is V = 2.3 V, so the energy of each electron is W = QV.')],
+ink_line(p, 511.56, [t_('From the graph, the threshold p.d. is V = 2.3 V, so the energy of each electron is W = QV.')],
          tag='Q15c1')
 ink_line(p, 538.32, [t_('W = QV = 1.6 \u00d7 10'), sup('\u221219'),
                      t_(' C \u00d7 2.3 V = 3.68 \u00d7 10'), sup('\u221219'), t_(' J.')], tag='Q15c2')
@@ -659,8 +679,9 @@ ink_line(p, 202.99, [t_('So the calculation is correct, but the statement is not
 ink_line(p, 231.16, [t_('The battery does not store charge.')], tag='Q17c3')
 ink_line(p, 259.34, [t_('The 1080 C is the charge that flows round the circuit, not charge that is stored.')],
          tag='Q17c4')
-ink_line(p, 287.52, [t_('What the battery stores is energy, W = QV = 1080 C \u00d7 1.2 V = 1296 J (about 1300 J).')],
-         tag='Q17c5')
+ink_line(p, 287.52, [t_('What the battery stores is energy.')], tag='Q17c5')
+ink_line(p, 315.69, [t_('W = QV = 1080 C \u00d7 1.2 V = 1296 J, which is about 1300 J.')],
+         tag='Q17c6')
 
 # ---- p20 / Q18(a) (2): plane of polarisation ----
 p = 19

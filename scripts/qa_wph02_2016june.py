@@ -100,7 +100,8 @@ must_have = [
     '(60 \u00d7 60 s) = 1080 C.',
     'calculation is correct, but the statement is not', 'does not store charge',
     'charge that flows round the circuit', 'stores is energy',
-    '1296 J (about 1300 J)',
+    'What the battery stores is energy.',
+    'W = QV = 1080 C', 'which is about 1300 J',
     # Q18
     'oscillations in a single plane.', 'That plane is the plane of polarisation',
     'includes the direction of propagation', 'at 90\u00b0 to the polariser',
