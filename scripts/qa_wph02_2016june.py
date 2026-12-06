@@ -38,19 +38,27 @@ must_have = [
     # Q11
     '0.012 m, which is 1.2 cm.', 'indeed about 1 cm',
     'Diffraction occurs as the waves pass through the gap',
-    'much wider than the wavelength, so there is little diffraction',
-    'more significant, a maximum when gap = \u03bb',
+    'At 7 cm the gap is much wider than the wavelength.',
+    'So the wave passes through with little diffraction.',
+    'As the gap narrows the diffraction becomes more significant.',
+    'The diffraction is a maximum when the gap size equals the wavelength.',
     'greater than the gap size, diffraction occurs at a lower intensity',
     # Q12
+    'Photon model', 'Wave model',
+    'A photon description would score a maximum of 4 marks.',
+    'A wave description would score a maximum of 2 marks.',
     'excited to a higher energy level', 'falls back down, light is emitted',
     'lowest wavelength of the three lasers', 'highest frequency',
-    'photons have the highest energy, E = hf',
+    'photons have the highest energy (E = hf)',
     'single photon for a single electron',
-    'minimum amount of energy that must be absorbed', 'sufficient energy',
-    'energy would build up over time', 'any frequency, wavelength or colour',
-    'wave model cannot explain',
+    'minimum amount of energy that must be absorbed',
+    'Only the violet photons have sufficient energy for the effect.',
+    'With waves the energy would build up over time.',
+    'any frequency, wavelength or colour',
     # Q13
-    'Doppler effect', 'moving towards the observer, so the frequency is increased',
+    'The motion of the source produces the Doppler effect.',
+    'This causes a change in the frequency heard.',
+    'moving towards the observer, so the frequency is increased',
     'moving away from the observer, so the frequency is decreased',
     'wavefronts get closer before X and further apart after X',
     'Since v = f\u03bb, the decrease in wavelength before X causes the increase in frequency',
@@ -60,16 +68,19 @@ must_have = [
     'in phase (the emitters are coherent sources)',
     'path difference between the waves arriving from each source',
     'superpose, so interference takes place',
-    'path difference is n\u03bb the waves are in phase', '(n + \u00bd)\u03bb in antiphase',
-    'constructive interference occurs when in phase',
+    'path difference is n\u03bb, the waves are in phase.',
+    '(n + \u00bd)\u03bb, the waves are in antiphase.',
+    'Constructive interference occurs when the waves are in phase.',
+    'Destructive interference occurs when the waves are in antiphase.',
     'maximum amplitude of trace 2', 'almost zero amplitude of trace 3',
+    'path difference keeps changing between these values',
     'trace keeps changing from trace 2 to trace 3',
     # Q15
     '610 mA', '5.7 \u03a9', 'zero current, so the resistance of the LED is infinite',
-    'threshold p.d. is reached and current flows', 'decreases rapidly',
+    'Once current flows the resistance decreases rapidly.',
     'V = 2.3 V', 'W = QV', '3.68',
     'energy equal to the gap between the conduction band and the valence band',
-    'E = hf with f = 5.7', '6.46', 'about 3% lower', 'close to the accepted value',
+    'E = hf with f = 5.7', '6.46', 'about 2.6% lower', 'close to the accepted value',
     # Q16
     'resistance decreases with increasing temperature',
     '1/resistance against temperature', 'straight line through the origin',
@@ -78,22 +89,23 @@ must_have = [
     'resistances are in the ratio of the p.d.s', 'R(total) = 7.34',
     'R(T) = 7.34 k\u03a9 \u2212 5.2 k\u03a9 = 2.1 k\u03a9', 'temperature of 41 \u00b0C',
     'very small current, so it will not have a heating effect',
-    'could heat the thermistor', 'recorded temperature of the water',
+    'A separate ammeter and voltmeter would pass a larger current',
+    'Its temperature could then be higher than the recorded temperature of the water.',
     # Q17
     'current it draws is zero (negligible)', 'lost volts (Ir) are very low (zero)',
     'terminal p.d. equals the e.m.f.', '\u03b5 = V + Ir with Ir = 0, \u03b5 = V',
     'sum of the p.d.s round the circuit', '2.04 V = 1.60 V', '35.5 \u03a9',
     'intensity \u00d7 area', '0.432 W', 'I \u00d7 V = 12.4', '1.98',
     'useful output \u00f7 input', '0.046',
-    'nearly 1100 C as the student says',
+    '(60 \u00d7 60 s) = 1080 C.',
     'calculation is correct, but the statement is not', 'does not store charge',
     'charge that flows round the circuit', 'stores is energy',
     '1296 J (about 1300 J)',
     # Q18
-    'oscillations in a single plane only', 'That plane is the plane of polarisation',
+    'oscillations in a single plane.', 'That plane is the plane of polarisation',
     'includes the direction of propagation', 'at 90\u00b0 to the polariser',
     'light is absorbed by the analyser',
-    'extra 180\u00b0 leaves the plane the same again',
+    'an additional 180\u00b0 leaves the plane the same again',
     'again at 90\u00b0 to the plane, so the light is again absorbed',
     'possible angle of rotation is 235\u00b0',
     'nearly maximum and maximum intensity is small',
@@ -128,7 +140,8 @@ main_ink = [(p, x, y, t, f, s) for (p, x, y, t, f, s) in ink if 'Medium' in f an
 assert len(main_ink) > 70, 'main ink lines missing, found %d' % len(main_ink)
 bad_anchor = []
 for (p, x, y, t, f, s) in main_ink:
-    ok_row = any(abs(y - (ry - 2.2)) < 0.35 for ry in rowys[p])
+    ok_row = any(abs(y - (ry - 2.2)) < 0.35 or abs(y - (ry - 5.0)) < 0.35
+                 for ry in rowys[p])
     ok_tail = any(abs(y - (ty - 1.8)) < 0.35 for ty in TAIL_YS.get(p, ()))
     if not (ok_row or ok_tail):
         bad_anchor.append((p + 1, round(y, 2), t[:36]))

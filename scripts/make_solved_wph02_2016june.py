@@ -18,6 +18,15 @@ context (substitution, then the result), exactly as the user asked.
     against the mark scheme)
   * one ink colour (dark blue #142985) for everything
   * no em dashes, no en dashes, no colons, anywhere in the ink
+
+Rebuilt again the same day, on user review of two printed pages:
+  * a new mark point is a new sentence with its own capital letter.  Mark
+    points are never chained together with commas (Q11(b) "...more
+    significant, a maximum when gap = lambda" became two sentences).
+  * Q12: "Photon model" and "Wave model" are underlined headings, each on
+    its own printed row, with the answers starting on the next row, and the
+    mark scheme's section ceilings are stated (max 4 for the photon
+    description, max 2 for the wave description, WPH02_01 1606).
 """
 import math
 
@@ -105,7 +114,7 @@ assert abs(_w15 - 3.68e-19) < 1e-23
 _h15 = _w15 / 5.7e14
 assert abs(_h15 - 6.4561e-34) < 1e-37 and round(_h15 / 1e-34, 2) == 6.46
 _diff15 = (6.63 - 6.46) / 6.63
-assert 0.02 < _diff15 < 0.04
+assert 0.02 < _diff15 < 0.04 and round(_diff15 * 100, 1) == 2.6
 # Q16(b)  ratio of resistances = ratio of p.d.s
 _tot16 = 5.2 * 12 / 8.5
 assert abs(_tot16 - 7.3412) < 1e-3 and round(_tot16, 2) == 7.34
@@ -279,6 +288,29 @@ def note_at(pno, x, y, text, size=9.5, xmax=RIGHT):
     wrap_note(pno, x, y, text, size, 13.0, xmax)
 
 
+def heading_line(pno, row_y, text, tag=''):
+    """An underlined heading written on a printed dotted row.
+
+    The word sits a little higher than ordinary ink (baseline row_y - 5.0)
+    and the rule is drawn in page space just below the word, still above the
+    printed dots, so nothing collides with the guide row.
+    """
+    used = ROWS_USED.setdefault(pno, [])
+    assert all(abs(row_y - u) > 1.0 for u in used), \
+        'row %.2f on page %d written twice (%s)' % (row_y, pno + 1, tag)
+    used.append(row_y)
+    _guard_text(text)
+    for ch in text:
+        if ord(ch) > 127 and not F.has_glyph(ord(ch)):
+            PROBLEMS.append('heading missing glyph %r in %r' % (ch, text))
+    w = F.text_length(text, 11.5)
+    check_width((str(pno + 1), 'heading %s' % tag), 45 + w)
+    INKRECTS[pno].append(fitz.Rect(45, row_y - 5.0 - 11.5, 45 + w, row_y - 2.0))
+    draw_seg(doc[pno], 45, row_y - 5.0, [t_(text)], 11.5, INK)
+    doc[pno].draw_line((45, row_y - 2.8), (45 + w + 2.0, row_y - 2.8),
+                       color=INK, width=0.9)
+
+
 def mcq_mark(pno, cx, cy):
     page = doc[pno]
     a = 2.6
@@ -433,42 +465,67 @@ ink_line(p, 661.96, [t_('v = f\u03bb, so \u03bb = v \u00f7 f = 0.24 m s'), sup('
 ink_line(p, 690.13, [t_('The wavelength is indeed about 1 cm.')], tag='Q11a2')
 
 # ---- p7 / Q11(b) (4): what the photographs show ----
+# MS points, one sentence per mark point (1606):
+#   Diffraction occurs
+#   At 7cm, the gap > wavelength and the wave passes through with little
+#   diffraction/spreading
+#   As the gap narrows diffraction becomes more significant
+#   Or diffraction maximum/180 degrees when gap = lambda
+#   When wavelength greater than gap size diffraction occurs but at a lower
+#   intensity Or ... most of the energy/wave is reflected back
 p = 6
 lines11b = [
-    'Diffraction occurs as the waves pass through the gap, so the wave spreads.',
-    'At 7 cm the gap is much wider than the wavelength, so there is little diffraction.',
-    'As the gap narrows the diffraction becomes more significant, a maximum when gap = \u03bb.',
+    'Diffraction occurs as the waves pass through the gap.',
+    'At 7 cm the gap is much wider than the wavelength.',
+    'So the wave passes through with little diffraction.',
+    'As the gap narrows the diffraction becomes more significant.',
+    'The diffraction is a maximum when the gap size equals the wavelength.',
     'When the wavelength is greater than the gap size, diffraction occurs at a lower intensity.',
 ]
 for _i, txt in enumerate(lines11b):
     ink_line(p, HARD_ROWS[6][_i], [t_(txt)], tag='Q11b-%d' % _i)
 
 # ---- p8 / Q12 (5, starred): glow stones, photon vs wave ----
+# MS (1606): Max 4 for photon description; Max 2 marks for wave description.
+# The two model names are underlined headings on their own rows and the
+# answers start on the next row, as the user asked.  Both section ceilings
+# are stated in the ink, in the mark scheme's own terms.
 p = 7
-lines12 = [
-    'Photon model.  An electron is excited to a higher energy level.',
+_rows12 = HARD_ROWS[7]
+heading_line(p, _rows12[0], 'Photon model', tag='Q12-head1')
+ink_line(p, _rows12[1], [t_('A photon description would score a maximum of 4 marks.')],
+         tag='Q12-cap1')
+photon12 = [
+    'An electron is excited to a higher energy level.',
     'When it falls back down, light is emitted and the stones glow.',
     'Violet has the lowest wavelength of the three lasers, so it has the highest frequency.',
-    'Violet light photons have the highest energy, E = hf.',
+    'Violet light photons have the highest energy (E = hf).',
     'Absorption can only be a single photon for a single electron.',
     'There is a minimum amount of energy that must be absorbed for the effect.',
-    'Only the violet photons have sufficient energy, so the glow is seen at once with violet.',
-    'Wave model.  With waves the energy would build up over time.',
-    'So it should work with any frequency, wavelength or colour.',
-    'The red and green lasers have no effect, which the wave model cannot explain.',
+    'Only the violet photons have sufficient energy for the effect.',
 ]
-for _i, txt in enumerate(lines12):
-    ink_line(p, HARD_ROWS[7][_i], [t_(txt)], tag='Q12-%d' % _i)
+for _i, txt in enumerate(photon12):
+    ink_line(p, _rows12[2 + _i], [t_(txt)], tag='Q12-%d' % _i)
+heading_line(p, _rows12[9], 'Wave model', tag='Q12-head2')
+ink_line(p, _rows12[10], [t_('A wave description would score a maximum of 2 marks.')],
+         tag='Q12-cap2')
+wave12 = [
+    'With waves the energy would build up over time.',
+    'So it should work with any frequency, wavelength or colour.',
+]
+for _i, txt in enumerate(wave12):
+    ink_line(p, _rows12[11 + _i], [t_(txt)], tag='Q12w-%d' % _i)
 
 # ---- p9 / Q13 (4, starred): Doppler graph ----
 p = 8
 lines13 = [
-    'The motion of the source produces the Doppler effect, which changes the frequency heard.',
+    'The motion of the source produces the Doppler effect.',
+    'This causes a change in the frequency heard.',
     'Before X the car is moving towards the observer, so the frequency is increased.',
     'After X the car is moving away from the observer, so the frequency is decreased.',
     'The wavefronts get closer before X and further apart after X.',
     'Since v = f\u03bb, the decrease in wavelength before X causes the increase in frequency.',
-    'At X the frequency observed is the frequency of the sound emitted (the peak).',
+    'At X the frequency observed is the frequency of the sound emitted.',
 ]
 for _i, txt in enumerate(lines13):
     ink_line(p, HARD_ROWS[8][_i], [t_(txt)], tag='Q13-%d' % _i)
@@ -488,8 +545,10 @@ lines14b = [
     'So the signals from the emitters are in phase (the emitters are coherent sources).',
     'There is a path difference between the waves arriving from each source.',
     'The two waves superpose, so interference takes place at the detector.',
-    'If the path difference is n\u03bb the waves are in phase, and for (n + \u00bd)\u03bb in antiphase.',
-    'So constructive interference occurs when in phase, and destructive when in antiphase.',
+    'If the path difference is n\u03bb, the waves are in phase.',
+    'If the path difference is (n + \u00bd)\u03bb, the waves are in antiphase.',
+    'Constructive interference occurs when the waves are in phase.',
+    'Destructive interference occurs when the waves are in antiphase.',
     'Constructive interference creates the maximum amplitude of trace 2.',
     'Destructive interference creates the almost zero amplitude of trace 3.',
     'As the detector is moved, the path difference keeps changing between these values.',
@@ -508,7 +567,7 @@ tail_write(p, 751.36, [t_('5.7 \u03a9')], x=407.0, tag='Q15a-tail')
 p = 12
 ink_line(p, 110.02, [t_('Initially there is zero current, so the resistance of the LED is infinite (very high).')],
          tag='Q15b')
-ink_line(p, 136.77, [t_('Once a threshold p.d. is reached and current flows, the resistance decreases rapidly.')],
+ink_line(p, 136.77, [t_('Once current flows the resistance decreases rapidly.')],
          tag='Q15b2')
 
 # ---- p13 / Q15(c) (4): estimate h and evaluate ----
@@ -522,7 +581,7 @@ ink_line(p, 591.82, [t_('Use E = hf with f = 5.7 \u00d7 10'), sup('14'),
 ink_line(p, 618.58, [t_('h = 3.68 \u00d7 10'), sup('\u221219'), t_(' J \u00f7 5.7 \u00d7 10'),
                      sup('14'), t_(' Hz = 6.46 \u00d7 10'), sup('\u221234'), t_(' J s.')], tag='Q15c5')
 ink_line(p, 645.33, [t_('The data list value of h is 6.63 \u00d7 10'), sup('\u221234'),
-                     t_(' J s, so the result is about 3% lower.')], tag='Q15c6')
+                     t_(' J s, so the result is about 2.6% lower.')], tag='Q15c6')
 ink_line(p, 672.09, [t_('So the technique gives a value of h close to the accepted value.')], tag='Q15c7')
 
 # ---- p14 / Q16(a)(i) (3): why not inverse proportionality ----
@@ -560,9 +619,9 @@ tail_write(p, 778.84, [t_('41 \u00b0C')], x=372.0, tag='Q16b-tail')
 p = 15
 ink_line(p, 126.86, [t_('The ohmmeter uses a very small current, so it will not have a heating effect.')],
          tag='Q16c')
-ink_line(p, 155.03, [t_('A larger current from a separate ammeter and voltmeter circuit could heat the thermistor.')],
+ink_line(p, 155.03, [t_('A separate ammeter and voltmeter would pass a larger current through the thermistor.')],
          tag='Q16c2')
-ink_line(p, 183.21, [t_('Its temperature would then be higher than the recorded temperature of the water.')],
+ink_line(p, 183.21, [t_('Its temperature could then be higher than the recorded temperature of the water.')],
          tag='Q16c3')
 
 # ---- p17 / Q17(a) (2): very high resistance voltmeter ----
@@ -594,7 +653,7 @@ tail_write(p, 687.19, [t_('4.6 %')], x=420.0, tag='Q17bii-tail')
 
 # ---- p19 / Q17(c) (3): battery stores energy, not charge ----
 p = 18
-ink_line(p, 174.81, [t_('Q = I \u00d7 t = 0.3 A \u00d7 (60 \u00d7 60 s) = 1080 C, which is nearly 1100 C as the student says.')],
+ink_line(p, 174.81, [t_('Q = I \u00d7 t = 0.3 A \u00d7 (60 \u00d7 60 s) = 1080 C.')],
          tag='Q17c')
 ink_line(p, 202.99, [t_('So the calculation is correct, but the statement is not.')], tag='Q17c2')
 ink_line(p, 231.16, [t_('The battery does not store charge.')], tag='Q17c3')
@@ -605,7 +664,7 @@ ink_line(p, 287.52, [t_('What the battery stores is energy, W = QV = 1080 C \u00
 
 # ---- p20 / Q18(a) (2): plane of polarisation ----
 p = 19
-ink_line(p, 164.83, [t_('Polarised light has all of its oscillations in a single plane only.')],
+ink_line(p, 164.83, [t_('Polarised light has all of its oscillations in a single plane.')],
          tag='Q18a')
 ink_line(p, 193.01, [t_('That plane is the plane of polarisation.')], tag='Q18a2')
 ink_line(p, 221.19, [t_('The plane of polarisation includes the direction of propagation of the light.')],
@@ -618,7 +677,7 @@ ink_line(p, 632.64, [t_('So the light is absorbed by the analyser, and no light 
 
 # ---- p21 / Q18(b)(ii) (3): another possible angle ----
 p = 20
-ink_line(p, 150.83, [t_('Rotating the plane of polarisation by an extra 180\u00b0 leaves the plane the same again.')],
+ink_line(p, 150.83, [t_('Rotating the plane of polarisation by an additional 180\u00b0 leaves the plane the same again.')],
          tag='Q18bii')
 ink_line(p, 179.01, [t_('The analyser is then again at 90\u00b0 to the plane, so the light is again absorbed.')],
          tag='Q18bii2')
