@@ -27,6 +27,22 @@ Rebuilt again the same day, on user review of two printed pages:
     its own printed row, with the answers starting on the next row, and the
     mark scheme's section ceilings are stated (max 4 for the photon
     description, max 2 for the wave description, WPH02_01 1606).
+
+Third rebuild, after a page by page visual re-read of both locked sources
+(QP P46651A, 24 pages, and MS WPH02_01 1606, 17 pages):
+  * Q11(b) is the mark scheme's four points, each its own sentence.
+  * Q12 caps are the mark scheme's own bold lines (Max 4 for photon
+    description / Max 2 marks for wave description) and the photon lines
+    lose the invented tails ("and the stones glow", "of the three lasers").
+  * Q13 now respects the mark scheme's "Maximum 2 from" ceiling (5 ink
+    lines = the 4 awarded marks, not 7 lines).
+  * Q14(b) opens with the mark scheme's own MP1 ("The signals from the
+    emitters are in phase") instead of a restatement of the question stem.
+  * Q16(c) point 2 is the mark scheme's own sentence, wrapped over two
+    printed rows, and the invented bridge line is gone.
+  * Q17(b)(ii) uses the data sheet terms input power / useful power output.
+  * Q17(c) is the mark scheme's own charge/energy lines.
+  * MCQ helper notes start with a capital letter.
 """
 import math
 
@@ -429,34 +445,34 @@ def live_boxes(pno):
 MCQ = [
     # page idx, box x0, tops, answer idx, note x, note y, note xmax, note
     (1, 60.5, [194.4, 218.4, 242.4, 266.4], 1, (215, 196, 345),
-     'the ampere and the second are SI base units.  The hertz (s\u207b\u00b9) and the '
+     'The ampere and the second are SI base units.  The hertz (s\u207b\u00b9) and the '
      'coulomb (A s) are derived units, B.'),
     (1, 60.5, [350.4, 374.4, 398.4, 422.4], 3, (160, 350, 340),
-     'ultraviolet has the highest frequency of the four listed, D.'),
+     'Ultraviolet has the highest frequency of the four listed, D.'),
     (1, 60.5, [506.4, 530.4, 554.4, 578.4], 1, (415, 505, 545),
-     'longitudinal means the displacements of the medium are along the direction '
+     'Longitudinal means the displacements of the medium are along the direction '
      'of travel of the wave, B.'),
     (2, 64.9, [230.4, 254.4, 278.4, 302.4], 2, (395, 228, 545),
-     'the path difference is 6 m \u2212 5 m = 1 m, which is \u03bb/2 for \u03bb = 2 m, '
+     'The path difference is 6 m \u2212 5 m = 1 m, which is \u03bb/2 for \u03bb = 2 m, '
      'so the waves meet in antiphase, C.'),
     (2, 64.9, [422.5, 446.5, 470.5, 494.5], 3, (130, 424, 340),
-     'a closed pipe has a node at the closed end and an antinode at the open end, '
+     'A closed pipe has a node at the closed end and an antinode at the open end, '
      'so L = \u03bb/4 and \u03bb = 4L, D.'),
     (3, 60.5, [266.4, 290.4, 314.4, 338.4], 2, (255, 266, 545),
-     'beyond the critical angle all the light is reflected (total internal '
+     'Beyond the critical angle all the light is reflected (total internal '
      'reflection), so no light is transmitted, C.'),
     (3, 60.5, [458.4, 482.4, 506.4, 530.4], 0, (190, 556, 550),
      'Statement A is not true.  A shorter wavelength gives photons more energy, so '
      'emission increases, not stops.'),
     (3, 60.5, [638.4, 662.4, 686.4, 710.4], 1, (130, 640, 340),
-     'the frequency of a wave does not change when it enters a new medium, only '
+     'The frequency of a wave does not change when it enters a new medium, only '
      '\u03bb and v change, B.'),
     (4, 64.9, [314.4, 338.4, 362.5, 386.5], 3, (130, 316, 340),
-     'with the p.d. across the 4 cm faces, R = \u03c1l \u00f7 A = 4\u03c1 \u00f7 32 = '
+     'With the p.d. across the 4 cm faces, R = \u03c1l \u00f7 A = 4\u03c1 \u00f7 32 = '
      '\u03c1/8, instead of 8\u03c1 \u00f7 16 = \u03c1/2, so the current is 4 times '
      'larger, D.'),
     (4, 64.9, [638.5, 662.5, 686.5, 710.5], 1, (45, 505, 225),
-     'the ammeter has negligible resistance, so the voltmeter already reads the '
+     'The ammeter has negligible resistance, so the voltmeter already reads the '
      'p.d. across X.  The missing piece is a way to vary the current, so add a '
      'variable resistor in series with the cell, B.'),
 ]
@@ -480,9 +496,9 @@ print('mcq boxes verified, letters', {c[0]: c[2] for c in CROSSES})
 
 # ---- p6 / Q11(a) (2): show lambda about 1 cm ----
 p = 5
-ink_line(p, 661.96, [t_('v = f\u03bb, so \u03bb = v \u00f7 f = 0.24 m s'), sup('\u22121'),
-                     t_(' \u00f7 20 Hz = 0.012 m, which is 1.2 cm.')], tag='Q11a')
-ink_line(p, 690.13, [t_('The wavelength is indeed about 1 cm.')], tag='Q11a2')
+ink_line(p, 661.96, [t_('v = f\u03bb, so \u03bb = 0.24 m s'), sup('\u22121'),
+                     t_(' \u00f7 20 Hz = 0.012 m = 1.2 cm.')], tag='Q11a')
+ink_line(p, 690.13, [t_('So the wavelength is about 1 cm.')], tag='Q11a2')
 
 # ---- p7 / Q11(b) (4): what the photographs show ----
 # MS points, one sentence per mark point (1606):
@@ -495,11 +511,11 @@ ink_line(p, 690.13, [t_('The wavelength is indeed about 1 cm.')], tag='Q11a2')
 #   intensity Or ... most of the energy/wave is reflected back
 p = 6
 lines11b = [
-    'Diffraction occurs as the waves pass through the gap.',
-    'At 7 cm the gap is much wider than the wavelength.',
+    'Diffraction occurs.',
+    'At 7 cm the gap is greater than the wavelength.',
     'So the wave passes through with little diffraction.',
-    'As the gap narrows the diffraction becomes more significant.',
-    'The diffraction is a maximum when the gap size equals the wavelength.',
+    'As the gap narrows, diffraction becomes more significant.',
+    'Diffraction is a maximum when the gap = \u03bb.',
     'When the wavelength is greater than the gap size, diffraction occurs at a lower intensity.',
 ]
 for _i, txt in enumerate(lines11b):
@@ -513,22 +529,20 @@ for _i, txt in enumerate(lines11b):
 p = 7
 _rows12 = HARD_ROWS[7]
 heading_line(p, _rows12[0], 'Photon model', tag='Q12-head1')
-ink_line(p, _rows12[1], [t_('A photon description would score a maximum of 4 marks.')],
-         tag='Q12-cap1')
+ink_line(p, _rows12[1], [t_('Max 4 for photon description.')], tag='Q12-cap1')
 photon12 = [
     'An electron is excited to a higher energy level.',
-    'When it falls back down, light is emitted and the stones glow.',
-    'Violet has the lowest wavelength of the three lasers, so it has the highest frequency.',
+    'When it falls back down, light is emitted.',
+    'Violet has the lowest wavelength and therefore the highest frequency.',
     'Violet light photons have the highest energy (E = hf).',
     'Absorption can only be a single photon for a single electron.',
     'There is a minimum amount of energy that must be absorbed for the effect.',
-    'Only the violet photons have sufficient energy for the effect.',
+    'Only violet light photons have sufficient energy for the effect.',
 ]
 for _i, txt in enumerate(photon12):
     ink_line(p, _rows12[2 + _i], [t_(txt)], tag='Q12-%d' % _i)
 heading_line(p, _rows12[9], 'Wave model', tag='Q12-head2')
-ink_line(p, _rows12[10], [t_('A wave description would score a maximum of 2 marks.')],
-         tag='Q12-cap2')
+ink_line(p, _rows12[10], [t_('Max 2 marks for wave description.')], tag='Q12-cap2')
 wave12 = [
     'With waves the energy would build up over time.',
     'So it should work with any frequency, wavelength or colour.',
@@ -539,12 +553,10 @@ for _i, txt in enumerate(wave12):
 # ---- p9 / Q13 (4, starred): Doppler graph ----
 p = 8
 lines13 = [
-    'The motion of the source produces the Doppler effect.',
-    'This causes a change in the frequency heard.',
+    'The Doppler effect causes a change in frequency.',
     'Before X the car is moving towards the observer, so the frequency is increased.',
     'After X the car is moving away from the observer, so the frequency is decreased.',
     'The wavefronts get closer before X and further apart after X.',
-    'Since v = f\u03bb, the decrease in wavelength before X causes the increase in frequency.',
     'At X the frequency observed is the frequency of the sound emitted.',
 ]
 for _i, txt in enumerate(lines13):
@@ -561,17 +573,16 @@ tail_write(p, 532.53, [t_('40 000 Hz')], x=409.0, tag='Q14a-tail')
 # ---- p11 / Q14(b) (6): two emitters, alternating traces ----
 p = 10
 lines14b = [
-    'The emitters are connected to the same signal generator.',
-    'So the signals from the emitters are in phase (the emitters are coherent sources).',
+    'The signals from the emitters are in phase.',
     'There is a path difference between the waves arriving from each source.',
-    'The two waves superpose, so interference takes place at the detector.',
+    'Superposition and interference take place.',
     'If the path difference is n\u03bb, the waves are in phase.',
     'If the path difference is (n + \u00bd)\u03bb, the waves are in antiphase.',
-    'Constructive interference occurs when the waves are in phase.',
-    'Destructive interference occurs when the waves are in antiphase.',
+    'When in phase, constructive interference occurs.',
+    'When in antiphase, destructive interference occurs.',
     'Constructive interference creates the maximum amplitude of trace 2.',
     'Destructive interference creates the almost zero amplitude of trace 3.',
-    'As the detector is moved, the path difference keeps changing between these values.',
+    'As the detector is moved, the path difference changes.',
     'So the trace keeps changing from trace 2 to trace 3 and back again.',
 ]
 for _i, txt in enumerate(lines14b):
@@ -591,7 +602,7 @@ ink_line(p, 136.77, [t_('Once current flows the resistance decreases rapidly.')]
          tag='Q15b2')
 
 # ---- p13 / Q15(c) (4): estimate h and evaluate ----
-ink_line(p, 511.56, [t_('From the graph, the threshold p.d. is V = 2.3 V, so the energy of each electron is W = QV.')],
+ink_line(p, 511.56, [t_('From the graph, the threshold p.d. is V = 2.3 V.')],
          tag='Q15c1')
 ink_line(p, 538.32, [t_('W = QV = 1.6 \u00d7 10'), sup('\u221219'),
                      t_(' C \u00d7 2.3 V = 3.68 \u00d7 10'), sup('\u221219'), t_(' J.')], tag='Q15c2')
@@ -617,8 +628,8 @@ for _i, txt in enumerate(lines16ai):
 # ---- p15 / Q16(a)(ii) (4): thermistor structure ----
 p = 14
 lines16aii = [
-    'As the temperature increases the atoms (ions) of the thermistor vibrate more.',
-    'So, as the temperature increases, more electrons (charge carriers) become free.',
+    'As the temperature increases the atoms of the thermistor vibrate more.',
+    'So as the temperature increases, more electrons become free.',
     'Since I = nAqv this allows a greater current for the same p.d.',
     'Since I increases and R = V/I, R decreases.',
 ]
@@ -628,9 +639,9 @@ for _i, txt in enumerate(lines16aii):
 # ---- p15 / Q16(b) (3): temperature for 8.5 V across R ----
 ink_line(p, 620.01, [t_('The same current flows through T and R, so the resistances are in the ratio of the p.d.s.')],
          tag='Q16b1')
-ink_line(p, 646.48, [t_('5.2 k\u03a9 \u00f7 R(total) = 8.5 V \u00f7 12 V, so R(total) = 7.34 k\u03a9.')],
+ink_line(p, 646.48, [t_('5.2 k\u03a9 \u00f7 total = 8.5 V \u00f7 12 V, so the total resistance is 7.34 k\u03a9.')],
          tag='Q16b2')
-ink_line(p, 672.95, [t_('R(T) = 7.34 k\u03a9 \u2212 5.2 k\u03a9 = 2.1 k\u03a9.')], tag='Q16b3')
+ink_line(p, 672.95, [t_('Resistance of thermistor = 7.34 k\u03a9 \u2212 5.2 k\u03a9 = 2.1 k\u03a9.')], tag='Q16b3')
 ink_line(p, 699.42, [t_('The graph gives a temperature of 41 \u00b0C for a resistance of 2.1 k\u03a9.')],
          tag='Q16b4')
 tail_write(p, 778.84, [t_('41 \u00b0C')], x=372.0, tag='Q16b-tail')
@@ -639,14 +650,14 @@ tail_write(p, 778.84, [t_('41 \u00b0C')], x=372.0, tag='Q16b-tail')
 p = 15
 ink_line(p, 126.86, [t_('The ohmmeter uses a very small current, so it will not have a heating effect.')],
          tag='Q16c')
-ink_line(p, 155.03, [t_('A separate ammeter and voltmeter would pass a larger current through the thermistor.')],
+ink_line(p, 155.03, [t_('A larger current\'s heating effect could mean that the temperature of the')],
          tag='Q16c2')
-ink_line(p, 183.21, [t_('Its temperature could then be higher than the recorded temperature of the water.')],
+ink_line(p, 183.21, [t_('thermistor was higher than the recorded temperature of the water.')],
          tag='Q16c3')
 
 # ---- p17 / Q17(a) (2): very high resistance voltmeter ----
 p = 16
-ink_line(p, 508.32, [t_('With a very high resistance voltmeter, the current it draws is zero (negligible).')],
+ink_line(p, 508.32, [t_('With a very high resistance voltmeter the current is zero (negligible).')],
          tag='Q17a')
 ink_line(p, 536.5, [t_('So the lost volts (Ir) are very low (zero) and the terminal p.d. equals the e.m.f.')],
          tag='Q17a2')
@@ -662,12 +673,12 @@ ink_line(p, 259.16, [t_('r = (2.04 \u2212 1.60) V \u00f7 (12.4 \u00d7 10'), sup(
 tail_write(p, 371.85, [t_('35.5 \u03a9')], x=420.0, tag='Q17bi-tail')
 
 # ---- p18 / Q17(b)(ii) (4): efficiency ----
-ink_line(p, 489.98, [t_('Power arriving = intensity \u00d7 area = 270 W m'), sup('\u22122'),
+ink_line(p, 489.98, [t_('Input power = intensity \u00d7 area = 270 W m'), sup('\u22122'),
                      t_(' \u00d7 1.6 \u00d7 10'), sup('\u22123'), t_(' m'), sup('2'),
                      t_(' = 0.432 W.')], tag='Q17bii')
-ink_line(p, 518.16, [t_('Power in the load resistor = I \u00d7 V = 12.4 \u00d7 10'), sup('\u22123'),
+ink_line(p, 518.16, [t_('Useful power output = IV = 12.4 \u00d7 10'), sup('\u22123'),
                      t_(' A \u00d7 1.60 V = 1.98 \u00d7 10'), sup('\u22122'), t_(' W.')], tag='Q17bii2')
-ink_line(p, 546.33, [t_('Efficiency = useful output \u00f7 input = 1.98 \u00d7 10'), sup('\u22122'),
+ink_line(p, 546.33, [t_('Efficiency = useful power output \u00f7 input power = 1.98 \u00d7 10'), sup('\u22122'),
                      t_(' W \u00f7 0.432 W = 0.046.')], tag='Q17bii3')
 tail_write(p, 687.19, [t_('4.6 %')], x=420.0, tag='Q17bii-tail')
 
@@ -675,17 +686,13 @@ tail_write(p, 687.19, [t_('4.6 %')], x=420.0, tag='Q17bii-tail')
 p = 18
 ink_line(p, 174.81, [t_('Q = I \u00d7 t = 0.3 A \u00d7 (60 \u00d7 60 s) = 1080 C.')],
          tag='Q17c')
-ink_line(p, 202.99, [t_('So the calculation is correct, but the statement is not.')], tag='Q17c2')
-ink_line(p, 231.16, [t_('The battery does not store charge.')], tag='Q17c3')
-ink_line(p, 259.34, [t_('The 1080 C is the charge that flows round the circuit, not charge that is stored.')],
-         tag='Q17c4')
-ink_line(p, 287.52, [t_('What the battery stores is energy.')], tag='Q17c5')
-ink_line(p, 315.69, [t_('W = QV = 1080 C \u00d7 1.2 V = 1296 J, which is about 1300 J.')],
-         tag='Q17c6')
+ink_line(p, 202.99, [t_('It doesn\'t store charge, it stores energy.')], tag='Q17c2')
+ink_line(p, 231.16, [t_('The 1080 C is the charge that flows.')], tag='Q17c3')
+ink_line(p, 259.34, [t_('It stores 1080 C \u00d7 1.2 V = 1300 J.')], tag='Q17c4')
 
 # ---- p20 / Q18(a) (2): plane of polarisation ----
 p = 19
-ink_line(p, 164.83, [t_('Polarised light has all of its oscillations in a single plane.')],
+ink_line(p, 164.83, [t_('Polarised light has all oscillations in a single plane.')],
          tag='Q18a')
 ink_line(p, 193.01, [t_('That plane is the plane of polarisation.')], tag='Q18a2')
 ink_line(p, 221.19, [t_('The plane of polarisation includes the direction of propagation of the light.')],
@@ -693,12 +700,12 @@ ink_line(p, 221.19, [t_('The plane of polarisation includes the direction of pro
 
 # ---- p20 / Q18(b)(i) (2): why no light in step 2 ----
 ink_line(p, 604.47, [t_('In step 2 the analyser is at 90\u00b0 to the polariser.')], tag='Q18bi')
-ink_line(p, 632.64, [t_('So the light is absorbed by the analyser, and no light from the source is seen.')],
+ink_line(p, 632.64, [t_('So the light is absorbed and no light from the source is seen.')],
          tag='Q18bi2')
 
 # ---- p21 / Q18(b)(ii) (3): another possible angle ----
 p = 20
-ink_line(p, 150.83, [t_('Rotating the plane of polarisation by an additional 180\u00b0 leaves the plane the same again.')],
+ink_line(p, 150.83, [t_('If the plane of polarisation is rotated by a multiple of 180\u00b0, it will be the same again.')],
          tag='Q18bii')
 ink_line(p, 179.01, [t_('The analyser is then again at 90\u00b0 to the plane, so the light is again absorbed.')],
          tag='Q18bii2')
@@ -707,19 +714,20 @@ ink_line(p, 207.19, [t_('Another possible angle of rotation is 235\u00b0 (55\u00
 tail_write(p, 348.05, [t_('235\u00b0')], x=420.0, tag='Q18bii-tail')
 
 # ---- p21 / Q18(b)(iii) (2): why minimum beats maximum ----
-ink_line(p, 452.18, [t_('The difference in intensity between nearly maximum and maximum intensity is small.')],
+ink_line(p, 452.18, [t_('The difference in intensity between nearly maximum intensity')],
          tag='Q18biii')
-ink_line(p, 480.35, [t_('It is easier to judge when no light is seen than to judge the maximum intensity.')],
-         tag='Q18biii2')
-ink_line(p, 508.53, [t_('So there is a greater (percentage) uncertainty when the maximum position is used.')],
+ink_line(p, 480.35, [t_('and maximum intensity is small.')], tag='Q18biii2')
+ink_line(p, 508.53, [t_('It is easier to judge when no light is seen than to judge the maximum intensity.')],
          tag='Q18biii3')
+ink_line(p, 536.7, [t_('So there is a greater (percentage) uncertainty when the maximum position is used.')],
+         tag='Q18biii4')
 
 # ---- p22 / Q18(c) (6): sodium spectral lines ----
 p = 21
 lines18c = [
-    'The electrons in a sodium atom are found in discrete (specific) energy levels.',
+    'The electrons in a sodium atom are found in discrete energy levels.',
     'The electrons are excited and move to higher energy levels.',
-    'The electrons then fall (rapidly) to lower levels.',
+    'The electrons then fall rapidly to lower levels.',
     'They emit the energy as photons with energy equal to the difference in levels.',
     'The photon energy is hf (or hc \u00f7 \u03bb).',
     'Only specific energy changes are possible, so only specific wavelengths are emitted.',
