@@ -53,7 +53,7 @@ import { ReaderSearch } from './ReaderSearch'
 
 const RENDER_MARGIN = '1400px 0px'
 
-export type ViewerMode = 'solved' | 'blank'
+export type ViewerMode = 'solved' | 'blank' | 'ms'
 
 type Status = 'loading' | 'error' | 'ready'
 
@@ -188,6 +188,7 @@ interface SlotProps {
   pageNumber: number
   primary: DocEntry
   blank: DocEntry | null
+  ms: DocEntry | null
   renderWidth: number
   ratio: number
   mode: ViewerMode
@@ -198,7 +199,7 @@ interface SlotProps {
  * One page slot. Fixed height from the page geometry, so the layout never
  * shifts while canvases stream in; both sheets render inside the same slot.
  */
-const PageSlot = function PageSlot({ pageNumber, primary, blank, renderWidth, ratio, mode, engine }: SlotProps) {
+const PageSlot = function PageSlot({ pageNumber, primary, blank, ms, renderWidth, ratio, mode, engine }: SlotProps) {
   const outerRef = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
 
@@ -218,6 +219,33 @@ const PageSlot = function PageSlot({ pageNumber, primary, blank, renderWidth, ra
   // Until the blank document has actually arrived the solved sheet stays on
   // screen, so a mode switch can never reveal an empty slot.
   const showBlank = mode === 'blank' && !!blank
+
+  // The mark scheme is its own document with its own page count, so a mark
+  // scheme slot renders nothing but the mark scheme page — no solved sheet
+  // underneath and no ink, which belongs to the question paper only.
+  if (mode === 'ms') {
+    return (
+      <div
+        ref={outerRef}
+        data-page={pageNumber}
+        className="relative mx-auto overflow-hidden bg-white shadow-[var(--r-page-shadow)]"
+        style={{
+          width: renderWidth || '100%',
+          height: renderWidth ? Math.round(renderWidth * ratio) : undefined,
+        }}
+      >
+        {near && ms && (
+          <LayerCanvas
+            key="ms"
+            pdf={ms.doc}
+            pageNumber={pageNumber}
+            renderWidth={renderWidth}
+            visible
+          />
+        )}
+      </div>
+    )
+  }
 
   return (
     <div
@@ -261,6 +289,7 @@ export function PdfViewer({
   mode = 'solved',
   onModeChange,
   onBlankReadyChange,
+  onMsReadyChange,
   readerPrefs,
   onReaderPrefs,
   annotating,
@@ -275,6 +304,8 @@ export function PdfViewer({
   onModeChange?: (mode: ViewerMode) => void
   /** Reports when the blank counterpart is loaded and toggling is safe. */
   onBlankReadyChange?: (ready: boolean) => void
+  /** Reports when the mark scheme document is loaded and viewing is safe. */
+  onMsReadyChange?: (ready: boolean) => void
   readerPrefs: ReaderPrefs
   onReaderPrefs: (patch: Partial<ReaderPrefs>) => void
   /** Annotate gate: ink tools exist only while this is on. */
@@ -290,6 +321,7 @@ export function PdfViewer({
   const [status, setStatus] = useState<Status>('loading')
   const [primary, setPrimary] = useState<DocEntry | null>(null)
   const [blank, setBlank] = useState<DocEntry | null>(null)
+  const [msDoc, setMsDoc] = useState<DocEntry | null>(null)
   const [containerWidth, setContainerWidth] = useState(0)
   const [currentPage, setCurrentPage] = useState(1)
   const pageRef = useRef(1)
@@ -320,18 +352,52 @@ export function PdfViewer({
   const zoomIndex = readerPrefs.zoomIndex
   const zoom = ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, Math.max(0, zoomIndex))]
   const renderWidth = Math.round(containerWidth * zoom)
-  const numPages = primary?.numPages ?? 0
-  const ratio = primary?.ratio ?? 842 / 595
+  // The mark scheme is a different document with a different page count and
+  // (in principle) page geometry, so everything page-related reads from the
+  // document the mode actually shows.
+  const activeDoc = mode === 'ms' ? msDoc : primary
+  const numPages = activeDoc?.numPages ?? 0
+  const ratio = activeDoc?.ratio ?? 842 / 595
   const blankReady = !!blank
+  const msReady = !!msDoc
   const single = readerPrefs.pageDisplay === 'single'
   const url =
-    mode === 'blank' && paper.qp ? versionedPaperUrl(paper.qp) : versionedPaperUrl(paper.href)
+    mode === 'blank' && paper.qp
+      ? versionedPaperUrl(paper.qp)
+      : mode === 'ms' && paper.ms
+        ? versionedPaperUrl(paper.ms)
+        : versionedPaperUrl(paper.href)
 
   // Lift readiness so the shell can guard the S shortcut against toggling
-  // to a document that has not finished loading yet.
+  // to a document that has not finished loading yet, and the MS pill
+  // against a mark scheme that has not arrived yet.
   useEffect(() => {
     onBlankReadyChange?.(blankReady)
   }, [blankReady, onBlankReadyChange])
+  useEffect(() => {
+    onMsReadyChange?.(msReady)
+  }, [msReady, onMsReadyChange])
+
+  // Switching into (or out of) the mark scheme view swaps to a different
+  // document, so the old reading position means nothing: land at its first
+  // page, like opening the file fresh. Solved↔blank keeps position — those
+  // are the same pages.
+  const modeRef = useRef(mode)
+  useEffect(() => {
+    if (modeRef.current === mode) return
+    modeRef.current = mode
+    pageRef.current = 1
+    setCurrentPage(1)
+    const host = scrollRef.current
+    if (host) host.scrollTo({ top: 0 })
+  }, [mode])
+
+  // Annotate mode belongs to the question paper — the mark scheme is
+  // reference material, never a canvas. Leaving annotate mode behind when
+  // the user switches to the mark scheme keeps the ink tools honest.
+  useEffect(() => {
+    if (mode === 'ms' && annotating) onAnnotatingChange(false)
+  }, [mode, annotating, onAnnotatingChange])
 
   // Expose the live proxy for the search panel (solved doc preferred: it
   // contains everything the blank one does, plus the worked text).
@@ -348,6 +414,7 @@ export function PdfViewer({
     setStatus('loading')
     setPrimary(null)
     setBlank(null)
+    setMsDoc(null)
     setDocProxy(null)
     setCurrentPage(1)
     pageRef.current = 1
@@ -355,7 +422,7 @@ export function PdfViewer({
     setSettingsPanel(null)
     setSearchOpen(false)
 
-    const load = async (docUrl: string, role: 'primary' | 'blank') => {
+    const load = async (docUrl: string, role: 'primary' | 'blank' | 'ms') => {
       try {
         const pdfjs = await import('pdfjs-dist')
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
@@ -388,6 +455,8 @@ export function PdfViewer({
         if (role === 'primary') {
           setPrimary(entry)
           setStatus('ready')
+        } else if (role === 'ms') {
+          setMsDoc(entry)
         } else {
           setBlank(entry)
         }
@@ -398,12 +467,13 @@ export function PdfViewer({
     }
     void load(versionedPaperUrl(paper.href), 'primary')
     if (paper.qp) void load(versionedPaperUrl(paper.qp), 'blank')
+    if (paper.ms) void load(versionedPaperUrl(paper.ms), 'ms')
 
     return () => {
       cancelled = true
       loaded.forEach((d) => void d.destroy())
     }
-  }, [paper.href, paper.qp])
+  }, [paper.href, paper.qp, paper.ms])
 
   // Track the available width so pages fit the pane exactly. The padding is
   // read from the computed style (px-4 on phones, px-10 on larger screens) —
@@ -472,6 +542,30 @@ export function PdfViewer({
     },
     [numPages, single],
   )
+
+  // Search always runs over the solved paper (it contains every page of the
+  // blank one, plus the worked text). A jump from the mark scheme view first
+  // returns to the solved paper, then lands on the hit once its slots exist.
+  const pendingJumpRef = useRef<number | null>(null)
+  const jumpSearch = useCallback(
+    (page: number) => {
+      if (mode === 'ms') {
+        pendingJumpRef.current = page
+        onModeChange?.('solved')
+        return
+      }
+      goToPage(page)
+    },
+    [mode, goToPage, onModeChange],
+  )
+  useEffect(() => {
+    if (mode === 'ms') return
+    const pending = pendingJumpRef.current
+    if (pending === null) return
+    pendingJumpRef.current = null
+    const raf = requestAnimationFrame(() => goToPage(pending))
+    return () => cancelAnimationFrame(raf)
+  }, [mode, goToPage])
 
   // One step forward or back from the page the reader currently shows.
   // Writes pageRef synchronously so rapid key repeats never race the
@@ -739,6 +833,9 @@ export function PdfViewer({
         default: {
           const k = e.key.toLowerCase()
           if (k === 'a') {
+            // Annotate belongs to the question paper; the mark scheme view
+            // is read-only reference, so the shortcut is a no-op there.
+            if (modeRef.current === 'ms') break
             e.preventDefault()
             onAnnotatingChangeRef.current(!annotatingRef.current)
             break
@@ -881,11 +978,12 @@ export function PdfViewer({
             This PDF could not be displayed here. It is still available in the archive, exactly as
             frozen.
           </p>
-          {/* The blank question paper is a public document, so a new-tab
-              escape hatch is fine there. The solved sheet may only ever be
-              viewed inside this reader — a raw tab hands the file to the
-              browser's PDF viewer and its download button. */}
-          {mode === 'blank' && paper.qp ? (
+          {/* The blank question paper and the official mark scheme are public
+              documents, so a new-tab escape hatch is fine there. The solved
+              sheet may only ever be viewed inside this reader — a raw tab
+              hands the file to the browser's PDF viewer and its download
+              button. */}
+          {(mode === 'blank' && paper.qp) || (mode === 'ms' && paper.ms) ? (
             <a
               href={url}
               target="_blank"
@@ -924,6 +1022,8 @@ export function PdfViewer({
         paperLabel={`${paper.code} · ${paper.session}`}
         mode={mode}
         blankReady={blankReady}
+        hasMs={!!paper.ms}
+        msReady={msReady}
         onModeChange={onModeChange ?? (() => {})}
         annotating={annotating}
         onAnnotatingChange={onAnnotatingChange}
@@ -980,7 +1080,7 @@ export function PdfViewer({
             <AnnotationSurface
               engine={ink.engine}
               prefs={ink.prefs}
-              active={annotating}
+              active={annotating && mode !== 'ms'}
               renderWidth={renderWidth}
               scrollHostRef={scrollRef}
               onZoomAt={zoomAtClient}
@@ -992,6 +1092,7 @@ export function PdfViewer({
                   pageNumber={n}
                   primary={primary}
                   blank={blank}
+                  ms={msDoc}
                   renderWidth={renderWidth}
                   ratio={ratio}
                   mode={mode}
@@ -1009,9 +1110,9 @@ export function PdfViewer({
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         doc={docProxy}
-        numPages={numPages}
+        numPages={primary?.numPages ?? 0}
         currentPage={currentPage}
-        onJump={goToPage}
+        onJump={jumpSearch}
         anchorRef={searchButtonRef}
       />
       <ReaderSettings

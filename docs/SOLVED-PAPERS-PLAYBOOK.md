@@ -695,6 +695,26 @@ not a stamp, nothing is rendered, leave the file alone.
   PreviewModal `PreviewShell`) preloads both documents and preserves the
   current page across swaps; S swaps, F toggles full screen practice mode,
   first Esc leaves practice mode, second closes the dialog.
+- Mark scheme library (2026-12-08): `public/ms/` holds the Edexcel-published
+  mark scheme of every old-spec Unit 2 (WPH02) solved paper, frozen in
+  `ms.lock.json` and verified by `node scripts/verify-ms.mjs`. Sourced with
+  `scripts/download_wph02_ms.py`: the redesigned papers.xtremepape.rs serves
+  its index through `index.php?dirpath=...` (directory listings 403; a `+`
+  in a dirpath must pass through raw because PHP decodes it to a space), and
+  each session's `Mark-scheme/` folder carries `Markscheme-Unit2(WPH02)-<Month><Year>.pdf`.
+  Every download is identity-checked with PyMuPDF (WPH02 + "Mark Scheme" on
+  the cover, session month or "Summer" on June covers — June MS covers say
+  Summer, not June — and never a question paper). June 2017 came from
+  Pearson's own qualifications site (`WPH02_01_rms_20170816.pdf`) because the
+  archive folder lists only 3 of its mark schemes; June 2016 uses the
+  user-supplied official PDF (whitespace-only text diff against the archive
+  copy). The reader grows a third mode: the BLANK/SOLVED capsule becomes
+  BLANK/SOLVED/MS when `paper.ms` exists, the mark scheme renders its own
+  page list (own page count and ratio, no ink layer, Annotate button and
+  A-key disabled), a search jump from MS mode returns to the solved paper
+  first, print follows the active mode, and every mode switch resets to
+  page 1 because the mark scheme is a different document. /ms/ URLs join
+  the checksum cache-busting like /papers/ and /qp/.
 
 ---
 

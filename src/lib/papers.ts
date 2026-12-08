@@ -1,5 +1,6 @@
 import papersLock from '../../papers.lock.json'
 import qpLock from '../../qp.lock.json'
+import msLock from '../../ms.lock.json'
 
 export type Paper = {
   code: string
@@ -9,6 +10,10 @@ export type Paper = {
   // Present for every paper whose unsolved counterpart ships; the reader
   // offers the solved/blank toggle only when this is set.
   qp?: string
+  // Frozen official mark scheme (public/ms, checksums in ms.lock.json).
+  // Present for every paper whose Edexcel-published mark scheme ships; the
+  // reader offers the mark scheme view only when this is set.
+  ms?: string
   pages: number
   marks: number
 }
@@ -118,15 +123,15 @@ export const UNITS: Unit[] = [
         unitName: 'Physics at Work',
         color: 'green',
         papers: [
-          { code: 'WPH02/01', session: 'June 2019', href: '/papers/wph02-2019-june-solved.pdf', qp: '/qp/wph02-2019-june-qp.pdf', pages: 28, marks: 80 },
-          { code: 'WPH02/01', session: 'June 2018', href: '/papers/wph02-2018-june-solved.pdf', qp: '/qp/wph02-2018-june-qp.pdf', pages: 28, marks: 80 },
-          { code: 'WPH02/01', session: 'January 2018', href: '/papers/wph02-2018-jan-solved.pdf', qp: '/qp/wph02-2018-jan-qp.pdf', pages: 28, marks: 80 },
-          { code: 'WPH02/01', session: 'June 2017', href: '/papers/wph02-2017-june-solved.pdf', qp: '/qp/wph02-2017-june-qp.pdf', pages: 24, marks: 80 },
-          { code: 'WPH02/01', session: 'January 2017', href: '/papers/wph02-2017-jan-solved.pdf', qp: '/qp/wph02-2017-jan-qp.pdf', pages: 28, marks: 80 },
-          { code: 'WPH02/01', session: 'June 2016', href: '/papers/wph02-2016-june-solved.pdf', qp: '/qp/wph02-2016-june-qp.pdf', pages: 24, marks: 80 },
-          { code: 'WPH02/01', session: 'January 2016', href: '/papers/wph02-2016-jan-solved.pdf', qp: '/qp/wph02-2016-jan-qp.pdf', pages: 24, marks: 80 },
-          { code: 'WPH02/01', session: 'June 2015', href: '/papers/wph02-2015-june-solved.pdf', qp: '/qp/wph02-2015-june-qp.pdf', pages: 28, marks: 80 },
-          { code: 'WPH02/01', session: 'January 2015', href: '/papers/wph02-2015-jan-solved.pdf', qp: '/qp/wph02-2015-jan-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH02/01', session: 'June 2019', href: '/papers/wph02-2019-june-solved.pdf', qp: '/qp/wph02-2019-june-qp.pdf', ms: '/ms/wph02-2019-june-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH02/01', session: 'June 2018', href: '/papers/wph02-2018-june-solved.pdf', qp: '/qp/wph02-2018-june-qp.pdf', ms: '/ms/wph02-2018-june-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH02/01', session: 'January 2018', href: '/papers/wph02-2018-jan-solved.pdf', qp: '/qp/wph02-2018-jan-qp.pdf', ms: '/ms/wph02-2018-jan-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH02/01', session: 'June 2017', href: '/papers/wph02-2017-june-solved.pdf', qp: '/qp/wph02-2017-june-qp.pdf', ms: '/ms/wph02-2017-june-ms.pdf', pages: 24, marks: 80 },
+          { code: 'WPH02/01', session: 'January 2017', href: '/papers/wph02-2017-jan-solved.pdf', qp: '/qp/wph02-2017-jan-qp.pdf', ms: '/ms/wph02-2017-jan-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH02/01', session: 'June 2016', href: '/papers/wph02-2016-june-solved.pdf', qp: '/qp/wph02-2016-june-qp.pdf', ms: '/ms/wph02-2016-june-ms.pdf', pages: 24, marks: 80 },
+          { code: 'WPH02/01', session: 'January 2016', href: '/papers/wph02-2016-jan-solved.pdf', qp: '/qp/wph02-2016-jan-qp.pdf', ms: '/ms/wph02-2016-jan-ms.pdf', pages: 24, marks: 80 },
+          { code: 'WPH02/01', session: 'June 2015', href: '/papers/wph02-2015-june-solved.pdf', qp: '/qp/wph02-2015-june-qp.pdf', ms: '/ms/wph02-2015-june-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH02/01', session: 'January 2015', href: '/papers/wph02-2015-jan-solved.pdf', qp: '/qp/wph02-2015-jan-qp.pdf', ms: '/ms/wph02-2015-jan-ms.pdf', pages: 24, marks: 80 },
         ],
       },
     ],
@@ -153,6 +158,9 @@ for (const entry of papersLock.papers) {
 }
 for (const entry of qpLock.papers) {
   PAPER_VERSIONS.set(`/qp/${entry.file}`, entry.sha256.slice(0, 12))
+}
+for (const entry of msLock.papers) {
+  PAPER_VERSIONS.set(`/ms/${entry.file}`, entry.sha256.slice(0, 12))
 }
 
 export function versionedPaperUrl(href: string): string {

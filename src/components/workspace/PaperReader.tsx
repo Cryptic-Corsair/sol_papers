@@ -70,6 +70,7 @@ function ReaderShell({
 }) {
   const [mode, setMode] = useState<ViewerMode>('solved')
   const [blankReady, setBlankReady] = useState(false)
+  const [msReady, setMsReady] = useState(false)
   const [focus, setFocus] = useState(false)
   const [annotating, setAnnotating] = useState(false)
   const [prefs, setPrefsState] = useState<ReaderPrefs>(() =>
@@ -279,6 +280,7 @@ function ReaderShell({
           mode={mode}
           onModeChange={setMode}
           onBlankReadyChange={setBlankReady}
+          onMsReadyChange={setMsReady}
           readerPrefs={prefs}
           onReaderPrefs={setPrefs}
           annotating={annotating}

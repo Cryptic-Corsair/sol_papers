@@ -118,6 +118,10 @@ interface ReaderToolbarProps {
   mode: ViewerMode
   blankReady: boolean
   onModeChange: (mode: ViewerMode) => void
+  /** The paper ships an official mark scheme (MS pill is offered). */
+  hasMs: boolean
+  /** The mark scheme document has loaded (MS pill is clickable). */
+  msReady: boolean
   annotating: boolean
   onAnnotatingChange: (v: boolean) => void
   engine: InkEngine
@@ -141,6 +145,8 @@ const ReaderToolbar = memo(function ReaderToolbar({
   paperLabel,
   mode,
   blankReady,
+  hasMs,
+  msReady,
   onModeChange,
   annotating,
   onAnnotatingChange,
@@ -557,18 +563,28 @@ const ReaderToolbar = memo(function ReaderToolbar({
 
         <span className="h-7 w-px shrink-0 bg-[var(--r-border)]" aria-hidden="true" />
 
-        <span className="flex shrink-0 items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)]/55 p-[3px]" role="group" aria-label="Switch between the blank question paper and the solved paper">
+        <span className="flex shrink-0 items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)]/55 p-[3px]" role="group" aria-label="Switch between the blank question paper, the solved paper and the mark scheme">
           <ModePill active={mode === 'blank'} disabled={!blankReady} loading={!blankReady} onClick={() => onModeChange('blank')} label="Blank" />
           <ModePill active={mode === 'solved'} onClick={() => onModeChange('solved')} label="Solved" />
+          {hasMs && (
+            <ModePill
+              active={mode === 'ms'}
+              disabled={!msReady}
+              loading={!msReady}
+              onClick={() => onModeChange('ms')}
+              label="MS"
+            />
+          )}
         </span>
 
         <button
           type="button"
           onClick={() => onAnnotatingChange(!annotating)}
+          disabled={mode === 'ms'}
           aria-pressed={annotating}
-          aria-label={annotating ? 'Leave annotate mode' : 'Enter annotate mode'}
-          title={annotating ? 'Leave annotate mode (A)' : 'Annotate this paper (A)'}
-          className="r-ibtn !h-[38px] !shrink-0 !rounded-full !px-4 font-display text-[12px] font-semibold tracking-[0.015em] sm:!px-5"
+          aria-label={mode === 'ms' ? 'Annotate is not available on the mark scheme' : annotating ? 'Leave annotate mode' : 'Enter annotate mode'}
+          title={mode === 'ms' ? 'Annotate is not available on the mark scheme' : annotating ? 'Leave annotate mode (A)' : 'Annotate this paper (A)'}
+          className={`r-ibtn !h-[38px] !shrink-0 !rounded-full !px-4 font-display text-[12px] font-semibold tracking-[0.015em] sm:!px-5 ${mode === 'ms' ? 'cursor-not-allowed opacity-45' : ''}`}
           data-active={annotating ? 'true' : 'false'}
         >
           <PenLine size={16} aria-hidden="true" />

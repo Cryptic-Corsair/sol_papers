@@ -1,0 +1,52 @@
+{
+  "protected": true,
+  "note": "Frozen official mark schemes (the Edexcel-published counterparts of the solved archive). These files are finished artifacts and must never be edited, renamed, regenerated or removed. Run node scripts/verify-ms.mjs to prove integrity.",
+  "algorithm": "sha256",
+  "papers": [
+    {
+      "file": "wph02-2015-jan-ms.pdf",
+      "sha256": "ed276b29f089ef21da4be51777b2dd2f08bd72741162c58ee4d5b91c91ee62c9",
+      "bytes": 231208
+    },
+    {
+      "file": "wph02-2015-june-ms.pdf",
+      "sha256": "24396248681cede2515b9b16dee4e78d52d0dc26b68bbca7bcb3279943ac1393",
+      "bytes": 311110
+    },
+    {
+      "file": "wph02-2016-jan-ms.pdf",
+      "sha256": "ad87e0ce072a8d4895917224c2fa663cdf4bb72e08ff555d167c1487a75fda9f",
+      "bytes": 217207
+    },
+    {
+      "file": "wph02-2016-june-ms.pdf",
+      "sha256": "8fcad3c264101ee2a9826e806a69c0651691a88d57e77d0a90b2e24f03e8b48d",
+      "bytes": 150536
+    },
+    {
+      "file": "wph02-2017-jan-ms.pdf",
+      "sha256": "cc82d2c12c377a1b172b14a25a672dcca1b7ef5f2d636550917e73f22bc4dc3e",
+      "bytes": 240164
+    },
+    {
+      "file": "wph02-2017-june-ms.pdf",
+      "sha256": "5ce33f2dd61091bbc3aac60c3c6cbae602447046ee3a2c5f2127864c695529c5",
+      "bytes": 247893
+    },
+    {
+      "file": "wph02-2018-jan-ms.pdf",
+      "sha256": "a8bb85a2269dc4b5177d4b0df21de6fd6ee0ff6681e4fb8c6be16ae1ab51edf9",
+      "bytes": 314449
+    },
+    {
+      "file": "wph02-2018-june-ms.pdf",
+      "sha256": "eae9bea40f24ee24a1001d41e05ca4d79f6349239aeee957ba2ea746062222a8",
+      "bytes": 272352
+    },
+    {
+      "file": "wph02-2019-june-ms.pdf",
+      "sha256": "8c1a9487179e7c8fc02dce607ed9e2323eb451034bfbcdb3e56ec6c8d5211dac",
+      "bytes": 348570
+    }
+  ]
+}
