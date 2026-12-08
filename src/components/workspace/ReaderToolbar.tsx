@@ -23,6 +23,7 @@ import { createPortal } from 'react-dom'
 import {
   ArrowUpToLine,
   ChevronUp,
+  Columns2,
   Download,
   Eraser,
   Hand,
@@ -122,6 +123,10 @@ interface ReaderToolbarProps {
   hasMs: boolean
   /** The mark scheme document has loaded (MS pill is clickable). */
   msReady: boolean
+  /** Side-by-side view is open (a reference pane shows next to the paper). */
+  split: boolean
+  /** Opens or closes the side-by-side reference pane. */
+  onToggleSplit: () => void
   annotating: boolean
   onAnnotatingChange: (v: boolean) => void
   engine: InkEngine
@@ -147,6 +152,8 @@ const ReaderToolbar = memo(function ReaderToolbar({
   blankReady,
   hasMs,
   msReady,
+  split,
+  onToggleSplit,
   onModeChange,
   annotating,
   onAnnotatingChange,
@@ -576,6 +583,23 @@ const ReaderToolbar = memo(function ReaderToolbar({
             />
           )}
         </span>
+
+        {/* side by side — any two of blank, solved and the mark scheme */}
+        <button
+          type="button"
+          onClick={onToggleSplit}
+          aria-pressed={split}
+          aria-label={split ? 'Close the side-by-side view' : 'Open any two documents side by side'}
+          title={
+            split
+              ? 'Close the side-by-side view'
+              : 'Side by side — blank, solved or the mark scheme, any two together'
+          }
+          data-active={split ? 'true' : 'false'}
+          className="r-ibtn !h-[38px] !w-[38px] !min-w-[38px] !shrink-0 !rounded-full !px-0"
+        >
+          <Columns2 size={16} aria-hidden="true" />
+        </button>
 
         <button
           type="button"

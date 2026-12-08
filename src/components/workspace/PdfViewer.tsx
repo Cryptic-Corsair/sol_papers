@@ -14,13 +14,21 @@
  * front and every page slot keeps the two canvases stacked; switching mode
  * only flips which layer is opaque. Scroll position, zoom and page number
  * are pixel-identical in both modes — the swap is instant, and the ink on
- * top is shared, so annotations survive every switch.
+ * top is shared, so annotations survive every switch. The mark scheme is a
+ * third document with its own page count: switching to it (and back) keeps
+ * each side's page and place — the first look carries the reader's current
+ * page across, and the mark scheme then remembers where it was left.
+ *
+ * Side by side: the reader can split into this practice pane plus a
+ * reference pane showing any two of blank, solved and the mark scheme,
+ * each scrolling on its own.
  *
  * Chrome layout:
  * - Row 1 — the document: library, paper identity, search, settings,
  *   full screen and exit.
- * - Row 2 — paper identity, Blank/Solved, Annotate and zoom. There is no
- *   page indicator or page navigator in this control row.
+ * - Row 2 — paper identity, Blank/Solved/MS, the side-by-side toggle,
+ *   Annotate and zoom. There is no page indicator or page navigator in
+ *   this control row.
  * - Annotation tools live in their own movable dock.
  *
  * Zoom opens at the responsive default (70% on tablets and larger
@@ -35,7 +43,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FileWarning, Loader2 } from 'lucide-react'
-import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
+import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { versionedPaperUrl, type Paper } from '@/lib/papers'
 import {
   ZOOM_STEPS,
@@ -43,15 +51,14 @@ import {
   type ReaderPrefs,
 } from '@/lib/annotate/types'
 import { AnnotationSurface } from './annotate/AnnotationSurface'
-import { InkLayer } from './annotate/InkLayer'
 import { useAnnotationSession } from './annotate/useAnnotationSession'
+import { type DocEntry, PageSlot } from './PageSlot'
+import { SplitPane } from './SplitPane'
 import ReaderToolbar, { type ToolDrawer } from './ReaderToolbar'
 import { ReaderTopBar } from './ReaderTopBar'
 import { ReaderSidebar } from './ReaderSidebar'
 import { ReaderSettings, type SettingsPanel } from './ReaderSettings'
 import { ReaderSearch } from './ReaderSearch'
-
-const RENDER_MARGIN = '1400px 0px'
 
 export type ViewerMode = 'solved' | 'blank' | 'ms'
 
@@ -71,217 +78,6 @@ interface ZoomAnchor {
   fracY: number
   clientX: number
   clientY: number
-}
-
-interface DocEntry {
-  doc: PDFDocumentProxy
-  numPages: number
-  ratio: number
-}
-
-interface LayerProps {
-  pdf: PDFDocumentProxy
-  pageNumber: number
-  renderWidth: number
-  visible: boolean
-}
-
-/**
- * One canvas layer of a page slot (the solved sheet or the blank sheet).
- * Renders when the slot nears the viewport and releases its canvas once it
- * drifts far away, so memory stays bounded even with two layers per page.
- * Visibility is CSS-only: toggling never cancels a render or clears a canvas.
- */
-const LayerCanvas = function LayerCanvas({ pdf, pageNumber, renderWidth, visible }: LayerProps) {
-  const hostRef = useRef<HTMLDivElement>(null)
-  const slotRef = useRef<HTMLDivElement>(null)
-  const [near, setNear] = useState(false)
-  const [placed, setPlaced] = useState(false)
-
-  useEffect(() => {
-    const host = hostRef.current
-    if (!host) return
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) setNear(entry.isIntersecting)
-      },
-      { rootMargin: RENDER_MARGIN },
-    )
-    io.observe(host)
-    return () => io.disconnect()
-  }, [])
-
-  // Release the canvas once the page is far off screen again. The slot is
-  // never given React children, so imperative clear/unmount stays safe.
-  useEffect(() => {
-    if (!near) {
-      slotRef.current?.replaceChildren()
-      setPlaced(false)
-    }
-  }, [near])
-
-  useEffect(() => {
-    if (!near || renderWidth <= 0) return
-    let cancelled = false
-    let task: RenderTask | null = null
-    void (async () => {
-      try {
-        const page = await pdf.getPage(pageNumber)
-        if (cancelled) return
-        const slot = slotRef.current
-        if (!slot) return
-        const base = page.getViewport({ scale: 1 })
-        const dpr = Math.min(window.devicePixelRatio || 1, 2)
-        const viewport = page.getViewport({ scale: (renderWidth / base.width) * dpr })
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.floor(viewport.width)
-        canvas.height = Math.floor(viewport.height)
-        const ctx = canvas.getContext('2d')
-        if (!ctx) throw new Error('canvas unavailable')
-        task = page.render({ canvas, canvasContext: ctx, viewport })
-        await task.promise
-        if (cancelled) return
-        // Letterbox into the fixed slot: no distortion, no clipping, and
-        // both layers land on exactly the same rectangle.
-        canvas.style.width = '100%'
-        canvas.style.height = '100%'
-        canvas.style.objectFit = 'contain'
-        canvas.style.display = 'block'
-        slot.replaceChildren(canvas)
-        setPlaced(true)
-      } catch (err) {
-        // Rendering cancelled on purpose is not a failure.
-        if (!cancelled && (err as { name?: string })?.name !== 'RenderingCancelledException') {
-          console.error(`pdf page ${pageNumber} failed`, err)
-        }
-      }
-    })()
-    return () => {
-      cancelled = true
-      task?.cancel()
-      // Drop any canvas from a previous document so a paper switch never
-      // leaves the stale page image on screen.
-      slotRef.current?.replaceChildren()
-      setPlaced(false)
-    }
-  }, [near, renderWidth, pdf, pageNumber])
-
-  return (
-    <div
-      ref={hostRef}
-      className={`absolute inset-0 transition-opacity duration-150 ${
-        visible ? 'opacity-100' : 'pointer-events-none opacity-0'
-      }`}
-      aria-hidden={!visible}
-    >
-      <div ref={slotRef} className="h-full w-full" />
-      {visible && !placed && (
-        <div className="absolute inset-0 grid place-items-center">
-          <Loader2 className="h-6 w-6 animate-spin text-black/25" aria-hidden="true" />
-        </div>
-      )}
-    </div>
-  )
-}
-
-interface SlotProps {
-  pageNumber: number
-  primary: DocEntry
-  blank: DocEntry | null
-  ms: DocEntry | null
-  renderWidth: number
-  ratio: number
-  mode: ViewerMode
-  engine: ReturnType<typeof useAnnotationSession>['engine']
-}
-
-/**
- * One page slot. Fixed height from the page geometry, so the layout never
- * shifts while canvases stream in; both sheets render inside the same slot.
- */
-const PageSlot = function PageSlot({ pageNumber, primary, blank, ms, renderWidth, ratio, mode, engine }: SlotProps) {
-  const outerRef = useRef<HTMLDivElement>(null)
-  const [near, setNear] = useState(false)
-
-  useEffect(() => {
-    const host = outerRef.current
-    if (!host) return
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) setNear(entry.isIntersecting)
-      },
-      { rootMargin: RENDER_MARGIN },
-    )
-    io.observe(host)
-    return () => io.disconnect()
-  }, [])
-
-  // Until the blank document has actually arrived the solved sheet stays on
-  // screen, so a mode switch can never reveal an empty slot.
-  const showBlank = mode === 'blank' && !!blank
-
-  // The mark scheme is its own document with its own page count, so a mark
-  // scheme slot renders nothing but the mark scheme page — no solved sheet
-  // underneath and no ink, which belongs to the question paper only.
-  if (mode === 'ms') {
-    return (
-      <div
-        ref={outerRef}
-        data-page={pageNumber}
-        className="relative mx-auto overflow-hidden bg-white shadow-[var(--r-page-shadow)]"
-        style={{
-          width: renderWidth || '100%',
-          height: renderWidth ? Math.round(renderWidth * ratio) : undefined,
-        }}
-      >
-        {near && ms && (
-          <LayerCanvas
-            key="ms"
-            pdf={ms.doc}
-            pageNumber={pageNumber}
-            renderWidth={renderWidth}
-            visible
-          />
-        )}
-      </div>
-    )
-  }
-
-  return (
-    <div
-      ref={outerRef}
-      data-page={pageNumber}
-      className="relative mx-auto overflow-hidden bg-white shadow-[var(--r-page-shadow)]"
-      style={{
-        width: renderWidth || '100%',
-        height: renderWidth ? Math.round(renderWidth * ratio) : undefined,
-      }}
-    >
-      {near && (
-        <>
-          {blank && (
-            <LayerCanvas
-              key="blank"
-              pdf={blank.doc}
-              pageNumber={pageNumber}
-              renderWidth={renderWidth}
-              visible={showBlank}
-            />
-          )}
-          <LayerCanvas
-            key="solved"
-            pdf={primary.doc}
-            pageNumber={pageNumber}
-            renderWidth={renderWidth}
-            visible={!showBlank}
-          />
-          {/* Ink sits above both sheets — present in blank AND solved view,
-              so switching never disturbs what the user has written. */}
-          <InkLayer page={pageNumber} renderWidth={renderWidth} ratio={ratio} engine={engine} near={near} />
-        </>
-      )}
-    </div>
-  )
 }
 
 export function PdfViewer({
@@ -325,6 +121,17 @@ export function PdfViewer({
   const [containerWidth, setContainerWidth] = useState(0)
   const [currentPage, setCurrentPage] = useState(1)
   const pageRef = useRef(1)
+  // Live reading position — the page under the 35% reading line plus the
+  // depth into it — updated on every scroll and every page turn, so it is
+  // always current whenever a view switch needs it.
+  const livePosRef = useRef<{ page: number; frac: number }>({ page: 1, frac: 0 })
+  // Per-view memory: solved and blank are the same pages and share one
+  // entry; the mark scheme is its own document and keeps its own.
+  const viewPosRef = useRef<{
+    qp: { page: number; frac: number } | null
+    ms: { page: number; frac: number } | null
+  }>({ qp: null, ms: null })
+  const pendingRestoreRef = useRef<{ page: number; frac: number } | null>(null)
   const zoomAnchor = useRef<ZoomAnchor | null>(null)
   const lastRenderWidth = useRef(0)
 
@@ -337,6 +144,20 @@ export function PdfViewer({
   const [libOpen, setLibOpen] = useState(false)
   const [printBusy, setPrintBusy] = useState(false)
   const [docProxy, setDocProxy] = useState<PDFDocumentProxy | null>(null)
+
+  // Side-by-side view: pane A is this scroll host (the practice pane, with
+  // the ink); pane B is the reference pane, which can show any of the
+  // three documents. The split flag, the side's document choice and its
+  // last scroll offset live here, so closing and reopening the split keeps
+  // them.
+  const [split, setSplit] = useState(false)
+  const [sideView, setSideView] = useState<ViewerMode>(() =>
+    paper.ms ? 'ms' : paper.qp ? 'blank' : 'solved',
+  )
+  const sideScrollRef = useRef(0)
+  const onSideScroll = useCallback((top: number) => {
+    sideScrollRef.current = top
+  }, [])
 
   // Annotation session: engine per paper, tool prefs, save pipeline.
   const ink = useAnnotationSession(paper)
@@ -378,19 +199,47 @@ export function PdfViewer({
     onMsReadyChange?.(msReady)
   }, [msReady, onMsReadyChange])
 
-  // Switching into (or out of) the mark scheme view swaps to a different
-  // document, so the old reading position means nothing: land at its first
-  // page, like opening the file fresh. Solved↔blank keeps position — those
-  // are the same pages.
+  // Switching views never throws the reader back to page one. Solved and
+  // blank are the same pages in the same slots, so their switch touches
+  // nothing at all — the scroll simply stays. The mark scheme is a
+  // different document: each side remembers the page and place it was left
+  // at, and the first look at the mark scheme carries the reader's current
+  // page across, clamped to the mark scheme's own length.
   const modeRef = useRef(mode)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (modeRef.current === mode) return
+    const from = modeRef.current
     modeRef.current = mode
-    pageRef.current = 1
-    setCurrentPage(1)
-    const host = scrollRef.current
-    if (host) host.scrollTo({ top: 0 })
+    const captured = { ...livePosRef.current }
+    if (from === 'ms') viewPosRef.current.ms = captured
+    else viewPosRef.current.qp = captured
+    // Solved↔blank: same document, same slots — leave the paper exactly
+    // where it is.
+    if (from !== 'ms' && mode !== 'ms') return
+    pendingRestoreRef.current =
+      (mode === 'ms' ? viewPosRef.current.ms : viewPosRef.current.qp) ?? captured
   }, [mode])
+
+  // Land the restore once the target document's slots are committed —
+  // switching to the mark scheme before its document has finished loading
+  // waits here until its pages exist. Single-page display swaps the slot
+  // and the freshly-swapped-page effect completes the move.
+  useLayoutEffect(() => {
+    const target = pendingRestoreRef.current
+    if (!target || numPages <= 0) return
+    pendingRestoreRef.current = null
+    const page = Math.min(numPages, Math.max(1, target.page))
+    livePosRef.current = { page, frac: single ? 0 : target.frac }
+    pageRef.current = page
+    setCurrentPage(page)
+    if (single) return
+    const host = scrollRef.current
+    const el = host?.querySelector<HTMLElement>(`[data-page="${page}"]`)
+    if (host && el) {
+      const mark = el.offsetTop + target.frac * el.offsetHeight
+      host.scrollTop = Math.max(0, mark - host.clientHeight * 0.35)
+    }
+  }, [mode, numPages, single, status])
 
   // Annotate mode belongs to the question paper — the mark scheme is
   // reference material, never a canvas. Leaving annotate mode behind when
@@ -418,6 +267,9 @@ export function PdfViewer({
     setDocProxy(null)
     setCurrentPage(1)
     pageRef.current = 1
+    livePosRef.current = { page: 1, frac: 0 }
+    pendingRestoreRef.current = null
+    viewPosRef.current = { qp: null, ms: null }
     setDrawer(null)
     setSettingsPanel(null)
     setSearchOpen(false)
@@ -506,11 +358,19 @@ export function PdfViewer({
         const pages = host.querySelectorAll<HTMLElement>('[data-page]')
         const mark = host.scrollTop + host.clientHeight * 0.35
         let current = 1
+        let frac = 0
         for (const el of pages) {
-          if (el.offsetTop <= mark) current = Number(el.dataset.page)
+          if (el.offsetTop <= mark) {
+            current = Number(el.dataset.page)
+            frac =
+              el.offsetHeight > 0
+                ? Math.min(1, Math.max(0, (mark - el.offsetTop) / el.offsetHeight))
+                : 0
+          }
         }
         setCurrentPage(current)
         pageRef.current = current
+        livePosRef.current = { page: current, frac }
       })
     }
     host.addEventListener('scroll', onScroll, { passive: true })
@@ -533,6 +393,7 @@ export function PdfViewer({
     (page: number) => {
       const target = Math.min(numPages, Math.max(1, page))
       pageRef.current = target
+      livePosRef.current = { page: target, frac: 0 }
       setCurrentPage(target)
       if (single) return
       const host = scrollRef.current
@@ -667,6 +528,14 @@ export function PdfViewer({
     },
     [captureAnchor, onReaderPrefs],
   )
+
+  /** Side by side: open (or close) the reference pane. Pane A's width
+   *  changes with the split, so its reading line is frozen first and the
+   *  anchor machinery puts it back once the new width commits. */
+  const toggleSplit = useCallback(() => {
+    captureAnchor()
+    setSplit((v) => !v)
+  }, [captureAnchor])
 
   // Keep the content under the reading line stationary across zoom changes:
   // restore the captured anchor after React has committed the new slot
@@ -1025,6 +894,8 @@ export function PdfViewer({
         hasMs={!!paper.ms}
         msReady={msReady}
         onModeChange={onModeChange ?? (() => {})}
+        split={split}
+        onToggleSplit={toggleSplit}
         annotating={annotating}
         onAnnotatingChange={onAnnotatingChange}
         engine={ink.engine}
@@ -1050,57 +921,79 @@ export function PdfViewer({
         printBusy={printBusy}
       />
 
-      {/* pages — the annotation surface owns pointer routing (drawing, palm
-          rejection, pan/zoom gestures) for everything inside it; it goes
-          inert the moment Annotate is off, so the paper is just paper */}
-      <div
-        ref={scrollRef}
-        className="min-h-0 flex-1 scroll-thin overflow-auto px-4 py-6 sm:px-10 sm:py-8"
-        onPointerDownCapture={() => {
-          // Touching the paper closes any open tool drawer or settings
-          // drawer, like every annotator does.
-          setDrawer(null)
-          setSettingsPanel((p) => (p === 'drawer' ? null : p))
-        }}
-      >
-        {status === 'loading' && (
-          <div className="grid h-full place-items-center">
-            <div className="flex flex-col items-center gap-3">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--r-muted)]" aria-hidden="true" />
-              <p className="font-mono text-xs tracking-wide text-[var(--r-muted)]">Opening document…</p>
+      {/* pages — pane A (the practice pane) is the scroll host below; the
+          annotation surface owns pointer routing (drawing, palm rejection,
+          pan/zoom gestures) for everything inside it and goes inert the
+          moment Annotate is off, so the paper is just paper. In the
+          side-by-side view the reference pane joins it on the right and
+          scrolls on its own. */}
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <div
+          ref={scrollRef}
+          className={`scroll-thin min-h-0 min-w-0 overflow-auto px-4 py-6 ${
+            split ? 'w-1/2 flex-none sm:px-5' : 'flex-1 sm:px-10 sm:py-8'
+          }`}
+          onPointerDownCapture={() => {
+            // Touching the paper closes any open tool drawer or settings
+            // drawer, like every annotator does.
+            setDrawer(null)
+            setSettingsPanel((p) => (p === 'drawer' ? null : p))
+          }}
+        >
+          {status === 'loading' && (
+            <div className="grid h-full place-items-center">
+              <div className="flex flex-col items-center gap-3">
+                <Loader2 className="h-8 w-8 animate-spin text-[var(--r-muted)]" aria-hidden="true" />
+                <p className="font-mono text-xs tracking-wide text-[var(--r-muted)]">Opening document…</p>
+              </div>
             </div>
-          </div>
-        )}
-        {status === 'ready' && primary && (
-          // mx-auto + w-fit + min-w-full: the column always centres while it
-          // fits, and once a zoom step makes it wider than the pane it grows
-          // symmetrically and stays fully reachable by pan — never pinned to
-          // one edge.
-          <div className="mx-auto w-fit min-w-full">
-            <AnnotationSurface
-              engine={ink.engine}
-              prefs={ink.prefs}
-              active={annotating && mode !== 'ms'}
-              renderWidth={renderWidth}
-              scrollHostRef={scrollRef}
-              onZoomAt={zoomAtClient}
-              onEditorOpenChange={onEditorOpenChange}
-            >
-              {pagesToShow.map((n) => (
-                <PageSlot
-                  key={n}
-                  pageNumber={n}
-                  primary={primary}
-                  blank={blank}
-                  ms={msDoc}
-                  renderWidth={renderWidth}
-                  ratio={ratio}
-                  mode={mode}
-                  engine={ink.engine}
-                />
-              ))}
-            </AnnotationSurface>
-          </div>
+          )}
+          {status === 'ready' && primary && (
+            // mx-auto + w-fit + min-w-full: the column always centres while it
+            // fits, and once a zoom step makes it wider than the pane it grows
+            // symmetrically and stays fully reachable by pan — never pinned to
+            // one edge.
+            <div className="mx-auto w-fit min-w-full">
+              <AnnotationSurface
+                engine={ink.engine}
+                prefs={ink.prefs}
+                active={annotating && mode !== 'ms'}
+                renderWidth={renderWidth}
+                scrollHostRef={scrollRef}
+                onZoomAt={zoomAtClient}
+                onEditorOpenChange={onEditorOpenChange}
+              >
+                {pagesToShow.map((n) => (
+                  <PageSlot
+                    key={n}
+                    pageNumber={n}
+                    primary={primary}
+                    blank={blank}
+                    ms={msDoc}
+                    renderWidth={renderWidth}
+                    ratio={ratio}
+                    mode={mode}
+                    engine={ink.engine}
+                  />
+                ))}
+              </AnnotationSurface>
+            </div>
+          )}
+        </div>
+
+        {split && status === 'ready' && primary && (
+          <SplitPane
+            paper={paper}
+            primary={primary}
+            blank={blank}
+            msDoc={msDoc}
+            zoom={zoom}
+            view={sideView}
+            onViewChange={setSideView}
+            initialScroll={sideScrollRef.current}
+            onScrollPos={onSideScroll}
+            onClose={toggleSplit}
+          />
         )}
       </div>
 
