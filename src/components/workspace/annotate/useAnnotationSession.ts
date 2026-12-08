@@ -57,7 +57,7 @@ export const DEFAULT_PREFS: InkPrefs = {
   eraserMode: 'stroke',
 }
 
-const TOOLS = ['select', 'pen', 'pen2', 'highlighter', 'eraser', 'lasso', 'shapes', 'text'] as const
+const TOOLS = ['select', 'pen', 'pen2', 'highlighter', 'eraser', 'lasso', 'shapes', 'text', 'hand'] as const
 
 function loadPrefs(): InkPrefs {
   try {

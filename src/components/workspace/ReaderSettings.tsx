@@ -370,6 +370,7 @@ const SHORTCUTS: Array<[string, string]> = [
   ['E / X', 'Eraser'],
   ['T', 'Text box'],
   ['U', 'Shapes'],
+  ['G', 'Hand — pan the paper'],
   ['S', 'Blank ↔ Solved'],
   ['F', 'Full screen'],
   ['← → / PgUp PgDn', 'Page back / forward'],

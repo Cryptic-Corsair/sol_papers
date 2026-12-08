@@ -11,14 +11,18 @@
  *
  * The four-dot grip moves the dock. The orientation control changes it
  * between horizontal and vertical layouts; the dock snaps beneath the reader
- * rows when brought to the top, or to a screen edge in vertical mode.
+ * rows when brought to the top, or to a screen edge in vertical mode. In the
+ * side-by-side view the empty strip above the practice pane is the dock's
+ * parking spot — the dock parks inside it, sized to fit it exactly, so the
+ * annotation tools never bleed into the reference pane.
  *
- * Hand reuses the reader's stylus-only input mode, so fingers pan the paper
- * while a stylus can continue to write. Tool settings stay in anchored
+ * Hand is a plain tool like the rest: selecting it makes every pointer
+ * grab-and-pan the paper, and picking any other tool re-arms inking at
+ * once. Tool settings stay in anchored
  * drawers, and the existing annotation engine remains unchanged.
  */
 
-import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ArrowUpToLine,
@@ -127,6 +131,9 @@ interface ReaderToolbarProps {
   split: boolean
   /** Opens or closes the side-by-side reference pane. */
   onToggleSplit: () => void
+  /** The empty alignment strip above the practice pane while the split is
+   *  open — the docked annotation dock parks inside it. */
+  splitStripRef: RefObject<HTMLDivElement | null>
   annotating: boolean
   onAnnotatingChange: (v: boolean) => void
   engine: InkEngine
@@ -146,7 +153,7 @@ interface ReaderToolbarProps {
   printBusy: boolean
 }
 
-const ReaderToolbar = memo(function ReaderToolbar({
+export const ReaderToolbar = memo(function ReaderToolbar({
   paperLabel,
   mode,
   blankReady,
@@ -154,6 +161,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
   msReady,
   split,
   onToggleSplit,
+  splitStripRef,
   onModeChange,
   annotating,
   onAnnotatingChange,
@@ -238,6 +246,10 @@ const ReaderToolbar = memo(function ReaderToolbar({
   const [dockThemeStyle, setDockThemeStyle] = useState<React.CSSProperties>({})
   const stripRef = useRef<HTMLDivElement>(null)
   const [drawerAnchor, setDrawerAnchor] = useState({ left: 8, top: 156 })
+  // The split-view strip's live rectangle — the dock parks inside it. Kept
+  // fresh by a ResizeObserver plus a rAF follow (the reader shell animates in
+  // with a spring, which moves the strip without resizing it).
+  const [stripRect, setStripRect] = useState<{ left: number; top: number; width: number } | null>(null)
 
   // A drawer opened from a tool that disappears must not linger.
   useEffect(() => {
@@ -337,9 +349,10 @@ const ReaderToolbar = memo(function ReaderToolbar({
   // which MOVES the deck without resizing it, invisible to ResizeObserver —
   // so the edge is followed frame by frame until it stops moving. This also
   // re-snaps layouts saved by older builds, whose parked y was hardcoded and
-  // drifted away from the deck.
+  // drifted away from the deck. In the side-by-side view the parked dock
+  // lives in the pane strip instead (see the strip effect below).
   useLayoutEffect(() => {
-    if (!dockLayout.dockedTop || dockLayout.orientation !== 'horizontal') return
+    if (!dockLayout.dockedTop || dockLayout.orientation !== 'horizontal' || split) return
     let frame = 0
     let frames = 0
     let last = Number.NaN
@@ -378,7 +391,69 @@ const ReaderToolbar = memo(function ReaderToolbar({
       observers.forEach((observer) => observer.disconnect())
       window.removeEventListener('resize', snap)
     }
-  }, [dockLayout.dockedTop, dockLayout.orientation])
+  }, [dockLayout.dockedTop, dockLayout.orientation, split])
+
+  // The split-view parking strip: while the side-by-side view is open and the
+  // dock is docked, the dock parks INSIDE the empty strip above the practice
+  // pane — sized to fit it exactly, so the tools never bleed into the
+  // reference pane. The strip's rectangle is followed the same way the deck
+  // is: ResizeObserver for size changes, a rAF follow for the reader's entry
+  // spring, and re-measure on resize and font swap.
+  //
+  // Timing wrinkle: the strip div sits LATER in the host tree than this
+  // toolbar, so on the very commit that turns the split on, this effect runs
+  // before the strip's ref has been attached (React attaches refs while
+  // walking the tree in order, interleaved with layout effects). Binding
+  // therefore retries on the next animation frame — by then the whole commit,
+  // refs included, has landed.
+  useLayoutEffect(() => {
+    if (!split || !dockLayout.dockedTop || dockLayout.orientation !== 'horizontal') {
+      setStripRect(null)
+      return
+    }
+    let frame = 0
+    let frames = 0
+    let stable = 0
+    let last = Number.NaN
+    let observer: ResizeObserver | null = null
+    let onWindowResize: (() => void) | null = null
+    const snap = () => {
+      const el = splitStripRef.current
+      if (!el || !el.isConnected || el.getClientRects().length === 0) return
+      const r = el.getBoundingClientRect()
+      if (r.width <= 0) return
+      setStripRect((cur) =>
+        cur && Math.abs(cur.left - r.left) < 0.5 && Math.abs(cur.top - r.top) < 0.5 && Math.abs(cur.width - r.width) < 0.5
+          ? cur
+          : { left: r.left, top: r.top, width: r.width },
+      )
+      stable = Math.abs(r.top - last) < 0.5 ? stable + 1 : 0
+      last = r.top
+      frames++
+      if (stable < 4 && frames < 120) frame = requestAnimationFrame(snap)
+    }
+    const bind = () => {
+      const el = splitStripRef.current
+      if (!el || !el.isConnected) {
+        // Ref attaches later in this same commit's layout pass — try again
+        // next frame, never later than that.
+        frame = requestAnimationFrame(bind)
+        return
+      }
+      snap()
+      observer = new ResizeObserver(snap)
+      observer.observe(el)
+      onWindowResize = snap
+      window.addEventListener('resize', onWindowResize)
+    }
+    bind()
+    document.fonts?.ready.then(snap).catch(() => {})
+    return () => {
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
+      if (onWindowResize) window.removeEventListener('resize', onWindowResize)
+    }
+  }, [split, dockLayout.dockedTop, dockLayout.orientation, annotating, splitStripRef])
 
   const toggleExtra = () => {
     setExtraOpen((v) => {
@@ -455,8 +530,8 @@ const ReaderToolbar = memo(function ReaderToolbar({
   }
 
   const pickTool = (tool: ToolId) => {
-    // Deliberately does NOT touch inputMode: stylus-only is an explicit mode
-    // the user switched on, and choosing a tool must not silently undo it.
+    // Tools never touch inputMode: stylus-only is a palm-rejection mode the
+    // user switches on in reader settings, and it applies to every tool.
     setPrefs({ tool })
     setDrawer(null)
   }
@@ -475,8 +550,15 @@ const ReaderToolbar = memo(function ReaderToolbar({
   }
 
   const dockSize = () => dockLayout.orientation === 'horizontal'
-    ? { width: Math.min(560, window.innerWidth - 24), height: 58 }
+    ? { width: Math.min(560, window.innerWidth - 24), height: 48 }
     : { width: 64, height: Math.min(640, window.innerHeight * 0.78) }
+
+  // While the split view is open, a docked horizontal dock parks inside the
+  // practice pane's alignment strip: left/top/width come from the measured
+  // strip, so the capsule is always inside it and can never reach the
+  // reference pane.
+  const stripDocked =
+    split && dockLayout.dockedTop && dockLayout.orientation === 'horizontal' && stripRect != null
 
   const startDockDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.preventDefault()
@@ -484,6 +566,9 @@ const ReaderToolbar = memo(function ReaderToolbar({
     setDrawer(null)
     setMoreOpen(false)
     const rect = dockRef.current?.getBoundingClientRect()
+    // Seed the free-floating position from the dock's live rect, so lifting
+    // the dock out of the split strip (or off the deck) never jumps it.
+    setDockLayout((cur) => ({ ...cur, x: rect?.left ?? cur.x, y: rect?.top ?? cur.y }))
     e.currentTarget.setPointerCapture(e.pointerId)
     dragRef.current = {
       pointerId: e.pointerId,
@@ -637,8 +722,29 @@ const ReaderToolbar = memo(function ReaderToolbar({
           ref={dockRef}
           data-orientation={dockLayout.orientation}
           data-docked-top={dockLayout.dockedTop ? 'true' : 'false'}
-          className={`fixed z-[110] flex items-center border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_10px_30px_rgba(0,0,0,0.2)] transition-[border-radius,width,height] duration-200 ${dockLayout.orientation === 'vertical' ? 'max-h-[78dvh] w-[64px] flex-col rounded-[22px] p-1' : dockLayout.dockedTop ? 'h-[58px] w-screen flex-row rounded-b-[14px] border-x-0 border-t-0 px-3 py-1' : 'h-[58px] w-[min(560px,calc(100vw-24px))] flex-row rounded-full px-2 py-1'}`}
-          style={{ ...dockThemeStyle, left: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? 0 : dockLayout.x, top: dockLayout.y }}
+          className={`fixed z-[110] flex items-center border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_10px_30px_rgba(0,0,0,0.2)] transition-[border-radius,width,height] duration-200 ${
+            dockLayout.orientation === 'vertical'
+              ? 'max-h-[78dvh] w-[64px] flex-col rounded-[22px] p-1'
+              : stripDocked
+                ? 'h-12 flex-row rounded-full px-2 py-1'
+                : dockLayout.dockedTop
+                  ? 'h-12 w-screen flex-row rounded-b-[14px] border-x-0 border-t-0 px-3 py-1'
+                  : 'h-12 w-[min(560px,calc(100vw-24px))] flex-row rounded-full px-2 py-1'
+          }`}
+          style={{
+            ...dockThemeStyle,
+            ...(stripDocked && stripRect
+              ? {
+                  // Parked in the split strip: fitted inside it, never past it.
+                  left: Math.max(8, stripRect.left + 8),
+                  top: stripRect.top + 2,
+                  width: Math.min(560, Math.max(0, stripRect.width - 16)),
+                }
+              : {
+                  left: dockLayout.dockedTop && dockLayout.orientation === 'horizontal' ? 0 : dockLayout.x,
+                  top: dockLayout.y,
+                }),
+          }}
         >
           <button
             type="button"
@@ -714,14 +820,11 @@ const ReaderToolbar = memo(function ReaderToolbar({
             </ToolButton>
             <ToolButton
               orientation={dockLayout.orientation}
-              active={prefs.inputMode === 'stylus'}
+              active={prefs.tool === 'hand'}
               anchor="hand"
-              onClick={() => {
-                setPrefs({ inputMode: prefs.inputMode === 'stylus' ? 'any' : 'stylus' })
-                setDrawer(null)
-              }}
-              title="Stylus only — fingers scroll, only the pen draws"
-              label="Stylus"
+              onClick={() => pickTool('hand')}
+              title="Hand (G) — drag to pan the paper"
+              label="Hand"
             >
               <Hand size={18} aria-hidden="true" />
             </ToolButton>
@@ -755,7 +858,7 @@ const ReaderToolbar = memo(function ReaderToolbar({
                   label="Shapes"
                   chevron
                 >
-                  <Shapes size={18} aria-hidden="true" />
+                  <ShapeGlyph kind={prefs.shape} size={17} />
                 </ToolButton>
                 <ToolButton
                   orientation={dockLayout.orientation}
@@ -1343,9 +1446,16 @@ function ToolButton({
       data-anchor={anchor}
       data-orientation={orientation}
     >
-      <span className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors ${isActive ? 'bg-[var(--r-accent)] text-[var(--r-accent-ink)]' : 'text-[var(--r-text)] group-hover:bg-[var(--r-panel-hi)]'}`}>
+      <span className={`relative flex h-9 w-9 items-center justify-center gap-[3px] rounded-full transition-colors ${isActive ? 'bg-[var(--r-accent)] text-[var(--r-accent-ink)]' : 'text-[var(--r-text)] group-hover:bg-[var(--r-panel-hi)]'}`}>
         {children}
-        {chevron && <ChevronUp size={9} className="absolute -right-1 -top-0.5 opacity-55" aria-hidden="true" />}
+        {chevron && (
+          <span
+            className="absolute -bottom-1 -right-1.5 grid h-[14px] w-[14px] place-items-center rounded-full bg-[var(--r-chrome)] text-[var(--r-muted)] shadow-[0_0_0_1px_var(--r-border-hi)]"
+            aria-hidden="true"
+          >
+            <ChevronUp size={9} />
+          </span>
+        )}
       </span>
     </button>
   )

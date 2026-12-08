@@ -31,7 +31,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ALL_PAPERS, TOTAL_PAPERS, UNITS, type Paper, type Unit } from '@/lib/papers'
 import type { IndexedPaper } from '@/lib/paper-search'
 import { highlightTokens, matchesPaper, paperYear, sortPapers, tokenize } from '@/lib/paper-search'
-import { ChevronDown, Library, Search, X } from 'lucide-react'
+import { ChevronDown, Folder, FolderOpen, Library, Search, X } from 'lucide-react'
 
 const UNIT_TINT: Record<string, string> = {
   '01': '#f59e0b',
@@ -338,7 +338,8 @@ export function ReaderSidebar({
                     className="r-lib-group"
                     data-open={unitOpen ? 'true' : 'false'}
                   >
-                    {/* unit drawer header */}
+                    {/* unit folder header — the folder glyph doubles as the
+                        expander: open/closed is the state */}
                     <button
                       type="button"
                       className="r-lib-unit"
@@ -346,17 +347,8 @@ export function ReaderSidebar({
                       onClick={() => toggleFolder(unitKey(unit.index))}
                       aria-label={`Unit ${Number(unit.index)} — ${unit.name}, ${total} ${total === 1 ? 'paper' : 'papers'}`}
                     >
-                      <ChevronDown size={15} className="r-lib-chev" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true" />
-                      <span
-                        className="r-lib-unitbadge"
-                        style={{
-                          color: tint,
-                          borderColor: `color-mix(in srgb, ${tint} 34%, transparent)`,
-                          background: `color-mix(in srgb, ${tint} 13%, transparent)`,
-                        }}
-                        aria-hidden="true"
-                      >
-                        {String(Number(unit.index)).padStart(2, '0')}
+                      <span className="r-lib-folder" style={{ color: tint }} aria-hidden="true">
+                        {unitOpen ? <FolderOpen size={17} /> : <Folder size={17} />}
                       </span>
                       <span className="r-lib-unitname">
                         Unit {Number(unit.index)}
@@ -370,7 +362,7 @@ export function ReaderSidebar({
                       </span>
                     </button>
 
-                    {/* years */}
+                    {/* years — inside the open folder's inset drawer */}
                     <Reveal open={unitOpen}>
                       <div className="r-lib-years">
                         {groups.map((group) => {

@@ -196,8 +196,10 @@ export function SplitPane({
       className="relative flex min-h-0 min-w-0 w-1/2 flex-none flex-col border-l border-[var(--r-border)] bg-[var(--r-bg)]"
       aria-label={`Side document: ${sideDocLabel}`}
     >
-      {/* strip — the side's own document pills and the split exit */}
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--r-border)] bg-[var(--r-chrome-2)] px-3">
+      {/* strip — the side's own document pills and the split exit. Its height
+          mirrors the practice pane's alignment strip, so both panes' pages
+          start at the same height. */}
+      <div className="flex h-[52px] shrink-0 items-center gap-2 border-b border-[var(--r-border)] bg-[var(--r-chrome-2)] px-3">
         <span
           className="flex shrink-0 items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)]/55 p-[3px]"
           role="group"

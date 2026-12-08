@@ -51,8 +51,9 @@ export function shapeIsSquareable(kind: ShapeKind): boolean {
 /**
  * Everything the toolbar can select. 'select' is kept only so prefs saved
  * by an older build still load; it maps onto 'lasso' at read time.
+ * 'hand' is the grab-and-pan tool: every pointer type drags the paper.
  */
-export type ToolId = InkTool | 'pen2' | 'eraser' | 'lasso' | 'shapes' | 'text' | 'select'
+export type ToolId = InkTool | 'pen2' | 'eraser' | 'lasso' | 'shapes' | 'text' | 'select' | 'hand'
 
 /**
  * Which hardware may draw.

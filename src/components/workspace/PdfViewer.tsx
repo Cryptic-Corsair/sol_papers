@@ -114,6 +114,10 @@ export function PdfViewer({
   onSwitchPaper: (paper: Paper) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  // The empty alignment strip above the practice pane in split view — the
+  // annotation dock's parking spot. It exists whether or not annotating is
+  // on: it is the space that keeps both panes' toolbars at the same height.
+  const splitStripRef = useRef<HTMLDivElement | null>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [primary, setPrimary] = useState<DocEntry | null>(null)
   const [blank, setBlank] = useState<DocEntry | null>(null)
@@ -719,6 +723,7 @@ export function PdfViewer({
             x: { tool: 'eraser' },
             t: { tool: 'text' },
             u: { tool: 'shapes' },
+            g: { tool: 'hand' },
           }
           const patch = tools[k]
           if (patch) {
@@ -896,6 +901,7 @@ export function PdfViewer({
         onModeChange={onModeChange ?? (() => {})}
         split={split}
         onToggleSplit={toggleSplit}
+        splitStripRef={splitStripRef}
         annotating={annotating}
         onAnnotatingChange={onAnnotatingChange}
         engine={ink.engine}
@@ -926,20 +932,32 @@ export function PdfViewer({
           pan/zoom gestures) for everything inside it and goes inert the
           moment Annotate is off, so the paper is just paper. In the
           side-by-side view the reference pane joins it on the right and
-          scrolls on its own. */}
+          scrolls on its own.
+
+          In split view the practice pane carries an empty alignment strip
+          above its pages, the exact counterpart of the reference pane's own
+          toolbar strip — so both panes' pages start level. The strip is not
+          dead space: the annotation dock parks inside it while annotating
+          (see ReaderToolbar), keeping the tools inside this pane. */}
       <div className="flex min-h-0 min-w-0 flex-1">
-        <div
-          ref={scrollRef}
-          className={`scroll-thin min-h-0 min-w-0 overflow-auto px-4 py-6 ${
-            split ? 'w-1/2 flex-none sm:px-5' : 'flex-1 sm:px-10 sm:py-8'
-          }`}
-          onPointerDownCapture={() => {
-            // Touching the paper closes any open tool drawer or settings
-            // drawer, like every annotator does.
-            setDrawer(null)
-            setSettingsPanel((p) => (p === 'drawer' ? null : p))
-          }}
-        >
+        <div className={split ? 'flex min-h-0 min-w-0 w-1/2 flex-none flex-col' : 'flex min-h-0 min-w-0 flex-1 flex-col'}>
+          {split && (
+            <div
+              ref={splitStripRef}
+              className="flex h-[52px] shrink-0 items-center border-b border-[var(--r-border)] bg-[var(--r-chrome-2)] px-2"
+              aria-hidden="true"
+            />
+          )}
+          <div
+            ref={scrollRef}
+            className={`scroll-thin min-h-0 min-w-0 flex-1 overflow-auto px-4 py-6 ${split ? 'sm:px-5' : 'sm:px-10 sm:py-8'}`}
+            onPointerDownCapture={() => {
+              // Touching the paper closes any open tool drawer or settings
+              // drawer, like every annotator does.
+              setDrawer(null)
+              setSettingsPanel((p) => (p === 'drawer' ? null : p))
+            }}
+          >
           {status === 'loading' && (
             <div className="grid h-full place-items-center">
               <div className="flex flex-col items-center gap-3">
@@ -979,6 +997,7 @@ export function PdfViewer({
               </AnnotationSurface>
             </div>
           )}
+          </div>
         </div>
 
         {split && status === 'ready' && primary && (

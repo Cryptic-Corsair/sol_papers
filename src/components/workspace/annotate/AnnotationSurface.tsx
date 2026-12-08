@@ -20,7 +20,8 @@
  *    midpoint. Single-finger panning gets a small fling with exponential
  *    decay.
  *  - The right mouse button (or pen barrel button) is always the eraser,
- *    like every desktop PDF annotator; holding Space turns a drag into a pan.
+ *    like every desktop PDF annotator; holding Space turns a drag into a pan;
+ *    the hand tool makes every pointer pan — the grab-and-scroll hand.
  *
  * Tool sessions:
  *  - lasso: drag anywhere to throw a freehand rope loop — it closes into an
@@ -399,6 +400,13 @@ export function AnnotationSurface({
     if (page == null || !pageEl) {
       // Off-paper (the gaps between pages): a finger pans, others do nothing.
       if (type === 'touch') startPan(e)
+      return
+    }
+
+    // The hand tool: any pointer grabs and pans the paper — the classic
+    // grab-and-scroll hand, never an inking device.
+    if (tool === 'hand') {
+      startPan(e)
       return
     }
 
