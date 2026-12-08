@@ -36,7 +36,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FileWarning, Loader2 } from 'lucide-react'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
-import type { Paper } from '@/lib/papers'
+import { versionedPaperUrl, type Paper } from '@/lib/papers'
 import {
   ZOOM_STEPS,
   defaultZoomIndex,
@@ -324,7 +324,8 @@ export function PdfViewer({
   const ratio = primary?.ratio ?? 842 / 595
   const blankReady = !!blank
   const single = readerPrefs.pageDisplay === 'single'
-  const url = mode === 'blank' && paper.qp ? paper.qp : paper.href
+  const url =
+    mode === 'blank' && paper.qp ? versionedPaperUrl(paper.qp) : versionedPaperUrl(paper.href)
 
   // Lift readiness so the shell can guard the S shortcut against toggling
   // to a document that has not finished loading yet.
@@ -395,8 +396,8 @@ export function PdfViewer({
         if (!cancelled && role === 'primary') setStatus('error')
       }
     }
-    void load(paper.href, 'primary')
-    if (paper.qp) void load(paper.qp, 'blank')
+    void load(versionedPaperUrl(paper.href), 'primary')
+    if (paper.qp) void load(versionedPaperUrl(paper.qp), 'blank')
 
     return () => {
       cancelled = true

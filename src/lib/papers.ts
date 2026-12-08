@@ -1,3 +1,6 @@
+import papersLock from '../../papers.lock.json'
+import qpLock from '../../qp.lock.json'
+
 export type Paper = {
   code: string
   session: string
@@ -138,3 +141,21 @@ export const ALL_PAPERS: Array<Paper & { unit: Unit; variant: Variant }> = UNITS
 )
 
 export const TOTAL_PAPERS = ALL_PAPERS.length
+
+// Cache busting for the frozen archive. /public PDFs are served with
+// `Cache-Control: immutable`, so a rebuilt paper at the same URL would
+// keep every browser on its stale cached copy forever. Tag each reader
+// URL with the first twelve hex digits of the frozen checksum instead —
+// new ink, new URL, no server-side machinery.
+const PAPER_VERSIONS = new Map<string, string>()
+for (const entry of papersLock.papers) {
+  PAPER_VERSIONS.set(`/papers/${entry.file}`, entry.sha256.slice(0, 12))
+}
+for (const entry of qpLock.papers) {
+  PAPER_VERSIONS.set(`/qp/${entry.file}`, entry.sha256.slice(0, 12))
+}
+
+export function versionedPaperUrl(href: string): string {
+  const v = PAPER_VERSIONS.get(href)
+  return v ? `${href}?v=${v}` : href
+}
