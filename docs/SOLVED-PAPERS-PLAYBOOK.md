@@ -695,26 +695,47 @@ not a stamp, nothing is rendered, leave the file alone.
   PreviewModal `PreviewShell`) preloads both documents and preserves the
   current page across swaps; S swaps, F toggles full screen practice mode,
   first Esc leaves practice mode, second closes the dialog.
-- Mark scheme library (2026-12-08): `public/ms/` holds the Edexcel-published
-  mark scheme of every old-spec Unit 2 (WPH02) solved paper, frozen in
-  `ms.lock.json` and verified by `node scripts/verify-ms.mjs`. Sourced with
-  `scripts/download_wph02_ms.py`: the redesigned papers.xtremepape.rs serves
-  its index through `index.php?dirpath=...` (directory listings 403; a `+`
-  in a dirpath must pass through raw because PHP decodes it to a space), and
-  each session's `Mark-scheme/` folder carries `Markscheme-Unit2(WPH02)-<Month><Year>.pdf`.
-  Every download is identity-checked with PyMuPDF (WPH02 + "Mark Scheme" on
-  the cover, session month or "Summer" on June covers — June MS covers say
-  Summer, not June — and never a question paper). June 2017 came from
-  Pearson's own qualifications site (`WPH02_01_rms_20170816.pdf`) because the
-  archive folder lists only 3 of its mark schemes; June 2016 uses the
-  user-supplied official PDF (whitespace-only text diff against the archive
-  copy). The reader grows a third mode: the BLANK/SOLVED capsule becomes
-  BLANK/SOLVED/MS when `paper.ms` exists, the mark scheme renders its own
-  page list (own page count and ratio, no ink layer, Annotate button and
-  A-key disabled), a search jump from MS mode returns to the solved paper
-  first, print follows the active mode, and every mode switch resets to
-  page 1 because the mark scheme is a different document. /ms/ URLs join
+- Mark scheme library (2026-12-08, extended same day): `public/ms/` holds
+  18 Edexcel-published mark schemes — every old-spec Unit 2 (WPH02) solved
+  paper plus every new-spec Unit 1 (WPH11) and Unit 2 (WPH12) paper —
+  frozen in `ms.lock.json` and verified by `node scripts/verify-ms.mjs`.
+  The WPH02 set was sourced with `scripts/download_wph02_ms.py`: the
+  redesigned papers.xtremepape.rs serves its index through
+  `index.php?dirpath=...` (directory listings 403; a `+` in a dirpath must
+  pass through raw because PHP decodes it to a space), and each session's
+  `Mark-scheme/` folder carries `Markscheme-Unit2(WPH02)-<Month><Year>.pdf`.
+  Every WPH02 download is identity-checked with PyMuPDF (WPH02 + "Mark
+  Scheme" on the cover, session month or "Summer" on June covers — June MS
+  covers say Summer, not June — and never a question paper). June 2017 came
+  from Pearson's own qualifications site (`WPH02_01_rms_20170816.pdf`)
+  because the archive folder lists only 3 of its mark schemes; June 2016
+  uses the user-supplied official PDF (whitespace-only text diff against
+  the archive copy). The new-spec set (5 × WPH11, 4 × WPH12) was sourced
+  with `scripts/download_wph_ms.py` from the same archive, pinned per
+  session by the Pearson publication code on the cover (`WPH12_01_2106_MS`
+  and friends; the January 2020 papers carry a year-only code,
+  `WPH11_01_MS_2020`). June 2020 was never sat — the pandemic postponed
+  those papers into the October 2020 sitting — so the June 2020 entries are
+  marked by the October 2020 publications (`WPH11_01_2010_MS` /
+  `WPH12_01_2010_MS`), the very documents the solved-paper generators
+  cite; the pairing is proven by content (the MS works the exact question
+  values of the frozen QP, e.g. the 12 kΩ + 55 kΩ voltmeter line, and
+  `scripts/crosscheck_wph_ms.py` + `scripts/scan_wph_ms_stamps.py` gate
+  every file). The reader grows a third mode: the BLANK/SOLVED capsule
+  becomes BLANK/SOLVED/MS when `paper.ms` exists, the mark scheme renders
+  its own page list (own page count and ratio, no ink layer, Annotate
+  button and A-key disabled), and a search jump from MS mode returns to
+  the solved paper first, print follows the active mode. /ms/ URLs join
   the checksum cache-busting like /papers/ and /qp/.
+- View switching and side by side (2026-12-08): switching between blank,
+  solved and the mark scheme keeps the reading place — solved and blank
+  (the same pages) keep the exact scroll, and the mark scheme keeps its
+  own remembered place: the first look carries the reader's current page
+  across, clamped to the mark scheme's own length, and coming back
+  returns to where it was left. The split toggle joins a second reference
+  pane next to the practice pane — any two of blank, solved and the mark
+  scheme together, each scrolling on its own, with the pane's document
+  choice and scroll surviving close/reopen.
 
 ---
 

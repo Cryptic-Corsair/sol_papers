@@ -53,11 +53,11 @@ export const UNITS: Unit[] = [
         unitName: 'Mechanics & Materials',
         color: 'coral',
         papers: [
-          { code: 'WPH11/01', session: 'October 2023', href: '/papers/wph11-2023-oct-solved.pdf', qp: '/qp/wph11-2023-oct-qp.pdf', pages: 24, marks: 80 },
-          { code: 'WPH11/01', session: 'June 2023', href: '/papers/wph11-2023-june-solved.pdf', qp: '/qp/wph11-2023-june-qp.pdf', pages: 28, marks: 80 },
-          { code: 'WPH11/01', session: 'January 2022', href: '/papers/wph11-2022-jan-solved.pdf', qp: '/qp/wph11-2022-jan-qp.pdf', pages: 28, marks: 80 },
-          { code: 'WPH11/01', session: 'June 2020', href: '/papers/wph11-2020-june-solved.pdf', qp: '/qp/wph11-2020-june-qp.pdf', pages: 28, marks: 80 },
-          { code: 'WPH11/01', session: 'January 2020', href: '/papers/wph11-2020-jan-solved.pdf', qp: '/qp/wph11-2020-jan-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH11/01', session: 'October 2023', href: '/papers/wph11-2023-oct-solved.pdf', qp: '/qp/wph11-2023-oct-qp.pdf', ms: '/ms/wph11-2023-oct-ms.pdf', pages: 24, marks: 80 },
+          { code: 'WPH11/01', session: 'June 2023', href: '/papers/wph11-2023-june-solved.pdf', qp: '/qp/wph11-2023-june-qp.pdf', ms: '/ms/wph11-2023-june-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'January 2022', href: '/papers/wph11-2022-jan-solved.pdf', qp: '/qp/wph11-2022-jan-qp.pdf', ms: '/ms/wph11-2022-jan-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'June 2020', href: '/papers/wph11-2020-june-solved.pdf', qp: '/qp/wph11-2020-june-qp.pdf', ms: '/ms/wph11-2020-june-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'January 2020', href: '/papers/wph11-2020-jan-solved.pdf', qp: '/qp/wph11-2020-jan-qp.pdf', ms: '/ms/wph11-2020-jan-ms.pdf', pages: 24, marks: 80 },
         ],
       },
       {
@@ -109,10 +109,10 @@ export const UNITS: Unit[] = [
         unitName: 'Waves and Electricity',
         color: 'amber',
         papers: [
-          { code: 'WPH12/01', session: 'June 2021', href: '/papers/wph12-2021-jun-solved.pdf', qp: '/qp/wph12-2021-jun-qp.pdf', pages: 28, marks: 80 },
-          { code: 'WPH12/01', session: 'January 2021', href: '/papers/wph12-2021-jan-solved.pdf', qp: '/qp/wph12-2021-jan-qp.pdf', pages: 28, marks: 80 },
-          { code: 'WPH12/01', session: 'June 2020', href: '/papers/wph12-2020-june-solved.pdf', qp: '/qp/wph12-2020-june-qp.pdf', pages: 28, marks: 80 },
-          { code: 'WPH12/01', session: 'January 2020', href: '/papers/wph12-2020-jan-solved.pdf', qp: '/qp/wph12-2020-jan-qp.pdf', pages: 24, marks: 80 },
+          { code: 'WPH12/01', session: 'June 2021', href: '/papers/wph12-2021-jun-solved.pdf', qp: '/qp/wph12-2021-jun-qp.pdf', ms: '/ms/wph12-2021-jun-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH12/01', session: 'January 2021', href: '/papers/wph12-2021-jan-solved.pdf', qp: '/qp/wph12-2021-jan-qp.pdf', ms: '/ms/wph12-2021-jan-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH12/01', session: 'June 2020', href: '/papers/wph12-2020-june-solved.pdf', qp: '/qp/wph12-2020-june-qp.pdf', ms: '/ms/wph12-2020-june-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH12/01', session: 'January 2020', href: '/papers/wph12-2020-jan-solved.pdf', qp: '/qp/wph12-2020-jan-qp.pdf', ms: '/ms/wph12-2020-jan-ms.pdf', pages: 24, marks: 80 },
         ],
       },
       {
