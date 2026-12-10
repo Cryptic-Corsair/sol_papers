@@ -31,7 +31,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ALL_PAPERS, TOTAL_PAPERS, UNITS, type Paper, type Unit } from '@/lib/papers'
 import type { IndexedPaper } from '@/lib/paper-search'
 import { highlightTokens, matchesPaper, paperYear, sortPapers, tokenize } from '@/lib/paper-search'
-import { ArrowLeft, ChevronRight, FileText, Folder, FolderOpen, Library, Search, X } from 'lucide-react'
+import { ArrowLeft, ChevronRight, FileText, Search, X } from 'lucide-react'
 
 type YearGroup = { year: number; papers: IndexedPaper[] }
 type UnitTree = { unit: Unit; groups: YearGroup[]; total: number }
@@ -235,7 +235,7 @@ export function ReaderSidebar({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 z-[114] bg-black/35"
+            className="fixed inset-0 z-[114] bg-black/20"
             onClick={onClose}
             aria-hidden="true"
           />
