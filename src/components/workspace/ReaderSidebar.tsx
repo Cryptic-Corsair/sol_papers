@@ -314,7 +314,7 @@ export function ReaderSidebar({
                 <p className="r-lib-filterstatus" role="status" aria-live="polite">
                   {totalMatches === 0
                     ? 'No matching papers'
-                    : \`\${totalMatches} matching \${totalMatches === 1 ? 'paper' : 'papers'} · Enter opens the first\`}
+                    : `${totalMatches} matching ${totalMatches === 1 ? 'paper' : 'papers'} · Enter opens the first`}
                 </p>
               )}
             </div>
@@ -339,7 +339,7 @@ export function ReaderSidebar({
                         className="r-lib-unit"
                         aria-expanded={unitOpen}
                         onClick={() => toggleFolder(unitKey(unit.index))}
-                        aria-label={\`Unit \${Number(unit.index)} — \${unit.name}, \${total} \${total === 1 ? 'paper' : 'papers'}\`}
+                        aria-label={`Unit ${Number(unit.index)} — ${unit.name}, ${total} ${total === 1 ? 'paper' : 'papers'}`}
                       >
                         <ChevronRight
                           size={15}
@@ -356,9 +356,9 @@ export function ReaderSidebar({
                         </span>
                         <span
                           className="r-lib-count"
-                          title={filtering ? \`\${matched} of \${total} papers match\` : \`\${total} papers\`}
+                          title={filtering ? `${matched} of ${total} papers match` : `${total} papers`}
                         >
-                          {filtering ? \`\${matched}/\${total}\` : total}
+                          {filtering ? `${matched}/${total}` : total}
                         </span>
                       </button>
 
@@ -373,7 +373,7 @@ export function ReaderSidebar({
                                   className="r-lib-year"
                                   aria-expanded={yearOpen}
                                   onClick={() => toggleFolder(yearKey(unit.index, group.year))}
-                                  aria-label={\`\${group.year}, \${group.papers.length} \${group.papers.length === 1 ? 'paper' : 'papers'}\`}
+                                  aria-label={`${group.year}, ${group.papers.length} ${group.papers.length === 1 ? 'paper' : 'papers'}`}
                                 >
                                   <ChevronRight
                                     size={13}
@@ -403,7 +403,7 @@ export function ReaderSidebar({
                                           className="r-lib-card"
                                           data-active={active ? 'true' : 'false'}
                                           aria-current={active ? 'page' : undefined}
-                                          title={active ? 'Reading this paper' : \`Open \${p.code} \${p.session}\`}
+                                          title={active ? 'Reading this paper' : `Open ${p.code} ${p.session}`}
                                         >
                                           <FileText size={16} className="r-lib-fileicon" aria-hidden="true" />
                                           <span className="r-lib-filecopy">
