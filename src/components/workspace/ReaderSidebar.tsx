@@ -241,38 +241,25 @@ export function ReaderSidebar({
           />
           <motion.aside
             key="lib-panel"
-            initial={{ x: -352 }}
+            initial={{ x: -320 }}
             animate={{ x: 0 }}
-            exit={{ x: -352 }}
-            transition={{ type: 'spring', damping: 32, stiffness: 360 }}
-            className="fixed bottom-0 left-0 top-0 z-[115] flex w-[min(90vw,344px)] flex-col border-r border-[var(--r-border)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-2xl"
+            exit={{ x: -320 }}
+            transition={{ type: 'spring', damping: 34, stiffness: 380 }}
+            className="fixed bottom-0 left-0 top-0 z-[115] flex w-[min(88vw,320px)] flex-col border-r border-[var(--r-border)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-xl"
             style={themeVars}
             role="dialog"
             aria-label="Paper library"
           >
-            {/* Dropbox-inspired library heading */}
             <div className="r-lib-header">
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <span className="r-lib-brandmark" aria-hidden="true">
-                  <Library size={17} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="r-lib-title">Library</h2>
-                  <p className="r-lib-subtitle">{TOTAL_PAPERS} solved papers</p>
-                </div>
+              <div className="min-w-0">
+                <h2 className="r-lib-title">Library</h2>
+                <p className="r-lib-subtitle">{TOTAL_PAPERS} papers <span aria-hidden="true">·</span> {UNITS.length} units</p>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close the library"
-                title="Close"
-                className="r-ibtn"
-              >
+              <button type="button" onClick={onClose} aria-label="Close the library" title="Close" className="r-ibtn">
                 <X size={18} />
               </button>
             </div>
 
-            {/* Search stays above the tree, like a file-browser filter. */}
             <div className="r-lib-searchwrap">
               <div className="r-lib-search">
                 <Search size={15} className="shrink-0 text-[var(--r-faint)]" aria-hidden="true" />
@@ -287,20 +274,15 @@ export function ReaderSidebar({
                       else onSwitch(firstMatch)
                     }
                   }}
-                  placeholder="Search papers, years or codes"
+                  placeholder="Search papers or paper codes"
                   aria-label="Search papers"
                   enterKeyHint="search"
                   autoComplete="off"
                   spellCheck={false}
-                  className="min-w-0 flex-1 bg-transparent text-[12px] text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
                 />
                 {query && (
-                  <button
-                    type="button"
-                    onClick={clearQuery}
-                    aria-label="Clear search"
-                    className="r-lib-clear"
-                  >
+                  <button type="button" onClick={clearQuery} aria-label="Clear search" className="r-lib-clear">
                     <X size={13} />
                   </button>
                 )}
@@ -314,12 +296,7 @@ export function ReaderSidebar({
               )}
             </div>
 
-            {/* Folder tree */}
             <div className="r-lib-main">
-              <div className="r-lib-sectionhead">
-                <span>Folders</span>
-                <span>{UNITS.length}</span>
-              </div>
               <div className="r-lib-scroll scroll-thin">
                 {tree.map(({ unit, groups, total }) => {
                   const unitOpen = filtering || expanded.has(unitKey(unit.index))
@@ -335,23 +312,12 @@ export function ReaderSidebar({
                         onClick={() => toggleFolder(unitKey(unit.index))}
                         aria-label={`Unit ${Number(unit.index)} — ${unit.name}, ${total} ${total === 1 ? 'paper' : 'papers'}`}
                       >
-                        <ChevronRight
-                          size={15}
-                          className="r-lib-disclosure"
-                          data-open={unitOpen ? 'true' : 'false'}
-                          aria-hidden="true"
-                        />
-                        <span className="r-lib-folder" style={{ color: 'var(--r-accent)' }} aria-hidden="true">
-                          {unitOpen ? <FolderOpen size={18} /> : <Folder size={18} />}
-                        </span>
+                        <ChevronRight size={15} className="r-lib-disclosure" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true" />
                         <span className="r-lib-unitcopy">
                           <span className="r-lib-unitname">Unit {Number(unit.index)}</span>
                           <span className="r-lib-unitsub">{unit.name}</span>
                         </span>
-                        <span
-                          className="r-lib-count"
-                          title={filtering ? `${matched} of ${total} papers match` : `${total} papers`}
-                        >
+                        <span className="r-lib-count" title={filtering ? `${matched} of ${total} papers match` : `${total} papers`}>
                           {filtering ? `${matched}/${total}` : total}
                         </span>
                       </button>
@@ -369,15 +335,7 @@ export function ReaderSidebar({
                                   onClick={() => toggleFolder(yearKey(unit.index, group.year))}
                                   aria-label={`${group.year}, ${group.papers.length} ${group.papers.length === 1 ? 'paper' : 'papers'}`}
                                 >
-                                  <ChevronRight
-                                    size={13}
-                                    className="r-lib-chev"
-                                    data-open={yearOpen ? 'true' : 'false'}
-                                    aria-hidden="true"
-                                  />
-                                  <span className="r-lib-yearfolder" aria-hidden="true">
-                                    {yearOpen ? <FolderOpen size={15} /> : <Folder size={15} />}
-                                  </span>
+                                  <ChevronRight size={13} className="r-lib-chev" data-open={yearOpen ? 'true' : 'false'} aria-hidden="true" />
                                   <span className="r-lib-yearlabel">
                                     {filtering ? <Hi text={String(group.year)} query={query} /> : group.year}
                                   </span>
@@ -397,18 +355,14 @@ export function ReaderSidebar({
                                           className="r-lib-card"
                                           data-active={active ? 'true' : 'false'}
                                           aria-current={active ? 'page' : undefined}
-                                          title={active ? 'Reading this paper' : `Open ${p.code} ${p.session}`}
+                                          title={active ? 'Currently open' : `Open ${p.code} ${p.session}`}
                                         >
-                                          <FileText size={16} className="r-lib-fileicon" aria-hidden="true" />
+                                          <FileText size={14} className="r-lib-fileicon" aria-hidden="true" />
                                           <span className="r-lib-filecopy">
-                                            <span className="r-lib-sess">
-                                              {filtering ? <Hi text={p.session} query={query} /> : p.session}
-                                            </span>
-                                            <span className="r-lib-filemeta">
-                                              {p.variant.code} <span aria-hidden="true">·</span> {p.pages} pages
-                                            </span>
+                                            <span className="r-lib-sess">{filtering ? <Hi text={p.session} query={query} /> : p.session}</span>
+                                            <span className="r-lib-filemeta">{p.variant.code} <span aria-hidden="true">·</span> {p.pages} pages</span>
                                           </span>
-                                          {active && <span className="r-lib-now">Reading</span>}
+                                          {active && <span className="r-lib-currentdot" aria-label="Currently open" />}
                                         </button>
                                       )
                                     })}
