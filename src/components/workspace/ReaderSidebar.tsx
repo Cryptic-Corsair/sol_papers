@@ -1,28 +1,11 @@
 'use client'
 
 /*
- * The library — the reader's paper browser, a three-level folder tree:
+ * Library navigation.
  *
- *   Unit 1 · Mechanics & Materials              19
- *     ▾ 2023                                     2
- *         October 2023   [WPH11]  24 pages
- *         June 2023      [WPH11]  28 pages
- *     ▸ 2020 …
- *   Unit 2 · Physics at Work                    12
- *     ▸ 2021 …
- *
- * - Units are the top-level folders, exam years nest inside them and
- *   papers sit inside their year — the way students actually hunt for
- *   a paper ("the January 2020 one").
- * - The unit AND the year of the paper being read start expanded and
- *   the reading row is scrolled into view.
- * - The filter runs through the shared engine (lib/paper-search); while
- *   a filter is active every folder with a match opens by itself and
- *   shows matched/total counts, so the tree always tells the truth.
- * - The panel sits above every other reader chrome (the annotate dock
- *   included), so opening the library never fights for the top layer.
- * - Expand/collapse animates through a CSS grid-rows transition — no
- *   height measuring, and nested levels compose cleanly.
+ * Units are switched as sections, not nested as folders. Within a unit,
+ * every paper is listed under its exam year. Search remains global so a
+ * student can find a paper without first choosing the right unit.
  */
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
@@ -31,41 +14,31 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ALL_PAPERS, TOTAL_PAPERS, UNITS, type Paper, type Unit } from '@/lib/papers'
 import type { IndexedPaper } from '@/lib/paper-search'
 import { highlightTokens, matchesPaper, paperYear, sortPapers, tokenize } from '@/lib/paper-search'
-import { ArrowLeft, ChevronRight, FileText, Search, X } from 'lucide-react'
+import { ArrowLeft, Search, X } from 'lucide-react'
 
 type YearGroup = { year: number; papers: IndexedPaper[] }
 type UnitTree = { unit: Unit; groups: YearGroup[]; total: number }
 
-/*
- * The static tree, built once at module load: every unit's papers sorted
- * by session recency, then grouped into descending year folders.
- */
 const TREE: UnitTree[] = UNITS.map((unit) => {
   const papers = sortPapers(ALL_PAPERS.filter((p) => p.unit.index === unit.index))
   const byYear = new Map<number, IndexedPaper[]>()
-  for (const p of papers) {
-    const y = paperYear(p.session)
-    const list = byYear.get(y)
-    if (list) list.push(p)
-    else byYear.set(y, [p])
+
+  for (const paper of papers) {
+    const year = paperYear(paper.session)
+    const group = byYear.get(year)
+    if (group) group.push(paper)
+    else byYear.set(year, [paper])
   }
-  const groups: YearGroup[] = [...byYear.entries()]
-    .sort((a, b) => b[0] - a[0])
-    .map(([year, list]) => ({ year, papers: list }))
-  return { unit, groups, total: papers.length }
+
+  return {
+    unit,
+    total: papers.length,
+    groups: [...byYear.entries()]
+      .sort((a, b) => b[0] - a[0])
+      .map(([year, yearPapers]) => ({ year, papers: yearPapers })),
+  }
 })
 
-/** href → unit index, so the tree knows which folders to open first. */
-const UNIT_INDEX_BY_HREF = new Map(ALL_PAPERS.map((p) => [p.href, p.unit.index]))
-
-const unitKey = (index: string) => index
-const yearKey = (index: string, year: number) => `${index}:${year}`
-
-/*
- * The panel portals out of the reader, so it leaves .paper-reader's var
- * scope — mirror the --r-* chrome variables onto it and follow live theme
- * flips (same pattern as ReaderSettings).
- */
 const THEME_VARS = [
   '--r-chrome',
   '--r-chrome-2',
@@ -80,28 +53,16 @@ const THEME_VARS = [
   '--r-accent-ink',
 ] as const
 
-/** Bolds every substring that survives the current filter query. */
 function Hi({ text, query }: { text: string; query: string }) {
   const parts = highlightTokens(text, query)
   return (
     <>
-      {parts.map((part, i) =>
-        part.hit ? (
-          <mark key={i} className="r-hl">{part.text}</mark>
-        ) : (
-          <span key={i}>{part.text}</span>
-        ),
+      {parts.map((part, index) =>
+        part.hit
+          ? <mark key={index} className="r-hl">{part.text}</mark>
+          : <span key={index}>{part.text}</span>,
       )}
     </>
-  )
-}
-
-/** A collapsible block that animates its height via grid rows. */
-function Reveal({ open, children }: { open: boolean; children: React.ReactNode }) {
-  return (
-    <div className="r-lib-anim" data-open={open ? 'true' : 'false'}>
-      <div className="r-lib-animinner">{children}</div>
-    </div>
   )
 }
 
@@ -119,25 +80,25 @@ export function ReaderSidebar({
   onCloseReader: () => void
 }) {
   const [query, setQuery] = useState('')
-  // The panel portals to <body>: the annotate dock is a root-level sibling
-  // at z-110 while the reader shell is a z-90 stacking context — any z
-  // inside it could never rise above the dock. At body level 115 > 110 wins.
-  // In fullscreen the dock portals into the fullscreen element, so the
-  // library must follow or it would not render at all.
+  const [selectedUnit, setSelectedUnit] = useState(paper.unit.index)
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
+  const [themeVars, setThemeVars] = useState<CSSProperties>({})
+  const activeRowRef = useRef<HTMLButtonElement | null>(null)
+  const inputRef = useRef<HTMLInputElement | null>(null)
+
   useEffect(() => {
-    const resolve = () =>
+    const resolve = () => {
       setPortalRoot((document.fullscreenElement as HTMLElement | null) ?? document.body)
+    }
     resolve()
     document.addEventListener('fullscreenchange', resolve)
     return () => document.removeEventListener('fullscreenchange', resolve)
   }, [])
 
-  // Mirror the reader's --r-* theme variables onto the portaled panel.
-  const [themeVars, setThemeVars] = useState<CSSProperties>({})
   useEffect(() => {
     const reader = document.querySelector('.paper-reader')
     if (!reader) return
+
     const sync = () => {
       const computed = window.getComputedStyle(reader)
       const next: Record<string, string> = {}
@@ -146,83 +107,60 @@ export function ReaderSidebar({
       }
       setThemeVars(next)
     }
+
     sync()
     const observer = new MutationObserver(sync)
     observer.observe(reader, { attributes: true, attributeFilter: ['data-rtheme', 'class', 'style'] })
     return () => observer.disconnect()
   }, [])
-  // Folder state persists across open/close within this reader session;
-  // the unit AND year of the paper being read start expanded.
-  const [expanded, setExpanded] = useState<Set<string>>(() => {
-    const keys = new Set<string>()
-    const index = UNIT_INDEX_BY_HREF.get(paper.href)
-    if (index) {
-      keys.add(unitKey(index))
-      const year = paperYear(paper.session)
-      if (year) keys.add(yearKey(index, year))
-    }
-    return keys
-  })
-  const activeRowRef = useRef<HTMLButtonElement | null>(null)
-  const inputRef = useRef<HTMLInputElement | null>(null)
+
+  // Keep the selected section aligned with the paper currently being read.
+  useEffect(() => {
+    setSelectedUnit(paper.unit.index)
+  }, [paper.href, paper.unit.index])
 
   const tokens = useMemo(() => tokenize(query), [query])
   const filtering = tokens.length > 0
 
-  // While filtering: units/years keep only their matched papers, with
-  // per-folder matched/total counts. Derived on every render pass, so it
-  // can never drift from the query.
-  const matchedTree = useMemo(() => {
-    if (!filtering) return null
-    return TREE.map(({ unit, groups, total }) => {
-      const hits = groups
-        .map((g) => ({ ...g, papers: g.papers.filter((p) => matchesPaper(p, tokens)) }))
-        .filter((g) => g.papers.length > 0)
-      return { unit, groups: hits, total, matched: hits.reduce((n, g) => n + g.papers.length, 0) }
-    }).filter((u) => u.matched > 0)
-  }, [filtering, tokens])
+  const visibleTree = useMemo(() => {
+    if (!filtering) return TREE.filter((entry) => entry.unit.index === selectedUnit)
 
-  const totalMatches = matchedTree?.reduce((n, u) => n + u.matched, 0) ?? 0
+    return TREE.map(({ unit, groups, total }) => ({
+      unit,
+      total,
+      groups: groups
+        .map((group) => ({
+          ...group,
+          papers: group.papers.filter((candidate) => matchesPaper(candidate, tokens)),
+        }))
+        .filter((group) => group.papers.length > 0),
+    })).filter((entry) => entry.groups.length > 0)
+  }, [filtering, selectedUnit, tokens])
 
-  // Best match for Enter-in-the-filter.
-  const firstMatch = useMemo(() => {
-    if (!matchedTree || matchedTree.length === 0) return null
-    return matchedTree[0].groups[0]?.papers[0] ?? null
-  }, [matchedTree])
+  const totalMatches = visibleTree.reduce(
+    (count, entry) => count + entry.groups.reduce((sum, group) => sum + group.papers.length, 0),
+    0,
+  )
 
-  // Opening the library: make sure the paper being read is visible.
+  const firstMatch = visibleTree[0]?.groups[0]?.papers[0] ?? null
+
   useEffect(() => {
     if (!open) return
-    const id = requestAnimationFrame(() => activeRowRef.current?.scrollIntoView({ block: 'nearest' }))
-    return () => cancelAnimationFrame(id)
-  }, [open])
+    const frame = requestAnimationFrame(() => activeRowRef.current?.scrollIntoView({ block: 'nearest' }))
+    return () => cancelAnimationFrame(frame)
+  }, [open, paper.href, selectedUnit, query])
 
-  // Fresh open, fresh focus — the field is the whole point of the panel.
   useEffect(() => {
-    if (open) {
-      const id = requestAnimationFrame(() => inputRef.current?.focus())
-      return () => cancelAnimationFrame(id)
-    }
+    if (!open) return
+    const frame = requestAnimationFrame(() => inputRef.current?.focus())
+    return () => cancelAnimationFrame(frame)
   }, [open])
-
-  const toggleFolder = (key: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
-  }
 
   const clearQuery = () => {
     setQuery('')
     inputRef.current?.focus()
   }
 
-  const tree = filtering ? matchedTree! : TREE
-
-  // Pre-hydration there is no portal target; the panel can only be opened
-  // by a click, which happens long after mount anyway.
   if (!portalRoot) return null
 
   return createPortal(
@@ -239,42 +177,50 @@ export function ReaderSidebar({
             onClick={onClose}
             aria-hidden="true"
           />
+
           <motion.aside
             key="lib-panel"
-            initial={{ x: -320 }}
+            initial={{ x: -380 }}
             animate={{ x: 0 }}
-            exit={{ x: -320 }}
+            exit={{ x: -380 }}
             transition={{ type: 'spring', damping: 34, stiffness: 380 }}
-            className="fixed bottom-0 left-0 top-0 z-[115] flex w-[min(88vw,320px)] flex-col border-r border-[var(--r-border)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-xl"
+            className="r-library fixed bottom-0 left-0 top-0 z-[115] flex w-[min(90vw,380px)] flex-col border-r border-[var(--r-border)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-xl"
             style={themeVars}
             role="dialog"
             aria-label="Paper library"
           >
-            <div className="r-lib-header">
+            <header className="r-lib-header">
               <div className="min-w-0">
+                <p className="r-lib-eyebrow">SOLVED PAPERS</p>
                 <h2 className="r-lib-title">Library</h2>
-                <p className="r-lib-subtitle">{TOTAL_PAPERS} papers <span aria-hidden="true">·</span> {UNITS.length} units</p>
+                <p className="r-lib-subtitle">{TOTAL_PAPERS} papers across {UNITS.length} units</p>
               </div>
-              <button type="button" onClick={onClose} aria-label="Close the library" title="Close" className="r-ibtn">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close the library"
+                title="Close"
+                className="r-ibtn"
+              >
                 <X size={18} />
               </button>
-            </div>
+            </header>
 
             <div className="r-lib-searchwrap">
               <div className="r-lib-search">
-                <Search size={15} className="shrink-0 text-[var(--r-faint)]" aria-hidden="true" />
+                <Search size={16} className="shrink-0 text-[var(--r-faint)]" aria-hidden="true" />
                 <input
                   ref={inputRef}
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && firstMatch) {
-                      e.preventDefault()
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && firstMatch) {
+                      event.preventDefault()
                       if (firstMatch.href === paper.href) onClose()
                       else onSwitch(firstMatch)
                     }
                   }}
-                  placeholder="Search papers or paper codes"
+                  placeholder="Search sessions, years or codes"
                   aria-label="Search papers"
                   enterKeyHint="search"
                   autoComplete="off"
@@ -282,118 +228,121 @@ export function ReaderSidebar({
                   className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
                 />
                 {query && (
-                  <button type="button" onClick={clearQuery} aria-label="Clear search" className="r-lib-clear">
-                    <X size={13} />
+                  <button
+                    type="button"
+                    onClick={clearQuery}
+                    aria-label="Clear search"
+                    className="r-lib-clear"
+                  >
+                    <X size={14} />
                   </button>
                 )}
               </div>
-              {filtering && (
-                <p className="r-lib-filterstatus" role="status" aria-live="polite">
-                  {totalMatches === 0
-                    ? 'No matching papers'
-                    : `${totalMatches} matching ${totalMatches === 1 ? 'paper' : 'papers'} · Enter opens the first`}
-                </p>
-              )}
             </div>
 
-            <div className="r-lib-main">
-              <div className="r-lib-scroll scroll-thin">
-                {tree.map(({ unit, groups, total }) => {
-                  const unitOpen = filtering || expanded.has(unitKey(unit.index))
-                  const matched = filtering
-                    ? (matchedTree?.find((u) => u.unit.index === unit.index)?.matched ?? 0)
-                    : 0
+            {!filtering ? (
+              <nav className="r-lib-unitnav" aria-label="Choose a unit">
+                {TREE.map(({ unit, total }) => {
+                  const active = selectedUnit === unit.index
                   return (
-                    <section key={unit.index} className="r-lib-group">
-                      <button
-                        type="button"
-                        className="r-lib-unit"
-                        aria-expanded={unitOpen}
-                        onClick={() => toggleFolder(unitKey(unit.index))}
-                        aria-label={`Unit ${Number(unit.index)} — ${unit.name}, ${total} ${total === 1 ? 'paper' : 'papers'}`}
-                      >
-                        <ChevronRight size={15} className="r-lib-disclosure" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true" />
-                        <span className="r-lib-unitcopy">
-                          <span className="r-lib-unitname">Unit {Number(unit.index)}</span>
-                          <span className="r-lib-unitsub">{unit.name}</span>
-                        </span>
-                        <span className="r-lib-count" title={filtering ? `${matched} of ${total} papers match` : `${total} papers`}>
-                          {filtering ? `${matched}/${total}` : total}
-                        </span>
-                      </button>
+                    <button
+                      key={unit.index}
+                      type="button"
+                      className="r-lib-unittab"
+                      data-active={active ? 'true' : 'false'}
+                      aria-pressed={active}
+                      onClick={() => setSelectedUnit(unit.index)}
+                    >
+                      <span className="r-lib-tabnumber">{String(Number(unit.index)).padStart(2, '0')}</span>
+                      <span className="r-lib-tabcopy">
+                        <span className="r-lib-tabname">{unit.name}</span>
+                        <span className="r-lib-tabmeta">{total} papers</span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </nav>
+            ) : (
+              <div className="r-lib-searchsummary" role="status" aria-live="polite">
+                <span>Search results</span>
+                <span>{totalMatches} {totalMatches === 1 ? 'paper' : 'papers'}</span>
+              </div>
+            )}
 
-                      <Reveal open={unitOpen}>
-                        <div className="r-lib-years">
-                          {groups.map((group) => {
-                            const yearOpen = filtering || expanded.has(yearKey(unit.index, group.year))
+            <main className="r-lib-main">
+              <div className="r-lib-scroll scroll-thin">
+                {visibleTree.map(({ unit, groups }) => (
+                  <section key={unit.index} className="r-lib-unitsection">
+                    {filtering && (
+                      <div className="r-lib-resultunit">
+                        <span>Unit {Number(unit.index)}</span>
+                        <span>{unit.name}</span>
+                      </div>
+                    )}
+
+                    {groups.map((group) => (
+                      <section key={group.year} className="r-lib-yearsection">
+                        <div className="r-lib-yearheading">
+                          <h3>
+                            {filtering
+                              ? <Hi text={String(group.year)} query={query} />
+                              : group.year}
+                          </h3>
+                          <span>{group.papers.length} {group.papers.length === 1 ? 'paper' : 'papers'}</span>
+                        </div>
+
+                        <div className="r-lib-papers">
+                          {group.papers.map((candidate) => {
+                            const active = candidate.href === paper.href
                             return (
-                              <div key={group.year} className="r-lib-yeargroup">
-                                <button
-                                  type="button"
-                                  className="r-lib-year"
-                                  aria-expanded={yearOpen}
-                                  onClick={() => toggleFolder(yearKey(unit.index, group.year))}
-                                  aria-label={`${group.year}, ${group.papers.length} ${group.papers.length === 1 ? 'paper' : 'papers'}`}
-                                >
-                                  <ChevronRight size={13} className="r-lib-chev" data-open={yearOpen ? 'true' : 'false'} aria-hidden="true" />
-                                  <span className="r-lib-yearlabel">
-                                    {filtering ? <Hi text={String(group.year)} query={query} /> : group.year}
+                              <button
+                                key={candidate.href}
+                                ref={active ? activeRowRef : undefined}
+                                type="button"
+                                onClick={() => (active ? onClose() : onSwitch(candidate))}
+                                className="r-lib-paper"
+                                data-active={active ? 'true' : 'false'}
+                                aria-current={active ? 'page' : undefined}
+                                title={active ? 'Currently open' : 'Open ' + candidate.code + ' ' + candidate.session}
+                              >
+                                <span className="r-lib-papercopy">
+                                  <span className="r-lib-papername">
+                                    {filtering
+                                      ? <Hi text={candidate.session} query={query} />
+                                      : candidate.session}
                                   </span>
-                                  <span className="r-lib-count">{group.papers.length}</span>
-                                </button>
-
-                                <Reveal open={yearOpen}>
-                                  <div className="r-lib-papers">
-                                    {group.papers.map((p) => {
-                                      const active = p.href === paper.href
-                                      return (
-                                        <button
-                                          key={p.href}
-                                          ref={active ? activeRowRef : undefined}
-                                          type="button"
-                                          onClick={() => (active ? onClose() : onSwitch(p))}
-                                          className="r-lib-card"
-                                          data-active={active ? 'true' : 'false'}
-                                          aria-current={active ? 'page' : undefined}
-                                          title={active ? 'Currently open' : `Open ${p.code} ${p.session}`}
-                                        >
-                                          <FileText size={14} className="r-lib-fileicon" aria-hidden="true" />
-                                          <span className="r-lib-filecopy">
-                                            <span className="r-lib-sess">{filtering ? <Hi text={p.session} query={query} /> : p.session}</span>
-                                            <span className="r-lib-filemeta">{p.variant.code} <span aria-hidden="true">·</span> {p.pages} pages</span>
-                                          </span>
-                                          {active && <span className="r-lib-currentdot" aria-label="Currently open" />}
-                                        </button>
-                                      )
-                                    })}
-                                  </div>
-                                </Reveal>
-                              </div>
+                                  <span className="r-lib-papermeta">
+                                    <span>{candidate.variant.code}</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{candidate.pages} pages</span>
+                                  </span>
+                                </span>
+                                {active && <span className="r-lib-current">Open</span>}
+                              </button>
                             )
                           })}
                         </div>
-                      </Reveal>
-                    </section>
-                  )
-                })}
+                      </section>
+                    ))}
+                  </section>
+                ))}
 
                 {filtering && totalMatches === 0 && (
                   <div className="r-lib-empty">
-                    <Search size={19} aria-hidden="true" />
-                    <p>Nothing matches “{query.trim()}”</p>
-                    <span>Try a year, month or paper code.</span>
+                    <p className="r-lib-emptytitle">No papers found</p>
+                    <p className="r-lib-emptyhint">Try a year, exam month or paper code.</p>
                     <button type="button" onClick={clearQuery}>Clear search</button>
                   </div>
                 )}
               </div>
-            </div>
+            </main>
 
-            <div className="r-lib-footer">
+            <footer className="r-lib-footer">
               <button type="button" className="r-lib-back" onClick={onCloseReader}>
                 <ArrowLeft size={15} aria-hidden="true" />
                 Back to archive
               </button>
-            </div>
+            </footer>
           </motion.aside>
         </>
       )}
