@@ -1035,227 +1035,377 @@
 }
 .r-chip:disabled { cursor: not-allowed; opacity: .38; }
 
-/* Collapsible block: grid-rows 0fr→1fr animates height cleanly. */
+/* Collapsible folder rows use grid tracks, not measured heights. */
 .r-lib-anim {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows .22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: grid-template-rows .2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .r-lib-anim[data-open='true'] { grid-template-rows: 1fr; }
 .r-lib-anim > .r-lib-animinner { min-height: 0; overflow: hidden; }
 
-/* Chevron — points right when its folder is closed. */
-.r-lib-chev {
-  flex-shrink: 0;
-  color: var(--r-faint);
-  transition: transform .18s ease;
+/* Sidebar header and search — quiet file-browser chrome. */
+.r-lib-header {
+  display: flex;
+  flex: 0 0 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--r-border);
 }
-.r-lib-chev[data-open='false'] { transform: rotate(-90deg); }
-
-/* Unit — a folder of papers: a tinted folder glyph on the header row plus
-   an inset drawer of years when it opens. No nested boxes-in-boxes. */
-.r-lib-group {
-  margin-bottom: 6px;
+.r-lib-brandmark {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border: 1px solid var(--r-border);
+  border-radius: 10px;
+  background: var(--r-panel-hi);
+  color: var(--r-muted);
+}
+.r-lib-title {
+  margin: 0;
+  color: var(--r-text);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.r-lib-subtitle {
+  margin: 3px 0 0;
+  color: var(--r-muted);
+  font-size: 11px;
+  line-height: 1.2;
+}
+.r-lib-searchwrap {
+  flex: 0 0 auto;
+  padding: 14px 16px 10px;
+}
+.r-lib-search {
+  display: flex;
+  height: 38px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border: 1px solid var(--r-border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--r-panel-hi) 70%, transparent);
+  transition: border-color .14s ease, background .14s ease, box-shadow .14s ease;
+}
+.r-lib-search:focus-within {
+  border-color: color-mix(in srgb, var(--r-accent) 65%, var(--r-border-hi));
+  background: var(--r-panel);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--r-accent) 12%, transparent);
+}
+.r-lib-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.r-lib-search input::placeholder { color: var(--r-faint); }
+.r-lib-clear {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--r-muted);
+  cursor: pointer;
+}
+.r-lib-clear:hover { background: var(--r-panel-hi); color: var(--r-text); }
+.r-lib-filterstatus {
+  margin: 7px 2px 0;
+  color: var(--r-muted);
+  font-size: 10.5px;
+  line-height: 1.4;
 }
 
-/* Unit header row — the folder itself. */
+/* A compact folder heading followed by one continuous tree. */
+.r-lib-main {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.r-lib-sectionhead {
+  display: flex;
+  height: 36px;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  color: var(--r-muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.r-lib-scroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 2px 10px 24px;
+  overscroll-behavior: contain;
+}
+.r-lib-group { margin: 1px 0 3px; }
+
+/* Unit rows are the root folders. No nested cards, tinted blocks or count pills. */
 .r-lib-unit {
   display: flex;
-  align-items: center;
-  gap: 10px;
   width: 100%;
-  min-height: 46px;
-  padding: 6px 7px 6px 8px;
+  min-height: 48px;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 9px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   background: transparent;
   color: var(--r-text);
   text-align: left;
   cursor: pointer;
   transition: background .14s ease;
 }
-.paper-reader .r-lib-unit:hover { background: var(--r-panel-hi); }
-.r-lib-unit:focus-visible {
+.r-lib-unit:hover,
+.r-lib-year:hover { background: var(--r-panel-hi); }
+.r-lib-unit:focus-visible,
+.r-lib-year:focus-visible,
+.r-lib-card:focus-visible {
   outline: 2px solid var(--r-accent);
   outline-offset: 1px;
 }
-
-/* Tinted folder glyph — its open/closed state doubles as the expander. */
+.r-lib-disclosure,
+.r-lib-chev {
+  flex: 0 0 auto;
+  color: var(--r-faint);
+  transition: transform .16s ease, color .14s ease;
+}
+.r-lib-disclosure[data-open='true'],
+.r-lib-chev[data-open='true'] { transform: rotate(90deg); }
 .r-lib-folder {
   display: grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
   place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  background: color-mix(in srgb, currentColor 12%, transparent);
 }
-.r-lib-unitname {
+.r-lib-unitcopy {
   display: flex;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
-  font-family: var(--font-mono, ui-monospace), monospace;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  line-height: 1.2;
+}
+.r-lib-unitname {
+  overflow: hidden;
+  color: var(--r-text);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .r-lib-unitsub {
   overflow: hidden;
-  font-size: 8.5px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
-  color: var(--r-faint);
-  white-space: nowrap;
+  color: var(--r-muted);
+  font-size: 10.5px;
+  line-height: 1.3;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.r-lib-count {
+  flex: 0 0 auto;
+  padding: 0 2px;
+  color: var(--r-muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
 }
 
-/* The open folder's inset drawer — one soft panel holds the years. */
+/* Years sit one level in. A single guide line makes the hierarchy legible. */
 .r-lib-years {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin: 4px 6px 12px 16px;
-  padding: 6px 5px;
-  border: 1px solid color-mix(in srgb, var(--r-border) 72%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--r-panel) 42%, transparent);
+  gap: 1px;
+  margin: 2px 0 7px 25px;
+  padding: 2px 0 2px 10px;
+  border-left: 1px solid color-mix(in srgb, var(--r-border-hi) 82%, transparent);
 }
+.r-lib-yeargroup { min-width: 0; }
 .r-lib-year {
   display: flex;
-  align-items: center;
-  gap: 8px;
   width: 100%;
   min-height: 34px;
+  align-items: center;
+  gap: 8px;
   padding: 4px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   color: var(--r-text);
   text-align: left;
   cursor: pointer;
   transition: background .14s ease;
 }
-.paper-reader .r-lib-year:hover { background: var(--r-panel-hi); }
-.r-lib-year:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 1px;
+.r-lib-yearfolder {
+  display: grid;
+  width: 18px;
+  flex: 0 0 18px;
+  place-items: center;
+  color: var(--r-muted);
 }
 .r-lib-yearlabel {
-  flex: 1;
   min-width: 0;
-  font-family: var(--font-mono, ui-monospace), monospace;
+  flex: 1 1 auto;
+  color: var(--r-text);
   font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: var(--r-muted);
-  transition: color .14s ease;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
 }
-.paper-reader .r-lib-year:hover .r-lib-yearlabel { color: var(--r-text); }
 
-/* Papers — plain indented rows inside the drawer; no second rail. */
+/* Papers read as files, not as another set of cards. */
 .r-lib-papers {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin: 1px 4px 3px 14px;
+  gap: 2px;
+  margin: 1px 0 5px 20px;
+  padding: 2px 0 2px 5px;
 }
-
-/* Count capsule — quiet, bordered, mono; the reference's badge language. */
-.r-lib-pill {
-  flex-shrink: 0;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--r-border);
-  background: color-mix(in srgb, var(--r-panel-hi) 72%, transparent);
-  font-family: var(--font-mono, ui-monospace), monospace;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--r-muted);
-  white-space: nowrap;
-}
-
-/* Paper row — one line: session on the left, code + pages on the right. */
 .r-lib-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
   width: 100%;
-  min-height: 36px;
-  padding: 6px 8px 6px 10px;
-  border-radius: 8px;
+  min-height: 43px;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 8px;
   border: 1px solid transparent;
+  border-radius: 8px;
   background: transparent;
   color: var(--r-text);
   text-align: left;
   cursor: pointer;
   transition: background .14s ease, border-color .14s ease;
 }
-.paper-reader .r-lib-card:hover {
-  background: var(--r-panel-hi);
+.r-lib-card:hover {
   border-color: var(--r-border);
-}
-.r-lib-card:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 1px;
+  background: var(--r-panel-hi);
 }
 .r-lib-card[data-active='true'] {
-  background: var(--r-panel-hi);
-  border-color: var(--r-border-hi);
-  box-shadow: inset 3px 0 0 var(--r-accent);
+  border-color: color-mix(in srgb, var(--r-accent) 24%, var(--r-border));
+  background: color-mix(in srgb, var(--r-accent) 9%, var(--r-panel-hi));
+  box-shadow: inset 2px 0 0 var(--r-accent);
+}
+.r-lib-fileicon {
+  flex: 0 0 auto;
+  color: var(--r-muted);
+}
+.r-lib-card[data-active='true'] .r-lib-fileicon { color: var(--r-accent); }
+.r-lib-filecopy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
 }
 .r-lib-sess {
   overflow: hidden;
-  min-width: 0;
-  font-family: var(--font-mono, ui-monospace), monospace;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
+  color: var(--r-text);
+  font-size: 11.5px;
+  font-weight: 570;
+  line-height: 1.25;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.r-lib-side {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-}
-.r-lib-code {
-  padding: 3px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--r-border);
-  background: color-mix(in srgb, var(--r-panel-hi) 72%, transparent);
-  font-family: var(--font-mono, ui-monospace), monospace;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+.r-lib-filemeta {
+  overflow: hidden;
   color: var(--r-muted);
-}
-.r-lib-dim {
-  font-family: var(--font-mono, ui-monospace), monospace;
   font-size: 9.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--r-muted);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .r-lib-now {
-  flex-shrink: 0;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--r-accent);
-  color: var(--r-accent-ink);
-  font-family: var(--font-mono, ui-monospace), monospace;
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--r-accent) 14%, transparent);
+  color: var(--r-accent);
   font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+/* Empty search and archive footer. */
+.r-lib-empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 36px 18px;
+  color: var(--r-muted);
+  text-align: center;
+}
+.r-lib-empty > svg { margin-bottom: 12px; color: var(--r-faint); }
+.r-lib-empty > p {
+  margin: 0;
+  color: var(--r-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.r-lib-empty > span {
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.r-lib-empty > button {
+  margin-top: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--r-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--r-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.r-lib-empty > button:hover { background: var(--r-panel-hi); color: var(--r-text); }
+.r-lib-footer {
+  flex: 0 0 auto;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--r-border);
+}
+.r-lib-back {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border: 1px solid var(--r-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--r-muted);
+  font-size: 11.5px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s ease, border-color .14s ease, color .14s ease;
+}
+.r-lib-back:hover {
+  border-color: var(--r-border-hi);
+  background: var(--r-panel-hi);
+  color: var(--r-text);
+}
+.r-lib-back:focus-visible,
+.r-lib-clear:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 1px;
 }
 
 /* Match highlighting in library filter results and search snippets. */
