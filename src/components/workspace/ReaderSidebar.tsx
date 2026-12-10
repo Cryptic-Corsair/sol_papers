@@ -39,6 +39,8 @@ const TREE: UnitTree[] = UNITS.map((unit) => {
   }
 })
 
+const UNIT_INDEX_BY_HREF = new Map(ALL_PAPERS.map((entry) => [entry.href, entry.unit.index]))
+
 const THEME_VARS = [
   '--r-chrome',
   '--r-chrome-2',
@@ -80,7 +82,7 @@ export function ReaderSidebar({
   onCloseReader: () => void
 }) {
   const [query, setQuery] = useState('')
-  const [selectedUnit, setSelectedUnit] = useState(paper.unit.index)
+  const [selectedUnit, setSelectedUnit] = useState(UNIT_INDEX_BY_HREF.get(paper.href) ?? TREE[0]?.unit.index ?? '01')
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
   const [themeVars, setThemeVars] = useState<CSSProperties>({})
   const activeRowRef = useRef<HTMLButtonElement | null>(null)
@@ -116,8 +118,8 @@ export function ReaderSidebar({
 
   // Keep the selected section aligned with the paper currently being read.
   useEffect(() => {
-    setSelectedUnit(paper.unit.index)
-  }, [paper.href, paper.unit.index])
+    setSelectedUnit(UNIT_INDEX_BY_HREF.get(paper.href) ?? TREE[0]?.unit.index ?? '01')
+  }, [paper.href])
 
   const tokens = useMemo(() => tokenize(query), [query])
   const filtering = tokens.length > 0
