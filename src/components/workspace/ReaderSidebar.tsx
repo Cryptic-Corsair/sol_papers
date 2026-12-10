@@ -33,11 +33,6 @@ import type { IndexedPaper } from '@/lib/paper-search'
 import { highlightTokens, matchesPaper, paperYear, sortPapers, tokenize } from '@/lib/paper-search'
 import { ArrowLeft, ChevronRight, FileText, Folder, FolderOpen, Library, Search, X } from 'lucide-react'
 
-const UNIT_TINT: Record<string, string> = {
-  '01': '#f59e0b',
-  '02': '#10b981',
-}
-
 type YearGroup = { year: number; papers: IndexedPaper[] }
 type UnitTree = { unit: Unit; groups: YearGroup[]; total: number }
 
@@ -279,7 +274,7 @@ export function ReaderSidebar({
 
             {/* Search stays above the tree, like a file-browser filter. */}
             <div className="r-lib-searchwrap">
-              <label className="r-lib-search">
+              <div className="r-lib-search">
                 <Search size={15} className="shrink-0 text-[var(--r-faint)]" aria-hidden="true" />
                 <input
                   ref={inputRef}
@@ -309,7 +304,7 @@ export function ReaderSidebar({
                     <X size={13} />
                   </button>
                 )}
-              </label>
+              </div>
               {filtering && (
                 <p className="r-lib-filterstatus" role="status" aria-live="polite">
                   {totalMatches === 0
@@ -328,7 +323,6 @@ export function ReaderSidebar({
               <div className="r-lib-scroll scroll-thin">
                 {tree.map(({ unit, groups, total }) => {
                   const unitOpen = filtering || expanded.has(unitKey(unit.index))
-                  const tint = UNIT_TINT[unit.index] ?? 'var(--r-muted)'
                   const matched = filtering
                     ? (matchedTree?.find((u) => u.unit.index === unit.index)?.matched ?? 0)
                     : 0
@@ -347,7 +341,7 @@ export function ReaderSidebar({
                           data-open={unitOpen ? 'true' : 'false'}
                           aria-hidden="true"
                         />
-                        <span className="r-lib-folder" style={{ color: tint }} aria-hidden="true">
+                        <span className="r-lib-folder" style={{ color: 'var(--r-accent)' }} aria-hidden="true">
                           {unitOpen ? <FolderOpen size={18} /> : <Folder size={18} />}
                         </span>
                         <span className="r-lib-unitcopy">
