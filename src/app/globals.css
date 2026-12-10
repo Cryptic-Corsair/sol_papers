@@ -1408,6 +1408,11 @@
   outline-offset: 1px;
 }
 
+.r-lib-header .r-ibtn:hover {
+  background: var(--r-panel-hi);
+  color: var(--r-text);
+}
+
 /* Match highlighting in library filter results and search snippets. */
 .r-hl {
   border-radius: 3px;
