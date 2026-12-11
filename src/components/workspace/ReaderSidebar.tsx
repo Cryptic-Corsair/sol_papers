@@ -14,7 +14,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ALL_PAPERS, TOTAL_PAPERS, UNITS, type Paper, type Unit } from '@/lib/papers'
 import type { IndexedPaper } from '@/lib/paper-search'
 import { highlightTokens, matchesPaper, paperYear, sortPapers, tokenize } from '@/lib/paper-search'
-import { ArrowLeft, Search, X } from 'lucide-react'
+import { ArrowLeft, CalendarDays, FileText, Folder, FolderOpen, Search, X } from 'lucide-react'
 
 type YearGroup = { year: number; papers: IndexedPaper[] }
 type UnitTree = { unit: Unit; groups: YearGroup[]; total: number }
@@ -226,7 +226,8 @@ export function ReaderSidebar({
             aria-label="Paper library"
           >
             <header className="r-lib-header">
-              <div className="min-w-0">
+              <div className="r-lib-headingmark" aria-hidden="true"><FolderOpen size={17} strokeWidth={1.8} /></div>
+              <div className="min-w-0 r-lib-headingcopy">
                 <h2 className="r-lib-title">Library</h2>
                 <p className="r-lib-subtitle">{TOTAL_PAPERS} papers across {UNITS.length} units</p>
               </div>
@@ -276,7 +277,7 @@ export function ReaderSidebar({
                   const unitMatchCount = groups.reduce((sum, group) => sum + group.papers.length, 0)
 
                   return (
-                    <section key={unit.index} className="r-lib-unitcard">
+                    <section key={unit.index} className="r-lib-unitcard" data-unit={unit.index}>
                       <button
                         type="button"
                         className="r-lib-unitrow"
@@ -284,6 +285,7 @@ export function ReaderSidebar({
                         onClick={() => toggleUnit(unit.index)}
                       >
                         <span className="r-lib-chevron" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true" />
+                        <span className="r-lib-uniticon" aria-hidden="true">{unitOpen ? <FolderOpen size={18} strokeWidth={1.8} /> : <Folder size={18} strokeWidth={1.8} />}</span>
                         <span className="r-lib-unitcopy">
                           <span className="r-lib-unitname">Unit {Number(unit.index)}</span>
                           <span className="r-lib-unitsub">{unit.name}</span>
@@ -305,6 +307,7 @@ export function ReaderSidebar({
                                   onClick={() => toggleYear(yearKey)}
                                 >
                                   <span className="r-lib-chevron r-lib-yearchevron" data-open={yearOpen ? 'true' : 'false'} aria-hidden="true" />
+                                  <span className="r-lib-yearicon" aria-hidden="true"><CalendarDays size={13} strokeWidth={1.8} /></span>
                                   <span className="r-lib-yearlabel">
                                     {filtering ? <Hi text={String(group.year)} query={query} /> : group.year}
                                   </span>
@@ -326,6 +329,7 @@ export function ReaderSidebar({
                                           aria-current={active ? 'page' : undefined}
                                           title={active ? 'Currently open' : `Open ${candidate.code} ${candidate.session}`}
                                         >
+                                          <span className="r-lib-fileicon" aria-hidden="true"><FileText size={14} strokeWidth={1.8} /></span>
                                           <span className="r-lib-papercopy">
                                             <span className="r-lib-papername">
                                               {filtering ? <Hi text={candidate.session} query={query} /> : candidate.session}
