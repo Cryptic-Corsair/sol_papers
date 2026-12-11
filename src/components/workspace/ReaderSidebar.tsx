@@ -142,8 +142,7 @@ export function ReaderSidebar({
   const filtering = tokens.length > 0
 
   const visibleTree = useMemo(() => {
-    const source = filtering ? TREE : TREE
-    return source.map(({ unit, groups, total }) => ({
+    return TREE.map(({ unit, groups, total }) => ({
       unit,
       total,
       groups: groups
@@ -297,8 +296,6 @@ export function ReaderSidebar({
                           {groups.map((group) => {
                             const yearKey = `${unit.index}-${group.year}`
                             const yearOpen = filtering || openYears.has(yearKey)
-                            const activeYear = group.papers.some((candidate) => candidate.href === paper.href)
-
                             return (
                               <section key={group.year} className="r-lib-yeargroup">
                                 <button
