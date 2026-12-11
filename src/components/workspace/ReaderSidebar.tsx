@@ -22,7 +22,6 @@ import {
   FileText,
   Folder,
   FolderOpen,
-  GraduationCap,
   Library,
   Search,
   Waves,
