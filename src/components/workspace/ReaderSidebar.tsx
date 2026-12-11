@@ -23,6 +23,7 @@ import {
   Folder,
   FolderOpen,
   GraduationCap,
+  Library,
   Search,
   Waves,
   X,
@@ -216,10 +217,10 @@ export function ReaderSidebar({
           >
             <header className="lc-header">
               <div className="lc-brandmark" aria-hidden="true">
-                <BookOpen size={18} strokeWidth={1.7} />
+                <Library size={18} strokeWidth={1.7} />
               </div>
               <div className="lc-heading">
-                <p className="lc-eyebrow">ED EXCEL · PHYSICS</p>
+                <p className="lc-eyebrow">EDEXCEL · PHYSICS</p>
                 <h2 className="lc-title">Library</h2>
                 <p className="lc-subtitle">{TOTAL_PAPERS} solved papers</p>
               </div>
