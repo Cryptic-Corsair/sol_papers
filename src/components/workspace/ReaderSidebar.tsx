@@ -20,8 +20,7 @@ import {
   BookOpen,
   ChevronRight,
   FileText,
-  Folder,
-  FolderOpen,
+  GraduationCap,
   Library,
   Search,
   Waves,
@@ -88,7 +87,6 @@ export function ReaderSidebar({
   const currentUnit = UNIT_BY_HREF.get(paper.href) ?? UNITS[0]?.index ?? '01'
 
   const [query, setQuery] = useState('')
-  const [boardOpen, setBoardOpen] = useState(true)
   const [openQualifications, setOpenQualifications] = useState<Set<string>>(
     () => new Set(currentQualification ? [currentQualification] : []),
   )
@@ -96,8 +94,20 @@ export function ReaderSidebar({
     () => new Set([unitKey(currentQualification, currentUnit)]),
   )
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
+  const [readerTheme, setReaderTheme] = useState<'dark' | 'light'>('dark')
   const activeRowRef = useRef<HTMLButtonElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+
+  // Keep the library palette in sync with the reader's selected theme.
+  useEffect(() => {
+    const reader = document.querySelector('.paper-reader')
+    if (!reader) return
+    const syncTheme = () => setReaderTheme(reader.getAttribute('data-rtheme') === 'light' ? 'light' : 'dark')
+    syncTheme()
+    const observer = new MutationObserver(syncTheme)
+    observer.observe(reader, { attributes: true, attributeFilter: ['data-rtheme'] })
+    return () => observer.disconnect()
+  }, [])
 
   // The library must remain above the reader and annotation dock, including
   // when the reader is in fullscreen.
@@ -210,7 +220,8 @@ export function ReaderSidebar({
             animate={{ x: 0 }}
             exit={{ x: -390 }}
             transition={{ type: 'spring', damping: 34, stiffness: 370 }}
-            className="r-library-cloud fixed bottom-0 left-0 top-0 z-[115] flex w-[min(90vw,380px)] flex-col text-white shadow-2xl"
+            className="r-library-cloud fixed bottom-0 left-0 top-0 z-[115] flex w-[min(90vw,380px)] flex-col shadow-2xl"
+            data-theme={readerTheme}
             role="dialog"
             aria-label="Paper library"
           >
@@ -219,7 +230,7 @@ export function ReaderSidebar({
                 <Library size={18} strokeWidth={1.7} />
               </div>
               <div className="lc-heading">
-                <p className="lc-eyebrow">EDEXCEL · PHYSICS</p>
+                <p className="lc-eyebrow">PHYSICS · PAST PAPERS</p>
                 <h2 className="lc-title">Library</h2>
                 <p className="lc-subtitle">{TOTAL_PAPERS} solved papers</p>
               </div>
@@ -269,192 +280,77 @@ export function ReaderSidebar({
 
             <main className="lc-main">
               <div className="lc-scroll scroll-thin">
-                <section className="lc-board">
-                  <button
-                    type="button"
-                    className="lc-board-row"
-                    aria-expanded={filtering || boardOpen}
-                    onClick={() => setBoardOpen((value) => !value)}
-                  >
-                    <span className="lc-board-icon" aria-hidden="true">
-                      <BookOpen size={18} strokeWidth={1.7} />
-                    </span>
-                    <span className="lc-board-copy">
-                      <span className="lc-board-kicker">EXAM BOARD</span>
-                      <span className="lc-board-name">Edexcel</span>
-                    </span>
-                    <span className="lc-board-count">{filtering ? totalMatches : TOTAL_PAPERS}</span>
-                    <ChevronRight
-                      size={16}
-                      className="lc-disclosure"
-                      data-open={filtering || boardOpen ? 'true' : 'false'}
-                      aria-hidden="true"
-                    />
-                  </button>
-
-                  <AnimatePresence initial={false}>
-                    {(filtering || boardOpen) && (
-                      <motion.div
-                        key="lc-board-content"
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }}
-                        className="lc-board-content"
-                      >
-                        {visibleQualifications.map((qualification) => {
-                          const qualificationOpen =
-                            filtering || openQualifications.has(qualification.title)
-
-                          return (
-                            <section key={qualification.title} className="lc-qualification">
-                              <button
-                                type="button"
-                                className="lc-qualification-row"
-                                aria-expanded={qualificationOpen}
-                                onClick={() => toggleQualification(qualification.title)}
-                              >
-                                <span className="lc-qualification-icon" aria-hidden="true">
-                                  {qualificationOpen
-                                    ? <FolderOpen size={17} strokeWidth={1.75} />
-                                    : <Folder size={17} strokeWidth={1.75} />}
-                                </span>
-                                <span className="lc-qualification-copy">
-                                  <span className="lc-qualification-name">{qualification.title}</span>
-                                  <span className="lc-qualification-sub">Physics papers</span>
-                                </span>
-                                <span className="lc-qualification-count">
-                                  {filtering
-                                    ? qualification.matchingCount
-                                    : qualification.papers.length}
-                                </span>
-                                <ChevronRight
-                                  size={15}
-                                  className="lc-disclosure"
-                                  data-open={qualificationOpen ? 'true' : 'false'}
-                                  aria-hidden="true"
-                                />
-                              </button>
-
-                              <AnimatePresence initial={false}>
-                                {qualificationOpen && (
-                                  <motion.div
-                                    key={qualification.title + '-units'}
-                                    initial={{ height: 0, opacity: 0 }}
-                                    animate={{ height: 'auto', opacity: 1 }}
-                                    exit={{ height: 0, opacity: 0 }}
-                                    transition={{ duration: 0.2, ease: [0.2, 0.7, 0.2, 1] }}
-                                    className="lc-unit-list"
-                                  >
-                                    {qualification.units.map(({ unit, papers: unitPapers }) => {
-                                      const key = unitKey(qualification.title, unit.index)
-                                      const unitOpen = filtering || openUnits.has(key)
-                                      const unitTotal = unitPapers.length
-                                      const UnitIcon = unit.index === '01' ? Atom : Waves
-
-                                      return (
-                                        <section
-                                          key={unit.index}
-                                          className="lc-unit-card"
-                                          data-unit={unit.index}
-                                          data-open={unitOpen ? 'true' : 'false'}
-                                        >
-                                          <button
-                                            type="button"
-                                            className="lc-unit-row"
-                                            aria-expanded={unitOpen}
-                                            onClick={() => toggleUnit(key)}
-                                          >
-                                            <span className="lc-unit-icon" aria-hidden="true">
-                                              <UnitIcon size={19} strokeWidth={1.65} />
-                                            </span>
-                                            <span className="lc-unit-copy">
-                                              <span className="lc-unit-number">UNIT {Number(unit.index)}</span>
-                                              <span className="lc-unit-name">{unit.name}</span>
-                                            </span>
-                                            <span className="lc-unit-count">
-                                              {unitTotal} {unitTotal === 1 ? 'paper' : 'papers'}
-                                            </span>
-                                            <ChevronRight
-                                              size={15}
-                                              className="lc-disclosure"
-                                              data-open={unitOpen ? 'true' : 'false'}
-                                              aria-hidden="true"
-                                            />
-                                          </button>
-
-                                          <AnimatePresence initial={false}>
-                                            {unitOpen && (
-                                              <motion.div
-                                                key={key + '-papers'}
-                                                initial={{ height: 0, opacity: 0 }}
-                                                animate={{ height: 'auto', opacity: 1 }}
-                                                exit={{ height: 0, opacity: 0 }}
-                                                transition={{ duration: 0.2, ease: [0.2, 0.7, 0.2, 1] }}
-                                                className="lc-paper-list"
-                                                aria-label={unit.name + ' papers'}
-                                              >
-                                                {unitPapers.map((candidate) => {
-                                                  const active = candidate.href === paper.href
-                                                  return (
-                                                    <button
-                                                      key={candidate.href}
-                                                      ref={active ? activeRowRef : undefined}
-                                                      type="button"
-                                                      onClick={() => (active ? onClose() : onSwitch(candidate))}
-                                                      className="lc-paper-row"
-                                                      data-active={active ? 'true' : 'false'}
-                                                      aria-current={active ? 'page' : undefined}
-                                                      title={active
-                                                        ? 'Currently open'
-                                                        : 'Open ' + candidate.code + ' ' + candidate.session}
-                                                    >
-                                                      <span className="lc-paper-icon" aria-hidden="true">
-                                                        <FileText size={14} strokeWidth={1.7} />
-                                                      </span>
-                                                      <span className="lc-paper-copy">
-                                                        <span className="lc-paper-session">
-                                                          {filtering
-                                                            ? <Highlight text={candidate.session} query={query} />
-                                                            : candidate.session}
-                                                        </span>
-                                                        <span className="lc-paper-meta">
-                                                          <span>{candidate.variant.spec}</span>
-                                                          <span aria-hidden="true">·</span>
-                                                          <span>{candidate.code}</span>
-                                                          <span aria-hidden="true">·</span>
-                                                          <span>{candidate.pages} pages</span>
-                                                        </span>
-                                                      </span>
-                                                      {active && <span className="lc-paper-active">OPEN</span>}
-                                                    </button>
-                                                  )
-                                                })}
-                                              </motion.div>
-                                            )}
-                                          </AnimatePresence>
-                                        </section>
-                                      )
-                                    })}
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
-                            </section>
-                          )
-                        })}
-
-                        {filtering && totalMatches === 0 && (
-                          <div className="lc-empty">
-                            <Search size={20} aria-hidden="true" />
-                            <p>No papers found</p>
-                            <span>Try a year, exam session or paper code.</span>
-                            <button type="button" onClick={clearQuery}>Clear search</button>
-                          </div>
-                        )}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </section>
+                <div className="lc-qualification-list">
+                  {visibleQualifications.map((qualification) => {
+                    const qualificationOpen = filtering || openQualifications.has(qualification.title)
+                    const QualificationIcon = /international/i.test(qualification.title) ? GraduationCap : BookOpen
+                    return (
+                      <section key={qualification.title} className="lc-qualification">
+                        <button type="button" className="lc-qualification-row" aria-expanded={qualificationOpen} onClick={() => toggleQualification(qualification.title)}>
+                          <span className="lc-qualification-icon" aria-hidden="true"><QualificationIcon size={18} strokeWidth={1.8} /></span>
+                          <span className="lc-qualification-copy">
+                            <span className="lc-qualification-name">{qualification.title}</span>
+                            <span className="lc-qualification-sub">Physics papers</span>
+                          </span>
+                          <span className="lc-qualification-count">{filtering ? qualification.matchingCount : qualification.papers.length}</span>
+                          <ChevronRight size={16} className="lc-disclosure" data-open={qualificationOpen ? 'true' : 'false'} aria-hidden="true" />
+                        </button>
+                        <AnimatePresence initial={false}>
+                          {qualificationOpen && (
+                            <motion.div key={qualification.title + '-units'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.2, 0.7, 0.2, 1] }} className="lc-unit-list">
+                              {qualification.units.map(({ unit, papers: unitPapers }) => {
+                                const key = unitKey(qualification.title, unit.index)
+                                const unitOpen = filtering || openUnits.has(key)
+                                const unitTotal = unitPapers.length
+                                const UnitIcon = unit.index === '01' ? Atom : Waves
+                                return (
+                                  <section key={unit.index} className="lc-unit-card" data-unit={unit.index} data-open={unitOpen ? 'true' : 'false'}>
+                                    <button type="button" className="lc-unit-row" aria-expanded={unitOpen} onClick={() => toggleUnit(key)}>
+                                      <span className="lc-unit-icon" aria-hidden="true"><UnitIcon size={19} strokeWidth={1.7} /></span>
+                                      <span className="lc-unit-copy">
+                                        <span className="lc-unit-number">UNIT {Number(unit.index)}</span>
+                                        <span className="lc-unit-name">{unit.name}</span>
+                                      </span>
+                                      <span className="lc-unit-count">{unitTotal} {unitTotal === 1 ? 'paper' : 'papers'}</span>
+                                      <ChevronRight size={15} className="lc-disclosure" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true" />
+                                    </button>
+                                    <AnimatePresence initial={false}>
+                                      {unitOpen && (
+                                        <motion.div key={key + '-papers'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.2, 0.7, 0.2, 1] }} className="lc-paper-list" aria-label={unit.name + ' papers'}>
+                                          {unitPapers.map((candidate) => {
+                                            const active = candidate.href === paper.href
+                                            return (
+                                              <button key={candidate.href} ref={active ? activeRowRef : undefined} type="button" onClick={() => (active ? onClose() : onSwitch(candidate))} className="lc-paper-row" data-active={active ? 'true' : 'false'} aria-current={active ? 'page' : undefined} title={active ? 'Currently open' : 'Open ' + candidate.code + ' ' + candidate.session}>
+                                                <span className="lc-paper-icon" aria-hidden="true"><FileText size={15} strokeWidth={1.7} /></span>
+                                                <span className="lc-paper-copy">
+                                                  <span className="lc-paper-session">{filtering ? <Highlight text={candidate.session} query={query} /> : candidate.session}</span>
+                                                  <span className="lc-paper-meta"><span>{candidate.variant.spec}</span><span aria-hidden="true">·</span><span>{candidate.code}</span><span aria-hidden="true">·</span><span>{candidate.pages} pages</span></span>
+                                                </span>
+                                                {active && <span className="lc-paper-active">OPEN</span>}
+                                              </button>
+                                            )
+                                          })}
+                                        </motion.div>
+                                      )}
+                                    </AnimatePresence>
+                                  </section>
+                                )
+                              })}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </section>
+                    )
+                  })}
+                  {filtering && totalMatches === 0 && (
+                    <div className="lc-empty">
+                      <Search size={20} aria-hidden="true" />
+                      <p>No papers found</p>
+                      <span>Try a year, exam session or paper code.</span>
+                      <button type="button" onClick={clearQuery}>Clear search</button>
+                    </div>
+                  )}
+                </div>
               </div>
             </main>
 
@@ -463,7 +359,6 @@ export function ReaderSidebar({
                 <ArrowLeft size={14} aria-hidden="true" />
                 Back to archive
               </button>
-              <span className="lc-footer-note">ED EXCEL · PHYSICS</span>
             </footer>
           </motion.aside>
         </>
