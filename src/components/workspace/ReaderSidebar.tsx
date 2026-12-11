@@ -14,7 +14,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ALL_PAPERS, TOTAL_PAPERS, UNITS, type Paper, type Unit } from '@/lib/papers'
 import type { IndexedPaper } from '@/lib/paper-search'
 import { highlightTokens, matchesPaper, paperYear, sortPapers, tokenize } from '@/lib/paper-search'
-import { ArrowLeft, CalendarDays, FileText, Folder, FolderOpen, Search, X } from 'lucide-react'
+import { ArrowLeft, FileText, Folder, FolderOpen, Search, X } from 'lucide-react'
 
 type YearGroup = { year: number; papers: IndexedPaper[] }
 type UnitTree = { unit: Unit; groups: YearGroup[]; total: number }
@@ -307,7 +307,7 @@ export function ReaderSidebar({
                                   onClick={() => toggleYear(yearKey)}
                                 >
                                   <span className="r-lib-chevron r-lib-yearchevron" data-open={yearOpen ? 'true' : 'false'} aria-hidden="true" />
-                                  <span className="r-lib-yearicon" aria-hidden="true"><CalendarDays size={13} strokeWidth={1.8} /></span>
+                                  <span className="r-lib-yearicon" aria-hidden="true">{yearOpen ? <FolderOpen size={15} strokeWidth={1.8} /> : <Folder size={15} strokeWidth={1.8} />}</span>
                                   <span className="r-lib-yearlabel">
                                     {filtering ? <Hi text={String(group.year)} query={query} /> : group.year}
                                   </span>
