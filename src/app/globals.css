@@ -1000,18 +1000,23 @@
 }
 
 /* ------------------------------------------------------------------
-   Library sidebar — quiet monochrome accordion.
-   Independent of the reader theme for a clean, consistent surface.
+   Library sidebar — monochrome accordion with clear folder levels.
+   Unit = graphite header; year = soft-grey folder row; paper = white file row.
+   Every row keeps the same left alignment: no rails and no nested indentation.
    ------------------------------------------------------------------ */
 .r-library {
   --lib-bg:#f7f7f5;
   --lib-surface:#ffffff;
-  --lib-hover:#eeeeeb;
-  --lib-line:#e3e3df;
+  --lib-unit:#292a27;
+  --lib-unit-hover:#363733;
+  --lib-year:#ededea;
+  --lib-year-hover:#e4e4e0;
+  --lib-paper:#ffffff;
+  --lib-paper-hover:#f2f2ef;
+  --lib-line:#deded9;
   --lib-text:#20211f;
   --lib-muted:#74756f;
   --lib-faint:#999a94;
-  --lib-active:#e9e9e5;
   width:min(90vw,360px) !important;
   color:var(--lib-text) !important;
   background:var(--lib-bg) !important;
@@ -1050,19 +1055,10 @@
   letter-spacing:-.035em;
   line-height:1.2;
 }
-.r-lib-subtitle {
-  margin:3px 0 0;
-  color:var(--lib-muted);
-  font-size:10px;
-  line-height:1.2;
-}
-.r-library .r-ibtn {
-  color:var(--lib-muted);
-}
-.r-library .r-ibtn:hover {
-  background:var(--lib-hover);
-  color:var(--lib-text);
-}
+.r-lib-subtitle { margin:3px 0 0; color:var(--lib-muted); font-size:10px; line-height:1.2; }
+.r-library .r-ibtn { color:var(--lib-muted); }
+.r-library .r-ibtn:hover { background:#eaeae6; color:var(--lib-text); }
+
 .r-lib-searchwrap { flex:0 0 auto; padding:12px 15px 10px; }
 .r-lib-search {
   display:flex;
@@ -1077,22 +1073,18 @@
   transition:border-color .14s ease,box-shadow .14s ease;
 }
 .r-lib-search > svg { color:var(--lib-muted) !important; }
-.r-lib-search input { color:var(--lib-text) !important; }
-.r-lib-search:focus-within {
-  border-color:#a9aaa3;
-  box-shadow:0 0 0 2px rgba(35,36,31,.06);
-}
 .r-lib-search input {
   width:100%;
   border:0;
   outline:0;
   background:transparent;
-  color:var(--lib-text);
+  color:var(--lib-text) !important;
   font:inherit;
   font-size:11.5px;
   line-height:1.4;
 }
 .r-lib-search input::placeholder { color:var(--lib-faint); }
+.r-lib-search:focus-within { border-color:#a9aaa3; box-shadow:0 0 0 2px rgba(35,36,31,.06); }
 .r-lib-clear {
   display:grid;
   width:22px;
@@ -1105,63 +1097,67 @@
   color:var(--lib-muted);
   cursor:pointer;
 }
-.r-lib-clear:hover { background:var(--lib-hover); color:var(--lib-text); }
+.r-lib-clear:hover { background:#eaeae6; color:var(--lib-text); }
 .r-lib-filterstatus { margin:6px 1px 0; color:var(--lib-muted); font-size:10px; line-height:1.3; }
+
 .r-lib-main { display:flex; min-height:0; flex:1 1 auto; flex-direction:column; }
 .r-lib-scroll {
   min-height:0;
   flex:1 1 auto;
   overflow-y:auto;
-  padding:3px 0 20px;
+  padding:7px 10px 20px;
   overscroll-behavior:contain;
   scrollbar-color:#c9c9c3 transparent;
 }
 .r-lib-unitcard {
   overflow:hidden;
-  margin:0;
-  border:0;
-  border-bottom:1px solid var(--lib-line);
-  border-radius:0;
-  background:transparent;
+  margin:5px 0 10px;
+  border:1px solid #d9d9d4;
+  border-radius:9px;
+  background:var(--lib-paper);
+  box-shadow:0 1px 2px rgba(0,0,0,.035);
 }
+
+/* Level 1: the unit reads as the parent folder. */
 .r-lib-unitrow {
   display:flex;
   width:100%;
-  min-height:56px;
+  min-height:57px;
   align-items:center;
   gap:10px;
-  padding:8px 17px;
+  padding:8px 14px;
   border:0;
-  background:transparent;
-  color:var(--lib-text);
+  background:var(--lib-unit);
+  color:#f7f7f3;
   text-align:left;
   cursor:pointer;
   transition:background .13s ease;
 }
-.r-lib-unitrow:hover,.r-lib-yearrow:hover { background:var(--lib-hover); }
+.r-lib-unitrow:hover { background:var(--lib-unit-hover); }
+.r-lib-unitcopy { display:flex; min-width:0; flex:1 1 auto; flex-direction:column; gap:3px; }
+.r-lib-unitname { color:#fafaf7; font-size:12.5px; font-weight:680; letter-spacing:.005em; line-height:1.2; }
+.r-lib-unitsub { overflow:hidden; color:rgba(247,247,243,.66); font-size:9.5px; line-height:1.2; text-overflow:ellipsis; white-space:nowrap; }
 .r-lib-chevron {
   display:block;
   width:7px;
   height:7px;
   flex:0 0 7px;
-  border-top:1.6px solid #777871;
-  border-right:1.6px solid #777871;
+  border-top:1.6px solid currentColor;
+  border-right:1.6px solid currentColor;
+  color:#aeb0a9;
   transform:rotate(45deg);
   transition:transform .16s ease;
 }
 .r-lib-chevron[data-open='true'] { transform:rotate(135deg); }
-.r-lib-yearchevron { width:6px; height:6px; flex-basis:6px; }
+.r-lib-yearchevron { width:6px; height:6px; flex-basis:6px; color:#777871; }
 .r-lib-uniticon {
   display:grid;
-  width:24px;
-  height:24px;
-  flex:0 0 24px;
+  width:25px;
+  height:25px;
+  flex:0 0 25px;
   place-items:center;
-  color:#44453f;
+  color:#f4f4ef;
 }
-.r-lib-unitcopy { display:flex; min-width:0; flex:1 1 auto; flex-direction:column; gap:2px; }
-.r-lib-unitname { color:var(--lib-text); font-size:12.5px; font-weight:650; letter-spacing:-.01em; line-height:1.2; }
-.r-lib-unitsub { overflow:hidden; color:var(--lib-muted); font-size:9.5px; line-height:1.2; text-overflow:ellipsis; white-space:nowrap; }
 .r-lib-count {
   flex:0 0 auto;
   min-width:18px;
@@ -1172,108 +1168,116 @@
   line-height:1.2;
 }
 .r-lib-unitrow > .r-lib-count {
-  padding:0;
-  border:0;
-  border-radius:0;
-  background:transparent;
-  font-size:10px;
+  min-width:unset;
+  padding:4px 7px;
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:5px;
+  background:rgba(255,255,255,.07);
+  color:rgba(255,255,255,.83);
+  font-size:9px;
 }
+
+/* Level 2: year folders have their own surface and folder state. */
 .r-lib-unitcontent { border-top:1px solid var(--lib-line); }
-.r-lib-yeargroup + .r-lib-yeargroup { border-top:1px solid var(--lib-line); }
+.r-lib-yeargroup + .r-lib-yeargroup { border-top:1px solid #dcdcd7; }
 .r-lib-yearrow {
   display:flex;
   width:100%;
-  min-height:40px;
+  min-height:42px;
   align-items:center;
   gap:10px;
-  padding:6px 17px;
+  padding:7px 14px;
   border:0;
-  background:transparent;
+  background:var(--lib-year);
   color:var(--lib-text);
   text-align:left;
   cursor:pointer;
   transition:background .13s ease;
 }
+.r-lib-yearrow:hover { background:var(--lib-year-hover); }
 .r-lib-yearicon {
   display:grid;
-  width:18px;
-  height:18px;
-  flex:0 0 18px;
+  width:19px;
+  height:19px;
+  flex:0 0 19px;
   place-items:center;
-  color:var(--lib-muted);
+  color:#5f605a;
 }
 .r-lib-yearlabel {
   min-width:0;
   flex:1 1 auto;
-  color:var(--lib-text);
+  color:#343530;
   font-size:11.5px;
-  font-weight:570;
+  font-weight:640;
   font-variant-numeric:tabular-nums;
   line-height:1.2;
 }
 .r-lib-yearrow > .r-lib-count {
-  min-width:18px;
-  padding:0;
-  border:0;
-  border-radius:0;
-  background:transparent;
-  color:var(--lib-muted);
+  min-width:20px;
+  padding:3px 6px;
+  border:1px solid #d7d7d1;
+  border-radius:4px;
+  background:rgba(255,255,255,.68);
+  color:#676861;
+  font-size:9px;
 }
+
+/* Level 3: papers are lighter, compact file rows. */
 .r-lib-papers {
-  border-top:1px solid var(--lib-line);
-  background:rgba(0,0,0,.018);
+  border-top:1px solid #e4e4df;
+  background:var(--lib-paper);
 }
 .r-lib-paper {
   display:flex;
   width:100%;
-  min-height:39px;
+  min-height:38px;
   align-items:center;
   gap:9px;
-  padding:5px 17px;
+  padding:5px 14px;
   border:0;
-  background:transparent;
+  background:var(--lib-paper);
   color:var(--lib-text);
   text-align:left;
   cursor:pointer;
   transition:background .13s ease;
 }
-.r-lib-paper + .r-lib-paper { border-top:1px solid rgba(0,0,0,.055); }
-.r-lib-paper:hover { background:var(--lib-hover); }
+.r-lib-paper + .r-lib-paper { border-top:1px solid #efefec; }
+.r-lib-paper:hover { background:var(--lib-paper-hover); }
 .r-lib-paper[data-active='true'] {
-  background:#e9e9e5;
-  box-shadow:inset 2px 0 0 #44453f;
+  background:#eeeeea;
+  box-shadow:inset 2px 0 0 #42433d;
 }
 .r-lib-fileicon {
   display:grid;
-  width:17px;
+  width:18px;
   height:19px;
-  flex:0 0 17px;
+  flex:0 0 18px;
   place-items:center;
-  color:#777871;
+  color:#85867f;
 }
 .r-lib-papercopy { display:flex; min-width:0; flex:1 1 auto; flex-direction:column; gap:2px; }
 .r-lib-papername {
   overflow:hidden;
-  color:var(--lib-text);
+  color:#292a26;
   font-size:10.5px;
   font-weight:560;
   line-height:1.2;
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-.r-lib-papermeta { display:flex; align-items:center; gap:5px; color:var(--lib-muted); font-size:8.5px; line-height:1.2; }
+.r-lib-papermeta { display:flex; align-items:center; gap:5px; color:#85867f; font-size:8.5px; line-height:1.2; }
 .r-lib-current {
   flex:0 0 auto;
   padding:2px 5px;
   border-radius:3px;
-  background:#dcdcd6;
+  background:#deded8;
   color:#383933;
   font-size:7px;
   font-weight:700;
   letter-spacing:.04em;
   text-transform:uppercase;
 }
-.r-lib-empty { display:flex; align-items:flex-start; flex-direction:column; padding:26px 17px; color:var(--lib-muted); }
+.r-lib-empty { display:flex; align-items:flex-start; flex-direction:column; padding:26px 14px; color:var(--lib-muted); }
 .r-lib-emptytitle { margin:0; color:var(--lib-text); font-size:13px; font-weight:650; }
 .r-lib-emptyhint { margin:5px 0 0; font-size:10.5px; line-height:1.4; }
 .r-lib-empty > button { margin-top:11px; padding:5px 0; border:0; background:transparent; color:var(--lib-text); font-size:10.5px; font-weight:650; cursor:pointer; }
