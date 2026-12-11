@@ -1076,8 +1076,9 @@
   color:var(--lib-muted);
   transition:border-color .14s ease,box-shadow .14s ease;
 }
+.r-lib-search > svg { color:var(--lib-muted) !important; }
+.r-lib-search input { color:var(--lib-text) !important; }
 .r-lib-search:focus-within {
-  border-color:#aaa ba3;
   border-color:#a9aaa3;
   box-shadow:0 0 0 2px rgba(35,36,31,.06);
 }
