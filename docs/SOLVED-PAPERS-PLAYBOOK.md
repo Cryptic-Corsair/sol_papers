@@ -10,7 +10,7 @@ constants and commands are real, not remembered.
 
 If you are an AI reading this in a new session: read this whole file before
 touching anything, then open the most recent generator
-`scripts/make_solved_wph02_2017june.py` and its QA scripts as the worked example.
+`scripts/paper-pipeline/make_solved_wph02_2017june.py` and its QA scripts as the worked example.
 
 ---
 
@@ -92,7 +92,11 @@ The WPH02 June 2017 generator is the most complete reference.
 - Node 20+ and bun for the site. `soffice` and `pdftoppm` only if you need to
   render outside PyMuPDF.
 - All scripts use absolute paths under `/home/z/my-project/` and are run from
-  the project root (`cd /home/z/my-project && python3 scripts/<name>.py`).
+  the project root (`cd /home/z/my-project && python3 scripts/<area>/<name>.py`).
+  Layout: `scripts/` root holds app/deploy infra and the shared `qa_common.py`;
+  `scripts/paper-pipeline/` holds per-paper production scripts; `scripts/audit/`
+  holds library-wide gates; `scripts/archive/` holds one-off exploration
+  scripts kept for provenance. See `scripts/README.md`.
 
 Check quickly:
 
@@ -158,7 +162,7 @@ cannot flow into a build.
 | Orphan fragments (`www`, `com`) | top band | stripped span text in the token set | same, pad 1.5 pt |
 | Image banner ("Downloaded from: shawonnotes.com", 320x56 px) | top corners | image bbox with `y0 < 50`, `y1 < 60`, `20 < h < 45`, `w > 100` | redact the image rect with `images=PDF_REDACT_IMAGE_REMOVE` |
 | PMT corner stamp | top margin, `y0 <= 110` | span text contains `pmt` | redact text only; abort if any non-stamp span intersects the rect |
-| Vector outline URL stamp (XtremePapers) | bottom band, every page | `scripts/scan_vector_stamps.py`: light grey stroke (all channels 0.72 to 0.88, spread 0.03) or 60+ path items in a rect under 300 x 25 pt in the band. No text layer, no image, so the text and image scans above are blind to it. | Since the 2026-11-29 PDFium incident, never remove this stamp with `apply_redactions`: the call rebuilds every touched page content stream and the rebuilt streams render in MuPDF and poppler but PDFium drops parts of the text (a cover can look erased in Chrome while every PyMuPDF check passes). The removal tool is now `scripts/fix_pdfium_p1_surgery.py`: rebuild from the pre-repair backup and delete the stamp operator span (`/Rxx gs ... 0.800781 G <252 subpaths> S`) from the raw stream bytes, leaving every other byte identical. The span count per page must equal the stamp cluster count from `get_drawings`, and q/Q balance, word streams, pixel confinement and the PDFium word gate are all asserted. |
+| Vector outline URL stamp (XtremePapers) | bottom band, every page | `scripts/audit/scan_vector_stamps.py`: light grey stroke (all channels 0.72 to 0.88, spread 0.03) or 60+ path items in a rect under 300 x 25 pt in the band. No text layer, no image, so the text and image scans above are blind to it. | Since the 2026-11-29 PDFium incident, never remove this stamp with `apply_redactions`: the call rebuilds every touched page content stream and the rebuilt streams render in MuPDF and poppler but PDFium drops parts of the text (a cover can look erased in Chrome while every PyMuPDF check passes). The removal tool is now `scripts/audit/fix_pdfium_p1_surgery.py`: rebuild from the pre-repair backup and delete the stamp operator span (`/Rxx gs ... 0.800781 G <252 subpaths> S`) from the raw stream bytes, leaving every other byte identical. The span count per page must equal the stamp cluster count from `get_drawings`, and q/Q balance, word streams, pixel confinement and the PDFium word gate are all asserted. |
 
 Rules for every redaction:
 
@@ -191,7 +195,7 @@ onward may carry a May cover date. That is how Pearson printed it, not an error.
 ## 4. Phase B: survey the question paper geometry
 
 Never trust coordinates from a previous paper. Run a survey script for the
-exact QP you are about to solve. `scripts/survey_wph02_2017june.py` is the
+exact QP you are about to solve. `scripts/paper-pipeline/survey_wph02_2017june.py` is the
 template. It prints, per page:
 
 - **dotted answer rows**: spans whose text is at least 60 to 80 percent dots and
@@ -312,15 +316,15 @@ Run from `/home/z/my-project`. Substitute the paper's script names.
 
 | # | Gate | Command | What it proves |
 | --- | --- | --- | --- |
-| 1 | Generator asserts | `python3 scripts/make_solved_<unit>_<session>.py` | identity of QP and MS, mark totals, every number, every row exists, no collisions, no forbidden characters |
-| 2 | Content QA | `python3 scripts/qa_<unit>_<session>.py` | enough ink spans, no banned punctuation, every expected answer phrase present, row usage equals the plan, MCQ note blocks count |
-| 3 | Printed layer identity | `python3 scripts/verify_<unit>_<session>_qp_layer.py` | the QP words on every page are identical to the original, ink excluded |
-| 4 | Style lint | `python3 scripts/lint_answer_style.py --pdf download/<file>-solved.pdf` | every ink span is exactly `#142985`, no banned punctuation |
-| 5 | Stamp scan | `python3 scripts/scan_watermark_remnants.py download/<file>-solved.pdf` and `python3 scripts/audit_library_stamps.py` | zero text, image and line-art stamp findings; the whole library stays clean |
-| 5b | Vector stamp scan | `python3 scripts/scan_vector_stamps.py` | zero vector-outline stamp findings in the library and the QP archive. Text and image scans cannot see this class (found the hard way on 2026-11-29, see section 8). Never skip it. |
-| 5c | PDFium word gate | `python3 scripts/pdfium_word_gate.py /home/z/my-project/public/papers` | every MuPDF word that paints ink also paints in PDFium (the Chrome/Edge/Android engine the reader's browser actually uses). MuPDF and poppler can both render a page that PDFium refuses to paint. See section 8, second incident. Accepted baseline flags: `wph02-2017-june` 5 en dashes on p13, `wph02-2018-oct` 2 `ground` labels, `wph02-2019-june` 10 multiplication signs, all inherent in the raw Pearson sources (verify against `work/qp-archive/wph02/raw/` before accepting). |
-| 6 | Pixel audit | `python3 scripts/pixel_audit_<unit>_<session>.py` | ink bottom sits within -1.5 to 3.0 pt of the dots on every sampled row, all MCQ crosses present in blue, all drawn graphics present, writes a montage |
-| 7 | Metadata | `python3 scripts/sweep_page1_and_meta.py` | no site name in PDF metadata or XMP, page 1 corner is clean |
+| 1 | Generator asserts | `python3 scripts/paper-pipeline/make_solved_<unit>_<session>.py` | identity of QP and MS, mark totals, every number, every row exists, no collisions, no forbidden characters |
+| 2 | Content QA | `python3 scripts/paper-pipeline/qa_<unit>_<session>.py` | enough ink spans, no banned punctuation, every expected answer phrase present, row usage equals the plan, MCQ note blocks count |
+| 3 | Printed layer identity | `python3 scripts/paper-pipeline/verify_<unit>_<session>_qp_layer.py` | the QP words on every page are identical to the original, ink excluded |
+| 4 | Style lint | `python3 scripts/audit/lint_answer_style.py --pdf download/<file>-solved.pdf` | every ink span is exactly `#142985`, no banned punctuation |
+| 5 | Stamp scan | `python3 scripts/audit/scan_watermark_remnants.py download/<file>-solved.pdf` and `python3 scripts/audit/audit_library_stamps.py` | zero text, image and line-art stamp findings; the whole library stays clean |
+| 5b | Vector stamp scan | `python3 scripts/audit/scan_vector_stamps.py` | zero vector-outline stamp findings in the library and the QP archive. Text and image scans cannot see this class (found the hard way on 2026-11-29, see section 8). Never skip it. |
+| 5c | PDFium word gate | `python3 scripts/audit/pdfium_word_gate.py /home/z/my-project/public/papers` | every MuPDF word that paints ink also paints in PDFium (the Chrome/Edge/Android engine the reader's browser actually uses). MuPDF and poppler can both render a page that PDFium refuses to paint. See section 8, second incident. Accepted baseline flags: `wph02-2017-june` 5 en dashes on p13, `wph02-2018-oct` 2 `ground` labels, `wph02-2019-june` 10 multiplication signs, all inherent in the raw Pearson sources (verify against `work/qp-archive/wph02/raw/` before accepting). |
+| 6 | Pixel audit | `python3 scripts/paper-pipeline/pixel_audit_<unit>_<session>.py` | ink bottom sits within -1.5 to 3.0 pt of the dots on every sampled row, all MCQ crosses present in blue, all drawn graphics present, writes a montage |
+| 7 | Metadata | `python3 scripts/paper-pipeline/sweep_page1_and_meta.py` | no site name in PDF metadata or XMP, page 1 corner is clean |
 | 8 | Visual check | render every page at low resolution and look | no overlap, no text running off the row, no missing glyph boxes, diagrams land on the right wires or axes |
 
 Gate 8 is mandatory and cannot be automated away. Read the montage first, then
@@ -390,9 +394,9 @@ curl -s http://localhost:3000/papers/<file> | sha256sum
 
 ```bash
 git add public/papers/<file> papers.lock.json src/lib/papers.ts \
-        scripts/make_solved_<...>.py scripts/qa_<...>.py \
-        scripts/verify_<...>_qp_layer.py scripts/pixel_audit_<...>.py \
-        scripts/survey_<...>.py scripts/fetch_ms_<...>.py
+        scripts/paper-pipeline/make_solved_<...>.py scripts/paper-pipeline/qa_<...>.py \
+        scripts/paper-pipeline/verify_<...>_qp_layer.py scripts/paper-pipeline/pixel_audit_<...>.py \
+        scripts/paper-pipeline/survey_<...>.py scripts/paper-pipeline/fetch_ms_<...>.py
 git commit -m "Add WPH02 June 2017 solved paper (P48424A), lock and registry"
 git push origin main
 ```
@@ -440,8 +444,8 @@ Known incidents so far:
   QP source. It had no text layer and no image object, so every text and
   image scan in every QA chain had passed while the stamp stayed visible in
   every rendered page. It was found by eye, on page 1 of the January 2018
-  paper. `scripts/scan_vector_stamps.py` now sweeps the class, and
-  `scripts/fix_xtreme_vector_stamp.py` removed it from 20 files (2 shipped
+  paper. `scripts/audit/scan_vector_stamps.py` now sweeps the class, and
+  `scripts/audit/fix_xtreme_vector_stamp.py` removed it from 20 files (2 shipped
   papers, 8 archive QPs and their download mirrors) with word stream, pixel
   bounding box and signature proofs per file. Lock updated, incident noted
   in the archive manifest. Raw originals are untouched. Lesson: a render
@@ -459,13 +463,13 @@ Known incidents so far:
   stream bytes for the pre-repair backup restored PDFium while every other
   object stayed). Repaired by rebuilding ten files from `work/backup/` with
   the stamp operator span deleted from the raw streams
-  (`scripts/fix_pdfium_p1_surgery.py`, extended to find every stamp page,
+  (`scripts/audit/fix_pdfium_p1_surgery.py`, extended to find every stamp page,
   not just pages whose state ops match one syntax) and by restoring every
   base stream of `wph02-2018-june-solved.pdf` from the repaired QP with the
   ink streams kept and renamed xobjects re-aliased
-  (`scripts/fix_pdfium_restore_streams.py`). Lock and manifests recomputed.
-  New permanent gates: 5c `scripts/pdfium_word_gate.py` (every MuPDF word
-  must paint in PDFium; the ink-ratio sweep `scripts/pdfium_health_sweep.py`
+  (`scripts/audit/fix_pdfium_restore_streams.py`). Lock and manifests recomputed.
+  New permanent gates: 5c `scripts/audit/pdfium_word_gate.py` (every MuPDF word
+  must paint in PDFium; the ink-ratio sweep `scripts/audit/pdfium_health_sweep.py`
   alone is not sufficient, it hid the partial text loss). The stamp surgery
   cross-validates span count against `get_drawings` cluster count per page,
   which is what caught that the first anchor-based pass had left 96 stamps
@@ -608,14 +612,14 @@ not a stamp, nothing is rendered, leave the file alone.
   deleted from every page (the first pass had left it on pages whose state
   ops differed); `clean_sha256` recomputed again.
 - Most recent build: WPH02 January 2018 (P51630A), 28 pages, generator
-  `scripts/make_solved_wph02_2018jan.py`, all gates passed. First build under
+  `scripts/paper-pipeline/make_solved_wph02_2018jan.py`, all gates passed. First build under
   the crop-from-mark-scheme drawing rule (no draw questions in this paper, and
   the MS carries no drawings, so nothing was cropped or hand drawn). The
   shipped file was repaired twice on 2026-11-29: first the vector stamp
   incident, then the PDFium incident (rebuilt from `work/backup/` with
   surgical stream edits, PDFium word gate clean).
 - Most recent build: WPH02 June 2018 (P51634A), 28 pages, generator
-  `scripts/make_solved_wph02_2018june.py`, all eight gates passed. No draw
+  `scripts/paper-pipeline/make_solved_wph02_2018june.py`, all eight gates passed. No draw
   questions in this paper and the MS carries no drawings, so nothing was
   cropped or hand drawn. This paper has nine structured questions (11 to 19),
   not the usual eight, and its 18(a)(ii) show-that target (about 300 ohm)
@@ -625,7 +629,7 @@ not a stamp, nothing is rendered, leave the file alone.
   PDFium incident (the build save had rewritten them; ink streams kept,
   renamed xobjects re-aliased), PDFium word gate clean.
 - Most recent build: WPH02 January 2016 (P46952A), 24 pages, generator
-  `scripts/make_solved_wph02_2016jan.py`, all eight gates passed, built
+  `scripts/paper-pipeline/make_solved_wph02_2016jan.py`, all eight gates passed, built
   2026-11-30. The MS (publications code IA043310, 14 pages) carries no
   WPH02_01 internal token, so January MS identity is proven from the cover
   strings plus the publications code. This is the first paper to exercise
@@ -638,16 +642,16 @@ not a stamp, nothing is rendered, leave the file alone.
   6 px) and maps the points onto the printed QP axes at scale 1.43. The
   14(b)(ii) second energy level (-3.03 eV) is drawn directly, the MS having
   no drawing for it. The Jan 2016 MS was fetched by
-  `scripts/fetch_ms_wph02_2016jan.py` (XtremePapers, sha256 ad87e0ce…);
+  `scripts/paper-pipeline/fetch_ms_wph02_2016jan.py` (XtremePapers, sha256 ad87e0ce…);
   the blank QP is the repaired archive copy (clean_sha256 df652176…),
-  staged as-is by `scripts/stage_qp_library.py`.
+  staged as-is by `scripts/paper-pipeline/stage_qp_library.py`.
 - Most recent build: WPH02 June 2019 (P51605A), 28 pages, generator
-  `scripts/make_solved_wph02_2019june.py`, all eight gates passed, built
+  `scripts/paper-pipeline/make_solved_wph02_2019june.py`, all eight gates passed, built
   2026-12-05. Sources re-acquired in a fresh sandbox (`work/` had been lost):
   the MS is the Pearson official file WPH02_01_rms_20190815.pdf (13 pages),
   the QP came from PMT (last-resort source, XtremePapers has no June 2019
   WPH02) and its single shared 86-byte `(PMT)Tj` Form XObject was zeroed by
-  `scripts/clean_wph02_2019june_pmt.py` (word diff drops only 28 PMT tokens).
+  `scripts/paper-pipeline/clean_wph02_2019june_pmt.py` (word diff drops only 28 PMT tokens).
   The paper has eight structured questions (11 to 18), two BLANK PAGE
   originals (p16, p20) and a printed source credit on p15
   (spiff.rit.edu, original Pearson content, left in place). One draw
@@ -663,7 +667,7 @@ not a stamp, nothing is rendered, leave the file alone.
   "about 1100 ohm", not 1000; the QP text layer carries Caesar-shifted
   runs, so given values must be confirmed by render, not extraction.
 - Recreation 2026-12-06: WPH02 June 2016 (P46651A), 24 pages, generator
-  `scripts/make_solved_wph02_2016june.py`, all eight gates passed. The ink had
+  `scripts/paper-pipeline/make_solved_wph02_2016june.py`, all eight gates passed. The ink had
   drifted into paraphrase and own terminology (semicircular wavefronts,
   "band gap", "extinction", "judged by eye", a 589 nm monochromatic comment
   the MS does not carry), and the shipped file no longer matched the script at
@@ -680,7 +684,7 @@ not a stamp, nothing is rendered, leave the file alone.
 - Blank question paper library (2026-11-29): `public/qp/` holds the unsolved
   counterpart of every solved paper, frozen in `qp.lock.json` and verified by
   `node scripts/verify-qp.mjs` (CI runs it after verify-papers). Staged and
-  treated by `scripts/stage_qp_library.py`, which also runs the battery:
+  treated by `scripts/paper-pipeline/stage_qp_library.py`, which also runs the battery:
   page count equal to the solved paper, zero stamp tokens, zero vector-stamp
   clusters, pdfium ink ratio >= 0.85, non-blank page 1. Three treatments were
   needed: vector-stamp surgery on `wph01-2014-jan` (raw stream span deletion),
@@ -699,7 +703,7 @@ not a stamp, nothing is rendered, leave the file alone.
   18 Edexcel-published mark schemes — every old-spec Unit 2 (WPH02) solved
   paper plus every new-spec Unit 1 (WPH11) and Unit 2 (WPH12) paper —
   frozen in `ms.lock.json` and verified by `node scripts/verify-ms.mjs`.
-  The WPH02 set was sourced with `scripts/download_wph02_ms.py`: the
+  The WPH02 set was sourced with `scripts/paper-pipeline/download_wph02_ms.py`: the
   redesigned papers.xtremepape.rs serves its index through
   `index.php?dirpath=...` (directory listings 403; a `+` in a dirpath must
   pass through raw because PHP decodes it to a space), and each session's
@@ -711,7 +715,7 @@ not a stamp, nothing is rendered, leave the file alone.
   because the archive folder lists only 3 of its mark schemes; June 2016
   uses the user-supplied official PDF (whitespace-only text diff against
   the archive copy). The new-spec set (5 × WPH11, 4 × WPH12) was sourced
-  with `scripts/download_wph_ms.py` from the same archive, pinned per
+  with `scripts/paper-pipeline/download_wph_ms.py` from the same archive, pinned per
   session by the Pearson publication code on the cover (`WPH12_01_2106_MS`
   and friends; the January 2020 papers carry a year-only code,
   `WPH11_01_MS_2020`). June 2020 was never sat — the pandemic postponed
@@ -720,7 +724,7 @@ not a stamp, nothing is rendered, leave the file alone.
   `WPH12_01_2010_MS`), the very documents the solved-paper generators
   cite; the pairing is proven by content (the MS works the exact question
   values of the frozen QP, e.g. the 12 kΩ + 55 kΩ voltmeter line, and
-  `scripts/crosscheck_wph_ms.py` + `scripts/scan_wph_ms_stamps.py` gate
+  `scripts/audit/crosscheck_wph_ms.py` + `scripts/audit/scan_wph_ms_stamps.py` gate
   every file). The reader grows a third mode: the BLANK/SOLVED capsule
   becomes BLANK/SOLVED/MS when `paper.ms` exists, the mark scheme renders
   its own page list (own page count and ratio, no ink layer, Annotate
@@ -745,9 +749,9 @@ Paste this to a fresh AI or a new colleague:
 
 > You are continuing the Edexcel IAL Physics solved papers project in
 > `/home/z/my-project`. Read `docs/SOLVED-PAPERS-PLAYBOOK.md` in full first,
-> then read `scripts/make_solved_wph02_2017june.py`,
-> `scripts/qa_wph02_2017june.py`, `scripts/pixel_audit_wph02_2017june.py` and
-> `scripts/verify_wph02_2017june_qp_layer.py` as the reference implementation.
+> then read `scripts/paper-pipeline/make_solved_wph02_2017june.py`,
+> `scripts/paper-pipeline/qa_wph02_2017june.py`, `scripts/paper-pipeline/pixel_audit_wph02_2017june.py` and
+> `scripts/paper-pipeline/verify_wph02_2017june_qp_layer.py` as the reference implementation.
 > Run `node scripts/verify-papers.mjs` before doing anything. The official
 > Pearson mark scheme is the only source of answers. Never edit a file in
 > `public/papers/` directly. Every gate in section 6 must pass before a paper

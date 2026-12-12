@@ -101,15 +101,19 @@ export function ReaderSidebar({
     return () => document.removeEventListener('fullscreenchange', resolve)
   }, [])
 
-  // Keep the selected paper's unit and year visible as the reader changes papers.
-  useEffect(() => {
+  // Keep the selected paper's unit and year visible as the reader changes
+  // papers. Adjusting state during render when a prop changes is the pattern
+  // React recommends over an effect here (no cascading render).
+  const [lastPaperHref, setLastPaperHref] = useState(paper.href)
+  if (lastPaperHref !== paper.href) {
+    setLastPaperHref(paper.href)
     const unitIndex = UNIT_BY_HREF.get(paper.href)
     const year = YEAR_BY_HREF.get(paper.href)
     if (unitIndex) setOpenUnits((current) => new Set(current).add(unitIndex))
     if (unitIndex && year) {
       setOpenYears((current) => new Set(current).add(yearKey(unitIndex, year)))
     }
-  }, [paper.href])
+  }
 
   const tokens = useMemo(() => tokenize(query), [query])
   const filtering = tokens.length > 0

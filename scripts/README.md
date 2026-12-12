@@ -1,0 +1,33 @@
+# scripts/
+
+Tooling for the site and the solved-paper production pipeline. Paths inside the
+scripts assume the project root is `/home/z/my-project/` and most scripts are
+run from there.
+
+## Layout
+
+| Location | Contents |
+| --- | --- |
+| `scripts/` (root) | App and deploy infrastructure plus the shared QA module. **Do not move these files**: `package.json` postinstall, CI and import paths depend on the exact locations. |
+| `scripts/paper-pipeline/` | Per-paper production scripts — `fetch_ms_*` / `fetch_sources_*` / `download_*`, `clean_*`, `make_solved_<unit>_<session>.py`, `qa_<unit>_<session>.py`, `verify_<unit>_<session>_qp_layer.py`, `pixel_audit_<unit>_<session>.py`, `survey_<unit>_<session>.py`, `stage_qp_library.py`, `freeze_wph_ms.py`. One set per paper, named after the paper they build. |
+| `scripts/audit/` | Library-wide gates and repair tools shared across papers: style lint (`lint_answer_style.py`), stamp scanners (`scan_vector_stamps.py`, `scan_watermark_remnants.py`, `scan_wph_ms_stamps.py`, `audit_library_stamps.py`), PDFium gates (`pdfium_word_gate.py`, `pdfium_health_sweep.py`, `health_sweep_full.py`), PDFium incident repair (`fix_pdfium_p1_surgery.py`, `fix_pdfium_restore_streams.py`, `fix_xtreme_vector_stamp.py`). |
+| `scripts/archive/` | One-off exploration, measurement and debug scripts kept for provenance. Nothing in the live pipeline imports them; safe to read, not expected to run again. |
+
+## Frozen paths (never rename)
+
+| File | Why |
+| --- | --- |
+| `copy-pdf-worker.mjs` | `package.json` `postinstall` copies the pdf.js worker into `public/`. |
+| `verify-papers.mjs` | CI (`.github/workflows/verify-papers.yml`) checks `public/papers` byte-for-byte against `papers.lock.json`. |
+| `verify-qp.mjs` | CI checks `public/qp` against `qp.lock.json`. |
+| `qa_common.py` | Per-paper `qa_*.py` scripts import it via a hardcoded `sys.path.insert(0, "/home/z/my-project/scripts")`. |
+
+`ms.lock.json`, `papers.lock.json` and `qp.lock.json` at the repo root are
+frozen manifests: finished PDFs must never be edited, renamed or regenerated;
+update a lock only when a new paper joins the archive, then run the verifiers.
+
+## How to build a new solved paper
+
+`docs/SOLVED-PAPERS-PLAYBOOK.md` is the operating manual — it walks the full
+pipeline (survey, fetch MS, generate ink, the seven verification gates) and
+references the exact scripts to run.
