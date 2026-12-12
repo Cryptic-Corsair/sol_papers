@@ -1777,7 +1777,7 @@
   box-shadow:0 2px 6px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.025);
   transition:background .22s ease,border-color .22s ease,transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s ease;
 }
-.lc-paper-row + .lc-paper-row { border-top:1px solid rgba(255,255,255,.105); }
+.lc-paper-row + .lc-paper-row { border-top:0; }
 .lc-paper-row:hover {
   transform:translateY(-1px);
   border-color:rgba(255,255,255,.31);
