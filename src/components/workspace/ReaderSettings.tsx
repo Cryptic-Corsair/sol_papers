@@ -212,23 +212,30 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
       <div className="r-tool-drawer__body">
         {/* -------------------------------------------------------- view */}
         <p className="r-sec">Theme</p>
-        <div className="mb-2 flex gap-1 rounded-lg border border-[var(--r-border)] p-0.5" role="radiogroup" aria-label="Theme">
+        <div className="mb-2 flex gap-1 rounded-lg border border-[var(--r-border)] p-0.5" role="radiogroup" aria-label="Theme mode">
           {([
+            { value: 'system', label: 'System', icon: <Monitor size={14} aria-hidden="true" /> },
             { value: 'light', label: 'Light', icon: <Sun size={14} aria-hidden="true" /> },
             { value: 'dark', label: 'Dark', icon: <Moon size={14} aria-hidden="true" /> },
-            { value: 'system', label: 'System', icon: <Monitor size={14} aria-hidden="true" /> },
           ] as const).map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              role="radio"
-              aria-checked={prefs.theme === item.value}
-              onClick={() => setPrefs({ theme: item.value })}
-              className="r-tab"
-              data-active={prefs.theme === item.value ? 'true' : 'false'}
-            >
-              {item.icon}
-              {item.label}
+            <button key={item.value} type="button" role="radio" aria-checked={prefs.theme === item.value} onClick={() => setPrefs({ theme: item.value })} className="r-tab" data-active={prefs.theme === item.value ? 'true' : 'false'}>
+              {item.icon}{item.label}
+            </button>
+          ))}
+        </div>
+        <div className="r-theme-grid" role="radiogroup" aria-label="Colour palettes">
+          {([
+            { value: 'dune', label: 'Dune', colors: ['#201c17', '#a98a60', '#e4c99c'] },
+            { value: 'graphite', label: 'Graphite', colors: ['#202329', '#555d68', '#c5ccd5'] },
+            { value: 'midnight', label: 'Midnight', colors: ['#111a2b', '#263d62', '#8eb9f3'] },
+            { value: 'forest', label: 'Forest', colors: ['#17251f', '#314b3d', '#a8c9a9'] },
+            { value: 'ocean', label: 'Ocean', colors: ['#14252c', '#24505b', '#82c8d1'] },
+            { value: 'plum', label: 'Plum', colors: ['#241d2b', '#51405e', '#d0b3e7'] },
+            { value: 'mono', label: 'Mono', colors: ['#090909', '#292929', '#f5f5f5'] },
+          ] as const).map((item) => (
+            <button key={item.value} type="button" role="radio" aria-checked={prefs.theme === item.value} onClick={() => setPrefs({ theme: item.value })} className="r-theme-option" data-active={prefs.theme === item.value ? 'true' : 'false'}>
+              <span className="r-theme-swatch" aria-hidden="true">{item.colors.map((color, index) => <i key={index} style={{ background: color }} />)}</span>
+              <span>{item.label}</span>{prefs.theme === item.value && <span className="r-theme-check" aria-hidden="true">✓</span>}
             </button>
           ))}
         </div>
