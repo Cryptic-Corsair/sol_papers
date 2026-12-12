@@ -208,7 +208,7 @@ export function asShapeKind(v: unknown): ShapeKind {
 /** Look-and-feel of the reader itself (separate from tool prefs). */
 export interface ReaderPrefs {
   /** Reader chrome theme — the paper itself always stays white. */
-  theme: 'dark' | 'light' | 'system'
+  theme: 'dark' | 'light' | 'system' | 'graphite' | 'midnight' | 'forest' | 'ocean' | 'plum' | 'dune' | 'mono'
   /** 'continuous' scrolls all pages; 'single' shows one page at a time. */
   pageDisplay: 'continuous' | 'single'
   /**
@@ -238,7 +238,7 @@ export function loadReaderPrefs(): ReaderPrefs {
     if (!raw) return fallback
     const p = JSON.parse(raw) as Partial<ReaderPrefs>
     return {
-      theme: p.theme === 'light' || p.theme === 'system' ? p.theme : 'dark',
+      theme: ['light', 'dark', 'system', 'graphite', 'midnight', 'forest', 'ocean', 'plum', 'dune', 'mono'].includes(p.theme as string) ? p.theme as ReaderPrefs['theme'] : 'dark',
       pageDisplay: p.pageDisplay === 'single' ? 'single' : 'continuous',
       // A saved index from an older build must land inside the step table.
       zoomIndex: Number.isInteger(p.zoomIndex) && (p.zoomIndex as number) >= 0 && (p.zoomIndex as number) <= 8
