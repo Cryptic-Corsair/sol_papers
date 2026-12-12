@@ -312,7 +312,7 @@ export function ReaderSidebar({
                                           className="lc-paper-list"
                                           aria-label={yearLabel + ' papers'}
                                         >
-                                          {yearPapers.map((candidate, index) => {
+                                          {yearPapers.map((candidate) => {
                                             const active = candidate.href === paper.href
                                             return (
                                               <button
@@ -324,7 +324,6 @@ export function ReaderSidebar({
                                                 data-active={active ? 'true' : 'false'}
                                                 aria-current={active ? 'page' : undefined}
                                                 title={active ? 'Currently open' : 'Open ' + candidate.code + ' ' + candidate.session}
-                                                layout
                                               >
                                                 <span className="lc-paper-copy">
                                                   <span className="lc-paper-session">{filtering ? <Highlight text={candidate.session} query={query} /> : candidate.session}</span>
