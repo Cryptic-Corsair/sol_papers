@@ -28,33 +28,13 @@ import {
 } from 'lucide-react'
 
 type UnitEntry = { unit: Unit; papers: IndexedPaper[] }
-type QualificationEntry = {
-  title: string
-  papers: IndexedPaper[]
-  units: UnitEntry[]
-}
 
-function qualificationName(paper: IndexedPaper): string {
-  return paper.variant.title.split(' · ')[0] || 'Other qualification'
-}
+const UNIT_ENTRIES: UnitEntry[] = UNITS.map((unit) => ({
+  unit,
+  papers: sortPapers(ALL_PAPERS.filter((paper) => paper.unit.index === unit.index)),
+})).filter((entry) => entry.papers.length > 0)
 
-const QUALIFICATIONS: QualificationEntry[] = Array.from(
-  new Set(ALL_PAPERS.map(qualificationName)),
-).map((title) => {
-  const papers = ALL_PAPERS.filter((paper) => qualificationName(paper) === title)
-  const units: UnitEntry[] = UNITS.map((unit) => ({
-    unit,
-    papers: sortPapers(papers.filter((paper) => paper.unit.index === unit.index)),
-  })).filter((entry) => entry.papers.length > 0)
-
-  return { title, papers: sortPapers(papers), units }
-})
-
-const QUALIFICATION_BY_HREF = new Map(
-  ALL_PAPERS.map((paper) => [paper.href, qualificationName(paper)]),
-)
 const UNIT_BY_HREF = new Map(ALL_PAPERS.map((paper) => [paper.href, paper.unit.index]))
-const unitKey = (qualification: string, unitIndex: string) => qualification + '::' + unitIndex
 
 function Highlight({ text, query }: { text: string; query: string }) {
   const parts = highlightTokens(text, query)
@@ -82,16 +62,11 @@ export function ReaderSidebar({
   onClose: () => void
   onCloseReader: () => void
 }) {
-  const currentQualification =
-    QUALIFICATION_BY_HREF.get(paper.href) ?? QUALIFICATIONS[0]?.title ?? ''
   const currentUnit = UNIT_BY_HREF.get(paper.href) ?? UNITS[0]?.index ?? '01'
 
   const [query, setQuery] = useState('')
-  const [openQualifications, setOpenQualifications] = useState<Set<string>>(
-    () => new Set(currentQualification ? [currentQualification] : []),
-  )
   const [openUnits, setOpenUnits] = useState<Set<string>>(
-    () => new Set([unitKey(currentQualification, currentUnit)]),
+    () => new Set([currentUnit]),
   )
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
   const [readerTheme, setReaderTheme] = useState<'dark' | 'light'>('dark')
@@ -120,45 +95,24 @@ export function ReaderSidebar({
     return () => document.removeEventListener('fullscreenchange', resolve)
   }, [])
 
-  // Follow the paper being read so its qualification and unit stay expanded.
+  // Keep the currently selected unit expanded as papers change.
   useEffect(() => {
-    const qualification = QUALIFICATION_BY_HREF.get(paper.href)
     const unitIndex = UNIT_BY_HREF.get(paper.href)
-    if (qualification) {
-      setOpenQualifications((current) => new Set(current).add(qualification))
-      if (unitIndex) {
-        setOpenUnits((current) => new Set(current).add(unitKey(qualification, unitIndex)))
-      }
-    }
+    if (unitIndex) setOpenUnits((current) => new Set(current).add(unitIndex))
   }, [paper.href])
 
   const tokens = useMemo(() => tokenize(query), [query])
   const filtering = tokens.length > 0
 
-  const visibleQualifications = useMemo(() => {
-    return QUALIFICATIONS.map((qualification) => {
-      const units = qualification.units
-        .map((entry) => ({
-          ...entry,
-          papers: filtering
-            ? entry.papers.filter((candidate) => matchesPaper(candidate, tokens))
-            : entry.papers,
-        }))
-        .filter((entry) => entry.papers.length > 0)
+  const visibleUnits = useMemo(() => UNIT_ENTRIES.map((entry) => ({
+    ...entry,
+    papers: filtering
+      ? entry.papers.filter((candidate) => matchesPaper(candidate, tokens))
+      : entry.papers,
+  })).filter((entry) => entry.papers.length > 0), [filtering, tokens])
 
-      return {
-        ...qualification,
-        units,
-        matchingCount: units.reduce((count, entry) => count + entry.papers.length, 0),
-      }
-    }).filter((qualification) => qualification.units.length > 0)
-  }, [filtering, tokens])
-
-  const totalMatches = visibleQualifications.reduce(
-    (count, qualification) => count + qualification.matchingCount,
-    0,
-  )
-  const firstMatch = visibleQualifications[0]?.units[0]?.papers[0] ?? null
+  const totalMatches = visibleUnits.reduce((count, entry) => count + entry.papers.length, 0)
+  const firstMatch = visibleUnits[0]?.papers[0] ?? null
 
   useEffect(() => {
     if (!open) return
@@ -179,14 +133,6 @@ export function ReaderSidebar({
     inputRef.current?.focus()
   }
 
-  const toggleQualification = (title: string) => {
-    setOpenQualifications((current) => {
-      const next = new Set(current)
-      if (next.has(title)) next.delete(title)
-      else next.add(title)
-      return next
-    })
-  }
 
   const toggleUnit = (key: string) => {
     setOpenUnits((current) => {
@@ -280,60 +226,36 @@ export function ReaderSidebar({
 
             <main className="lc-main">
               <div className="lc-scroll scroll-thin">
-                <div className="lc-qualification-list">
-                  {visibleQualifications.map((qualification) => {
-                    const qualificationOpen = filtering || openQualifications.has(qualification.title)
-                    const QualificationIcon = /international/i.test(qualification.title) ? GraduationCap : BookOpen
+                <div className="lc-unit-list-root">
+                  {visibleUnits.map(({ unit, papers: unitPapers }) => {
+                    const unitOpen = filtering || openUnits.has(unit.index)
+                    const unitTotal = unitPapers.length
+                    const UnitIcon = unit.index === '01' ? Atom : Waves
                     return (
-                      <section key={qualification.title} className="lc-qualification">
-                        <button type="button" className="lc-qualification-row" aria-expanded={qualificationOpen} onClick={() => toggleQualification(qualification.title)}>
-                          <span className="lc-qualification-icon" aria-hidden="true"><QualificationIcon size={18} strokeWidth={1.8} /></span>
-                          <span className="lc-qualification-copy">
-                            <span className="lc-qualification-name">{qualification.title}</span>
-                            <span className="lc-qualification-sub">Physics papers</span>
+                      <section key={unit.index} className="lc-unit-card" data-unit={unit.index} data-open={unitOpen ? 'true' : 'false'}>
+                        <button type="button" className="lc-unit-row" aria-expanded={unitOpen} onClick={() => toggleUnit(unit.index)}>
+                          <span className="lc-unit-icon" aria-hidden="true"><UnitIcon size={19} strokeWidth={1.7} /></span>
+                          <span className="lc-unit-copy">
+                            <span className="lc-unit-number">UNIT {Number(unit.index)}</span>
+                            <span className="lc-unit-name">{unit.name}</span>
                           </span>
-                          <span className="lc-qualification-count">{filtering ? qualification.matchingCount : qualification.papers.length}</span>
-                          <ChevronRight size={16} className="lc-disclosure" data-open={qualificationOpen ? 'true' : 'false'} aria-hidden="true" />
+                          <span className="lc-unit-count">{unitTotal} {unitTotal === 1 ? 'paper' : 'papers'}</span>
+                          <ChevronRight size={15} className="lc-disclosure" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true" />
                         </button>
                         <AnimatePresence initial={false}>
-                          {qualificationOpen && (
-                            <motion.div key={qualification.title + '-units'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.2, 0.7, 0.2, 1] }} className="lc-unit-list">
-                              {qualification.units.map(({ unit, papers: unitPapers }) => {
-                                const key = unitKey(qualification.title, unit.index)
-                                const unitOpen = filtering || openUnits.has(key)
-                                const unitTotal = unitPapers.length
-                                const UnitIcon = unit.index === '01' ? Atom : Waves
+                          {unitOpen && (
+                            <motion.div key={unit.index + '-papers'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.2, 0.7, 0.2, 1] }} className="lc-paper-list" aria-label={unit.name + ' papers'}>
+                              {unitPapers.map((candidate) => {
+                                const active = candidate.href === paper.href
                                 return (
-                                  <section key={unit.index} className="lc-unit-card" data-unit={unit.index} data-open={unitOpen ? 'true' : 'false'}>
-                                    <button type="button" className="lc-unit-row" aria-expanded={unitOpen} onClick={() => toggleUnit(key)}>
-                                      <span className="lc-unit-icon" aria-hidden="true"><UnitIcon size={19} strokeWidth={1.7} /></span>
-                                      <span className="lc-unit-copy">
-                                        <span className="lc-unit-number">UNIT {Number(unit.index)}</span>
-                                        <span className="lc-unit-name">{unit.name}</span>
-                                      </span>
-                                      <span className="lc-unit-count">{unitTotal} {unitTotal === 1 ? 'paper' : 'papers'}</span>
-                                      <ChevronRight size={15} className="lc-disclosure" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true" />
-                                    </button>
-                                    <AnimatePresence initial={false}>
-                                      {unitOpen && (
-                                        <motion.div key={key + '-papers'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.2, 0.7, 0.2, 1] }} className="lc-paper-list" aria-label={unit.name + ' papers'}>
-                                          {unitPapers.map((candidate) => {
-                                            const active = candidate.href === paper.href
-                                            return (
-                                              <button key={candidate.href} ref={active ? activeRowRef : undefined} type="button" onClick={() => (active ? onClose() : onSwitch(candidate))} className="lc-paper-row" data-active={active ? 'true' : 'false'} aria-current={active ? 'page' : undefined} title={active ? 'Currently open' : 'Open ' + candidate.code + ' ' + candidate.session}>
-                                                <span className="lc-paper-icon" aria-hidden="true"><FileText size={15} strokeWidth={1.7} /></span>
-                                                <span className="lc-paper-copy">
-                                                  <span className="lc-paper-session">{filtering ? <Highlight text={candidate.session} query={query} /> : candidate.session}</span>
-                                                  <span className="lc-paper-meta"><span>{candidate.variant.spec}</span><span aria-hidden="true">·</span><span>{candidate.code}</span><span aria-hidden="true">·</span><span>{candidate.pages} pages</span></span>
-                                                </span>
-                                                {active && <span className="lc-paper-active">OPEN</span>}
-                                              </button>
-                                            )
-                                          })}
-                                        </motion.div>
-                                      )}
-                                    </AnimatePresence>
-                                  </section>
+                                  <button key={candidate.href} ref={active ? activeRowRef : undefined} type="button" onClick={() => (active ? onClose() : onSwitch(candidate))} className="lc-paper-row" data-active={active ? 'true' : 'false'} aria-current={active ? 'page' : undefined} title={active ? 'Currently open' : 'Open ' + candidate.code + ' ' + candidate.session}>
+                                    <span className="lc-paper-icon" aria-hidden="true"><FileText size={15} strokeWidth={1.7} /></span>
+                                    <span className="lc-paper-copy">
+                                      <span className="lc-paper-session">{filtering ? <Highlight text={candidate.session} query={query} /> : candidate.session}</span>
+                                      <span className="lc-paper-meta"><span>{candidate.variant.title.split(' · ')[0]}</span><span aria-hidden="true">·</span><span>{candidate.variant.spec}</span><span aria-hidden="true">·</span><span>{candidate.code}</span><span aria-hidden="true">·</span><span>{candidate.pages} pages</span></span>
+                                    </span>
+                                    {active && <span className="lc-paper-active">OPEN</span>}
+                                  </button>
                                 )
                               })}
                             </motion.div>
