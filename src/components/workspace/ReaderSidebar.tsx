@@ -185,7 +185,7 @@ export function ReaderSidebar({
             animate={{ x: 0 }}
             exit={{ x: -390 }}
             transition={{ type: 'spring', damping: 30, stiffness: 300, mass: 0.9 }}
-            className="r-library-cloud fixed bottom-0 left-0 top-0 z-[115] flex w-[min(90vw,380px)] flex-col shadow-2xl" data-rtheme={theme === "system" ? "dark" : theme} data-theme={theme === "system" ? "dark" : theme}
+            className="r-library-cloud fixed bottom-0 left-0 top-0 z-[115] flex w-[min(90vw,380px)] flex-col shadow-2xl" data-rtheme={theme} data-theme={theme}
             role="dialog"
             aria-label="Paper library"
           >
