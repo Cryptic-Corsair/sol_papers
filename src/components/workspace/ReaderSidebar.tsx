@@ -67,6 +67,7 @@ export function ReaderSidebar({
   onSwitch,
   onClose,
   onCloseReader,
+  theme,
 }: {
   open: boolean
   paper: Paper
