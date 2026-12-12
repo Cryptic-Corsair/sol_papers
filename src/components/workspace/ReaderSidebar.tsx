@@ -171,7 +171,7 @@ export function ReaderSidebar({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="fixed inset-0 z-[114] bg-black/40"
             onClick={onClose}
             aria-hidden="true"
@@ -182,7 +182,7 @@ export function ReaderSidebar({
             initial={{ x: -390 }}
             animate={{ x: 0 }}
             exit={{ x: -390 }}
-            transition={{ type: 'spring', damping: 34, stiffness: 370 }}
+            transition={{ type: 'spring', damping: 30, stiffness: 300, mass: 0.9 }}
             className="r-library-cloud fixed bottom-0 left-0 top-0 z-[115] flex w-[min(90vw,380px)] flex-col shadow-2xl"
             role="dialog"
             aria-label="Paper library"
