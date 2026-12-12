@@ -881,6 +881,7 @@ export function PdfViewer({
           }}
           onClose={() => setLibOpen(false)}
           onCloseReader={onClose}
+          theme={readerPrefs.theme}
         />
       </div>
     )
