@@ -73,6 +73,7 @@ export function ReaderSidebar({
   onSwitch: (paper: Paper) => void
   onClose: () => void
   onCloseReader: () => void
+  theme: 'light' | 'dark' | 'system' | 'graphite' | 'midnight' | 'forest' | 'ocean' | 'plum' | 'dune' | 'mono'
 }) {
   const currentUnit = UNIT_BY_HREF.get(paper.href) ?? UNITS[0]?.index ?? '01'
   const currentYear = YEAR_BY_HREF.get(paper.href) ?? 0
@@ -183,7 +184,7 @@ export function ReaderSidebar({
             animate={{ x: 0 }}
             exit={{ x: -390 }}
             transition={{ type: 'spring', damping: 30, stiffness: 300, mass: 0.9 }}
-            className="r-library-cloud fixed bottom-0 left-0 top-0 z-[115] flex w-[min(90vw,380px)] flex-col shadow-2xl"
+            className="r-library-cloud fixed bottom-0 left-0 top-0 z-[115] flex w-[min(90vw,380px)] flex-col shadow-2xl" data-rtheme={theme === "system" ? "dark" : theme} data-theme={theme === "system" ? "dark" : theme}
             role="dialog"
             aria-label="Paper library"
           >
