@@ -250,10 +250,8 @@ export function ReaderSidebar({
                     const unitTotal = unitPapers.length
                     const UnitFolder = unitOpen ? FolderOpen : Folder
                     return (
-                      <motion.section
+                      <section
                         key={unit.index}
-                        layout
-                        transition={{ layout: { duration: 0.32, ease: [0.22, 1, 0.36, 1] } }}
                         className="lc-unit-card"
                         data-unit={unit.index}
                         data-open={unitOpen ? 'true' : 'false'}
@@ -284,10 +282,8 @@ export function ReaderSidebar({
                                 const shortYear = year > 0 ? String(year).slice(-2) : '—'
                                 const yearLabel = year > 0 ? String(year) : 'Undated'
                                 return (
-                                  <motion.section
+                                  <section
                                     key={key}
-                                    layout
-                                    transition={{ layout: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } }}
                                     className="lc-year-card"
                                     data-open={yearOpen ? 'true' : 'false'}
                                   >
@@ -319,7 +315,7 @@ export function ReaderSidebar({
                                           {yearPapers.map((candidate, index) => {
                                             const active = candidate.href === paper.href
                                             return (
-                                              <motion.button
+                                              <button
                                                 key={candidate.href}
                                                 ref={active ? activeRowRef : undefined}
                                                 type="button"
@@ -328,10 +324,6 @@ export function ReaderSidebar({
                                                 data-active={active ? 'true' : 'false'}
                                                 aria-current={active ? 'page' : undefined}
                                                 title={active ? 'Currently open' : 'Open ' + candidate.code + ' ' + candidate.session}
-                                                initial={{ opacity: 0, y: 7 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                whileTap={{ scale: 0.99 }}
-                                                transition={{ duration: 0.24, delay: Math.min(index * 0.025, 0.12), ease: [0.22, 1, 0.36, 1] }}
                                                 layout
                                               >
                                                 <span className="lc-paper-copy">
@@ -347,19 +339,19 @@ export function ReaderSidebar({
                                                   </span>
                                                 </span>
                                                 {active && <span className="lc-paper-active">OPEN</span>}
-                                              </motion.button>
+                                              </button>
                                             )
                                           })}
                                         </motion.div>
                                       )}
                                     </AnimatePresence>
-                                  </motion.section>
+                                  </section>
                                 )
                               })}
                             </motion.div>
                           )}
                         </AnimatePresence>
-                      </motion.section>
+                      </section>
                     )
                   })}
                   {filtering && totalMatches === 0 && (
