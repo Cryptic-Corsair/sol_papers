@@ -2,10 +2,10 @@
 
 /*
  * Library archive hierarchy:
- * Edexcel → qualification → Physics unit → solved paper.
+ * Physics unit → exam year → solved paper.
  *
- * Qualification grouping is derived from each variant's published title.
- * The paper archive and its URLs remain owned by lib/papers.
+ * Years are derived from each paper's session label. The paper archive
+ * and its URLs remain owned by lib/papers.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
