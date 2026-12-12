@@ -1851,3 +1851,10 @@
 .r-library-cloud[data-rtheme='dune']{--lc-ink:#f5f1ea;--lc-muted:rgba(245,241,234,.62);--lc-faint:rgba(245,241,234,.38);--lc-line:rgba(255,251,243,.105);--lc-line-soft:rgba(255,251,243,.065);--lc-panel:#332e27;--lc-panel-hi:#3d372f;--lc-surface:#2b2721;--lc-accent:#d9c49a;background:linear-gradient(145deg,#29241e,#201c17)}
 .r-library-cloud[data-rtheme='mono']{--lc-ink:#f7f7f7;--lc-muted:rgba(255,255,255,.66);--lc-faint:rgba(255,255,255,.4);--lc-line:rgba(255,255,255,.15);--lc-line-soft:rgba(255,255,255,.08);--lc-panel:#191919;--lc-panel-hi:#252525;--lc-surface:#101010;--lc-accent:#fff;background:linear-gradient(145deg,#111,#050505)}
 .r-library-cloud[data-rtheme='light'] .lc-unit-name,.r-library-cloud[data-rtheme='light'] .lc-year-title,.r-library-cloud[data-rtheme='light'] .lc-paper-session,.r-library-cloud[data-rtheme='light'] .lc-empty>p{color:var(--lc-ink)}
+
+@media (prefers-color-scheme: light) {
+  .r-library-cloud[data-rtheme='system'] { --lc-ink:#29251f; --lc-muted:rgba(41,37,31,.62); --lc-faint:rgba(41,37,31,.4); --lc-line:rgba(45,39,29,.12); --lc-line-soft:rgba(45,39,29,.075); --lc-panel:#fffdf8; --lc-panel-hi:#f3eee4; --lc-surface:#f8f5ee; --lc-accent:#8a6a36; background:linear-gradient(155deg,#f7f3eb,#efebe2 54%,#f5f1e9); color-scheme:light; }
+  .r-library-cloud[data-rtheme='system'] .lc-unit-name,.r-library-cloud[data-rtheme='system'] .lc-year-title,.r-library-cloud[data-rtheme='system'] .lc-paper-session,.r-library-cloud[data-rtheme='system'] .lc-empty>p { color:var(--lc-ink); }
+  .r-library-cloud[data-rtheme='system'] .lc-search input { color:var(--lc-ink); }
+  .r-library-cloud[data-rtheme='system'] .lc-paper-meta { color:var(--lc-muted); }
+}
