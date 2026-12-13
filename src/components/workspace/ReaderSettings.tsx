@@ -72,7 +72,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   const [portalRoot, setPortalRoot] = useState<Element | null>(null)
   const [themeVars, setThemeVars] = useState<CSSProperties>({})
-  const [themeName, setThemeName] = useState<ReaderPrefs['theme']>('dark')
+  const [themeName, setThemeName] = useState<ReaderPrefs['theme']>('strata')
 
   // Portal target follows full screen: in fullscreen the dock portals into
   // the fullscreen element, so every other floating surface must too.
