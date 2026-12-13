@@ -225,6 +225,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
         </div>
         <div className="r-theme-grid" role="radiogroup" aria-label="Colour palettes">
           {([
+            { value: 'strata', label: 'Strata', colors: ['#f5f6f7', '#dfe2e5', '#59616a'] },
             { value: 'dune', label: 'Dune', colors: ['#201c17', '#a98a60', '#e4c99c'] },
             { value: 'graphite', label: 'Graphite', colors: ['#202329', '#555d68', '#c5ccd5'] },
             { value: 'midnight', label: 'Midnight', colors: ['#111a2b', '#263d62', '#8eb9f3'] },
