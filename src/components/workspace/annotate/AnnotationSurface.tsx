@@ -41,6 +41,7 @@
  */
 
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -188,7 +189,7 @@ interface AnnotationSurfaceProps {
   children: ReactNode
 }
 
-export function AnnotationSurface({
+export const AnnotationSurface = memo(function AnnotationSurface({
   engine,
   prefs,
   active,
@@ -1108,4 +1109,4 @@ function unionBBox(strokes: Stroke[]): [number, number, number, number] {
     y1 = Math.max(y1, s.bbox[3])
   }
   return [x0, y0, x1, y1]
-}
+})
