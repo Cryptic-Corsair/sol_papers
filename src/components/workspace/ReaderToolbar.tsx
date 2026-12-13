@@ -273,7 +273,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
     const reader = toolbarRootRef.current?.closest('.paper-reader')
     if (!reader) return
     const syncTheme = () => {
-      setDockTheme(reader.getAttribute('data-rtheme') || 'dark')
+      setDockTheme(reader.getAttribute('data-rtheme') || 'strata')
       const computed = window.getComputedStyle(reader)
       const names = ['--r-chrome', '--r-chrome-2', '--r-panel', '--r-panel-hi', '--r-border-hi', '--r-text', '--r-muted', '--r-faint', '--r-accent', '--r-accent-ink', '--r-border']
       const next: React.CSSProperties = {}
