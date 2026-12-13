@@ -208,7 +208,7 @@ export function asShapeKind(v: unknown): ShapeKind {
 /** Look-and-feel of the reader itself (separate from tool prefs). */
 export interface ReaderPrefs {
   /** Reader chrome theme — the paper itself always stays white. */
-  theme: 'dark' | 'light' | 'system' | 'graphite' | 'midnight' | 'forest' | 'ocean' | 'plum' | 'dune' | 'mono'
+  theme: 'dark' | 'light' | 'system' | 'graphite' | 'midnight' | 'forest' | 'ocean' | 'plum' | 'dune' | 'mono' | 'strata'
   /** 'continuous' scrolls all pages; 'single' shows one page at a time. */
   pageDisplay: 'continuous' | 'single'
   /**
@@ -228,7 +228,7 @@ export function loadReaderPrefs(): ReaderPrefs {
   // picks a level in settings — 70% on tablets and bigger screens, fit
   // width on phones. A saved choice always wins afterwards.
   const fallback: ReaderPrefs = {
-    theme: 'dark',
+    theme: 'strata',
     pageDisplay: 'continuous',
     zoomIndex: defaultZoomIndex(),
     zoomGestures: false,
@@ -238,7 +238,7 @@ export function loadReaderPrefs(): ReaderPrefs {
     if (!raw) return fallback
     const p = JSON.parse(raw) as Partial<ReaderPrefs>
     return {
-      theme: ['light', 'dark', 'system', 'graphite', 'midnight', 'forest', 'ocean', 'plum', 'dune', 'mono'].includes(p.theme as string) ? p.theme as ReaderPrefs['theme'] : 'dark',
+      theme: ['light', 'dark', 'system', 'graphite', 'midnight', 'forest', 'ocean', 'plum', 'dune', 'mono', 'strata'].includes(p.theme as string) ? p.theme as ReaderPrefs['theme'] : 'strata',
       pageDisplay: p.pageDisplay === 'single' ? 'single' : 'continuous',
       // A saved index from an older build must land inside the step table.
       zoomIndex: Number.isInteger(p.zoomIndex) && (p.zoomIndex as number) >= 0 && (p.zoomIndex as number) <= 8
