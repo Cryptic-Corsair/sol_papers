@@ -256,7 +256,6 @@ export const ReaderSidebar = memo(function ReaderSidebar({
                           <span className="lc-unit-count">{unitTotal} {unitTotal === 1 ? 'paper' : 'papers'}</span>
                           <ChevronRight size={16} className="lc-disclosure" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true" />
                         </button>
-                        <AnimatePresence initial={false}>
                           {unitOpen && (
                             <div
                               key={unit.index + '-years'}
@@ -288,7 +287,6 @@ export const ReaderSidebar = memo(function ReaderSidebar({
                                       </span>
                                       <ChevronRight size={15} className="lc-disclosure" data-open={yearOpen ? 'true' : 'false'} aria-hidden="true" />
                                     </button>
-                                    <AnimatePresence initial={false}>
                                       {yearOpen && (
                                         <div
                                           key={key + '-papers'}
@@ -326,13 +324,11 @@ export const ReaderSidebar = memo(function ReaderSidebar({
                                           })}
                                         </div>
                                       )}
-                                    </AnimatePresence>
                                   </section>
                                 )
                               })}
                             </div>
                           )}
-                        </AnimatePresence>
                       </section>
                     )
                   })}
