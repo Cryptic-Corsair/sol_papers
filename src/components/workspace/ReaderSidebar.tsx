@@ -17,8 +17,10 @@ import { highlightTokens, matchesPaper, paperYear, sortPapers, tokenize } from '
 import {
   ArrowLeft,
   ChevronRight,
+  FileText,
   Folder,
   FolderOpen,
+  Library,
   Search,
   X,
 } from 'lucide-react'
@@ -182,7 +184,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
           >
             <header className="lc-header">
               <div className="lc-brandmark" aria-hidden="true">
-                <Folder size={19} strokeWidth={1.7} />
+                <Library size={19} strokeWidth={1.65} />
               </div>
               <div className="lc-heading">
                 <p className="lc-eyebrow">PHYSICS / EXAM ARCHIVE</p>
@@ -248,7 +250,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
                         data-open={unitOpen ? 'true' : 'false'}
                       >
                         <button type="button" className="lc-unit-row" aria-expanded={unitOpen} onClick={() => toggleUnit(unit.index)}>
-                          <span className="lc-unit-icon" aria-hidden="true"><UnitFolder size={21} strokeWidth={1.65} /></span>
+                          <span className="lc-unit-icon" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true"><UnitFolder size={20} strokeWidth={1.65} /></span>
                           <span className="lc-unit-copy">
                             <span className="lc-unit-number">UNIT {Number(unit.index)}</span>
                             <span className="lc-unit-name">{unit.name}</span>
@@ -306,6 +308,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
                                                 aria-current={active ? 'page' : undefined}
                                                 title={active ? 'Currently open' : 'Open ' + candidate.code + ' ' + candidate.session}
                                               >
+                                                <span className="lc-paper-glyph" aria-hidden="true"><FileText size={15} strokeWidth={1.7} /></span>
                                                 <span className="lc-paper-copy">
                                                   <span className="lc-paper-session">{filtering ? <Highlight text={candidate.session} query={query} /> : candidate.session}</span>
                                                   <span className="lc-paper-meta">
