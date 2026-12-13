@@ -32,11 +32,8 @@ import {
   Keyboard,
   Maximize2,
   Minus,
-  Monitor,
-  Moon,
   Plus,
   SlidersHorizontal,
-  Sun,
   X,
 } from 'lucide-react'
 import type { ReaderPrefs } from '@/lib/annotate/types'
@@ -216,31 +213,17 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
       <div className="r-tool-drawer__body">
         {/* -------------------------------------------------------- view */}
         <p className="r-sec">Theme</p>
-        <div className="mb-2 flex gap-1 rounded-lg border border-[var(--r-border)] p-0.5" role="radiogroup" aria-label="Theme mode">
+        <div className="r-theme-grid" role="radiogroup" aria-label="Reader themes">
           {([
-            { value: 'system', label: 'System', icon: <Monitor size={14} aria-hidden="true" /> },
-            { value: 'light', label: 'Light', icon: <Sun size={14} aria-hidden="true" /> },
-            { value: 'dark', label: 'Dark', icon: <Moon size={14} aria-hidden="true" /> },
-          ] as const).map((item) => (
-            <button key={item.value} type="button" role="radio" aria-checked={prefs.theme === item.value} onClick={() => setPrefs({ theme: item.value })} className="r-tab" data-active={prefs.theme === item.value ? 'true' : 'false'}>
-              {item.icon}{item.label}
-            </button>
-          ))}
-        </div>
-        <div className="r-theme-grid" role="radiogroup" aria-label="Colour palettes">
-          {([
-            { value: 'strata', label: 'Strata', colors: ['#f5f6f7', '#dfe2e5', '#59616a'] },
-            { value: 'dune', label: 'Dune', colors: ['#201c17', '#a98a60', '#e4c99c'] },
-            { value: 'graphite', label: 'Graphite', colors: ['#202329', '#555d68', '#c5ccd5'] },
-            { value: 'midnight', label: 'Midnight', colors: ['#111a2b', '#263d62', '#8eb9f3'] },
-            { value: 'forest', label: 'Forest', colors: ['#17251f', '#314b3d', '#a8c9a9'] },
-            { value: 'ocean', label: 'Ocean', colors: ['#14252c', '#24505b', '#82c8d1'] },
-            { value: 'plum', label: 'Plum', colors: ['#241d2b', '#51405e', '#d0b3e7'] },
-            { value: 'mono', label: 'Mono', colors: ['#090909', '#292929', '#f5f5f5'] },
+            { value: 'dune', label: 'Dune', note: 'Warm mineral', colors: ['#201c17', '#3d352b', '#d9c49a'] },
+            { value: 'strata', label: 'Strata', note: 'Porcelain / graphite', colors: ['#f5f6f7', '#e1e4e7', '#68737d'] },
+            { value: 'plum', label: 'Plum', note: 'Aubergine / pewter', colors: ['#211a25', '#403344', '#c5a9c8'] },
+            { value: 'nocturne', label: 'Nocturne', note: 'Ink / silver', colors: ['#14171b', '#2b3239', '#c5ccd1'] },
           ] as const).map((item) => (
             <button key={item.value} type="button" role="radio" aria-checked={prefs.theme === item.value} onClick={() => setPrefs({ theme: item.value })} className="r-theme-option" data-active={prefs.theme === item.value ? 'true' : 'false'}>
               <span className="r-theme-swatch" aria-hidden="true">{item.colors.map((color, index) => <i key={index} style={{ background: color }} />)}</span>
-              <span>{item.label}</span>{prefs.theme === item.value && <span className="r-theme-check" aria-hidden="true">✓</span>}
+              <span className="r-theme-copy"><span>{item.label}</span><small>{item.note}</small></span>
+              {prefs.theme === item.value && <span className="r-theme-check" aria-hidden="true">✓</span>}
             </button>
           ))}
         </div>
