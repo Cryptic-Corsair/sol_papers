@@ -149,6 +149,19 @@ export function PdfViewer({
   const [printBusy, setPrintBusy] = useState(false)
   const [docProxy, setDocProxy] = useState<PDFDocumentProxy | null>(null)
 
+  // Keep chrome-only interactions from rebuilding the PDF page tree.
+  const openLibrary = useCallback(() => {
+    setDrawer(null)
+    setSettingsPanel(null)
+    setSearchOpen(false)
+    setLibOpen(true)
+  }, [])
+  const closeLibrary = useCallback(() => setLibOpen(false), [])
+  const switchFromLibrary = useCallback((nextPaper: Paper) => {
+    setLibOpen(false)
+    onSwitchPaper(nextPaper)
+  }, [onSwitchPaper])
+
   // Side-by-side view: pane A is this scroll host (the practice pane, with
   // the ink); pane B is the reference pane, which can show any of the
   // three documents. The split flag, the side's document choice and its
@@ -806,10 +819,27 @@ export function PdfViewer({
     setTimeout(cleanup, 25000)
   }, [url])
 
-  const pagesToShow = useMemo(() => {
-    if (single) return [pageRef.current]
-    return Array.from({ length: numPages }, (_, i) => i + 1)
-  }, [single, numPages, currentPage, status])
+  // The continuous document's page list does not change as the reader
+  // scrolls. Keeping this array stable lets memoized PageSlots and ink layers
+  // ignore chrome-only state changes (opening the library, search or settings).
+  const continuousPages = useMemo(
+    () => Array.from({ length: numPages }, (_, i) => i + 1),
+    [numPages, status],
+  )
+  const pagesToShow = single ? [pageRef.current] : continuousPages
+  const pageSlots = useMemo(() => pagesToShow.map((n) => (
+    <PageSlot
+      key={n}
+      pageNumber={n}
+      primary={primary!}
+      blank={blank}
+      ms={msDoc}
+      renderWidth={renderWidth}
+      ratio={ratio}
+      mode={mode}
+      engine={ink.engine}
+    />
+  )), [pagesToShow, primary, blank, msDoc, renderWidth, ratio, mode, ink.engine])
 
   const topBar = (
     <ReaderTopBar
@@ -817,12 +847,7 @@ export function PdfViewer({
       focus={focus}
       onToggleFocus={onToggleFocus}
       onClose={onClose}
-      onOpenLibrary={() => {
-        setDrawer(null)
-        setSettingsPanel(null)
-        setSearchOpen(false)
-        setLibOpen(true)
-      }}
+      onOpenLibrary={openLibrary}
       searchOpen={searchOpen}
       onSearchToggle={() => {
         setSettingsPanel(null)
@@ -875,11 +900,8 @@ export function PdfViewer({
         <ReaderSidebar
           open={libOpen}
           paper={paper}
-          onSwitch={(p) => {
-            setLibOpen(false)
-            onSwitchPaper(p)
-          }}
-          onClose={() => setLibOpen(false)}
+          onSwitch={switchFromLibrary}
+          onClose={closeLibrary}
           onCloseReader={onClose}
           theme={readerPrefs.theme}
         />
@@ -982,19 +1004,7 @@ export function PdfViewer({
                 onZoomAt={zoomAtClient}
                 onEditorOpenChange={onEditorOpenChange}
               >
-                {pagesToShow.map((n) => (
-                  <PageSlot
-                    key={n}
-                    pageNumber={n}
-                    primary={primary}
-                    blank={blank}
-                    ms={msDoc}
-                    renderWidth={renderWidth}
-                    ratio={ratio}
-                    mode={mode}
-                    engine={ink.engine}
-                  />
-                ))}
+                {pageSlots}
               </AnnotationSurface>
             </div>
           )}
@@ -1042,11 +1052,8 @@ export function PdfViewer({
       <ReaderSidebar
         open={libOpen}
         paper={paper}
-        onSwitch={(p) => {
-          setLibOpen(false)
-          onSwitchPaper(p)
-        }}
-        onClose={() => setLibOpen(false)}
+        onSwitch={switchFromLibrary}
+        onClose={closeLibrary}
         onCloseReader={onClose}
         theme={readerPrefs.theme}
       />
