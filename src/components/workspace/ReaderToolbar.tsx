@@ -275,7 +275,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
     const syncTheme = () => {
       setDockTheme(reader.getAttribute('data-rtheme') || 'dark')
       const computed = window.getComputedStyle(reader)
-      const names = ['--r-chrome', '--r-border-hi', '--r-panel-hi', '--r-text', '--r-muted', '--r-faint', '--r-accent', '--r-accent-ink', '--r-border']
+      const names = ['--r-chrome', '--r-chrome-2', '--r-panel', '--r-panel-hi', '--r-border-hi', '--r-text', '--r-muted', '--r-faint', '--r-accent', '--r-accent-ink', '--r-border']
       const next: React.CSSProperties = {}
       for (const name of names) (next as Record<string, string>)[name] = computed.getPropertyValue(name).trim()
       setDockThemeStyle(next)
