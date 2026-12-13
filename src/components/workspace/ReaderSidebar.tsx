@@ -185,9 +185,9 @@ export const ReaderSidebar = memo(function ReaderSidebar({
                 <Folder size={19} strokeWidth={1.7} />
               </div>
               <div className="lc-heading">
-                <p className="lc-eyebrow">PHYSICS · PAST PAPERS</p>
+                <p className="lc-eyebrow">PHYSICS / EXAM ARCHIVE</p>
                 <h2 className="lc-title">Library</h2>
-                <p className="lc-subtitle">{TOTAL_PAPERS} solved papers</p>
+                <p className="lc-subtitle">{TOTAL_PAPERS} papers across {UNIT_ENTRIES.length} units</p>
               </div>
               <button
                 type="button"
@@ -214,7 +214,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
                       else onSwitch(firstMatch)
                     }
                   }}
-                  placeholder="Search papers, sessions or codes"
+                  placeholder="Find a paper, session or code"
                   aria-label="Search papers"
                   enterKeyHint="search"
                   autoComplete="off"
