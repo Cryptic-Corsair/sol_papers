@@ -643,9 +643,9 @@ export const ReaderToolbar = memo(function ReaderToolbar({
   }
 
   return (
-    <div ref={toolbarRootRef} className="relative z-40 shrink-0 bg-[var(--r-chrome-2)]">
+    <div ref={toolbarRootRef} className="r-control-deck relative z-40 shrink-0 bg-[var(--r-chrome-2)]">
       {/* ================================================ row 2 — permanent */}
-      <div className="rail-scroll flex h-[60px] w-full min-w-0 items-center gap-3 overflow-x-auto border-b border-[var(--r-border)] px-4 sm:h-[64px] sm:gap-5 sm:px-7">
+      <div className="r-control-rail rail-scroll flex h-[60px] w-full min-w-0 items-center gap-3 overflow-x-auto border-b border-[var(--r-border)] px-4 sm:h-[64px] sm:gap-5 sm:px-7">
         <p
           className="min-w-0 max-w-[34vw] shrink truncate font-mono text-[11px] font-medium tracking-[0.035em] text-[var(--r-muted)] sm:max-w-[260px] sm:text-[12px]"
           title={paperLabel}
@@ -722,7 +722,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
           ref={dockRef}
           data-orientation={dockLayout.orientation}
           data-docked-top={dockLayout.dockedTop ? 'true' : 'false'}
-          className={`fixed z-[110] flex items-center border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_10px_30px_rgba(0,0,0,0.2)] transition-[border-radius,width,height] duration-200 ${
+          className={`r-annotation-dock fixed z-[110] flex items-center border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_10px_30px_rgba(0,0,0,0.2)] transition-[border-radius,width,height] duration-200 ${
             dockLayout.orientation === 'vertical'
               ? 'max-h-[78dvh] w-[64px] flex-col rounded-[22px] p-1'
               : stripDocked
