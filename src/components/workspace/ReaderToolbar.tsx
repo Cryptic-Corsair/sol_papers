@@ -244,6 +244,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
   const toolbarRootRef = useRef<HTMLDivElement>(null)
   const [portalRoot, setPortalRoot] = useState<Element | null>(null)
   const [dockThemeStyle, setDockThemeStyle] = useState<React.CSSProperties>({})
+  const [dockTheme, setDockTheme] = useState<string>('dark')
   const stripRef = useRef<HTMLDivElement>(null)
   const [drawerAnchor, setDrawerAnchor] = useState({ left: 8, top: 156 })
   // The split-view strip's live rectangle — the dock parks inside it. Kept
@@ -272,6 +273,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
     const reader = toolbarRootRef.current?.closest('.paper-reader')
     if (!reader) return
     const syncTheme = () => {
+      setDockTheme(reader.getAttribute('data-rtheme') || 'dark')
       const computed = window.getComputedStyle(reader)
       const names = ['--r-chrome', '--r-border-hi', '--r-panel-hi', '--r-text', '--r-muted', '--r-faint', '--r-accent', '--r-accent-ink', '--r-border']
       const next: React.CSSProperties = {}
@@ -720,6 +722,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
       {annotating && portalRoot && createPortal((
         <div
           ref={dockRef}
+          data-rtheme={dockTheme}
           data-orientation={dockLayout.orientation}
           data-docked-top={dockLayout.dockedTop ? 'true' : 'false'}
           className={`r-annotation-dock fixed z-[110] flex items-center border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_10px_30px_rgba(0,0,0,0.2)] transition-[border-radius,width,height] duration-200 ${
@@ -976,7 +979,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
 
       {/* ======================================================== drawers */}
       {drawer === 'pen' && (
-        <Drawer width={DRAWER_WIDTH.pen} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Pens" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.pen} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} themeName={dockTheme} portalRoot={portalRoot} title="Pens" onClose={() => setDrawer(null)}>
           <div className="mb-3 flex items-center gap-1 rounded-lg border border-[var(--r-border)] p-0.5">
             {([1, 2] as const).map((n) => (
               <button
@@ -1019,7 +1022,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'eraser' && (
-        <Drawer width={DRAWER_WIDTH.eraser} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Eraser" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.eraser} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} themeName={dockTheme} portalRoot={portalRoot} title="Eraser" onClose={() => setDrawer(null)}>
           <div className="flex flex-col gap-1.5">
             <button
               type="button"
@@ -1056,7 +1059,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'clear' && (
-        <Drawer width={DRAWER_WIDTH.clear} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Clear annotations" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.clear} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} themeName={dockTheme} portalRoot={portalRoot} title="Clear annotations" onClose={() => setDrawer(null)}>
           <div className="flex flex-col gap-1.5">
             <button
               type="button"
@@ -1098,7 +1101,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'shapes' && (
-        <Drawer width={DRAWER_WIDTH.shapes} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Shapes" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.shapes} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} themeName={dockTheme} portalRoot={portalRoot} title="Shapes" onClose={() => setDrawer(null)}>
           <div className="grid grid-cols-5 gap-1.5">
             {SHAPE_KINDS.map(({ kind, label }) => (
               <button
@@ -1191,7 +1194,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'text' && (
-        <Drawer width={DRAWER_WIDTH.text} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Text box" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.text} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} themeName={dockTheme} portalRoot={portalRoot} title="Text box" onClose={() => setDrawer(null)}>
           <p className="r-sec">Size</p>
           <div className="flex items-center gap-1.5 px-0.5">
             {TEXT_SIZES.map((s, i) => (
@@ -1214,7 +1217,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
         </Drawer>
       )}
       {drawer === 'highlighter' && (
-        <Drawer width={DRAWER_WIDTH.highlighter} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} portalRoot={portalRoot} title="Highlighter" onClose={() => setDrawer(null)}>
+        <Drawer width={DRAWER_WIDTH.highlighter} left={drawerAnchor.left} top={drawerAnchor.top} themeStyle={dockThemeStyle} themeName={dockTheme} portalRoot={portalRoot} title="Highlighter" onClose={() => setDrawer(null)}>
           <ColorRow
             colors={HL_COLORS}
             active={prefs.hlColor}
@@ -1331,6 +1334,7 @@ function Drawer({
   title,
   onClose,
   themeStyle,
+  themeName,
   portalRoot,
   children,
 }: {
@@ -1342,6 +1346,7 @@ function Drawer({
   /** The synced --r-* theme variables: portaled to <body>, the drawer leaves
    *  the .paper-reader scope that defines them. */
   themeStyle: React.CSSProperties
+  themeName: string
   portalRoot: Element | null
   children: React.ReactNode
 }) {
@@ -1374,6 +1379,7 @@ function Drawer({
   const drawerEl = (
     <div
       className="r-tool-drawer"
+      data-rtheme={themeName}
       style={{ ...themeStyle, width: Math.min(width, window.innerWidth - 24), left, top }}
       role="dialog"
       aria-label={`${title} settings`}
