@@ -11,7 +11,7 @@
  *   the browser and comes back the full screen is re-acquired — best
  *   effort, on the first gesture. Exiting is deliberate: the full-screen
  *   button, F, or Esc (desktop);
- * - the reader theme (dark by default — the paper stays white in both
+ * - the reader theme (Strata by default — the paper stays white in both
  *   themes — with light and system-follow options, persisted);
  * - the Annotate gate (tools appear only when asked).
  *
@@ -75,7 +75,7 @@ function ReaderShell({
   const [annotating, setAnnotating] = useState(false)
   const [prefs, setPrefsState] = useState<ReaderPrefs>(() =>
     typeof window === 'undefined'
-      ? { theme: 'dark', pageDisplay: 'continuous', zoomIndex: 1, zoomGestures: false }
+      ? { theme: 'strata', pageDisplay: 'continuous', zoomIndex: 1, zoomGestures: false }
       : loadReaderPrefs(),
   )
   const shellRef = useRef<HTMLDivElement>(null)
