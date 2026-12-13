@@ -2829,3 +2829,274 @@
     animation:none !important;
   }
 }
+
+
+/* --------------------------------------------------------------------------
+   Dual-pane annotation rail — compact instrument tray.
+   The primary cluster stays pinned; supporting tools glide underneath it.
+   -------------------------------------------------------------------------- */
+.r-dock-tools {
+  scroll-behavior: smooth;
+  scroll-padding-inline: 6px;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.r-dock-tools::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.r-annotation-dock[data-split-docked='true'] {
+  height: 48px !important;
+  min-height: 48px;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 14px;
+  border-color: color-mix(in srgb, var(--r-border-hi) 88%, transparent);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--r-chrome) 96%, white 4%),
+    var(--r-chrome));
+  box-shadow:
+    0 7px 20px rgba(18, 22, 27, .12),
+    0 1px 3px rgba(18, 22, 27, .06),
+    inset 0 1px rgba(255, 255, 255, .15);
+}
+.r-annotation-dock[data-split-docked='true'] .r-dock-grip {
+  width: 25px;
+  min-width: 25px;
+  height: 34px;
+  flex-basis: 25px;
+  border-radius: 9px;
+}
+.r-annotation-dock[data-split-docked='true'] .r-dock-tools {
+  gap: 5px;
+  padding: 0 2px;
+  min-height: 0;
+}
+.r-annotation-dock[data-split-docked='true'] .r-dock-group {
+  gap: 1px;
+  padding: 2px;
+  border-radius: 10px;
+}
+.r-annotation-dock[data-split-docked='true'] .r-dock-group--primary {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  flex: 0 0 auto;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--r-chrome-2) 94%, var(--r-panel) 6%),
+    var(--r-chrome-2));
+  box-shadow: 8px 0 12px -11px color-mix(in srgb, var(--r-text) 55%, transparent);
+}
+.r-annotation-dock[data-split-docked='true'] .r-toolbtn {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+.r-annotation-dock[data-split-docked='true'] .r-toolbtn svg {
+  width: 17px;
+  height: 17px;
+}
+.r-annotation-dock[data-split-docked='true'] .r-toolbtn [data-tool-dot] {
+  right: 5px;
+  bottom: 5px;
+  width: 7px;
+  height: 7px;
+}
+.r-annotation-dock[data-split-docked='true'] .r-dock-status {
+  position: sticky;
+  right: 0;
+  z-index: 3;
+  gap: 0;
+  padding: 0 6px;
+  background: var(--r-chrome);
+  border-radius: 0 9px 9px 0;
+}
+.r-annotation-dock[data-split-docked='true'] .r-dock-status__label {
+  display: none;
+}
+.r-annotation-dock[data-split-docked='true'] .r-dock-status__dot {
+  width: 6px;
+  height: 6px;
+  flex-basis: 6px;
+}
+.r-annotation-dock[data-split-docked='true'] .r-dock-more {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.r-annotation-dock[data-split-docked='true'] .r-dock-more svg {
+  width: 17px;
+  height: 17px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .r-dock-tools { scroll-behavior: auto; }
+}
+
+/* --------------------------------------------------------------------------
+   Library iconography — one quiet visual language for unit, year and paper.
+   Folder means unit; the year remains typographic; the file glyph marks paper.
+   -------------------------------------------------------------------------- */
+.r-library-cloud .lc-brandmark {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--lc-line) 90%, transparent);
+  border-radius: 12px;
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--lc-panel-hi) 82%, var(--lc-accent) 18%),
+    color-mix(in srgb, var(--lc-surface) 92%, transparent));
+  box-shadow: inset 0 1px rgba(255,255,255,.09), 0 1px 2px rgba(0,0,0,.04);
+  color: var(--lc-muted);
+}
+.r-library-cloud .lc-brandmark svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.65;
+}
+.r-library-cloud .lc-unit-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--lc-line) 90%, transparent);
+  border-radius: 11px;
+  background: linear-gradient(150deg,
+    color-mix(in srgb, var(--lc-panel-hi) 82%, var(--lc-accent) 18%),
+    color-mix(in srgb, var(--lc-panel) 92%, transparent));
+  color: var(--lc-muted);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+.r-library-cloud .lc-unit-icon[data-open='true'] {
+  border-color: color-mix(in srgb, var(--lc-accent) 34%, var(--lc-line));
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--lc-accent) 16%, var(--lc-panel-hi)),
+    color-mix(in srgb, var(--lc-panel) 92%, transparent));
+  color: var(--lc-accent);
+}
+.r-library-cloud .lc-unit-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.65;
+}
+.r-library-cloud .lc-year-mark {
+  display: grid;
+  width: 38px;
+  min-width: 38px;
+  height: 31px;
+  place-items: center;
+  border: 1px solid var(--lc-line);
+  border-radius: 8px;
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--lc-panel-hi) 88%, var(--lc-accent) 12%),
+    color-mix(in srgb, var(--lc-surface) 88%, transparent));
+  color: var(--lc-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .025em;
+  line-height: 1;
+  box-shadow: inset 0 1px rgba(255,255,255,.07);
+}
+.r-library-cloud .lc-year-card[data-open='true'] .lc-year-mark {
+  border-color: color-mix(in srgb, var(--lc-accent) 28%, var(--lc-line));
+  color: var(--lc-accent);
+}
+.r-library-cloud .lc-paper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 5px 8px;
+}
+.r-library-cloud .lc-paper-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 53px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lc-panel) 24%, transparent);
+  color: var(--lc-ink);
+  text-align: left;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+.r-library-cloud .lc-paper-row:hover {
+  background: color-mix(in srgb, var(--lc-panel-hi) 68%, transparent);
+  border-color: var(--lc-line);
+}
+.r-library-cloud .lc-paper-row:active {
+  transform: translateY(1px);
+}
+.r-library-cloud .lc-paper-row[data-active='true'] {
+  border-color: color-mix(in srgb, var(--lc-accent) 34%, var(--lc-line));
+  background: color-mix(in srgb, var(--lc-accent) 9%, var(--lc-panel));
+  box-shadow: inset 2px 0 var(--lc-accent);
+}
+.r-library-cloud .lc-paper-glyph {
+  display: grid;
+  width: 26px;
+  height: 29px;
+  place-items: center;
+  border: 1px solid var(--lc-line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--lc-panel-hi) 62%, transparent);
+  color: var(--lc-faint);
+}
+.r-library-cloud .lc-paper-glyph svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.7;
+}
+.r-library-cloud .lc-paper-row[data-active='true'] .lc-paper-glyph {
+  border-color: color-mix(in srgb, var(--lc-accent) 30%, var(--lc-line));
+  background: color-mix(in srgb, var(--lc-accent) 12%, var(--lc-panel-hi));
+  color: var(--lc-accent);
+}
+.r-library-cloud .lc-paper-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.r-library-cloud .lc-paper-session {
+  overflow: hidden;
+  color: var(--lc-ink);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.r-library-cloud .lc-paper-meta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+  color: var(--lc-muted);
+  font-size: 9px;
+  font-weight: 520;
+  letter-spacing: .015em;
+  line-height: 1.35;
+}
+.r-library-cloud .lc-paper-active {
+  padding: 4px 6px;
+  border: 1px solid color-mix(in srgb, var(--lc-accent) 28%, var(--lc-line));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--lc-accent) 13%, transparent);
+  color: var(--lc-accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  line-height: 1;
+}
