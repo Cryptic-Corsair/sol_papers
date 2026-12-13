@@ -1084,7 +1084,7 @@ export const AnnotationSurface = memo(function AnnotationSurface({
       </div>
     </InkRegistryContext.Provider>
   )
-}
+})
 
 function TextEditorPortal({ pageEl, children }: { pageEl: HTMLElement; children: ReactNode }) {
   // The portal lives inside the page slot, so the editor scrolls (and until
@@ -1109,4 +1109,4 @@ function unionBBox(strokes: Stroke[]): [number, number, number, number] {
     y1 = Math.max(y1, s.bbox[3])
   }
   return [x0, y0, x1, y1]
-})
+}
