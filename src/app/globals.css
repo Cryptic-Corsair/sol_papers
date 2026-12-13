@@ -2284,3 +2284,36 @@
   background:linear-gradient(155deg,#fbfcfc,#f0f2f4);
   box-shadow:0 20px 58px rgba(31,39,47,.16),inset 0 1px rgba(255,255,255,.98);
 }
+
+/* Body-level settings and drawing drawers carry their own theme identifier. */
+.r-tool-drawer[data-rtheme='strata'] .r-theme-option {
+  border-color:rgba(44,52,60,.105);
+  background:linear-gradient(180deg,#fafbfc,#eff1f3);
+  color:#626d77;
+}
+.r-tool-drawer[data-rtheme='strata'] .r-theme-option[data-active='true'] {
+  border-color:rgba(56,65,74,.25);
+  background:#e7eaed;
+  color:#2e363d;
+  box-shadow:inset 0 1px rgba(255,255,255,.95);
+}
+.r-tool-drawer[data-rtheme='strata'] .r-theme-swatch {
+  border-color:rgba(45,53,61,.13);
+  box-shadow:0 1px 2px rgba(35,43,51,.04);
+}
+.r-annotation-dock[data-rtheme='strata'] .r-toolbtn {
+  color:#606a74;
+  border-color:transparent;
+}
+.r-annotation-dock[data-rtheme='strata'] .r-toolbtn:hover {
+  background:#e8ebee;
+  color:#293139;
+}
+.r-annotation-dock[data-rtheme='strata'] .r-toolbtn[data-active='true'] {
+  background:linear-gradient(180deg,#e1e5e8,#d6dce0);
+  color:#293139;
+  box-shadow:inset 0 1px rgba(255,255,255,.92),0 1px 3px rgba(35,43,51,.055);
+}
+.r-annotation-dock[data-rtheme='strata'] .r-toolbtn [data-tool-dot] {
+  box-shadow:inset 0 0 0 1px rgba(35,43,51,.14);
+}
