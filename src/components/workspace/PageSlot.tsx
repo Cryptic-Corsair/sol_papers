@@ -19,7 +19,7 @@
  * (the side-by-side reference pane) simply renders without ink.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import type { InkEngine } from '@/lib/annotate/engine'
@@ -157,7 +157,7 @@ interface SlotProps {
  * shifts while canvases stream in; the question-paper sheets render inside
  * the same slot, one atop the other.
  */
-export const PageSlot = function PageSlot({ pageNumber, primary, blank, ms, renderWidth, ratio, mode, engine }: SlotProps) {
+export const PageSlot = memo(function PageSlot({ pageNumber, primary, blank, ms, renderWidth, ratio, mode, engine }: SlotProps) {
   const outerRef = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
 
@@ -243,4 +243,4 @@ export const PageSlot = function PageSlot({ pageNumber, primary, blank, ms, rend
       )}
     </div>
   )
-}
+})
