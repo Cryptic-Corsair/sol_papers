@@ -75,6 +75,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   const [portalRoot, setPortalRoot] = useState<Element | null>(null)
   const [themeVars, setThemeVars] = useState<CSSProperties>({})
+  const [themeName, setThemeName] = useState<ReaderPrefs['theme']>('dark')
 
   // Portal target follows full screen: in fullscreen the dock portals into
   // the fullscreen element, so every other floating surface must too.
@@ -92,6 +93,8 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
     if (!reader) return
     const sync = () => {
       const computed = window.getComputedStyle(reader)
+      const selectedTheme = reader.getAttribute('data-rtheme') as ReaderPrefs['theme'] | null
+      if (selectedTheme) setThemeName(selectedTheme)
       const next: CSSProperties = {}
       for (const name of THEME_VARS) (next as Record<string, string>)[name] = computed.getPropertyValue(name).trim()
       setThemeVars(next)
@@ -169,10 +172,10 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
   }, [panel, anchorRef])
 
   if (panel === 'shortcuts') {
-    return <ShortcutsDialog onClose={() => setPanel('drawer')} themeStyle={themeVars} portalRoot={portalRoot} />
+    return <ShortcutsDialog onClose={() => setPanel('drawer')} themeStyle={themeVars} themeName={themeName} portalRoot={portalRoot} />
   }
   if (panel === 'about') {
-    return <AboutDialog onClose={() => setPanel('drawer')} themeStyle={themeVars} portalRoot={portalRoot} />
+    return <AboutDialog onClose={() => setPanel('drawer')} themeStyle={themeVars} themeName={themeName} portalRoot={portalRoot} />
   }
   if (panel !== 'drawer') return null
 
@@ -184,6 +187,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
     <div
       ref={panelRef}
       className="r-tool-drawer"
+      data-rtheme={themeName}
       style={{ ...themeVars, width: Math.min(352, window.innerWidth - 24), ...(position ? { top: position.top, left: position.left } : {}) }}
       role="dialog"
       aria-label="Reader settings"
@@ -404,6 +408,7 @@ function DialogShell({
   title,
   onClose,
   themeStyle,
+  themeName,
   portalRoot,
   children,
 }: {
@@ -411,6 +416,7 @@ function DialogShell({
   title: string
   onClose: () => void
   themeStyle: CSSProperties
+  themeName: ReaderPrefs['theme']
   portalRoot: Element | null
   children: React.ReactNode
 }) {
@@ -422,7 +428,8 @@ function DialogShell({
       onClick={onClose}
     >
       <div
-        className="w-[min(92vw,460px)] rounded-2xl border border-[var(--r-border)] bg-[var(--r-panel)] p-5 text-[var(--r-text)] shadow-2xl"
+        className="r-dialog-card w-[min(92vw,460px)] rounded-2xl border border-[var(--r-border)] bg-[var(--r-panel)] p-5 text-[var(--r-text)] shadow-2xl"
+        data-rtheme={themeName}
         style={themeStyle}
         onClick={(e) => e.stopPropagation()}
       >
@@ -443,9 +450,9 @@ function DialogShell({
   return portalRoot ? createPortal(dialog, portalRoot) : null
 }
 
-function ShortcutsDialog({ onClose, themeStyle, portalRoot }: { onClose: () => void; themeStyle: CSSProperties; portalRoot: Element | null }) {
+function ShortcutsDialog({ onClose, themeStyle, themeName, portalRoot }: { onClose: () => void; themeStyle: CSSProperties; themeName: ReaderPrefs['theme']; portalRoot: Element | null }) {
   return (
-    <DialogShell label="Keyboard shortcuts" title="Keyboard shortcuts" onClose={onClose} themeStyle={themeStyle} portalRoot={portalRoot}>
+    <DialogShell label="Keyboard shortcuts" title="Keyboard shortcuts" onClose={onClose} themeStyle={themeStyle} themeName={themeName} portalRoot={portalRoot}>
       <div className="mt-3 max-h-[56dvh] overflow-y-auto pr-1 scroll-thin">
         {SHORTCUTS.map(([keys, what]) => (
           <div key={keys} className="flex items-center justify-between gap-4 py-1.5 text-[13px]">
@@ -460,7 +467,7 @@ function ShortcutsDialog({ onClose, themeStyle, portalRoot }: { onClose: () => v
   )
 }
 
-function AboutDialog({ onClose, themeStyle, portalRoot }: { onClose: () => void; themeStyle: CSSProperties; portalRoot: Element | null }) {
+function AboutDialog({ onClose, themeStyle, themeName, portalRoot }: { onClose: () => void; themeStyle: CSSProperties; themeName: ReaderPrefs['theme']; portalRoot: Element | null }) {
   return (
     <DialogShell label="About the reader" title="About this reader" onClose={onClose} themeStyle={themeStyle} portalRoot={portalRoot}>
       <div className="mt-3 space-y-2.5 text-[13px] leading-relaxed text-[var(--r-muted)]">
