@@ -74,7 +74,7 @@ export const ReaderSidebar = memo(function ReaderSidebar({
   onSwitch: (paper: Paper) => void
   onClose: () => void
   onCloseReader: () => void
-  theme: 'light' | 'dark' | 'system' | 'graphite' | 'midnight' | 'forest' | 'ocean' | 'plum' | 'dune' | 'mono'
+  theme: 'light' | 'dark' | 'system' | 'graphite' | 'midnight' | 'forest' | 'ocean' | 'plum' | 'dune' | 'mono' | 'strata'
 }) {
   const currentUnit = UNIT_BY_HREF.get(paper.href) ?? UNITS[0]?.index ?? '01'
   const currentYear = YEAR_BY_HREF.get(paper.href) ?? 0
