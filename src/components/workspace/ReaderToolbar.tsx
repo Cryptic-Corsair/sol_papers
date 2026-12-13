@@ -725,11 +725,12 @@ export const ReaderToolbar = memo(function ReaderToolbar({
           data-rtheme={dockTheme}
           data-orientation={dockLayout.orientation}
           data-docked-top={dockLayout.dockedTop ? 'true' : 'false'}
+          data-split-docked={stripDocked ? 'true' : 'false'}
           className={`r-annotation-dock fixed z-[110] flex items-center border border-[var(--r-border-hi)] bg-[var(--r-chrome)] transition-[border-radius,width,height] duration-200 ${
             dockLayout.orientation === 'vertical'
               ? 'max-h-[78dvh] w-[64px] flex-col rounded-[19px] p-1.5'
               : stripDocked
-                ? 'h-[58px] flex-row rounded-[16px] px-2 py-1.5'
+                ? 'h-[48px] flex-row rounded-[14px] px-1.5 py-1'
                 : dockLayout.dockedTop
                   ? 'h-[58px] w-screen flex-row rounded-b-[16px] border-x-0 border-t-0 px-3 py-1.5'
                   : 'h-[58px] w-[min(560px,calc(100vw-24px))] flex-row rounded-[18px] px-2 py-1.5'
@@ -739,7 +740,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
             ...(stripDocked && stripRect
               ? {
                   // Parked in the split strip: fitted inside it, never past it.
-                  left: Math.max(8, stripRect.left + 8),
+                  left: Math.max(6, stripRect.left + 6),
                   top: stripRect.top + 2,
                   width: Math.min(560, Math.max(0, stripRect.width - 16)),
                 }
@@ -862,9 +863,8 @@ export const ReaderToolbar = memo(function ReaderToolbar({
                   }}
                   title="Shapes — lines, arrows and geometry"
                   label="Shapes"
-                  chevron
                 >
-                  <ShapeGlyph kind={prefs.shape} size={17} />
+                  <Shapes size={18} aria-hidden="true" />
                 </ToolButton>
                 <ToolButton
                   orientation={dockLayout.orientation}
@@ -1425,7 +1425,6 @@ function ToolButton({
   title,
   label,
   children,
-  chevron = false,
   activeOverride,
   anchor,
   orientation = 'horizontal',
@@ -1437,7 +1436,6 @@ function ToolButton({
   title: string
   label: string
   children: React.ReactNode
-  chevron?: boolean
   activeOverride?: boolean
   anchor?: string
   orientation?: DockOrientation
@@ -1458,11 +1456,6 @@ function ToolButton({
       data-orientation={orientation}
     >
       {children}
-      {chevron && (
-        <span className="r-toolbtn__chevron absolute -bottom-0.5 -right-0.5 grid h-[14px] w-[14px] place-items-center rounded-full bg-[var(--r-chrome)] text-[var(--r-muted)] shadow-[0_0_0_1px_var(--r-border-hi)]" aria-hidden="true">
-          <ChevronUp size={9} />
-        </span>
-      )}
     </button>
   )
 }
