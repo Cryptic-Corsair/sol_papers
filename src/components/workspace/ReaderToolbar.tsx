@@ -244,7 +244,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
   const toolbarRootRef = useRef<HTMLDivElement>(null)
   const [portalRoot, setPortalRoot] = useState<Element | null>(null)
   const [dockThemeStyle, setDockThemeStyle] = useState<React.CSSProperties>({})
-  const [dockTheme, setDockTheme] = useState<string>('dark')
+  const [dockTheme, setDockTheme] = useState<string>('strata')
   const stripRef = useRef<HTMLDivElement>(null)
   const [drawerAnchor, setDrawerAnchor] = useState({ left: 8, top: 156 })
   // The split-view strip's live rectangle — the dock parks inside it. Kept
