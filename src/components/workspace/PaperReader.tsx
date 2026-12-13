@@ -11,8 +11,8 @@
  *   the browser and comes back the full screen is re-acquired — best
  *   effort, on the first gesture. Exiting is deliberate: the full-screen
  *   button, F, or Esc (desktop);
- * - the reader theme (Strata by default — the paper stays white in both
- *   themes — with light and system-follow options, persisted);
+ * - the reader theme (Strata by default, with Dune, Plum and Nocturne
+ *   alternatives; the paper itself always stays white);
  * - the Annotate gate (tools appear only when asked).
  *
  * All chrome lives in PdfViewer: the two permanent rows (row 1 document
@@ -26,7 +26,7 @@
  * annotate first).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Paper } from '@/lib/papers'
 import {
@@ -97,13 +97,7 @@ function ReaderShell({
     })
   }, [])
 
-  // 'system' resolves through the OS preference (and follows it live).
-  const systemDark = useMemo(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return true
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-  }, [])
-  const rtheme =
-    prefs.theme === 'system' ? (systemDark ? 'dark' : 'light') : prefs.theme
+  const rtheme = prefs.theme
 
   const pushGuard = useCallback(() => {
     if (guardPushedRef.current || typeof window.history === 'undefined') return
