@@ -26,7 +26,7 @@ import type { InkEngine } from '@/lib/annotate/engine'
 import type { ViewerMode } from './PdfViewer'
 import { InkLayer } from './annotate/InkLayer'
 
-const RENDER_MARGIN = '1400px 0px'
+const RENDER_MARGIN = '1050px 0px'
 
 export interface DocEntry {
   doc: PDFDocumentProxy
