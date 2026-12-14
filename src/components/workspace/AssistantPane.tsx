@@ -82,6 +82,7 @@ interface IndigoLocalMessage {
 interface IndigoLocalRuntime {
   initialize: (onProgress: (message: string) => void) => Promise<void>
   generate: (messages: IndigoLocalMessage[]) => Promise<string>
+  unload: () => Promise<void>
 }
 
 declare global {
@@ -115,6 +116,14 @@ function loadIndigoLocalRuntime(): Promise<IndigoLocalRuntime> {
     })
   }
   return indigoLocalRuntimePromise
+}
+
+function unloadIndigoLocalRuntime(): void {
+  const runtime = window.__indigoLocalRuntime
+  if (!runtime) return
+  void runtime.unload().catch((error: unknown) => {
+    console.warn('[Indigo] Could not fully unload the on-device model', error)
+  })
 }
 
 function loadWidth(): number {
@@ -288,6 +297,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     localRunRef.current += 1
     setLocalBusy(false)
     setLocalStatus(null)
+    unloadIndigoLocalRuntime()
     cancelAnimationFrame(rafRef.current)
     rafRef.current = 0
     streamRef.current = null
@@ -384,6 +394,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     localRunRef.current += 1
     setLocalBusy(false)
     setLocalStatus(null)
+    unloadIndigoLocalRuntime()
     rafRef.current = 0
     streamRef.current = null
     pendingBaseRef.current = null
@@ -394,6 +405,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   useEffect(
     () => () => {
       localRunRef.current += 1
+      unloadIndigoLocalRuntime()
       cancelAnimationFrame(rafRef.current)
       abortRef.current?.abort()
     },
@@ -523,8 +535,15 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
 
         setLocalStatus('Loading the on-device model…')
         const runtime = await loadIndigoLocalRuntime()
-        await runtime.initialize((message) => setLocalStatus(message || 'Downloading model files…'))
+        // The pane may have closed while its runtime script was loading.
         if (localRunRef.current !== runId) return
+
+        await runtime.initialize((message) => setLocalStatus(message || 'Downloading model files…'))
+        if (localRunRef.current !== runId) {
+          // Covers the race where the pane closes during model initialisation.
+          await runtime.unload()
+          return
+        }
 
         setLocalStatus('Generating on this device…')
         const recentMessages: IndigoLocalMessage[] = base.slice(-4).map((turn) => ({
@@ -791,7 +810,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                 disabled={localBusy}
                 className="r-ibtn !h-7 shrink-0 !px-2 text-[10px]"
                 aria-label="Try the on-device model"
-                title="Requires WebGPU and about 1.4 GB of available GPU memory; first use downloads model files"
+                title="Requires WebGPU and about 1.4 GB of available GPU memory. The model unloads when Indigo closes; downloaded files stay cached."
               >
                 On-device
               </button>
