@@ -163,6 +163,10 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
       antsRafRef.current = requestAnimationFrame(tick)
     }
     const update = () => {
+      if (!near || renderWidth <= 0) {
+        stop()
+        return
+      }
       if (hasPageSelection()) {
         if (!antsRafRef.current) {
           antsLastRef.current = performance.now()
@@ -178,7 +182,7 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
       unsubscribe()
       stop()
     }
-  }, [engine])
+  }, [engine, near, renderWidth])
 
   // Set up / tear down canvases when nearness or geometry changes.
   useEffect(() => {
