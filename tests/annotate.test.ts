@@ -13,6 +13,7 @@ import {
   distToSegmentSq,
   lassoSelect,
   pathLength,
+  simplifyPath,
   pointInBBox,
   pointInPolygon,
   strokeBBox,
@@ -104,6 +105,41 @@ describe('geometry', () => {
     expect(picked.map((s) => s.id).sort()).toEqual([crossing.id, inside.id].sort())
     // Degenerate paths select nothing.
     expect(lassoSelect([inside], [[0.2, 0.2], [0.3, 0.3]])).toEqual([])
+  })
+
+  test('lasso catches a stroke segment crossing the loop with no sample inside', () => {
+    const crossing = mkStroke(1, [[0.05, 0.35], [0.95, 0.35]])
+    const outside = mkStroke(1, [[0.05, 0.8], [0.95, 0.8]])
+    const loop = [[0.3, 0.2], [0.7, 0.2], [0.7, 0.5], [0.3, 0.5]]
+    expect(lassoSelect([crossing, outside], loop).map((s) => s.id)).toEqual([crossing.id])
+  })
+
+  test('lasso selects text when its box overlaps with no corner inside', () => {
+    const text = sanitizeStroke(
+      { tool: 'text', text: 'a fairly long note', pts: [[0.2, 0.2]], fontSize: 0.03 },
+      1,
+    )!
+    const loop = [[0.42, 0.25], [0.48, 0.25], [0.48, 0.28], [0.42, 0.28]]
+    expect(lassoSelect([text], loop).map((s) => s.id)).toEqual([text.id])
+  })
+
+  test('filled shapes can be selected from their filled area', () => {
+    const filled = mkShape(1, 'rect', [0.2, 0.2], [0.8, 0.8])
+    filled.fill = true
+    const interiorLoop = [[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6]]
+    expect(lassoSelect([filled], interiorLoop).map((s) => s.id)).toEqual([filled.id])
+    filled.fill = false
+    expect(lassoSelect([filled], interiorLoop)).toEqual([])
+  })
+
+  test('simplifyPath keeps endpoints and meaningful bends', () => {
+    const simplified = simplifyPath(
+      [[0, 0], [0.01, 0.001], [0.02, 0], [0.5, 0.5], [0.51, 0.5], [1, 0]],
+      0.01,
+    )
+    expect(simplified[0]).toEqual([0, 0])
+    expect(simplified[simplified.length - 1]).toEqual([1, 0])
+    expect(simplified.some((p) => p[0] === 0.5 && p[1] === 0.5)).toBe(true)
   })
 
   test('path length', () => {
