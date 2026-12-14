@@ -270,7 +270,7 @@ export class InkEngine {
     this.clipboard = selected.map((s) => ({
       ...s,
       pts: s.pts.map((p) => [...p]),
-      bbox: [s.bbox[0], s.bbox[1], s.bbox[2], s.bbox[3]],
+      bbox: [s.bbox[0], s.bbox[1], s.bbox[2], s.bbox[3]] as Stroke['bbox'],
     }))
     this.pasteCount = 0
     this.emit(false)
