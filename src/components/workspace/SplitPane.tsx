@@ -84,10 +84,14 @@ export function SplitPane({
   useEffect(() => {
     const host = scrollRef.current
     if (!host) return
+    let lastWidth = Number.NaN
     const measure = () => {
       const cs = window.getComputedStyle(host)
       const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)
-      setWidth(Math.max(0, host.clientWidth - padX))
+      const nextWidth = Math.max(0, host.clientWidth - padX)
+      if (Math.abs(nextWidth - lastWidth) < 0.5) return
+      lastWidth = nextWidth
+      setWidth(nextWidth)
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -135,21 +139,33 @@ export function SplitPane({
   // time it opens.
   useEffect(() => {
     const host = scrollRef.current
-    if (!host) return
+    if (!host || numPages <= 0) return
+    // Page slots are stable between scroll events. Cache once per document
+    // and binary-search the page at the reading line instead of querying and
+    // scanning the whole page list on every animation frame.
+    const pages = Array.from(host.querySelectorAll<HTMLElement>('[data-page]'))
     let raf = 0
     const onScroll = () => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
-        const pages = host.querySelectorAll<HTMLElement>('[data-page]')
         const mark = host.scrollTop + host.clientHeight * 0.35
-        let current = 1
-        let frac = 0
-        for (const el of pages) {
-          if (el.offsetTop <= mark) {
-            current = Number(el.dataset.page)
-            frac = el.offsetHeight > 0 ? Math.min(1, Math.max(0, (mark - el.offsetTop) / el.offsetHeight)) : 0
+        let low = 0
+        let high = pages.length - 1
+        let index = 0
+        while (low <= high) {
+          const mid = (low + high) >> 1
+          if (pages[mid].offsetTop <= mark) {
+            index = mid
+            low = mid + 1
+          } else {
+            high = mid - 1
           }
         }
+        const el = pages[index]
+        const current = el ? Number(el.dataset.page) || 1 : 1
+        const top = el?.offsetTop ?? 0
+        const height = el?.offsetHeight ?? 0
+        const frac = height > 0 ? Math.min(1, Math.max(0, (mark - top) / height)) : 0
         livePosRef.current = { page: current, frac }
         onScrollPos(host.scrollTop)
       })
@@ -159,7 +175,7 @@ export function SplitPane({
       host.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(raf)
     }
-  }, [onScrollPos])
+  }, [onScrollPos, view, numPages])
 
   // Restore where the pane was scrolled the last time it was open —
   // once, and only after its pages have real geometry (a scroll set
