@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useSyncExternalStore, useState } from 'react'
 import TopNav from '@/components/workspace/TopNav'
 import HeroCard from '@/components/workspace/HeroCard'
 import UnitCard from '@/components/workspace/UnitCard'
@@ -16,14 +16,31 @@ const THEME_KEY = 'sp-theme'
 const RECENT_KEY = 'sp-recent-papers'
 const RECENT_KEPT = 8
 
-function loadInitialTheme(): ThemeId {
-  if (typeof window === 'undefined') return 'dune'
+function getThemeSnapshot(): ThemeId {
+  if (typeof document === 'undefined') return 'dune'
+  const saved = document.documentElement.dataset.theme
+  return THEMES.some((theme) => theme.id === saved) ? (saved as ThemeId) : 'dune'
+}
+
+function getServerThemeSnapshot(): ThemeId {
+  return 'dune'
+}
+
+const themeListeners = new Set<() => void>()
+
+function subscribeTheme(listener: () => void) {
+  themeListeners.add(listener)
+  return () => themeListeners.delete(listener)
+}
+
+function setHomepageTheme(theme: ThemeId) {
+  document.documentElement.dataset.theme = theme
   try {
-    const saved = window.localStorage.getItem(THEME_KEY)
-    return THEMES.some((t) => t.id === saved) ? (saved as ThemeId) : 'dune'
+    window.localStorage.setItem(THEME_KEY, theme)
   } catch {
-    return 'dune'
+    /* appearance still works for this session */
   }
+  themeListeners.forEach((listener) => listener())
 }
 
 function variantOptions(variants: Variant[]): VariantOption[] {
@@ -58,37 +75,16 @@ function pushRecent(href: string) {
 }
 
 export default function Home() {
-  // Keep the server and hydration render on the same deterministic theme.
-  // The root layout's early script has already applied the stored palette to
-  // <html>, so resolving local storage after hydration does not flash Dune.
-  const [theme, setTheme] = useState<ThemeId>('dune')
-  const [themeReady, setThemeReady] = useState(false)
+  // The server snapshot stays deterministic during hydration; on the first
+  // client render, the layout's pre-paint script has already set <html>'s
+  // data-theme to the stored palette. No post-mount theme state correction
+  // or flash is needed.
+  const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot)
   const [open, setOpen] = useState<Paper | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   // Active variant index, tracked per unit section.
   const [variantIdx, setVariantIdx] = useState<Record<string, number>>({ '01': 0, '02': 0 })
-
-  // Resolve the saved homepage palette after hydration. The matching inline
-  // script in layout.tsx applies it before first paint; this state update
-  // keeps React's server and client markup deterministic.
-  useEffect(() => {
-    const initial = loadInitialTheme()
-    document.documentElement.dataset.theme = initial
-    setTheme(initial)
-    setThemeReady(true)
-  }, [])
-
-  // Persist deliberate theme changes only after the initial palette is read.
-  useEffect(() => {
-    if (!themeReady) return
-    document.documentElement.dataset.theme = theme
-    try {
-      window.localStorage.setItem(THEME_KEY, theme)
-    } catch {
-      /* appearance still works for this session */
-    }
-  }, [theme, themeReady])
 
   // Ctrl/Cmd+K toggles the paper index from anywhere on the page.
   useEffect(() => {
@@ -115,7 +111,7 @@ export default function Home() {
     <div className="flex min-h-dvh flex-col font-sans text-ink">
       <TopNav
         theme={theme}
-        onTheme={setTheme}
+        onTheme={setHomepageTheme}
         onSearch={() => setSearchOpen(true)}
         onAbout={() => setAboutOpen(true)}
         onJump={jumpTo}
