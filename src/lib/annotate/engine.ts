@@ -135,6 +135,9 @@ export class InkEngine {
   private redoStack: Op[] = []
   private batch: Extract<Op, { kind: 'erase' }> | null = null
   private selection = new Set<string>()
+  /** In-memory clipboard for copied annotation marks. */
+  private clipboard: Stroke[] = []
+  private pasteCount = 0
   /**
    * The closed polygon the current selection was lassoed with, in page
    * space. Pure session UI state: it rides on the engine so the per-page
@@ -198,6 +201,11 @@ export class InkEngine {
     return this.redoStack.length > 0
   }
 
+  /** Whether copied annotation marks are ready to paste. */
+  get hasClipboard(): boolean {
+    return this.clipboard.length > 0
+  }
+
   // -------------------------------------------------------------- mutation
 
   private pageList(page: number): Stroke[] {
@@ -248,21 +256,62 @@ export class InkEngine {
   duplicateSelection(): void {
     const strokes = this.selectedStrokes()
     if (strokes.length === 0) return
-    const NUDGE = 0.012
-    const clones: Stroke[] = []
-    for (const s of strokes) {
-      const clone: Stroke = {
-        ...s,
-        id: newStrokeId(),
-        pts: s.pts.map((p) => [p[0] + NUDGE, p[1] + NUDGE, p[2]]),
-        bbox: [s.bbox[0] + NUDGE, s.bbox[1] + NUDGE, s.bbox[2] + NUDGE, s.bbox[3] + NUDGE],
-      }
-      clones.push(clone)
-    }
+    const clones = strokes.map((s) => this.cloneStroke(s, 0.012, 0.012))
     this.addStrokes(clones)
     this.selectionLoop = null
     this.selection = new Set(clones.map((s) => s.id))
     this.emit(false)
+  }
+
+  /** Snapshot the current selection into the reader's in-memory clipboard. */
+  copySelection(): boolean {
+    const selected = this.selectedStrokes()
+    if (selected.length === 0) return false
+    this.clipboard = selected.map((s) => ({
+      ...s,
+      pts: s.pts.map((p) => [...p]),
+      bbox: [s.bbox[0], s.bbox[1], s.bbox[2], s.bbox[3]],
+    }))
+    this.pasteCount = 0
+    this.emit(false)
+    return true
+  }
+
+  /** Cut is a copy followed by one grouped, undoable removal. */
+  cutSelection(): boolean {
+    if (!this.copySelection()) return false
+    this.deleteSelection()
+    return true
+  }
+
+  /** Paste copied marks as one undoable group; repeated pastes step diagonally. */
+  pasteSelection(page?: number): boolean {
+    if (this.clipboard.length === 0) return false
+    const targetPage = page ?? this.selectedStrokes()[0]?.page ?? this.clipboard[0].page
+    this.pasteCount += 1
+    const offset = 0.018 * this.pasteCount
+    const clones = this.clipboard.map((s) => this.cloneStroke(s, offset, offset, targetPage))
+    this.addStrokes(clones)
+    this.selectionLoop = null
+    this.selection = new Set(clones.map((s) => s.id))
+    this.emit(false)
+    return true
+  }
+
+  private cloneStroke(stroke: Stroke, dx: number, dy: number, page = stroke.page): Stroke {
+    const round = (value: number) => Math.round(value * 10000) / 10000
+    return {
+      ...stroke,
+      id: newStrokeId(),
+      page,
+      pts: stroke.pts.map((p) => [round(p[0] + dx), round(p[1] + dy), ...p.slice(2)]),
+      bbox: [
+        round(stroke.bbox[0] + dx),
+        round(stroke.bbox[1] + dy),
+        round(stroke.bbox[2] + dx),
+        round(stroke.bbox[3] + dy),
+      ],
+    }
   }
 
   /** Open a merged undo batch for an eraser sweep (pointerdown → pointerup). */
@@ -531,6 +580,11 @@ export class InkEngine {
     this.emit(false)
   }
 
+  /** Select every annotation on one page (Ctrl/Cmd+A in annotate mode). */
+  selectPage(page: number): void {
+    this.setSelection(this.pageStrokes(page))
+  }
+
   /** Attach (or drop) the lasso polygon for the current selection. */
   setSelectionLoop(loop: number[][] | null) {
     this.selectionLoop = loop
@@ -554,11 +608,34 @@ export class InkEngine {
     this.emit(false)
   }
 
-  deleteSelection() {
-    const strokes = this.selectedStrokes()
-    if (strokes.length === 0) return
+  deleteSelection(): void {
+    const selected = this.selectedStrokes()
+    if (selected.length === 0) return
+
+    // Remove from the end of each page so recorded indexes remain exact.
+    const ordered = [...selected].sort((a, b) => {
+      if (a.page !== b.page) return a.page - b.page
+      return (this.pages.get(b.page)?.indexOf(b) ?? -1) - (this.pages.get(a.page)?.indexOf(a) ?? -1)
+    })
+    const items: Array<{ stroke: Stroke; page: number; index: number }> = []
+    for (const stroke of ordered) {
+      const list = this.pages.get(stroke.page)
+      if (!list) continue
+      const index = list.indexOf(stroke)
+      if (index < 0) continue
+      list.splice(index, 1)
+      if (list.length === 0) this.pages.delete(stroke.page)
+      this.byId.delete(stroke.id)
+      this.selection.delete(stroke.id)
+      items.push({ stroke, page: stroke.page, index })
+    }
+    if (items.length === 0) return
+
     this.selectionLoop = null
-    for (const s of strokes) this.eraseStroke(s)
+    this.undoStack.push({ kind: 'erase', items })
+    if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift()
+    this.redoStack.length = 0
+    this.emit(true)
   }
 
   // ------------------------------------------------------------------- i/o
