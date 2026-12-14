@@ -92,7 +92,10 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
     if (sel.length > 0 && !scene?.ghost) {
       painters.live.paintSelectionTint(sel, w)
     }
-    const loop = engineRef.current.selectionLoopPts()
+    // The engine stores one active lasso loop globally. It belongs only
+    // to the page containing the selected strokes — never paint the same
+    // page-space loop over every nearby page layer.
+    const loop = sel.length > 0 ? engineRef.current.selectionLoopPts() : null
     if (loop && loop.length > 1) {
       painters.live.paintLassoLoop(loop, w, antsPhaseRef.current, {
         dx: scene?.ghost?.dx ?? 0,
