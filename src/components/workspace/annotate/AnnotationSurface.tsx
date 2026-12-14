@@ -879,8 +879,10 @@ export const AnnotationSurface = memo(function AnnotationSurface({
           if (pt) {
             const hit = topHit(session.page, pt.u, pt.v, TAP_HIT_R)
             if (hit) engineRef.current.setSelection([hit])
-            else engineRef.current.clearSelection()
-          } else engineRef.current.clearSelection()
+            else if (!session.additive) engineRef.current.clearSelection()
+          } else if (!session.additive) {
+            engineRef.current.clearSelection()
+          }
         } else {
           const pageWidth = Math.max(1, session.pageEl.getBoundingClientRect().width)
           const path = simplifyPath(session.path, 1.1 / pageWidth)
