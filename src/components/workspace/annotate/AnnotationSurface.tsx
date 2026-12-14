@@ -74,7 +74,7 @@ import {
 } from '@/lib/annotate/geometry'
 import { InkRegistryContext, type InkHandle } from './ink-registry'
 import { TextEditor, type TextEditorState } from './TextEditor'
-import { ClipboardCopy, ClipboardPaste, Copy, Scissors, Trash2, X } from 'lucide-react'
+import { ClipboardCopy, ClipboardPaste, Copy, Scissors, Trash2, X, Palette, Minus, Plus } from 'lucide-react'
 
 const PINCH_UP = 1.2 // distance must grow 20% for one zoom-in step
 const PINCH_DOWN = 1 / PINCH_UP
@@ -231,6 +231,8 @@ export const AnnotationSurface = memo(function AnnotationSurface({
 
   // ---- inline text editor --------------------------------------------------
   const [editor, setEditor] = useState<TextEditorState | null>(null)
+  const [selectionColorsOpen, setSelectionColorsOpen] = useState(false)
+  const [selectionViewportRev, setSelectionViewportRev] = useState(0)
   const editorRef = useRef<TextEditorState | null>(null)
   editorRef.current = editor
   const commitEditorRef = useRef<((commit: boolean) => void) | null>(null)
@@ -1103,6 +1105,34 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     prefs.eraserMode === 'precision' ? ERASER_RADIUS_FINE : ERASER_RADIUS
   const ringSize = Math.max(18, Math.round(eraserRadius * 2 * renderWidth))
 
+  // Reposition the viewport-level selection panel as the paper scrolls,
+  // zooms or changes size. rAF coalescing keeps this off the pointer hot path.
+  useEffect(() => {
+    if (engine.selectedStrokes().length === 0) return
+    let frame = 0
+    const schedule = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        setSelectionViewportRev((value) => value + 1)
+      })
+    }
+    const host = scrollHostRef.current
+    host?.addEventListener('scroll', schedule, { passive: true })
+    document.addEventListener('scroll', schedule, true)
+    window.addEventListener('resize', schedule, { passive: true })
+    window.visualViewport?.addEventListener('resize', schedule, { passive: true })
+    window.visualViewport?.addEventListener('scroll', schedule, { passive: true })
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      host?.removeEventListener('scroll', schedule)
+      document.removeEventListener('scroll', schedule, true)
+      window.removeEventListener('resize', schedule)
+      window.visualViewport?.removeEventListener('resize', schedule)
+      window.visualViewport?.removeEventListener('scroll', schedule)
+    }
+  }, [engine, engine.rev, scrollHostRef, renderWidth])
+
   // ---- floating selection action bar --------------------------------------
   // Rides the selection's top edge, inside its page slot, so it scrolls and
   // stays put with the paper. Recomputed on every engine revision (the
@@ -1114,15 +1144,33 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     const page = selected[0].page
     const pageEl = document.querySelector<HTMLElement>(`[data-page="${page}"]`)
     if (!pageEl) return null
-    const w = pageEl.getBoundingClientRect().width
+    const rect = pageEl.getBoundingClientRect()
+    const w = rect.width
     if (w <= 0) return null
     const bbox = unionBBox(selected)
-    const BAR_W = 300
-    const left = Math.min(Math.max(bbox[2] * w - BAR_W * 0.62, 8), Math.max(8, w - BAR_W - 8))
-    const above = bbox[1] * w - 50
-    const top = above < 6 ? bbox[1] * w + 12 : above
-    return { page, pageEl, left, top, n: selected.length }
-  }, [engine, engine.rev, renderWidth])
+    const panelWidth = Math.min(420, Math.max(176, window.innerWidth - 24))
+    const half = panelWidth / 2 + 12
+    const centerX = rect.left + ((bbox[0] + bbox[2]) / 2) * w
+    const left = Math.max(half, Math.min(window.innerWidth - half, centerX))
+    const selectionTop = rect.top + bbox[1] * w
+    const selectionBottom = rect.top + bbox[3] * w
+    const panelHeight = selectionColorsOpen ? 174 : 132
+    let top = selectionTop - panelHeight - 12
+    if (top < 12) top = Math.min(window.innerHeight - panelHeight - 12, selectionBottom + 12)
+    top = Math.max(12, Math.min(window.innerHeight - panelHeight - 12, top))
+    const reader = pageEl.closest<HTMLElement>('.paper-reader')
+    const computed = getComputedStyle(pageEl)
+    const themeStyle = Object.fromEntries(
+      ['--r-bg', '--r-chrome', '--r-chrome-2', '--r-panel', '--r-panel-hi', '--r-border',
+        '--r-border-hi', '--r-text', '--r-muted', '--r-faint', '--r-accent', '--r-accent-ink']
+        .map((name) => [name, computed.getPropertyValue(name).trim() || getComputedStyle(reader ?? pageEl).getPropertyValue(name).trim()])
+        .filter((entry) => entry[1]),
+    ) as React.CSSProperties
+    return {
+      page, pageEl, left, top, n: selected.length, themeStyle,
+      themeName: reader?.getAttribute('data-rtheme') ?? 'dune',
+    }
+  }, [engine, engine.rev, renderWidth, selectionViewportRev, selectionColorsOpen])
 
   return (
     <InkRegistryContext.Provider value={registryValue}>
@@ -1168,69 +1216,70 @@ export const AnnotationSurface = memo(function AnnotationSurface({
           </TextEditorPortal>
         )}
         {active && selBar && (
-          <SelectionPortal pageEl={selBar.pageEl}>
+          <SelectionPortal>
             <div
-              className="r-fab"
-              style={{ left: selBar.left, top: selBar.top }}
+              className="r-selection-bar"
+              data-rtheme={selBar.themeName}
+              style={{
+                ...selBar.themeStyle,
+                left: selBar.left,
+                top: selBar.top,
+                width: 'min(420px, calc(100vw - 24px))',
+              }}
+              role="toolbar"
+              aria-label="Selected annotation actions"
               onPointerDown={(e) => e.stopPropagation()}
               onPointerUp={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
             >
-              <span className="r-fab-count">{selBar.n} selected</span>
-              <button
-                type="button"
-                className="r-fab-btn"
-                onClick={() => engine.copySelection()}
-                aria-label="Copy selection"
-                title="Copy (Ctrl/Cmd+C)"
-              >
-                <ClipboardCopy size={16} />
-              </button>
-              <button
-                type="button"
-                className="r-fab-btn"
-                onClick={() => engine.cutSelection()}
-                aria-label="Cut selection"
-                title="Cut (Ctrl/Cmd+X)"
-              >
-                <Scissors size={16} />
-              </button>
-              <button
-                type="button"
-                className="r-fab-btn"
-                disabled={!engine.hasClipboard}
-                onClick={() => engine.pasteSelection(selBar.page)}
-                aria-label="Paste selection"
-                title="Paste (Ctrl/Cmd+V)"
-              >
-                <ClipboardPaste size={16} />
-              </button>
-              <button
-                type="button"
-                className="r-fab-btn"
-                onClick={() => engine.duplicateSelection()}
-                aria-label="Duplicate selection"
-                title="Duplicate"
-              >
-                <Copy size={16} />
-              </button>
-              <button
-                type="button"
-                className="r-fab-btn r-fab-danger"
-                onClick={() => engine.deleteSelection()}
-                aria-label="Delete selection"
-                title="Delete (Del)"
-              >
-                <Trash2 size={16} />
-              </button>
-              <button
-                type="button"
-                className="r-fab-btn"
-                onClick={() => engine.clearSelection()}
-                aria-label="Deselect"
-                title="Deselect (Esc)"
-              >
-                <X size={15} />
-              </button>
+              <div className="r-selection-bar__meta">
+                <span className="r-selection-bar__count">{selBar.n} selected</span>
+                <span className="r-selection-bar__hint">Drag the selection to move it</span>
+              </div>
+              <div className="r-selection-bar__actions">
+                <SelectionAction label="Copy" title="Copy (Ctrl/Cmd+C)" onClick={() => engine.copySelection()}>
+                  <ClipboardCopy size={15} />
+                </SelectionAction>
+                <SelectionAction label="Cut" title="Cut (Ctrl/Cmd+X)" onClick={() => engine.cutSelection()}>
+                  <Scissors size={15} />
+                </SelectionAction>
+                <SelectionAction label="Paste" title="Paste (Ctrl/Cmd+V)" disabled={!engine.hasClipboard} onClick={() => engine.pasteSelection(selBar.page)}>
+                  <ClipboardPaste size={15} />
+                </SelectionAction>
+                <SelectionAction label="Duplicate" title="Duplicate selection" onClick={() => engine.duplicateSelection()}>
+                  <Copy size={15} />
+                </SelectionAction>
+                <SelectionAction label="Smaller" title="Scale selection down" onClick={() => engine.scaleSelection(0.9)}>
+                  <Minus size={15} />
+                </SelectionAction>
+                <SelectionAction label="Larger" title="Scale selection up" onClick={() => engine.scaleSelection(1.1)}>
+                  <Plus size={15} />
+                </SelectionAction>
+                <SelectionAction label="Colour" title="Change selection colour" active={selectionColorsOpen} onClick={() => setSelectionColorsOpen((open) => !open)}>
+                  <Palette size={15} />
+                </SelectionAction>
+                <SelectionAction label="Delete" title="Delete selection (Delete)" danger onClick={() => engine.deleteSelection()}>
+                  <Trash2 size={15} />
+                </SelectionAction>
+                <SelectionAction label="Done" title="Deselect (Escape)" onClick={() => { engine.clearSelection(); setSelectionColorsOpen(false) }}>
+                  <X size={15} />
+                </SelectionAction>
+              </div>
+              {selectionColorsOpen && (
+                <div className="r-selection-bar__palette" role="group" aria-label="Selection colours">
+                  {SELECTION_COLORS.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      className="r-selection-bar__swatch"
+                      style={{ background: color }}
+                      aria-label={`Change selected annotations to ${color}`}
+                      title={`Change colour to ${color}`}
+                      onClick={() => engine.recolorSelection(color)}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </SelectionPortal>
         )}
@@ -1239,14 +1288,50 @@ export const AnnotationSurface = memo(function AnnotationSurface({
   )
 })
 
+const SELECTION_COLORS = ['#20242a', '#ffffff', '#e14d45', '#e58a32', '#e5c34b', '#3e9a73', '#3e7ed0', '#8c65c6'] as const
+
+function SelectionAction({
+  label,
+  title,
+  onClick,
+  children,
+  disabled = false,
+  active = false,
+  danger = false,
+}: {
+  label: string
+  title: string
+  onClick: () => void
+  children: ReactNode
+  disabled?: boolean
+  active?: boolean
+  danger?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      className="r-selection-bar__action"
+      data-active={active ? 'true' : 'false'}
+      data-danger={danger ? 'true' : 'false'}
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={title}
+    >
+      {children}
+      <span>{label}</span>
+    </button>
+  )
+}
+
 function TextEditorPortal({ pageEl, children }: { pageEl: HTMLElement; children: ReactNode }) {
   // The portal lives inside the page slot, so the editor scrolls (and until
   // the next zoom, stays put) with the paper exactly like real ink.
   return createPortal(children, pageEl)
 }
 
-function SelectionPortal({ pageEl, children }: { pageEl: HTMLElement; children: ReactNode }) {
-  return createPortal(children, pageEl)
+function SelectionPortal({ children }: { children: ReactNode }) {
+  return createPortal(children, document.body)
 }
 
 /** Union bounding box of strokes (page units). */
