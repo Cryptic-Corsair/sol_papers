@@ -63,6 +63,7 @@ import {
   type Stroke,
 } from '@/lib/annotate/types'
 import {
+  isLassoTap,
   lassoSelect,
   simplifyPath,
   pointInBBox,
@@ -424,16 +425,20 @@ export const AnnotationSurface = memo(function AnnotationSurface({
       return
     }
 
-    if (tool === 'pen' || tool === 'pen2') {
+    if (tool === 'pen' || tool === 'pen2' || tool === 'highlighter') {
       const sim = !(type === 'pen' && e.pressure > 0)
-      const { penColor, penSize, pen2Color, pen2Size } = prefsRef.current
+      const { penColor, penSize, pen2Color, pen2Size, hlColor, hlSize } = prefsRef.current
       const isPen2 = tool === 'pen2'
+      const isHighlighter = tool === 'highlighter'
       const stroke: Stroke = {
         id: newStrokeId(),
         page,
-        tool: 'pen', // pen 2 renders exactly like pen 1 — only the nib differs
-        color: isPen2 ? pen2Color : penColor,
-        size: isPen2 ? pen2Size : penSize,
+        // Pen 2 renders exactly like pen 1 — only the nib differs. The
+        // highlighter is its own stroke kind: constant width, translucent
+        // marker paint (see render.ts).
+        tool: isHighlighter ? 'highlighter' : 'pen',
+        color: isHighlighter ? hlColor : isPen2 ? pen2Color : penColor,
+        size: isHighlighter ? hlSize : isPen2 ? pen2Size : penSize,
         sim,
         pts: [],
         bbox: [0, 0, 0, 0],
@@ -878,8 +883,10 @@ export const AnnotationSurface = memo(function AnnotationSurface({
           break
         }
         appendLassoSample(session, e.clientX, e.clientY, true)
-        const dragPx = Math.hypot(e.clientX - session.startClientX, e.clientY - session.startClientY)
-        if (dragPx < LASSO_TAP_PX) {
+        // A tap is a rope too short to be a capture — see isLassoTap for why
+        // the rope's length, not its endpoint displacement, is the test.
+        const pageWidth = Math.max(1, session.pageEl.getBoundingClientRect().width)
+        if (isLassoTap(session.path, pageWidth, LASSO_TAP_PX)) {
           const pt = handle?.clientToPage(e.clientX, e.clientY)
           if (pt) {
             const hit = topHit(session.page, pt.u, pt.v, TAP_HIT_R)

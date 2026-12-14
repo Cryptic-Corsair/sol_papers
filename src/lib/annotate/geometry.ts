@@ -550,6 +550,20 @@ export function pathLength(poly: number[][]): number {
 }
 
 /**
+ * Whether a traced lasso rope is really just a tap.
+ *
+ * The test is the rope's total length in CSS pixels — deliberately NOT the
+ * distance between its endpoints. Circling a mark and closing the loop back
+ * where it started is the most natural lasso gesture, and its endpoint
+ * displacement is zero; judging that as a tap discarded the capture and
+ * cleared the selection instead. `pageWidth` is the page's rendered width in
+ * CSS pixels, used to convert page units to screen pixels.
+ */
+export function isLassoTap(path: number[][], pageWidth: number, tapPx: number): boolean {
+  return pathLength(path) * Math.max(1, pageWidth) < tapPx
+}
+
+/**
  * Bounds of a text stroke: estimated from the line count and the longest
  * line (rough 0.62 em average glyph advance for the sans font we paint
  * with), which is precise enough for hit-testing and selection boxes.

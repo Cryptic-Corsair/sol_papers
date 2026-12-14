@@ -11,6 +11,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   distToSegmentSq,
+  isLassoTap,
   lassoSelect,
   pathLength,
   simplifyPath,
@@ -145,6 +146,17 @@ describe('geometry', () => {
   test('path length', () => {
     expect(pathLength([[0, 0], [0.3, 0.4]])).toBeCloseTo(0.5, 10)
     expect(pathLength([[0, 0], [0.1, 0], [0.1, 0.1]])).toBeCloseTo(0.2, 10)
+  })
+
+  test('a closed lasso loop is a capture, not a tap', () => {
+    // 840 px page: 0.1 page units = 84 px per side, so this square loop has a
+    // 336 px rope even though it ends exactly where it started. Judging taps
+    // by endpoint displacement once threw this capture away.
+    const square = [[0.3, 0.3], [0.4, 0.3], [0.4, 0.4], [0.3, 0.4], [0.3, 0.3]]
+    expect(isLassoTap(square, 840, 7)).toBe(false)
+    // A real tap: one or two samples a couple of pixels apart.
+    expect(isLassoTap([[0.3, 0.3], [0.302, 0.302]], 840, 7)).toBe(true)
+    expect(isLassoTap([[0.3, 0.3]], 840, 7)).toBe(true)
   })
 })
 

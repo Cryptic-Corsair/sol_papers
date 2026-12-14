@@ -130,14 +130,26 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
   useEffect(() => {
     if (panel === 'shortcuts' || panel === 'about') {
       const onKey = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') setPanel('drawer')
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          setPanel('drawer')
+        }
       }
       document.addEventListener('keydown', onKey, true)
       return () => document.removeEventListener('keydown', onKey, true)
     }
     if (panel !== 'drawer') return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPanel(null)
+      if (e.key === 'Escape') {
+        // Stop the event here: closing the panel re-renders the reader, which
+        // re-binds PdfViewer's own capture ladder AFTER this listener. Without
+        // stopping, that re-bound ladder is skipped for this very event and
+        // the shell's Escape handler closes the whole reader instead.
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        setPanel(null)
+      }
     }
     const onPointerDown = (e: PointerEvent) => {
       const t = e.target as Node | null
