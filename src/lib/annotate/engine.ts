@@ -36,6 +36,7 @@ type Op =
       pages: Array<{ page: number; items: Array<{ stroke: Stroke; index: number }> }>
     }
   | { kind: 'replace'; oldStroke: Stroke; newStroke: Stroke; index: number }
+  | { kind: 'editMany'; before: Stroke[]; after: Stroke[] }
 
 const EMPTY: Stroke[] = []
 
@@ -263,6 +264,81 @@ export class InkEngine {
     this.emit(false)
   }
 
+  /** Copy a stroke for undo history without sharing its mutable geometry. */
+  private snapshotStroke(stroke: Stroke): Stroke {
+    return {
+      ...stroke,
+      pts: stroke.pts.map((point) => [...point]),
+      bbox: [stroke.bbox[0], stroke.bbox[1], stroke.bbox[2], stroke.bbox[3]],
+    }
+  }
+
+  /** Restore an edited snapshot while preserving the live stroke object. */
+  private restoreStrokeSnapshots(snapshots: Stroke[]) {
+    for (const snapshot of snapshots) {
+      const current = this.byId.get(snapshot.id)
+      if (!current) continue
+      Object.assign(current, this.snapshotStroke(snapshot))
+    }
+  }
+
+  /** Record a selection edit as one atomic undoable operation. */
+  private editSelection(edit: (stroke: Stroke) => void) {
+    const selected = this.selectedStrokes()
+    if (selected.length === 0) return
+    const before = selected.map((stroke) => this.snapshotStroke(stroke))
+    selected.forEach(edit)
+    const after = selected.map((stroke) => this.snapshotStroke(stroke))
+    this.undoStack.push({ kind: 'editMany', before, after })
+    if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift()
+    this.redoStack.length = 0
+    this.emit(true)
+  }
+
+  /** Uniformly resize the selected group around its visual centre. */
+  scaleSelection(factor: number): void {
+    if (!Number.isFinite(factor) || factor <= 0 || Math.abs(factor - 1) < 0.0001) return
+    const selected = this.selectedStrokes()
+    if (selected.length === 0) return
+    let x0 = Infinity
+    let y0 = Infinity
+    let x1 = -Infinity
+    let y1 = -Infinity
+    for (const stroke of selected) {
+      x0 = Math.min(x0, stroke.bbox[0])
+      y0 = Math.min(y0, stroke.bbox[1])
+      x1 = Math.max(x1, stroke.bbox[2])
+      y1 = Math.max(y1, stroke.bbox[3])
+    }
+    const cx = (x0 + x1) / 2
+    const cy = (y0 + y1) / 2
+    const safeFactor = Math.max(0.7, Math.min(1.3, factor))
+
+    this.editSelection((stroke) => {
+      for (const point of stroke.pts) {
+        point[0] = Math.round((cx + (point[0] - cx) * safeFactor) * 10000) / 10000
+        point[1] = Math.round((cy + (point[1] - cy) * safeFactor) * 10000) / 10000
+      }
+      stroke.size = Math.max(0.001, Math.min(0.3, stroke.size * safeFactor))
+      if (stroke.tool === 'shape') {
+        stroke.bbox = strokeBBox(shapeOutlinePts(stroke.shape ?? 'rect', stroke.pts), stroke.size)
+      } else if (stroke.tool === 'text') {
+        stroke.fontSize = Math.max(0.006, Math.min(0.18, (stroke.fontSize ?? 0.02) * safeFactor))
+        stroke.bbox = textBBox(stroke.pts[0], stroke.text ?? '', stroke.fontSize)
+      } else {
+        stroke.bbox = strokeBBox(stroke.pts, stroke.size)
+      }
+    })
+  }
+
+  /** Change the colour of every selected mark as one undoable operation. */
+  recolorSelection(color: string): void {
+    if (!/^#[0-9a-f]{3,8}$/i.test(color)) return
+    this.editSelection((stroke) => {
+      stroke.color = color
+    })
+  }
+
   /** Snapshot the current selection into the reader's in-memory clipboard. */
   copySelection(): boolean {
     const selected = this.selectedStrokes()
@@ -440,6 +516,9 @@ export class InkEngine {
           this.byId.set(item.stroke.id, item.stroke)
         }
         break
+      case 'editMany':
+        this.restoreStrokeSnapshots(op.before)
+        break
       case 'move':
         for (const s of op.strokes) {
           for (const p of s.pts) {
@@ -502,6 +581,9 @@ export class InkEngine {
       }
       case 'erase':
         for (const item of op.items) this.removeStrokeRef(item.stroke)
+        break
+      case 'editMany':
+        this.restoreStrokeSnapshots(op.after)
         break
       case 'move':
         this.moveStrokesQuiet(op.strokes, op.dx, op.dy)
