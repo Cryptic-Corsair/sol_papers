@@ -161,7 +161,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
       const panelNode = panelRef.current
       if (!anchor || !panelNode) return
       if (window.innerWidth <= 640) {
-        setPosition(null)
+        setPosition((current) => current === null ? current : null)
         return
       }
       const anchorRect = anchor.getBoundingClientRect()
@@ -179,14 +179,22 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
           : { top, left },
       )
     }
+    let frame = 0
+    const schedulePosition = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        placePanel()
+      })
+    }
     placePanel()
-    const frame = requestAnimationFrame(placePanel)
-    window.addEventListener('resize', placePanel)
-    window.addEventListener('scroll', placePanel, true)
+    schedulePosition()
+    window.addEventListener('resize', schedulePosition)
+    window.addEventListener('scroll', schedulePosition, true)
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('resize', placePanel)
-      window.removeEventListener('scroll', placePanel, true)
+      window.removeEventListener('resize', schedulePosition)
+      window.removeEventListener('scroll', schedulePosition, true)
     }
   }, [panel, anchorRef])
 
