@@ -106,8 +106,10 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
       lastSignature = signature
       setThemeName((current) => current === selectedTheme ? current : selectedTheme)
       setThemeVars((current) => {
+        const currentVars = current as Record<string, string>
+        const nextVars = next as Record<string, string>
         for (const name of THEME_VARS) {
-          if (current[name] !== next[name]) return next
+          if (currentVars[name] !== nextVars[name]) return next
         }
         return current
       })
@@ -171,7 +173,11 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
       const top = below + panelRect.height <= window.innerHeight - margin
         ? below
         : Math.max(margin, anchorRect.top - panelRect.height - gap)
-      setPosition({ top, left })
+      setPosition((current) =>
+        current && Math.abs(current.top - top) < 0.5 && Math.abs(current.left - left) < 0.5
+          ? current
+          : { top, left },
+      )
     }
     placePanel()
     const frame = requestAnimationFrame(placePanel)
