@@ -288,7 +288,9 @@ export const ReaderToolbar = memo(function ReaderToolbar({
     const syncTheme = () => {
       const selectedTheme = reader.getAttribute('data-rtheme') || 'strata'
       const computed = window.getComputedStyle(reader)
-      const next: React.CSSProperties = {}
+      const next: React.CSSProperties = {
+        colorScheme: selectedTheme === 'strata' ? 'light' : 'dark',
+      }
       let signature = selectedTheme
       for (const name of names) {
         const value = computed.getPropertyValue(name).trim()
