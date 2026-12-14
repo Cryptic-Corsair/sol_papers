@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // pdf.js is also used server-side (the paper assistant's text extractor).
   // Bundling it into the server chunks breaks its fake-worker import; as an
   // external it loads straight from node_modules and works like under bun.
-  serverExternalPackages: ["pdfjs-dist"],
+  serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],
   // The fake worker is imported at runtime by path, which the dependency
   // tracer cannot see — include it explicitly or the standalone build runs
   // the assistant without its worker module. The PDFs and the agent docs
