@@ -76,6 +76,39 @@ function jsonError(status: number, error: string): Response {
   return Response.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'no-store' } })
 }
 
+/**
+ * Select one extracted PDF page for the browser-only fallback. The local
+ * model has a 4K context window, so sending the entire paper would be
+ * wasteful and would crowd out the student's question.
+ */
+function localPageText(documentText: string, pageNumber: number): string | null {
+  const block = documentText
+    .split(/(?=\\[page \\d+\\]\\n)/)
+    .find((part) => part.startsWith(`[page ${pageNumber}]\\n`))
+  if (!block) return null
+  return block.slice(0, 4_500).trim()
+}
+
+function localSystemPrompt(args: {
+  code: string
+  session: string
+  mode: AssistantMode
+  currentPage: number
+  pageText: string
+}): string {
+  const view = args.mode === 'solved' ? 'solved paper' : args.mode === 'blank' ? 'blank question paper' : 'official mark scheme'
+  return [
+    'You are Indigo, a careful International A Level Physics study assistant.',
+    'Teach patiently and clearly. Explain concepts before using equations. Define every symbol and unit, show calculations one step at a time, and check the result.',
+    'The source below is the ONLY evidence for claims about this particular paper. Never invent question numbers, marks, mark-scheme wording, diagrams, or values. If the source does not contain the answer, say that this page does not show it. You may explain general physics, but label it as general explanation rather than a claim about the paper.',
+    'Answer in the same language as the student. Use readable Markdown and LaTeX for equations.',
+    `Paper: ${args.code} · ${args.session}. View: ${view}. PDF page: ${args.currentPage}.`,
+    '--- SOURCE PAGE ---',
+    args.pageText,
+    '--- END SOURCE PAGE ---',
+  ].join('\\n\\n')
+}
+
 /* -------------------------------------------------------------- SSE parse */
 
 /**
@@ -123,6 +156,23 @@ export async function POST(request: Request) {
   const parsed = parseAssistantRequest(body)
   if (!parsed.ok) return jsonError(400, parsed.error)
   const { href, qpHref, msHref, code, session, mode, currentPage, messages } = parsed.value
+
+  // Local mode returns only the current PDF page as context. The model itself
+  // runs in the student's browser; this branch never contacts the AI provider.
+  const localOnly = typeof body === 'object' && body !== null && (body as Record<string, unknown>).localOnly === true
+  if (localOnly) {
+    const selectedHref = mode === 'blank' ? (qpHref ?? href) : mode === 'ms' ? (msHref ?? href) : href
+    try {
+      const documentText = await getDocText(selectedHref)
+      const pageText = localPageText(documentText, currentPage)
+      if (!pageText) return jsonError(422, 'Could not isolate the current PDF page for on-device mode.')
+      const system = localSystemPrompt({ code, session, mode, currentPage, pageText })
+      return Response.json({ ok: true, system }, { headers: { 'Cache-Control': 'no-store' } })
+    } catch (err) {
+      console.error('[assistant] local context extraction failed', selectedHref, err)
+      return jsonError(502, 'The current PDF page could not be prepared for on-device mode.')
+    }
+  }
 
   // Load the documents' text. A missing mark scheme is fine (old papers);
   // a missing primary document is not — fail honestly rather than send an
@@ -179,7 +229,11 @@ export async function POST(request: Request) {
       console.error('[assistant] no AI credentials: set ZAI_BASE_URL and ZAI_API_KEY (or ZAI_CONFIG) in the environment')
       return jsonError(502, 'The assistant is not configured on this deployment — add the AI credentials to the environment settings.')
     }
+    const providerMessage = err instanceof Error ? err.message : String(err)
     console.error('[assistant] model request failed', err)
+    if (/status 429|insufficient balance|no resource package/i.test(providerMessage)) {
+      return jsonError(503, 'The configured AI provider has no available quota. Use the on-device fallback below, which runs in this browser without a provider API account.')
+    }
     return jsonError(502, 'The assistant could not be reached — try again')
   }
 
