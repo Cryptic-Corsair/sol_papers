@@ -18,8 +18,12 @@ const RECENT_KEPT = 8
 
 function loadInitialTheme(): ThemeId {
   if (typeof window === 'undefined') return 'dune'
-  const saved = window.localStorage.getItem(THEME_KEY)
-  return THEMES.some((t) => t.id === saved) ? (saved as ThemeId) : 'dune'
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY)
+    return THEMES.some((t) => t.id === saved) ? (saved as ThemeId) : 'dune'
+  } catch {
+    return 'dune'
+  }
 }
 
 function variantOptions(variants: Variant[]): VariantOption[] {
@@ -54,18 +58,37 @@ function pushRecent(href: string) {
 }
 
 export default function Home() {
-  const [theme, setTheme] = useState<ThemeId>(loadInitialTheme)
+  // Keep the server and hydration render on the same deterministic theme.
+  // The root layout's early script has already applied the stored palette to
+  // <html>, so resolving local storage after hydration does not flash Dune.
+  const [theme, setTheme] = useState<ThemeId>('dune')
+  const [themeReady, setThemeReady] = useState(false)
   const [open, setOpen] = useState<Paper | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   // Active variant index, tracked per unit section.
   const [variantIdx, setVariantIdx] = useState<Record<string, number>>({ '01': 0, '02': 0 })
 
-  // Reflect theme on <html> and persist it
+  // Resolve the saved homepage palette after hydration. The matching inline
+  // script in layout.tsx applies it before first paint; this state update
+  // keeps React's server and client markup deterministic.
   useEffect(() => {
+    const initial = loadInitialTheme()
+    document.documentElement.dataset.theme = initial
+    setTheme(initial)
+    setThemeReady(true)
+  }, [])
+
+  // Persist deliberate theme changes only after the initial palette is read.
+  useEffect(() => {
+    if (!themeReady) return
     document.documentElement.dataset.theme = theme
-    window.localStorage.setItem(THEME_KEY, theme)
-  }, [theme])
+    try {
+      window.localStorage.setItem(THEME_KEY, theme)
+    } catch {
+      /* appearance still works for this session */
+    }
+  }, [theme, themeReady])
 
   // Ctrl/Cmd+K toggles the paper index from anywhere on the page.
   useEffect(() => {
