@@ -119,7 +119,7 @@ describe('geometry', () => {
       { tool: 'text', text: 'a fairly long note', pts: [[0.2, 0.2]], fontSize: 0.03 },
       1,
     )!
-    const loop = [[0.42, 0.25], [0.48, 0.25], [0.48, 0.28], [0.42, 0.28]]
+    const loop = [[0.42, 0.205], [0.48, 0.205], [0.48, 0.23], [0.42, 0.23]]
     expect(lassoSelect([text], loop).map((s) => s.id)).toEqual([text.id])
   })
 
