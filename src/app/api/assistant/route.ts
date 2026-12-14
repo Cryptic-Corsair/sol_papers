@@ -83,8 +83,8 @@ function jsonError(status: number, error: string): Response {
  */
 function localPageText(documentText: string, pageNumber: number): string | null {
   const block = documentText
-    .split(/(?=\\[page \\d+\\]\\n)/)
-    .find((part) => part.startsWith(`[page ${pageNumber}]\\n`))
+    .split('\n\n')
+    .find((part) => part.startsWith(\`[page \${pageNumber}]\`))
   if (!block) return null
   return block.slice(0, 4_500).trim()
 }
@@ -102,13 +102,12 @@ function localSystemPrompt(args: {
     'Teach patiently and clearly. Explain concepts before using equations. Define every symbol and unit, show calculations one step at a time, and check the result.',
     'The source below is the ONLY evidence for claims about this particular paper. Never invent question numbers, marks, mark-scheme wording, diagrams, or values. If the source does not contain the answer, say that this page does not show it. You may explain general physics, but label it as general explanation rather than a claim about the paper.',
     'Answer in the same language as the student. Use readable Markdown and LaTeX for equations.',
-    `Paper: ${args.code} · ${args.session}. View: ${view}. PDF page: ${args.currentPage}.`,
+    \`Paper: \${args.code} · \${args.session}. View: \${view}. PDF page: \${args.currentPage}.\`,
     '--- SOURCE PAGE ---',
     args.pageText,
     '--- END SOURCE PAGE ---',
-  ].join('\\n\\n')
+  ].join('\n\n')
 }
-
 /* -------------------------------------------------------------- SSE parse */
 
 /**
