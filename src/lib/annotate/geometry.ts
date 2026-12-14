@@ -456,7 +456,7 @@ function segmentSegmentDistanceSq(a: number[], b: number[], c: number[], d: numb
 }
 
 function polygonEdges(poly: number[][]): Array<[number[], number[]]> {
-  return poly.map((point, i) => [point, poly[(i + 1) % poly.length]])
+  return poly.map((point, i): [number[], number[]] => [point, poly[(i + 1) % poly.length]])
 }
 
 function pathTouchesPolygon(points: number[][], poly: number[][], radius = 0): boolean {
@@ -508,7 +508,7 @@ export function lassoSelect(strokes: Stroke[], poly: number[][]): Stroke[] {
     const outlineHit = pathTouchesPolygon(outline, poly, radius)
     const fillHit = s.tool === 'shape' && s.fill === true && !!s.shape &&
       shapeIsClosed(s.shape) && outline.length >= 3 &&
-      pointInPolygon(poly[0][0], poly[0][1], outline)
+      poly.some((p) => pointInPolygon(p[0], p[1], outline))
     if (outlineHit || fillHit) picked.push(s)
   }
   return picked
