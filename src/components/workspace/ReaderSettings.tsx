@@ -84,8 +84,8 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
   }, [])
 
   // Portaling leaves the .paper-reader scope that defines the --r-* theme
-  // variables — mirror them onto the panel, and follow theme flips live.
-  useEffect(() => {
+  // variables — mirror them onto the panel before paint, and follow theme flips live.
+  useLayoutEffect(() => {
     const reader = anchorRef.current?.closest('.paper-reader')
     if (!reader) return
     let lastSignature = ''
