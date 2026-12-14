@@ -281,6 +281,13 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     flingRef.current = requestAnimationFrame(step)
   }
 
+  // A fling is a transient animation, not a session. Cancel it on unmount as
+  // well as on the next pointer-down or when annotate mode is left.
+  useEffect(() => () => {
+    if (flingRef.current) cancelAnimationFrame(flingRef.current)
+    flingRef.current = 0
+  }, [])
+
   // ---- session lifecycle ----------------------------------------------------
   const commitDraw = (s: Extract<Session, { kind: 'draw' }>) => {
     const stroke = s.stroke
