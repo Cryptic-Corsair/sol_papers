@@ -41,6 +41,7 @@
  */
 
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -63,7 +64,7 @@ import {
 } from '@/lib/annotate/types'
 import {
   lassoSelect,
-  pathLength,
+  simplifyPath,
   pointInBBox,
   pointInPolygon,
   shapeOutlinePts,
@@ -73,7 +74,7 @@ import {
 } from '@/lib/annotate/geometry'
 import { InkRegistryContext, type InkHandle } from './ink-registry'
 import { TextEditor, type TextEditorState } from './TextEditor'
-import { Copy, Trash2, X } from 'lucide-react'
+import { ClipboardCopy, ClipboardPaste, Copy, Scissors, Trash2, X, Palette, Minus, Plus } from 'lucide-react'
 
 const PINCH_UP = 1.2 // distance must grow 20% for one zoom-in step
 const PINCH_DOWN = 1 / PINCH_UP
@@ -81,7 +82,9 @@ const ZOOM_COOLDOWN_MS = 150
 const FLING_FRICTION = 0.94
 const FLING_MIN_V = 0.04 // px/ms
 const MAX_POINTS = 3000 // safety cap for one pathological scribble
-const TAP_PATH_LEN = 0.01 // a lasso drag shorter than this is a tap
+const LASSO_TAP_PX = 7
+const LASSO_SAMPLE_PX = 1.75
+const MAX_LASSO_POINTS = 4000
 const TAP_HIT_R = 0.008
 const TOUCH_TAP_PX = 7 // a touch drag shorter than this is a tap
 const PALM_CONTACT_PX = 64 // contacts wider than this are palms, not fingers
@@ -148,6 +151,9 @@ type Session =
       pageEl: HTMLElement
       type: string
       path: number[][]
+      startClientX: number
+      startClientY: number
+      additive: boolean
     }
   | {
       kind: 'moveSel'
@@ -188,7 +194,7 @@ interface AnnotationSurfaceProps {
   children: ReactNode
 }
 
-export function AnnotationSurface({
+export const AnnotationSurface = memo(function AnnotationSurface({
   engine,
   prefs,
   active,
@@ -210,6 +216,7 @@ export function AnnotationSurface({
   const prefsRef = useRef(prefs)
   const activeRef = useRef(active)
   const engineRef = useRef(engine)
+  const activePageRef = useRef<number | null>(null)
   const spacePanRef = useRef(false)
   /** Whether the in-flight shape drag snaps (fixed at pointerdown). */
   const shapeSnapRef = useRef(false)
@@ -224,6 +231,11 @@ export function AnnotationSurface({
 
   // ---- inline text editor --------------------------------------------------
   const [editor, setEditor] = useState<TextEditorState | null>(null)
+  const [selectionColorsOpen, setSelectionColorsOpen] = useState(false)
+  const [selectionViewportRev, setSelectionViewportRev] = useState(0)
+  useEffect(() => {
+    if (engine.selectedStrokes().length === 0) setSelectionColorsOpen(false)
+  }, [engine, engine.rev])
   const editorRef = useRef<TextEditorState | null>(null)
   editorRef.current = editor
   const commitEditorRef = useRef<((commit: boolean) => void) | null>(null)
@@ -279,6 +291,13 @@ export function AnnotationSurface({
     }
     flingRef.current = requestAnimationFrame(step)
   }
+
+  // A fling is a transient animation, not a session. Cancel it on unmount as
+  // well as on the next pointer-down or when annotate mode is left.
+  useEffect(() => () => {
+    if (flingRef.current) cancelAnimationFrame(flingRef.current)
+    flingRef.current = 0
+  }, [])
 
   // ---- session lifecycle ----------------------------------------------------
   const commitDraw = (s: Extract<Session, { kind: 'draw' }>) => {
@@ -487,6 +506,7 @@ export function AnnotationSurface({
     const sel = engineRef.current.selectedStrokes()
     const loop = engineRef.current.selectionLoopPts()
     if (
+      !e.shiftKey &&
       sel.length > 0 &&
       sel[0].page === page &&
       (pointInBBox(pt.u, pt.v, unionBBox(sel), 0.008) ||
@@ -508,6 +528,14 @@ export function AnnotationSurface({
       return
     }
     const hit = topHit(page, pt.u, pt.v, TAP_HIT_R)
+    if (hit && e.shiftKey) {
+      const current = engineRef.current.selectedStrokes().filter((stroke) => stroke.page === page)
+      const alreadySelected = current.some((stroke) => stroke.id === hit.id)
+      engineRef.current.setSelection(
+        alreadySelected ? current.filter((stroke) => stroke.id !== hit.id) : [...current, hit],
+      )
+      return
+    }
     if (hit) {
       engineRef.current.setSelection([hit])
       sessionRef.current = {
@@ -525,9 +553,13 @@ export function AnnotationSurface({
       handle?.setHidden(new Set([hit.id]))
       return
     }
-    // A fresh loop replaces whatever was selected before it.
-    engineRef.current.clearSelection()
-    sessionRef.current = { kind: 'lasso', pointerId: e.pointerId, page, pageEl, type, path: [[pt.u, pt.v]] }
+    // Keep the previous selection until this gesture commits. A pinch
+    // interruption or pointer-cancel must not destroy an existing selection.
+    sessionRef.current = {
+      kind: 'lasso', pointerId: e.pointerId, page, pageEl, type,
+      path: [[pt.u, pt.v]], startClientX: e.clientX, startClientY: e.clientY,
+      additive: e.shiftKey,
+    }
     handle?.renderLive({ lasso: [[pt.u, pt.v]] })
   }
 
@@ -598,6 +630,23 @@ export function AnnotationSurface({
     }
   }
 
+  const appendLassoSample = (
+    session: Extract<Session, { kind: 'lasso' }>,
+    clientX: number,
+    clientY: number,
+    force = false,
+  ): boolean => {
+    const pt = handleFor(session.page)?.clientToPage(clientX, clientY)
+    if (!pt) return false
+    const last = session.path[session.path.length - 1]
+    const pageWidth = Math.max(1, session.pageEl.getBoundingClientRect().width)
+    if (!force && Math.hypot(pt.u - last[0], pt.v - last[1]) * pageWidth < LASSO_SAMPLE_PX) return false
+    const next = [Math.round(pt.u * 10000) / 10000, Math.round(pt.v * 10000) / 10000]
+    if (session.path.length < MAX_LASSO_POINTS) session.path.push(next)
+    else if (force) session.path[session.path.length - 1] = next
+    return true
+  }
+
   // ---- pointer handlers ----------------------------------------------------------
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!activeRef.current) return
@@ -619,6 +668,7 @@ export function AnnotationSurface({
     const target = e.target as Element | null
     const pageEl = (target?.closest?.('[data-page]') as HTMLElement | null) ?? null
     const page = pageEl ? Number(pageEl.dataset.page) : null
+    if (page != null && Number.isInteger(page)) activePageRef.current = page
     pointersRef.current.set(e.pointerId, {
       x: e.clientX,
       y: e.clientY,
@@ -719,17 +769,19 @@ export function AnnotationSurface({
         eraseAt(e)
         break
       case 'lasso': {
-        const handle = handleFor(session.page)
-        if (!handle) return
-        const pt = handle.clientToPage(e.clientX, e.clientY)
-        if (!pt) return
-        const last = session.path[session.path.length - 1]
-        const dx = pt.u - last[0]
-        const dy = pt.v - last[1]
-        if (dx * dx + dy * dy >= 4e-6) {
-          session.path.push([pt.u, pt.v])
+        const native = e.nativeEvent as PointerEvent & { getCoalescedEvents?: () => PointerEvent[] }
+        let samples: PointerEvent[] = [native]
+        try {
+          const coalesced = native.getCoalescedEvents?.()
+          if (coalesced && coalesced.length > 0) samples = coalesced
+        } catch {
+          // Some browser implementations expose but do not support this API.
         }
-        handle.renderLive({ lasso: session.path })
+        let changed = false
+        for (const sample of samples) {
+          changed = appendLassoSample(session, sample.clientX, sample.clientY) || changed
+        }
+        if (changed) handleFor(session.page)?.renderLive({ lasso: session.path })
         break
       }
       case 'moveSel': {
@@ -820,22 +872,33 @@ export function AnnotationSurface({
       case 'lasso': {
         sessionRef.current = null
         const handle = handleFor(session.page)
-        if (pathLength(session.path) < TAP_PATH_LEN) {
-          // Tap: select the mark under it, or clear the selection.
+        if (cancelled) {
+          // Cancellation is not a selection gesture (e.g. second-finger pinch).
+          handle?.renderLive(null)
+          break
+        }
+        appendLassoSample(session, e.clientX, e.clientY, true)
+        const dragPx = Math.hypot(e.clientX - session.startClientX, e.clientY - session.startClientY)
+        if (dragPx < LASSO_TAP_PX) {
           const pt = handle?.clientToPage(e.clientX, e.clientY)
           if (pt) {
             const hit = topHit(session.page, pt.u, pt.v, TAP_HIT_R)
             if (hit) engineRef.current.setSelection([hit])
-            else engineRef.current.clearSelection()
-          } else {
+            else if (!session.additive) engineRef.current.clearSelection()
+          } else if (!session.additive) {
             engineRef.current.clearSelection()
           }
         } else {
-          const captured = lassoSelect(engineRef.current.pageStrokes(session.page), session.path)
-          engineRef.current.setSelection(captured)
-          if (captured.length > 0) {
-            // Close the rope into a ring the marching ants can run around.
-            engineRef.current.setSelectionLoop([...session.path, [...session.path[0]]])
+          const pageWidth = Math.max(1, session.pageEl.getBoundingClientRect().width)
+          const path = simplifyPath(session.path, 1.1 / pageWidth)
+          const captured = lassoSelect(engineRef.current.pageStrokes(session.page), path)
+          const previous = session.additive
+            ? engineRef.current.selectedStrokes().filter((stroke) => stroke.page === session.page)
+            : []
+          const merged = new Map([...previous, ...captured].map((stroke) => [stroke.id, stroke]))
+          engineRef.current.setSelection([...merged.values()])
+          if (!session.additive && captured.length > 0) {
+            engineRef.current.setSelectionLoop([...path, [...path[0]]])
           }
         }
         handle?.renderLive(null)
@@ -967,6 +1030,74 @@ export function AnnotationSurface({
     }
   }, [])
 
+  // Selection editing shortcuts work across tools while annotate mode is active.
+  useEffect(() => {
+    if (!active) return
+    const isTypingTarget = (target: EventTarget | null) => {
+      const node = target as HTMLElement | null
+      return !!node && (
+        node.tagName === 'INPUT' ||
+        node.tagName === 'TEXTAREA' ||
+        node.isContentEditable
+      )
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target)) return
+      const currentEngine = engineRef.current
+      const selected = currentEngine.selectedStrokes()
+      const key = e.key.toLowerCase()
+      const mod = e.metaKey || e.ctrlKey
+
+      if (mod && key === 'a') {
+        const page = activePageRef.current ?? selected[0]?.page
+        if (page != null) {
+          e.preventDefault()
+          currentEngine.selectPage(page)
+        }
+        return
+      }
+      if (mod && key === 'c' && selected.length > 0) {
+        e.preventDefault()
+        currentEngine.copySelection()
+        return
+      }
+      if (mod && key === 'x' && selected.length > 0) {
+        e.preventDefault()
+        currentEngine.cutSelection()
+        return
+      }
+      if (mod && key === 'v' && currentEngine.hasClipboard) {
+        e.preventDefault()
+        currentEngine.pasteSelection(activePageRef.current ?? selected[0]?.page)
+        return
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selected.length > 0) {
+        e.preventDefault()
+        currentEngine.deleteSelection()
+        return
+      }
+      if (e.key === 'Escape' && selected.length > 0) {
+        e.preventDefault()
+        currentEngine.clearSelection()
+        return
+      }
+      if (selected.length > 0 && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        const page = selected[0].page
+        const pageEl = document.querySelector<HTMLElement>(`[data-page="${page}"]`)
+        const pageWidth = pageEl?.getBoundingClientRect().width ?? 0
+        if (pageWidth <= 0) return
+        const step = (e.shiftKey ? 10 : 1) / pageWidth
+        const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
+        const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
+        e.preventDefault()
+        currentEngine.moveStrokes(selected, dx, dy)
+        currentEngine.translateSelectionLoop(dx, dy)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [active, engine])
+
   const cursor =
     prefs.tool === 'eraser'
       ? 'none'
@@ -976,6 +1107,34 @@ export function AnnotationSurface({
   const eraserRadius =
     prefs.eraserMode === 'precision' ? ERASER_RADIUS_FINE : ERASER_RADIUS
   const ringSize = Math.max(18, Math.round(eraserRadius * 2 * renderWidth))
+
+  // Reposition the viewport-level selection panel as the paper scrolls,
+  // zooms or changes size. rAF coalescing keeps this off the pointer hot path.
+  useEffect(() => {
+    if (engine.selectedStrokes().length === 0) return
+    let frame = 0
+    const schedule = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        setSelectionViewportRev((value) => value + 1)
+      })
+    }
+    const host = scrollHostRef.current
+    host?.addEventListener('scroll', schedule, { passive: true })
+    document.addEventListener('scroll', schedule, true)
+    window.addEventListener('resize', schedule, { passive: true })
+    window.visualViewport?.addEventListener('resize', schedule, { passive: true })
+    window.visualViewport?.addEventListener('scroll', schedule, { passive: true })
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      host?.removeEventListener('scroll', schedule)
+      document.removeEventListener('scroll', schedule, true)
+      window.removeEventListener('resize', schedule)
+      window.visualViewport?.removeEventListener('resize', schedule)
+      window.visualViewport?.removeEventListener('scroll', schedule)
+    }
+  }, [engine, engine.rev, scrollHostRef, renderWidth])
 
   // ---- floating selection action bar --------------------------------------
   // Rides the selection's top edge, inside its page slot, so it scrolls and
@@ -988,15 +1147,33 @@ export function AnnotationSurface({
     const page = selected[0].page
     const pageEl = document.querySelector<HTMLElement>(`[data-page="${page}"]`)
     if (!pageEl) return null
-    const w = pageEl.getBoundingClientRect().width
+    const rect = pageEl.getBoundingClientRect()
+    const w = rect.width
     if (w <= 0) return null
     const bbox = unionBBox(selected)
-    const BAR_W = 208
-    const left = Math.min(Math.max(bbox[2] * w - BAR_W * 0.62, 8), Math.max(8, w - BAR_W - 8))
-    const above = bbox[1] * w - 50
-    const top = above < 6 ? bbox[1] * w + 12 : above
-    return { pageEl, left, top, n: selected.length }
-  }, [engine, engine.rev, renderWidth])
+    const panelWidth = Math.min(420, Math.max(176, window.innerWidth - 24))
+    const half = panelWidth / 2 + 12
+    const centerX = rect.left + ((bbox[0] + bbox[2]) / 2) * w
+    const left = Math.max(half, Math.min(window.innerWidth - half, centerX))
+    const selectionTop = rect.top + bbox[1] * w
+    const selectionBottom = rect.top + bbox[3] * w
+    const panelHeight = selectionColorsOpen ? 189 : 154
+    let top = selectionTop - panelHeight - 12
+    if (top < 12) top = Math.min(window.innerHeight - panelHeight - 12, selectionBottom + 12)
+    top = Math.max(12, Math.min(window.innerHeight - panelHeight - 12, top))
+    const reader = pageEl.closest<HTMLElement>('.paper-reader')
+    const computed = getComputedStyle(pageEl)
+    const themeStyle = Object.fromEntries(
+      ['--r-bg', '--r-chrome', '--r-chrome-2', '--r-panel', '--r-panel-hi', '--r-border',
+        '--r-border-hi', '--r-text', '--r-muted', '--r-faint', '--r-accent', '--r-accent-ink']
+        .map((name) => [name, computed.getPropertyValue(name).trim() || getComputedStyle(reader ?? pageEl).getPropertyValue(name).trim()])
+        .filter((entry) => entry[1]),
+    ) as React.CSSProperties
+    return {
+      page, pageEl, left, top, n: selected.length, themeStyle,
+      themeName: reader?.getAttribute('data-rtheme') ?? 'dune',
+    }
+  }, [engine, engine.rev, renderWidth, selectionViewportRev, selectionColorsOpen])
 
   return (
     <InkRegistryContext.Provider value={registryValue}>
@@ -1042,46 +1219,111 @@ export function AnnotationSurface({
           </TextEditorPortal>
         )}
         {active && selBar && (
-          <SelectionPortal pageEl={selBar.pageEl}>
+          <SelectionPortal>
             <div
-              className="r-fab"
-              style={{ left: selBar.left, top: selBar.top }}
+              className="r-selection-bar"
+              data-rtheme={selBar.themeName}
+              style={{
+                ...selBar.themeStyle,
+                left: selBar.left,
+                top: selBar.top,
+                width: 'min(420px, calc(100vw - 24px))',
+              }}
+              role="toolbar"
+              aria-label="Selected annotation actions"
               onPointerDown={(e) => e.stopPropagation()}
               onPointerUp={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
             >
-              <span className="r-fab-count">{selBar.n} selected</span>
-              <button
-                type="button"
-                className="r-fab-btn"
-                onClick={() => engine.duplicateSelection()}
-                aria-label="Duplicate selection"
-                title="Duplicate"
-              >
-                <Copy size={16} />
-              </button>
-              <button
-                type="button"
-                className="r-fab-btn r-fab-danger"
-                onClick={() => engine.deleteSelection()}
-                aria-label="Delete selection"
-                title="Delete (Del)"
-              >
-                <Trash2 size={16} />
-              </button>
-              <button
-                type="button"
-                className="r-fab-btn"
-                onClick={() => engine.clearSelection()}
-                aria-label="Deselect"
-                title="Deselect (Esc)"
-              >
-                <X size={15} />
-              </button>
+              <div className="r-selection-bar__meta">
+                <span className="r-selection-bar__count">{selBar.n} selected</span>
+                <span className="r-selection-bar__hint">Drag the selection to move it</span>
+              </div>
+              <div className="r-selection-bar__actions">
+                <SelectionAction label="Copy" title="Copy (Ctrl/Cmd+C)" onClick={() => engine.copySelection()}>
+                  <ClipboardCopy size={15} />
+                </SelectionAction>
+                <SelectionAction label="Cut" title="Cut (Ctrl/Cmd+X)" onClick={() => engine.cutSelection()}>
+                  <Scissors size={15} />
+                </SelectionAction>
+                <SelectionAction label="Paste" title="Paste (Ctrl/Cmd+V)" disabled={!engine.hasClipboard} onClick={() => engine.pasteSelection(selBar.page)}>
+                  <ClipboardPaste size={15} />
+                </SelectionAction>
+                <SelectionAction label="Duplicate" title="Duplicate selection" onClick={() => engine.duplicateSelection()}>
+                  <Copy size={15} />
+                </SelectionAction>
+                <SelectionAction label="Smaller" title="Scale selection down" onClick={() => engine.scaleSelection(0.9)}>
+                  <Minus size={15} />
+                </SelectionAction>
+                <SelectionAction label="Larger" title="Scale selection up" onClick={() => engine.scaleSelection(1.1)}>
+                  <Plus size={15} />
+                </SelectionAction>
+                <SelectionAction label="Colour" title="Change selection colour" active={selectionColorsOpen} onClick={() => setSelectionColorsOpen((open) => !open)}>
+                  <Palette size={15} />
+                </SelectionAction>
+                <SelectionAction label="Delete" title="Delete selection (Delete)" danger onClick={() => engine.deleteSelection()}>
+                  <Trash2 size={15} />
+                </SelectionAction>
+                <SelectionAction label="Done" title="Deselect (Escape)" onClick={() => { engine.clearSelection(); setSelectionColorsOpen(false) }}>
+                  <X size={15} />
+                </SelectionAction>
+              </div>
+              {selectionColorsOpen && (
+                <div className="r-selection-bar__palette" role="group" aria-label="Selection colours">
+                  {SELECTION_COLORS.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      className="r-selection-bar__swatch"
+                      style={{ background: color }}
+                      aria-label={`Change selected annotations to ${color}`}
+                      title={`Change colour to ${color}`}
+                      onClick={() => engine.recolorSelection(color)}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </SelectionPortal>
         )}
       </div>
     </InkRegistryContext.Provider>
+  )
+})
+
+const SELECTION_COLORS = ['#20242a', '#ffffff', '#e14d45', '#e58a32', '#e5c34b', '#3e9a73', '#3e7ed0', '#8c65c6'] as const
+
+function SelectionAction({
+  label,
+  title,
+  onClick,
+  children,
+  disabled = false,
+  active = false,
+  danger = false,
+}: {
+  label: string
+  title: string
+  onClick: () => void
+  children: ReactNode
+  disabled?: boolean
+  active?: boolean
+  danger?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      className="r-selection-bar__action"
+      data-active={active ? 'true' : 'false'}
+      data-danger={danger ? 'true' : 'false'}
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={title}
+    >
+      {children}
+      <span>{label}</span>
+    </button>
   )
 }
 
@@ -1091,8 +1333,8 @@ function TextEditorPortal({ pageEl, children }: { pageEl: HTMLElement; children:
   return createPortal(children, pageEl)
 }
 
-function SelectionPortal({ pageEl, children }: { pageEl: HTMLElement; children: ReactNode }) {
-  return createPortal(children, pageEl)
+function SelectionPortal({ children }: { children: ReactNode }) {
+  return createPortal(children, document.body)
 }
 
 /** Union bounding box of strokes (page units). */

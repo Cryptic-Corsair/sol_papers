@@ -11,8 +11,8 @@
  *   the browser and comes back the full screen is re-acquired — best
  *   effort, on the first gesture. Exiting is deliberate: the full-screen
  *   button, F, or Esc (desktop);
- * - the reader theme (dark by default — the paper stays white in both
- *   themes — with light and system-follow options, persisted);
+ * - the reader theme (Strata by default, with Dune, Plum and Nocturne
+ *   alternatives; the paper itself always stays white);
  * - the Annotate gate (tools appear only when asked).
  *
  * All chrome lives in PdfViewer: the two permanent rows (row 1 document
@@ -26,7 +26,7 @@
  * annotate first).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Paper } from '@/lib/papers'
 import {
@@ -75,7 +75,7 @@ function ReaderShell({
   const [annotating, setAnnotating] = useState(false)
   const [prefs, setPrefsState] = useState<ReaderPrefs>(() =>
     typeof window === 'undefined'
-      ? { theme: 'dark', pageDisplay: 'continuous', zoomIndex: 1, zoomGestures: false }
+      ? { theme: 'strata', pageDisplay: 'continuous', zoomIndex: 1, zoomGestures: false }
       : loadReaderPrefs(),
   )
   const shellRef = useRef<HTMLDivElement>(null)
@@ -97,13 +97,7 @@ function ReaderShell({
     })
   }, [])
 
-  // 'system' resolves through the OS preference (and follows it live).
-  const systemDark = useMemo(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return true
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-  }, [])
-  const rtheme =
-    prefs.theme === 'system' ? (systemDark ? 'dark' : 'light') : prefs.theme
+  const rtheme = prefs.theme
 
   const pushGuard = useCallback(() => {
     if (guardPushedRef.current || typeof window.history === 'undefined') return
@@ -177,34 +171,56 @@ function ReaderShell({
   // one-shot gesture re-acquire for browsers that demand a user gesture.
   useEffect(() => {
     if (!focus) return
+    let pendingGesture: (() => void) | null = null
+
+    const clearPendingGesture = () => {
+      if (!pendingGesture) return
+      window.removeEventListener('pointerdown', pendingGesture, true)
+      window.removeEventListener('keydown', pendingGesture, true)
+      pendingGesture = null
+    }
+
+    const armGesture = () => {
+      if (pendingGesture) return
+      const onGesture = () => {
+        clearPendingGesture()
+        if (!focusRef.current || document.fullscreenElement) return
+        const el = shellRef.current
+        if (!el) return
+        try {
+          const request = el.requestFullscreen?.()
+          request?.catch(() => {})
+        } catch {
+          /* this browser may not support native fullscreen */
+        }
+      }
+      pendingGesture = onGesture
+      window.addEventListener('pointerdown', onGesture, true)
+      window.addEventListener('keydown', onGesture, true)
+    }
+
     const reacquire = () => {
       if (!focusRef.current) return false
       const el = shellRef.current
       if (!el || document.fullscreenElement) return false
       try {
-        const p = el.requestFullscreen?.()
-        if (p && typeof p.catch === 'function') p.catch(() => {})
+        const request = el.requestFullscreen?.()
+        if (!request) return false
+        request.then(clearPendingGesture).catch(armGesture)
         return true
       } catch {
         return false
       }
     }
+
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
-      if (reacquire()) return
-      // Browsers that refuse without a gesture: retry once, on the first
-      // tap or key after coming back.
-      const onGesture = () => {
-        reacquire()
-        window.removeEventListener('pointerdown', onGesture, true)
-        window.removeEventListener('keydown', onGesture, true)
-      }
-      window.addEventListener('pointerdown', onGesture, true)
-      window.addEventListener('keydown', onGesture, true)
+      if (!reacquire()) armGesture()
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       document.removeEventListener('visibilitychange', onVisible)
+      clearPendingGesture()
     }
   }, [focus])
 

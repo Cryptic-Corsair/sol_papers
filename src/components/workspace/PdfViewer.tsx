@@ -149,6 +149,19 @@ export function PdfViewer({
   const [printBusy, setPrintBusy] = useState(false)
   const [docProxy, setDocProxy] = useState<PDFDocumentProxy | null>(null)
 
+  // Keep chrome-only interactions from rebuilding the PDF page tree.
+  const openLibrary = useCallback(() => {
+    setDrawer(null)
+    setSettingsPanel(null)
+    setSearchOpen(false)
+    setLibOpen(true)
+  }, [])
+  const closeLibrary = useCallback(() => setLibOpen(false), [])
+  const switchFromLibrary = useCallback((nextPaper: Paper) => {
+    setLibOpen(false)
+    onSwitchPaper(nextPaper)
+  }, [onSwitchPaper])
+
   // Side-by-side view: pane A is this scroll host (the practice pane, with
   // the ink); pane B is the reference pane, which can show any of the
   // three documents. The split flag, the side's document choice and its
@@ -338,10 +351,16 @@ export function PdfViewer({
   useEffect(() => {
     const host = scrollRef.current
     if (!host) return
+    let lastWidth = Number.NaN
     const measure = () => {
       const cs = window.getComputedStyle(host)
       const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)
-      setContainerWidth(Math.max(0, host.clientWidth - padX))
+      const nextWidth = Math.max(0, host.clientWidth - padX)
+      // ResizeObserver also fires for height-only changes. Do not schedule
+      // a React update unless the available page width really changed.
+      if (Math.abs(nextWidth - lastWidth) < 0.5) return
+      lastWidth = nextWidth
+      setContainerWidth(nextWidth)
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -355,25 +374,36 @@ export function PdfViewer({
     if (single) return
     const host = scrollRef.current
     if (!host || status !== 'ready') return
+    // The page nodes are stable between mode/document changes. Cache the
+    // node list once per document instead of querying the whole pane on every
+    // scroll frame, then binary-search the reading line's page.
+    const pages = Array.from(host.querySelectorAll<HTMLElement>('[data-page]'))
     let raf = 0
     const onScroll = () => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
-        const pages = host.querySelectorAll<HTMLElement>('[data-page]')
         const mark = host.scrollTop + host.clientHeight * 0.35
-        let current = 1
-        let frac = 0
-        for (const el of pages) {
-          if (el.offsetTop <= mark) {
-            current = Number(el.dataset.page)
-            frac =
-              el.offsetHeight > 0
-                ? Math.min(1, Math.max(0, (mark - el.offsetTop) / el.offsetHeight))
-                : 0
+        let low = 0
+        let high = pages.length - 1
+        let index = 0
+        while (low <= high) {
+          const mid = (low + high) >> 1
+          if (pages[mid].offsetTop <= mark) {
+            index = mid
+            low = mid + 1
+          } else {
+            high = mid - 1
           }
         }
-        setCurrentPage(current)
-        pageRef.current = current
+        const el = pages[index]
+        const current = el ? Number(el.dataset.page) || 1 : 1
+        const top = el?.offsetTop ?? 0
+        const height = el?.offsetHeight ?? 0
+        const frac = height > 0 ? Math.min(1, Math.max(0, (mark - top) / height)) : 0
+        if (current !== pageRef.current) {
+          pageRef.current = current
+          setCurrentPage(current)
+        }
         livePosRef.current = { page: current, frac }
       })
     }
@@ -382,7 +412,7 @@ export function PdfViewer({
       host.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(raf)
     }
-  }, [status, numPages, single])
+  }, [status, numPages, single, mode])
 
   // Single-page mode: a freshly swapped page always starts at the top. The
   // pane scrolls when a zoom step makes the page larger than it, so without
@@ -806,10 +836,27 @@ export function PdfViewer({
     setTimeout(cleanup, 25000)
   }, [url])
 
-  const pagesToShow = useMemo(() => {
-    if (single) return [pageRef.current]
-    return Array.from({ length: numPages }, (_, i) => i + 1)
-  }, [single, numPages, currentPage, status])
+  // The continuous document's page list does not change as the reader
+  // scrolls. Keeping this array stable lets memoized PageSlots and ink layers
+  // ignore chrome-only state changes (opening the library, search or settings).
+  const continuousPages = useMemo(
+    () => Array.from({ length: numPages }, (_, i) => i + 1),
+    [numPages, status],
+  )
+  const pagesToShow = single ? [pageRef.current] : continuousPages
+  const pageSlots = useMemo(() => pagesToShow.map((n) => (
+    <PageSlot
+      key={n}
+      pageNumber={n}
+      primary={primary!}
+      blank={blank}
+      ms={msDoc}
+      renderWidth={renderWidth}
+      ratio={ratio}
+      mode={mode}
+      engine={ink.engine}
+    />
+  )), [pagesToShow, primary, blank, msDoc, renderWidth, ratio, mode, ink.engine])
 
   const topBar = (
     <ReaderTopBar
@@ -817,12 +864,7 @@ export function PdfViewer({
       focus={focus}
       onToggleFocus={onToggleFocus}
       onClose={onClose}
-      onOpenLibrary={() => {
-        setDrawer(null)
-        setSettingsPanel(null)
-        setSearchOpen(false)
-        setLibOpen(true)
-      }}
+      onOpenLibrary={openLibrary}
       searchOpen={searchOpen}
       onSearchToggle={() => {
         setSettingsPanel(null)
@@ -875,11 +917,8 @@ export function PdfViewer({
         <ReaderSidebar
           open={libOpen}
           paper={paper}
-          onSwitch={(p) => {
-            setLibOpen(false)
-            onSwitchPaper(p)
-          }}
-          onClose={() => setLibOpen(false)}
+          onSwitch={switchFromLibrary}
+          onClose={closeLibrary}
           onCloseReader={onClose}
           theme={readerPrefs.theme}
         />
@@ -982,19 +1021,7 @@ export function PdfViewer({
                 onZoomAt={zoomAtClient}
                 onEditorOpenChange={onEditorOpenChange}
               >
-                {pagesToShow.map((n) => (
-                  <PageSlot
-                    key={n}
-                    pageNumber={n}
-                    primary={primary}
-                    blank={blank}
-                    ms={msDoc}
-                    renderWidth={renderWidth}
-                    ratio={ratio}
-                    mode={mode}
-                    engine={ink.engine}
-                  />
-                ))}
+                {pageSlots}
               </AnnotationSurface>
             </div>
           )}
@@ -1042,11 +1069,8 @@ export function PdfViewer({
       <ReaderSidebar
         open={libOpen}
         paper={paper}
-        onSwitch={(p) => {
-          setLibOpen(false)
-          onSwitchPaper(p)
-        }}
-        onClose={() => setLibOpen(false)}
+        onSwitch={switchFromLibrary}
+        onClose={closeLibrary}
         onCloseReader={onClose}
         theme={readerPrefs.theme}
       />

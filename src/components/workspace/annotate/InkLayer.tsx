@@ -24,7 +24,7 @@
  * reason.
  */
 
-import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { InkPainter } from '@/lib/annotate/render'
 import type { InkEngine } from '@/lib/annotate/engine'
 import type { Stroke } from '@/lib/annotate/types'
@@ -53,13 +53,22 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
   const sizeRef = useRef({ w: 0, h: 0 })
   const engineRef = useRef(engine)
   const pageRef = useRef(page)
-  useEffect(() => {
+
+  // Keep the paint callbacks pointed at the latest page and engine before
+  // the browser paints. Ref writes happen outside render so the React hooks
+  // purity checks stay enabled.
+  useLayoutEffect(() => {
     engineRef.current = engine
     pageRef.current = page
   }, [engine, page])
 
-  // Re-render on engine changes (strokes added/erased/moved, undo, selection).
-  useSyncExternalStore(engine.subscribe, engine.getSnapshot)
+  // The layer paints imperatively through its subscription below. It does
+  // not render any React state from the engine, so subscribing through
+  // useSyncExternalStore here only made every nearby page re-render for
+  // strokes and selection changes on unrelated pages.
+  const hasPageSelection = () => engineRef.current.selectedStrokes().some(
+    (stroke) => stroke.page === pageRef.current,
+  )
 
   function repaintCommitted() {
     const painters = paintersRef.current
@@ -89,13 +98,20 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
     if (sel.length > 0 && !scene?.ghost) {
       painters.live.paintSelectionTint(sel, w)
     }
-    const loop = engineRef.current.selectionLoopPts()
+    // The engine stores one active lasso loop globally. It belongs only
+    // to the page containing the selected strokes — never paint the same
+    // page-space loop over every nearby page layer.
+    const loop = sel.length > 0 ? engineRef.current.selectionLoopPts() : null
     if (loop && loop.length > 1) {
       painters.live.paintLassoLoop(loop, w, antsPhaseRef.current, {
         dx: scene?.ghost?.dx ?? 0,
         dy: scene?.ghost?.dy ?? 0,
         fill: !!scene?.lasso,
       })
+    } else if (sel.length > 0 && !scene?.ghost) {
+      // Tap selections and Select All have no lasso boundary, so show a
+      // crisp group box instead of leaving the selected marks unframed.
+      painters.live.paintSelectionBox(unionBBox(sel), w)
     }
     if (!scene) return
     if (scene.ghost) {
@@ -138,8 +154,8 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
       }
     }
     const tick = (now: number) => {
-      const anySelection = engineRef.current.selectedStrokes().length > 0
-      if (!anySelection) {
+      const selectionOnThisPage = hasPageSelection()
+      if (!selectionOnThisPage) {
         antsRafRef.current = 0
         return
       }
@@ -151,7 +167,11 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
       antsRafRef.current = requestAnimationFrame(tick)
     }
     const update = () => {
-      if (engineRef.current.selectedStrokes().length > 0) {
+      if (!near || renderWidth <= 0) {
+        stop()
+        return
+      }
+      if (hasPageSelection()) {
         if (!antsRafRef.current) {
           antsLastRef.current = performance.now()
           antsRafRef.current = requestAnimationFrame(tick)
@@ -166,7 +186,7 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
       unsubscribe()
       stop()
     }
-  }, [engine])
+  }, [engine, near, renderWidth])
 
   // Set up / tear down canvases when nearness or geometry changes.
   useEffect(() => {
@@ -203,8 +223,15 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
   // Repaint when the engine changes (stroke added/erased/moved, undo/redo,
   // selection changed) and whenever the geometry forces a fresh subscription.
   useEffect(() => {
+    let lastContentRev = engine.contentRev
     const update = () => {
-      repaintCommitted()
+      // Selection/lasso changes touch only the live canvas. Repainting every
+      // committed stroke on every selection move was expensive, especially
+      // because each nearby page listens to the same engine.
+      if (engine.contentRev !== lastContentRev) {
+        lastContentRev = engine.contentRev
+        repaintCommitted()
+      }
       scheduleLive()
     }
     update()

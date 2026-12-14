@@ -53,7 +53,7 @@ export function ReaderTopBar({
 }: ReaderTopBarProps) {
   const n = paperNumber(paper.code)
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 py-3 sm:gap-4 sm:px-6 sm:py-4">
+    <div className="r-topbar flex shrink-0 items-center justify-between gap-3 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 py-3 sm:gap-4 sm:px-6 sm:py-4">
       <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
         <button
           type="button"
@@ -65,7 +65,7 @@ export function ReaderTopBar({
         >
           <Library size={19} aria-hidden="true" />
         </button>
-        <p className="min-w-0 truncate font-display text-[16px] font-semibold tracking-tight text-[var(--r-text)] sm:text-[19px]">
+        <p className="r-topbar__title min-w-0 truncate font-display text-[16px] font-semibold tracking-tight text-[var(--r-text)] sm:text-[19px]">
           {paper.code}
           <span aria-hidden="true"> · </span>
           {paper.session}

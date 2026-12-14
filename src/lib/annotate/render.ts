@@ -388,7 +388,47 @@ export class InkPainter {
   }
 
   paintLassoPath(poly: number[][], pxPerUnit: number) {
-    this.paintLassoLoop(poly, pxPerUnit, 0, { fill: true })
+    if (poly.length < 2) return
+    const ctx = this.ctx
+    ctx.save()
+    ctx.beginPath()
+    ctx.moveTo(poly[0][0] * pxPerUnit, poly[0][1] * pxPerUnit)
+    if (poly.length === 2) {
+      ctx.lineTo(poly[1][0] * pxPerUnit, poly[1][1] * pxPerUnit)
+    } else {
+      for (let i = 1; i < poly.length - 1; i++) {
+        const current = poly[i], next = poly[i + 1]
+        ctx.quadraticCurveTo(
+          current[0] * pxPerUnit, current[1] * pxPerUnit,
+          ((current[0] + next[0]) / 2) * pxPerUnit,
+          ((current[1] + next[1]) / 2) * pxPerUnit,
+        )
+      }
+      const end = poly[poly.length - 1]
+      ctx.lineTo(end[0] * pxPerUnit, end[1] * pxPerUnit)
+    }
+    // A white casing keeps the rope visible over dense writing.
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = 'rgba(255,255,255,0.94)'
+    ctx.lineWidth = 4
+    ctx.setLineDash([])
+    ctx.stroke()
+    ctx.strokeStyle = '#2563eb'
+    ctx.lineWidth = 1.8
+    ctx.setLineDash([6, 4.5])
+    ctx.lineDashOffset = 0
+    ctx.stroke()
+    const start = poly[0], end = poly[poly.length - 1]
+    ctx.setLineDash([])
+    ctx.fillStyle = '#2563eb'
+    ctx.beginPath()
+    ctx.arc(start[0] * pxPerUnit, start[1] * pxPerUnit, 3, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(end[0] * pxPerUnit, end[1] * pxPerUnit, 2.5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
   }
 
   /** Paint a translated copy of hidden strokes while a selection is dragged. */

@@ -32,11 +32,8 @@ import {
   Keyboard,
   Maximize2,
   Minus,
-  Monitor,
-  Moon,
   Plus,
   SlidersHorizontal,
-  Sun,
   X,
 } from 'lucide-react'
 import type { ReaderPrefs } from '@/lib/annotate/types'
@@ -75,6 +72,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   const [portalRoot, setPortalRoot] = useState<Element | null>(null)
   const [themeVars, setThemeVars] = useState<CSSProperties>({})
+  const [themeName, setThemeName] = useState<ReaderPrefs['theme']>('strata')
 
   // Portal target follows full screen: in fullscreen the dock portals into
   // the fullscreen element, so every other floating surface must too.
@@ -86,19 +84,41 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
   }, [])
 
   // Portaling leaves the .paper-reader scope that defines the --r-* theme
-  // variables — mirror them onto the panel, and follow theme flips live.
-  useEffect(() => {
+  // variables — mirror them onto the panel before paint, and follow theme flips live.
+  useLayoutEffect(() => {
     const reader = anchorRef.current?.closest('.paper-reader')
     if (!reader) return
+    let lastSignature = ''
     const sync = () => {
+      const selectedTheme = (reader.getAttribute('data-rtheme') || 'strata') as ReaderPrefs['theme']
       const computed = window.getComputedStyle(reader)
-      const next: CSSProperties = {}
-      for (const name of THEME_VARS) (next as Record<string, string>)[name] = computed.getPropertyValue(name).trim()
-      setThemeVars(next)
+      const next: CSSProperties = {
+        colorScheme: selectedTheme === 'strata' ? 'light' : 'dark',
+      }
+      let signature = selectedTheme
+      for (const name of THEME_VARS) {
+        const value = computed.getPropertyValue(name).trim()
+        ;(next as Record<string, string>)[name] = value
+        signature += `\\0${value}`
+      }
+      // Framer Motion updates the reader's inline style on every animation
+      // frame. Theme variables only change when data-rtheme changes, so never
+      // turn unrelated motion frames into React state updates.
+      if (signature === lastSignature) return
+      lastSignature = signature
+      setThemeName((current) => current === selectedTheme ? current : selectedTheme)
+      setThemeVars((current) => {
+        const currentVars = current as Record<string, string>
+        const nextVars = next as Record<string, string>
+        for (const name of THEME_VARS) {
+          if (currentVars[name] !== nextVars[name]) return next
+        }
+        return current
+      })
     }
     sync()
     const observer = new MutationObserver(sync)
-    observer.observe(reader, { attributes: true, attributeFilter: ['data-rtheme', 'class', 'style'] })
+    observer.observe(reader, { attributes: true, attributeFilter: ['data-rtheme'] })
     return () => observer.disconnect()
   }, [anchorRef])
 
@@ -143,7 +163,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
       const panelNode = panelRef.current
       if (!anchor || !panelNode) return
       if (window.innerWidth <= 640) {
-        setPosition(null)
+        setPosition((current) => current === null ? current : null)
         return
       }
       const anchorRect = anchor.getBoundingClientRect()
@@ -155,24 +175,36 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
       const top = below + panelRect.height <= window.innerHeight - margin
         ? below
         : Math.max(margin, anchorRect.top - panelRect.height - gap)
-      setPosition({ top, left })
+      setPosition((current) =>
+        current && Math.abs(current.top - top) < 0.5 && Math.abs(current.left - left) < 0.5
+          ? current
+          : { top, left },
+      )
+    }
+    let frame = 0
+    const schedulePosition = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        placePanel()
+      })
     }
     placePanel()
-    const frame = requestAnimationFrame(placePanel)
-    window.addEventListener('resize', placePanel)
-    window.addEventListener('scroll', placePanel, true)
+    schedulePosition()
+    window.addEventListener('resize', schedulePosition)
+    window.addEventListener('scroll', schedulePosition, true)
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('resize', placePanel)
-      window.removeEventListener('scroll', placePanel, true)
+      window.removeEventListener('resize', schedulePosition)
+      window.removeEventListener('scroll', schedulePosition, true)
     }
   }, [panel, anchorRef])
 
   if (panel === 'shortcuts') {
-    return <ShortcutsDialog onClose={() => setPanel('drawer')} themeStyle={themeVars} portalRoot={portalRoot} />
+    return <ShortcutsDialog onClose={() => setPanel('drawer')} themeStyle={themeVars} themeName={themeName} portalRoot={portalRoot} />
   }
   if (panel === 'about') {
-    return <AboutDialog onClose={() => setPanel('drawer')} themeStyle={themeVars} portalRoot={portalRoot} />
+    return <AboutDialog onClose={() => setPanel('drawer')} themeStyle={themeVars} themeName={themeName} portalRoot={portalRoot} />
   }
   if (panel !== 'drawer') return null
 
@@ -184,6 +216,7 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
     <div
       ref={panelRef}
       className="r-tool-drawer"
+      data-rtheme={themeName}
       style={{ ...themeVars, width: Math.min(352, window.innerWidth - 24), ...(position ? { top: position.top, left: position.left } : {}) }}
       role="dialog"
       aria-label="Reader settings"
@@ -212,30 +245,17 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
       <div className="r-tool-drawer__body">
         {/* -------------------------------------------------------- view */}
         <p className="r-sec">Theme</p>
-        <div className="mb-2 flex gap-1 rounded-lg border border-[var(--r-border)] p-0.5" role="radiogroup" aria-label="Theme mode">
+        <div className="r-theme-grid" role="radiogroup" aria-label="Reader themes">
           {([
-            { value: 'system', label: 'System', icon: <Monitor size={14} aria-hidden="true" /> },
-            { value: 'light', label: 'Light', icon: <Sun size={14} aria-hidden="true" /> },
-            { value: 'dark', label: 'Dark', icon: <Moon size={14} aria-hidden="true" /> },
-          ] as const).map((item) => (
-            <button key={item.value} type="button" role="radio" aria-checked={prefs.theme === item.value} onClick={() => setPrefs({ theme: item.value })} className="r-tab" data-active={prefs.theme === item.value ? 'true' : 'false'}>
-              {item.icon}{item.label}
-            </button>
-          ))}
-        </div>
-        <div className="r-theme-grid" role="radiogroup" aria-label="Colour palettes">
-          {([
-            { value: 'dune', label: 'Dune', colors: ['#201c17', '#a98a60', '#e4c99c'] },
-            { value: 'graphite', label: 'Graphite', colors: ['#202329', '#555d68', '#c5ccd5'] },
-            { value: 'midnight', label: 'Midnight', colors: ['#111a2b', '#263d62', '#8eb9f3'] },
-            { value: 'forest', label: 'Forest', colors: ['#17251f', '#314b3d', '#a8c9a9'] },
-            { value: 'ocean', label: 'Ocean', colors: ['#14252c', '#24505b', '#82c8d1'] },
-            { value: 'plum', label: 'Plum', colors: ['#241d2b', '#51405e', '#d0b3e7'] },
-            { value: 'mono', label: 'Mono', colors: ['#090909', '#292929', '#f5f5f5'] },
+            { value: 'dune', label: 'Dune', note: 'Warm mineral', colors: ['#201c17', '#3d352b', '#d9c49a'] },
+            { value: 'strata', label: 'Strata', note: 'Porcelain / graphite', colors: ['#f5f6f7', '#e1e4e7', '#68737d'] },
+            { value: 'plum', label: 'Plum', note: 'Aubergine / pewter', colors: ['#211a25', '#403344', '#c5a9c8'] },
+            { value: 'nocturne', label: 'Nocturne', note: 'Ink / silver', colors: ['#14171b', '#2b3239', '#c5ccd1'] },
           ] as const).map((item) => (
             <button key={item.value} type="button" role="radio" aria-checked={prefs.theme === item.value} onClick={() => setPrefs({ theme: item.value })} className="r-theme-option" data-active={prefs.theme === item.value ? 'true' : 'false'}>
               <span className="r-theme-swatch" aria-hidden="true">{item.colors.map((color, index) => <i key={index} style={{ background: color }} />)}</span>
-              <span>{item.label}</span>{prefs.theme === item.value && <span className="r-theme-check" aria-hidden="true">✓</span>}
+              <span className="r-theme-copy"><span>{item.label}</span><small>{item.note}</small></span>
+              {prefs.theme === item.value && <span className="r-theme-check" aria-hidden="true">✓</span>}
             </button>
           ))}
         </div>
@@ -403,6 +423,7 @@ function DialogShell({
   title,
   onClose,
   themeStyle,
+  themeName,
   portalRoot,
   children,
 }: {
@@ -410,6 +431,7 @@ function DialogShell({
   title: string
   onClose: () => void
   themeStyle: CSSProperties
+  themeName: ReaderPrefs['theme']
   portalRoot: Element | null
   children: React.ReactNode
 }) {
@@ -421,7 +443,8 @@ function DialogShell({
       onClick={onClose}
     >
       <div
-        className="w-[min(92vw,460px)] rounded-2xl border border-[var(--r-border)] bg-[var(--r-panel)] p-5 text-[var(--r-text)] shadow-2xl"
+        className="r-dialog-card w-[min(92vw,460px)] rounded-2xl border border-[var(--r-border)] bg-[var(--r-panel)] p-5 text-[var(--r-text)] shadow-2xl"
+        data-rtheme={themeName}
         style={themeStyle}
         onClick={(e) => e.stopPropagation()}
       >
@@ -442,9 +465,9 @@ function DialogShell({
   return portalRoot ? createPortal(dialog, portalRoot) : null
 }
 
-function ShortcutsDialog({ onClose, themeStyle, portalRoot }: { onClose: () => void; themeStyle: CSSProperties; portalRoot: Element | null }) {
+function ShortcutsDialog({ onClose, themeStyle, themeName, portalRoot }: { onClose: () => void; themeStyle: CSSProperties; themeName: ReaderPrefs['theme']; portalRoot: Element | null }) {
   return (
-    <DialogShell label="Keyboard shortcuts" title="Keyboard shortcuts" onClose={onClose} themeStyle={themeStyle} portalRoot={portalRoot}>
+    <DialogShell label="Keyboard shortcuts" title="Keyboard shortcuts" onClose={onClose} themeStyle={themeStyle} themeName={themeName} portalRoot={portalRoot}>
       <div className="mt-3 max-h-[56dvh] overflow-y-auto pr-1 scroll-thin">
         {SHORTCUTS.map(([keys, what]) => (
           <div key={keys} className="flex items-center justify-between gap-4 py-1.5 text-[13px]">
@@ -459,9 +482,9 @@ function ShortcutsDialog({ onClose, themeStyle, portalRoot }: { onClose: () => v
   )
 }
 
-function AboutDialog({ onClose, themeStyle, portalRoot }: { onClose: () => void; themeStyle: CSSProperties; portalRoot: Element | null }) {
+function AboutDialog({ onClose, themeStyle, themeName, portalRoot }: { onClose: () => void; themeStyle: CSSProperties; themeName: ReaderPrefs['theme']; portalRoot: Element | null }) {
   return (
-    <DialogShell label="About the reader" title="About this reader" onClose={onClose} themeStyle={themeStyle} portalRoot={portalRoot}>
+    <DialogShell label="About the reader" title="About this reader" onClose={onClose} themeStyle={themeStyle} themeName={themeName} portalRoot={portalRoot}>
       <div className="mt-3 space-y-2.5 text-[13px] leading-relaxed text-[var(--r-muted)]">
         <p>
           Write directly on the blank question paper, mark it up, then flip to the solved sheet —

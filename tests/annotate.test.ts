@@ -13,6 +13,7 @@ import {
   distToSegmentSq,
   lassoSelect,
   pathLength,
+  simplifyPath,
   pointInBBox,
   pointInPolygon,
   strokeBBox,
@@ -104,6 +105,41 @@ describe('geometry', () => {
     expect(picked.map((s) => s.id).sort()).toEqual([crossing.id, inside.id].sort())
     // Degenerate paths select nothing.
     expect(lassoSelect([inside], [[0.2, 0.2], [0.3, 0.3]])).toEqual([])
+  })
+
+  test('lasso catches a stroke segment crossing the loop with no sample inside', () => {
+    const crossing = mkStroke(1, [[0.05, 0.35], [0.95, 0.35]])
+    const outside = mkStroke(1, [[0.05, 0.8], [0.95, 0.8]])
+    const loop = [[0.3, 0.2], [0.7, 0.2], [0.7, 0.5], [0.3, 0.5]]
+    expect(lassoSelect([crossing, outside], loop).map((s) => s.id)).toEqual([crossing.id])
+  })
+
+  test('lasso selects text when its box overlaps with no corner inside', () => {
+    const text = sanitizeStroke(
+      { tool: 'text', text: 'a fairly long note', pts: [[0.2, 0.2]], fontSize: 0.03 },
+      1,
+    )!
+    const loop = [[0.42, 0.205], [0.48, 0.205], [0.48, 0.23], [0.42, 0.23]]
+    expect(lassoSelect([text], loop).map((s) => s.id)).toEqual([text.id])
+  })
+
+  test('filled shapes can be selected from their filled area', () => {
+    const filled = mkShape(1, 'rect', [0.2, 0.2], [0.8, 0.8])
+    filled.fill = true
+    const interiorLoop = [[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6]]
+    expect(lassoSelect([filled], interiorLoop).map((s) => s.id)).toEqual([filled.id])
+    filled.fill = false
+    expect(lassoSelect([filled], interiorLoop)).toEqual([])
+  })
+
+  test('simplifyPath keeps endpoints and meaningful bends', () => {
+    const simplified = simplifyPath(
+      [[0, 0], [0.01, 0.001], [0.02, 0], [0.5, 0.5], [0.51, 0.5], [1, 0]],
+      0.01,
+    )
+    expect(simplified[0]).toEqual([0, 0])
+    expect(simplified[simplified.length - 1]).toEqual([1, 0])
+    expect(simplified.some((p) => p[0] === 0.5 && p[1] === 0.5)).toBe(true)
   })
 
   test('path length', () => {
@@ -211,6 +247,59 @@ describe('InkEngine', () => {
     expect(e.strokeCount()).toBe(0)
   })
 
+  test('copy and paste selection creates a new undoable group on another page', () => {
+    const e = new InkEngine()
+    const a = mkStroke(1, [[0.1, 0.1], [0.2, 0.2]])
+    const b = mkStroke(1, [[0.3, 0.3], [0.4, 0.4]])
+    e.addStroke(a)
+    e.addStroke(b)
+    e.setSelection([a, b])
+    expect(e.copySelection()).toBe(true)
+    expect(e.hasClipboard).toBe(true)
+    e.clearSelection()
+    expect(e.pasteSelection(2)).toBe(true)
+    expect(e.pageStrokes(2).length).toBe(2)
+    expect(e.selectedStrokes().every((stroke) => stroke.page === 2)).toBe(true)
+    expect(e.selectedStrokes()[0].id).not.toBe(a.id)
+    expect(e.selectedStrokes()[0].pts[0][0]).toBeCloseTo(0.118, 4)
+    e.undo()
+    expect(e.pageStrokes(2)).toEqual([])
+    expect(e.hasClipboard).toBe(true)
+  })
+
+  test('cut preserves clipboard and removes a group in one undo step', () => {
+    const e = new InkEngine()
+    const a = mkStroke(1, [[0.1, 0.1]])
+    const b = mkStroke(1, [[0.2, 0.2]])
+    const c = mkStroke(1, [[0.3, 0.3]])
+    e.addStroke(a)
+    e.addStroke(b)
+    e.addStroke(c)
+    e.setSelection([a, c])
+    expect(e.cutSelection()).toBe(true)
+    expect(e.pageStrokes(1)).toEqual([b])
+    expect(e.hasClipboard).toBe(true)
+    e.undo()
+    expect(e.pageStrokes(1)).toEqual([a, b, c])
+  })
+
+  test('deleting a group is a single undo step and restores the original order', () => {
+    const e = new InkEngine()
+    const a = mkStroke(1, [[0.1, 0.1]])
+    const b = mkStroke(1, [[0.2, 0.2]])
+    const c = mkStroke(1, [[0.3, 0.3]])
+    e.addStroke(a)
+    e.addStroke(b)
+    e.addStroke(c)
+    e.setSelection([c, a])
+    e.deleteSelection()
+    expect(e.pageStrokes(1)).toEqual([b])
+    e.undo()
+    expect(e.pageStrokes(1)).toEqual([a, b, c])
+    e.redo()
+    expect(e.pageStrokes(1)).toEqual([b])
+  })
+
   test('duplicate selection copies strokes, one undo step restores', () => {
     const e = new InkEngine()
     const a = mkStroke(1, [[0.1, 0.1], [0.2, 0.2]])
@@ -227,6 +316,39 @@ describe('InkEngine', () => {
     e.undo()
     expect(e.strokeCount()).toBe(1)
     expect(e.pageStrokes(1)[0]).toBe(a)
+  })
+
+  test('selection resize and recolour are atomic undoable edits', () => {
+    const e = new InkEngine()
+    const a = mkStroke(1, [[0.2, 0.2], [0.4, 0.4]], 0.01, '#111111')
+    const b = mkStroke(1, [[0.5, 0.5], [0.6, 0.6]], 0.01, '#111111')
+    e.addStroke(a)
+    e.addStroke(b)
+    e.setSelection([a, b])
+
+    const originalFirstPoint = [...a.pts[0]]
+    const originalSize = a.size
+    e.scaleSelection(1.1)
+    expect(a.pts[0][0]).toBeLessThan(originalFirstPoint[0])
+    expect(a.size).toBeGreaterThan(originalSize)
+    expect(e.contentRev).toBe(3)
+
+    e.recolorSelection('#e14d45')
+    expect(a.color).toBe('#e14d45')
+    expect(b.color).toBe('#e14d45')
+
+    e.undo()
+    expect(a.color).toBe('#111111')
+    expect(b.color).toBe('#111111')
+    e.undo()
+    expect(a.pts[0][0]).toBeCloseTo(originalFirstPoint[0], 6)
+    expect(a.size).toBeCloseTo(originalSize, 6)
+
+    e.redo()
+    expect(a.pts[0][0]).toBeLessThan(originalFirstPoint[0])
+    e.redo()
+    expect(a.color).toBe('#e14d45')
+    expect(e.selectedStrokes()).toEqual([a, b])
   })
 
   test('lasso loop rides the selection and moves with it', () => {

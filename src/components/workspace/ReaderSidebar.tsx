@@ -8,7 +8,7 @@
  * and its URLs remain owned by lib/papers.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ALL_PAPERS, TOTAL_PAPERS, UNITS, type Paper, type Unit } from '@/lib/papers'
@@ -17,8 +17,10 @@ import { highlightTokens, matchesPaper, paperYear, sortPapers, tokenize } from '
 import {
   ArrowLeft,
   ChevronRight,
+  FileText,
   Folder,
   FolderOpen,
+  Library,
   Search,
   X,
 } from 'lucide-react'
@@ -61,7 +63,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
   )
 }
 
-export function ReaderSidebar({
+export const ReaderSidebar = memo(function ReaderSidebar({
   open,
   paper,
   onSwitch,
@@ -74,7 +76,7 @@ export function ReaderSidebar({
   onSwitch: (paper: Paper) => void
   onClose: () => void
   onCloseReader: () => void
-  theme: 'light' | 'dark' | 'system' | 'graphite' | 'midnight' | 'forest' | 'ocean' | 'plum' | 'dune' | 'mono'
+  theme: 'dune' | 'strata' | 'plum' | 'nocturne'
 }) {
   const currentUnit = UNIT_BY_HREF.get(paper.href) ?? UNITS[0]?.index ?? '01'
   const currentYear = YEAR_BY_HREF.get(paper.href) ?? 0
@@ -118,29 +120,16 @@ export function ReaderSidebar({
   const tokens = useMemo(() => tokenize(query), [query])
   const filtering = tokens.length > 0
 
-  const visibleUnits = useMemo(() => UNIT_ENTRIES.map((entry) => {
-    const papers = filtering
-      ? entry.papers.filter((candidate) => matchesPaper(candidate, tokens))
-      : entry.papers
-    return { ...entry, papers, years: groupPapersByYear(papers) }
-  }).filter((entry) => entry.papers.length > 0), [filtering, tokens])
+  const visibleUnits = useMemo(() => {
+    if (!filtering) return UNIT_ENTRIES
+    return UNIT_ENTRIES.map((entry) => {
+      const papers = entry.papers.filter((candidate) => matchesPaper(candidate, tokens))
+      return { ...entry, papers, years: groupPapersByYear(papers) }
+    }).filter((entry) => entry.papers.length > 0)
+  }, [filtering, tokens])
 
   const totalMatches = visibleUnits.reduce((count, entry) => count + entry.papers.length, 0)
   const firstMatch = visibleUnits[0]?.papers[0] ?? null
-
-  useEffect(() => {
-    if (!open) return
-    const frame = requestAnimationFrame(() => {
-      activeRowRef.current?.scrollIntoView({ block: 'nearest' })
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [open, paper.href, query])
-
-  useEffect(() => {
-    if (!open) return
-    const frame = requestAnimationFrame(() => inputRef.current?.focus())
-    return () => cancelAnimationFrame(frame)
-  }, [open])
 
   const clearQuery = () => {
     setQuery('')
@@ -177,7 +166,7 @@ export function ReaderSidebar({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.14, ease: 'easeOut' }}
             className="fixed inset-0 z-[114] bg-black/40"
             onClick={onClose}
             aria-hidden="true"
@@ -188,19 +177,19 @@ export function ReaderSidebar({
             initial={{ x: -390 }}
             animate={{ x: 0 }}
             exit={{ x: -390 }}
-            transition={{ type: 'spring', damping: 30, stiffness: 300, mass: 0.9 }}
+            transition={{ type: 'tween', duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="r-library-cloud fixed bottom-0 left-0 top-0 z-[115] flex w-[min(90vw,380px)] flex-col shadow-2xl" data-rtheme={theme} data-theme={theme}
             role="dialog"
             aria-label="Paper library"
           >
             <header className="lc-header">
               <div className="lc-brandmark" aria-hidden="true">
-                <Folder size={19} strokeWidth={1.7} />
+                <Library size={19} strokeWidth={1.65} />
               </div>
               <div className="lc-heading">
-                <p className="lc-eyebrow">PHYSICS · PAST PAPERS</p>
+                <p className="lc-eyebrow">PHYSICS / EXAM ARCHIVE</p>
                 <h2 className="lc-title">Library</h2>
-                <p className="lc-subtitle">{TOTAL_PAPERS} solved papers</p>
+                <p className="lc-subtitle">{TOTAL_PAPERS} papers across {UNIT_ENTRIES.length} units</p>
               </div>
               <button
                 type="button"
@@ -227,7 +216,7 @@ export function ReaderSidebar({
                       else onSwitch(firstMatch)
                     }
                   }}
-                  placeholder="Search papers, sessions or codes"
+                  placeholder="Find a paper, session or code"
                   aria-label="Search papers"
                   enterKeyHint="search"
                   autoComplete="off"
@@ -261,7 +250,7 @@ export function ReaderSidebar({
                         data-open={unitOpen ? 'true' : 'false'}
                       >
                         <button type="button" className="lc-unit-row" aria-expanded={unitOpen} onClick={() => toggleUnit(unit.index)}>
-                          <span className="lc-unit-icon" aria-hidden="true"><UnitFolder size={21} strokeWidth={1.65} /></span>
+                          <span className="lc-unit-icon" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true"><UnitFolder size={20} strokeWidth={1.65} /></span>
                           <span className="lc-unit-copy">
                             <span className="lc-unit-number">UNIT {Number(unit.index)}</span>
                             <span className="lc-unit-name">{unit.name}</span>
@@ -269,14 +258,9 @@ export function ReaderSidebar({
                           <span className="lc-unit-count">{unitTotal} {unitTotal === 1 ? 'paper' : 'papers'}</span>
                           <ChevronRight size={16} className="lc-disclosure" data-open={unitOpen ? 'true' : 'false'} aria-hidden="true" />
                         </button>
-                        <AnimatePresence initial={false}>
                           {unitOpen && (
-                            <motion.div
+                            <div
                               key={unit.index + '-years'}
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: 'auto', opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                               className="lc-year-list"
                               aria-label={unit.name + ' exam years'}
                             >
@@ -305,14 +289,9 @@ export function ReaderSidebar({
                                       </span>
                                       <ChevronRight size={15} className="lc-disclosure" data-open={yearOpen ? 'true' : 'false'} aria-hidden="true" />
                                     </button>
-                                    <AnimatePresence initial={false}>
                                       {yearOpen && (
-                                        <motion.div
+                                        <div
                                           key={key + '-papers'}
-                                          initial={{ height: 0, opacity: 0 }}
-                                          animate={{ height: 'auto', opacity: 1 }}
-                                          exit={{ height: 0, opacity: 0 }}
-                                          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                                           className="lc-paper-list"
                                           aria-label={yearLabel + ' papers'}
                                         >
@@ -329,6 +308,7 @@ export function ReaderSidebar({
                                                 aria-current={active ? 'page' : undefined}
                                                 title={active ? 'Currently open' : 'Open ' + candidate.code + ' ' + candidate.session}
                                               >
+                                                <span className="lc-paper-glyph" aria-hidden="true"><FileText size={15} strokeWidth={1.7} /></span>
                                                 <span className="lc-paper-copy">
                                                   <span className="lc-paper-session">{filtering ? <Highlight text={candidate.session} query={query} /> : candidate.session}</span>
                                                   <span className="lc-paper-meta">
@@ -345,15 +325,13 @@ export function ReaderSidebar({
                                               </button>
                                             )
                                           })}
-                                        </motion.div>
+                                        </div>
                                       )}
-                                    </AnimatePresence>
                                   </section>
                                 )
                               })}
-                            </motion.div>
+                            </div>
                           )}
-                        </AnimatePresence>
                       </section>
                     )
                   })}
@@ -381,4 +359,4 @@ export function ReaderSidebar({
     </AnimatePresence>,
     portalRoot,
   )
-}
+})

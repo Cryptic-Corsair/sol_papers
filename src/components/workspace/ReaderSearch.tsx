@@ -81,20 +81,39 @@ export function ReaderSearch({ open, onClose, doc, numPages, currentPage, onJump
       const anchor = anchorRef.current
       const panel = panelRef.current
       if (!anchor || !panel) return
-      if (window.innerWidth <= 640) { setPosition(null); return }
+      if (window.innerWidth <= 640) {
+        setPosition((current) => current === null ? current : null)
+        return
+      }
       const a = anchor.getBoundingClientRect()
       const p = panel.getBoundingClientRect()
       const margin = 12, gap = 10
       const left = Math.max(margin, Math.min(a.right - p.width, window.innerWidth - p.width - margin))
       const below = a.bottom + gap
       const top = below + p.height <= window.innerHeight - margin ? below : Math.max(margin, a.top - p.height - gap)
-      setPosition({ top, left })
+      setPosition((current) =>
+        current && Math.abs(current.top - top) < 0.5 && Math.abs(current.left - left) < 0.5
+          ? current
+          : { top, left },
+      )
+    }
+    let frame = 0
+    const schedulePosition = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        placePanel()
+      })
     }
     placePanel()
-    const frame = requestAnimationFrame(placePanel)
-    window.addEventListener('resize', placePanel)
-    window.addEventListener('scroll', placePanel, true)
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', placePanel); window.removeEventListener('scroll', placePanel, true) }
+    schedulePosition()
+    window.addEventListener('resize', schedulePosition)
+    window.addEventListener('scroll', schedulePosition, true)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', schedulePosition)
+      window.removeEventListener('scroll', schedulePosition, true)
+    }
   }, [open, anchorRef])
 
   // Fresh open: focus the field so typing can start immediately. Results
@@ -123,6 +142,9 @@ export function ReaderSearch({ open, onClose, doc, numPages, currentPage, onJump
   const normalized = useMemo(() => query.trim().toLowerCase(), [query])
 
   useEffect(() => {
+    // Invalidate any in-flight scan immediately when the query, document or
+    // visibility changes, including the short-query and closed-panel paths.
+    const runId = ++runIdRef.current
     if (!open) return
     if (normalized.length < 2 || !doc || numPages === 0) {
       // Drop stale results on the next frame — resetting state inside the
@@ -133,9 +155,11 @@ export function ReaderSearch({ open, onClose, doc, numPages, currentPage, onJump
         setScanning(false)
         setProgress(0)
       })
-      return () => cancelAnimationFrame(id)
+      return () => {
+        cancelAnimationFrame(id)
+        if (runIdRef.current === runId) runIdRef.current++
+      }
     }
-    const runId = ++runIdRef.current
     // Debounce, then flip to scanning inside the timer callback: the old
     // results stay on screen until the new scan actually begins.
     const timer = setTimeout(() => {
@@ -149,7 +173,9 @@ export function ReaderSearch({ open, onClose, doc, numPages, currentPage, onJump
           for (let p = 1; p <= numPages; p++) {
             if (runId !== runIdRef.current) return
             const page = await doc.getPage(p)
+            if (runId !== runIdRef.current) return
             const content = await page.getTextContent()
+            if (runId !== runIdRef.current) return
             const text = content.items
               .map((it) => ('str' in it ? (it as { str: string }).str : ''))
               .join(' ')
@@ -172,7 +198,7 @@ export function ReaderSearch({ open, onClose, doc, numPages, currentPage, onJump
             matches += onPage
             if (onPage > 0) pagesWith++
             if (runId !== runIdRef.current) return
-            setProgress(p)
+            if (p === 1 || p === numPages || p % 3 === 0) setProgress(p)
           }
         } catch {
           /* a page failing to yield text must not kill the scan */
@@ -184,7 +210,10 @@ export function ReaderSearch({ open, onClose, doc, numPages, currentPage, onJump
         }
       })()
     }, 220)
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(timer)
+      if (runIdRef.current === runId) runIdRef.current++
+    }
   }, [normalized, open, doc, numPages])
 
   // Enter / Shift+Enter: cycle to the next (or previous) page carrying

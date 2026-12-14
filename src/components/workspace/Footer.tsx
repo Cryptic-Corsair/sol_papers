@@ -1,6 +1,6 @@
 'use client'
 
-import { memo } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { ArrowUpRight, ArrowUp, BadgeCheck, Command, FileCheck2, Search } from 'lucide-react'
 import { TOTAL_PAPERS, UNITS } from '@/lib/papers'
 
@@ -44,11 +44,29 @@ const FooterLink = memo(function FooterLink({
 })
 
 const Footer = memo(function Footer({ onSearch, onAbout, onJump }: FooterProps) {
+  const spectrumRef = useRef<HTMLDivElement>(null)
+
+  // The atmospheric ribbons are blurred, full-width gradients. Keep their
+  // motion paused while the footer is off-screen to avoid spending GPU time
+  // on an effect the reader cannot see.
+  useEffect(() => {
+    const spectrum = spectrumRef.current
+    if (!spectrum || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        spectrum.dataset.visible = entry.isIntersecting ? 'true' : 'false'
+      },
+      { rootMargin: '160px 0px' },
+    )
+    observer.observe(spectrum)
+    return () => observer.disconnect()
+  }, [])
+
   return (
     <footer className="mt-24 px-3 sm:px-6">
       <div className="relative mx-auto max-w-7xl overflow-hidden rounded-t-[30px] border border-b-0 border-ink/10 bg-transparent shadow-[0_-16px_50px_-36px_rgba(0,0,0,0.32)]">
         <div aria-hidden="true" className="footer-surface" />
-        <div aria-hidden="true" className="footer-spectrum">
+        <div ref={spectrumRef} aria-hidden="true" className="footer-spectrum">
           <span className="footer-spectrum__ribbon footer-spectrum__ribbon--1" />
           <span className="footer-spectrum__ribbon footer-spectrum__ribbon--2" />
           <span className="footer-spectrum__ribbon footer-spectrum__ribbon--3" />

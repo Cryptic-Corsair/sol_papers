@@ -422,26 +422,120 @@ export function pathBBox(poly: number[][]): BBox {
   return [x0, y0, x1, y1]
 }
 
+function orientation(a: number[], b: number[], c: number[]): number {
+  return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+}
+
+function onSegment(a: number[], b: number[], p: number[]): boolean {
+  const eps = 1e-10
+  return Math.abs(orientation(a, b, p)) <= eps &&
+    p[0] >= Math.min(a[0], b[0]) - eps && p[0] <= Math.max(a[0], b[0]) + eps &&
+    p[1] >= Math.min(a[1], b[1]) - eps && p[1] <= Math.max(a[1], b[1]) + eps
+}
+
+/** Inclusive segment intersection, including collinear and endpoint contact. */
+function segmentsIntersect(a: number[], b: number[], c: number[], d: number[]): boolean {
+  const o1 = orientation(a, b, c), o2 = orientation(a, b, d)
+  const o3 = orientation(c, d, a), o4 = orientation(c, d, b)
+  if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) &&
+      ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) return true
+  return (Math.abs(o1) <= 1e-10 && onSegment(a, b, c)) ||
+    (Math.abs(o2) <= 1e-10 && onSegment(a, b, d)) ||
+    (Math.abs(o3) <= 1e-10 && onSegment(c, d, a)) ||
+    (Math.abs(o4) <= 1e-10 && onSegment(c, d, b))
+}
+
+function segmentSegmentDistanceSq(a: number[], b: number[], c: number[], d: number[]): number {
+  if (segmentsIntersect(a, b, c, d)) return 0
+  return Math.min(
+    distToSegmentSq(a[0], a[1], c[0], c[1], d[0], d[1]),
+    distToSegmentSq(b[0], b[1], c[0], c[1], d[0], d[1]),
+    distToSegmentSq(c[0], c[1], a[0], a[1], b[0], b[1]),
+    distToSegmentSq(d[0], d[1], a[0], a[1], b[0], b[1]),
+  )
+}
+
+function polygonEdges(poly: number[][]): Array<[number[], number[]]> {
+  return poly.map((point, i): [number[], number[]] => [point, poly[(i + 1) % poly.length]])
+}
+
+function pathTouchesPolygon(points: number[][], poly: number[][], radius = 0): boolean {
+  if (points.length === 0) return false
+  if (points.some((p) => pointInPolygon(p[0], p[1], poly))) return true
+  const edges = polygonEdges(poly)
+  const rSq = radius * radius
+  if (points.length === 1) {
+    return edges.some(([a, b]) =>
+      distToSegmentSq(points[0][0], points[0][1], a[0], a[1], b[0], b[1]) <= rSq,
+    )
+  }
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i]
+    for (const [c, d] of edges) {
+      if (segmentsIntersect(a, b, c, d)) return true
+      if (radius > 0 && segmentSegmentDistanceSq(a, b, c, d) <= rSq) return true
+    }
+  }
+  return false
+}
+
+function rectangleTouchesPolygon(box: BBox, poly: number[][]): boolean {
+  const corners = [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]]
+  if (corners.some((p) => pointInPolygon(p[0], p[1], poly))) return true
+  if (poly.some((p) => pointInBBox(p[0], p[1], box))) return true
+  const rectEdges = polygonEdges(corners), lassoEdges = polygonEdges(poly)
+  return rectEdges.some(([a, b]) => lassoEdges.some(([c, d]) => segmentsIntersect(a, b, c, d)))
+}
+
 /**
- * Strokes the lasso/marquee captures: any mark with at least one of its
- * sample points inside the closed polygon. Freehand strokes test their
- * sampled points, shapes their outline, texts their bbox corners — you
- * enclose what you circled, nothing else.
+ * Selects visible marks touched by the lasso. Crossing segments, text bounds,
+ * stroke thickness and filled closed shapes are all accounted for.
  */
 export function lassoSelect(strokes: Stroke[], poly: number[][]): Stroke[] {
   if (poly.length < 3) return []
   const pb = pathBBox(poly)
+  if (![...pb].every(Number.isFinite)) return []
   const picked: Stroke[] = []
   for (const s of strokes) {
-    if (!bboxesIntersect([s.bbox[0], s.bbox[1], s.bbox[2], s.bbox[3]], pb)) continue
-    for (const p of hitPts(s)) {
-      if (pointInPolygon(p[0], p[1], poly)) {
-        picked.push(s)
-        break
-      }
+    const radius = s.tool === 'text' ? 0 : Math.max(s.size / 2, 0.001)
+    const bounds: BBox = [s.bbox[0] - radius, s.bbox[1] - radius, s.bbox[2] + radius, s.bbox[3] + radius]
+    if (!bboxesIntersect(bounds, pb)) continue
+    if (s.tool === 'text') {
+      if (rectangleTouchesPolygon(s.bbox, poly)) picked.push(s)
+      continue
     }
+    const outline = hitPts(s)
+    const outlineHit = pathTouchesPolygon(outline, poly, radius)
+    const fillHit = s.tool === 'shape' && s.fill === true && !!s.shape &&
+      shapeIsClosed(s.shape) && outline.length >= 3 &&
+      poly.some((p) => pointInPolygon(p[0], p[1], outline))
+    if (outlineHit || fillHit) picked.push(s)
   }
   return picked
+}
+
+/** Ramer–Douglas–Peucker simplification with a page-space tolerance. */
+export function simplifyPath(points: number[][], tolerance: number): number[][] {
+  if (points.length <= 2 || tolerance <= 0) return points.map((p) => [...p])
+  const keep = new Uint8Array(points.length)
+  keep[0] = 1
+  keep[points.length - 1] = 1
+  const stack: Array<[number, number]> = [[0, points.length - 1]]
+  const limitSq = tolerance * tolerance
+  while (stack.length) {
+    const [start, end] = stack.pop()!
+    let bestIndex = -1, bestDistance = limitSq
+    for (let i = start + 1; i < end; i++) {
+      const p = points[i]
+      const distance = distToSegmentSq(p[0], p[1], points[start][0], points[start][1], points[end][0], points[end][1])
+      if (distance > bestDistance) { bestDistance = distance; bestIndex = i }
+    }
+    if (bestIndex !== -1) {
+      keep[bestIndex] = 1
+      stack.push([start, bestIndex], [bestIndex, end])
+    }
+  }
+  return points.filter((_, i) => keep[i] === 1).map((p) => [...p])
 }
 
 /** Total path length of a polyline (page units). */

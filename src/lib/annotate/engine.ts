@@ -36,6 +36,7 @@ type Op =
       pages: Array<{ page: number; items: Array<{ stroke: Stroke; index: number }> }>
     }
   | { kind: 'replace'; oldStroke: Stroke; newStroke: Stroke; index: number }
+  | { kind: 'editMany'; before: Stroke[]; after: Stroke[] }
 
 const EMPTY: Stroke[] = []
 
@@ -135,6 +136,9 @@ export class InkEngine {
   private redoStack: Op[] = []
   private batch: Extract<Op, { kind: 'erase' }> | null = null
   private selection = new Set<string>()
+  /** In-memory clipboard for copied annotation marks. */
+  private clipboard: Stroke[] = []
+  private pasteCount = 0
   /**
    * The closed polygon the current selection was lassoed with, in page
    * space. Pure session UI state: it rides on the engine so the per-page
@@ -198,6 +202,11 @@ export class InkEngine {
     return this.redoStack.length > 0
   }
 
+  /** Whether copied annotation marks are ready to paste. */
+  get hasClipboard(): boolean {
+    return this.clipboard.length > 0
+  }
+
   // -------------------------------------------------------------- mutation
 
   private pageList(page: number): Stroke[] {
@@ -248,21 +257,137 @@ export class InkEngine {
   duplicateSelection(): void {
     const strokes = this.selectedStrokes()
     if (strokes.length === 0) return
-    const NUDGE = 0.012
-    const clones: Stroke[] = []
-    for (const s of strokes) {
-      const clone: Stroke = {
-        ...s,
-        id: newStrokeId(),
-        pts: s.pts.map((p) => [p[0] + NUDGE, p[1] + NUDGE, p[2]]),
-        bbox: [s.bbox[0] + NUDGE, s.bbox[1] + NUDGE, s.bbox[2] + NUDGE, s.bbox[3] + NUDGE],
-      }
-      clones.push(clone)
-    }
+    const clones = strokes.map((s) => this.cloneStroke(s, 0.012, 0.012))
     this.addStrokes(clones)
     this.selectionLoop = null
     this.selection = new Set(clones.map((s) => s.id))
     this.emit(false)
+  }
+
+  /** Copy a stroke for undo history without sharing its mutable geometry. */
+  private snapshotStroke(stroke: Stroke): Stroke {
+    return {
+      ...stroke,
+      pts: stroke.pts.map((point) => [...point]),
+      bbox: [stroke.bbox[0], stroke.bbox[1], stroke.bbox[2], stroke.bbox[3]],
+    }
+  }
+
+  /** Restore an edited snapshot while preserving the live stroke object. */
+  private restoreStrokeSnapshots(snapshots: Stroke[]) {
+    for (const snapshot of snapshots) {
+      const current = this.byId.get(snapshot.id)
+      if (!current) continue
+      Object.assign(current, this.snapshotStroke(snapshot))
+    }
+  }
+
+  /** Record a selection edit as one atomic undoable operation. */
+  private editSelection(edit: (stroke: Stroke) => void) {
+    const selected = this.selectedStrokes()
+    if (selected.length === 0) return
+    const before = selected.map((stroke) => this.snapshotStroke(stroke))
+    selected.forEach(edit)
+    const after = selected.map((stroke) => this.snapshotStroke(stroke))
+    this.undoStack.push({ kind: 'editMany', before, after })
+    if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift()
+    this.redoStack.length = 0
+    this.emit(true)
+  }
+
+  /** Uniformly resize the selected group around its visual centre. */
+  scaleSelection(factor: number): void {
+    if (!Number.isFinite(factor) || factor <= 0 || Math.abs(factor - 1) < 0.0001) return
+    const selected = this.selectedStrokes()
+    if (selected.length === 0) return
+    let x0 = Infinity
+    let y0 = Infinity
+    let x1 = -Infinity
+    let y1 = -Infinity
+    for (const stroke of selected) {
+      x0 = Math.min(x0, stroke.bbox[0])
+      y0 = Math.min(y0, stroke.bbox[1])
+      x1 = Math.max(x1, stroke.bbox[2])
+      y1 = Math.max(y1, stroke.bbox[3])
+    }
+    const cx = (x0 + x1) / 2
+    const cy = (y0 + y1) / 2
+    const safeFactor = Math.max(0.7, Math.min(1.3, factor))
+
+    this.editSelection((stroke) => {
+      for (const point of stroke.pts) {
+        point[0] = Math.round((cx + (point[0] - cx) * safeFactor) * 10000) / 10000
+        point[1] = Math.round((cy + (point[1] - cy) * safeFactor) * 10000) / 10000
+      }
+      stroke.size = Math.max(0.001, Math.min(0.3, stroke.size * safeFactor))
+      if (stroke.tool === 'shape') {
+        stroke.bbox = strokeBBox(shapeOutlinePts(stroke.shape ?? 'rect', stroke.pts), stroke.size)
+      } else if (stroke.tool === 'text') {
+        stroke.fontSize = Math.max(0.006, Math.min(0.18, (stroke.fontSize ?? 0.02) * safeFactor))
+        stroke.bbox = textBBox(stroke.pts[0], stroke.text ?? '', stroke.fontSize)
+      } else {
+        stroke.bbox = strokeBBox(stroke.pts, stroke.size)
+      }
+    })
+  }
+
+  /** Change the colour of every selected mark as one undoable operation. */
+  recolorSelection(color: string): void {
+    if (!/^#[0-9a-f]{3,8}$/i.test(color)) return
+    this.editSelection((stroke) => {
+      stroke.color = color
+    })
+  }
+
+  /** Snapshot the current selection into the reader's in-memory clipboard. */
+  copySelection(): boolean {
+    const selected = this.selectedStrokes()
+    if (selected.length === 0) return false
+    this.clipboard = selected.map((s) => ({
+      ...s,
+      pts: s.pts.map((p) => [...p]),
+      bbox: [s.bbox[0], s.bbox[1], s.bbox[2], s.bbox[3]] as Stroke['bbox'],
+    }))
+    this.pasteCount = 0
+    this.emit(false)
+    return true
+  }
+
+  /** Cut is a copy followed by one grouped, undoable removal. */
+  cutSelection(): boolean {
+    if (!this.copySelection()) return false
+    this.deleteSelection()
+    return true
+  }
+
+  /** Paste copied marks as one undoable group; repeated pastes step diagonally. */
+  pasteSelection(page?: number): boolean {
+    if (this.clipboard.length === 0) return false
+    const targetPage = page ?? this.selectedStrokes()[0]?.page ?? this.clipboard[0].page
+    this.pasteCount += 1
+    const offset = 0.018 * this.pasteCount
+    const clones = this.clipboard.map((s) => this.cloneStroke(s, offset, offset, targetPage))
+    this.addStrokes(clones)
+    this.selectionLoop = null
+    this.selection = new Set(clones.map((s) => s.id))
+    this.emit(false)
+    return true
+  }
+
+  private cloneStroke(stroke: Stroke, dx: number, dy: number, page = stroke.page): Stroke {
+    const round = (value: number) => Math.round(value * 10000) / 10000
+    return {
+      ...stroke,
+      id: newStrokeId(),
+      page,
+      pts: stroke.pts.map((p) => [round(p[0] + dx), round(p[1] + dy), ...p.slice(2)]),
+      bbox: [
+        round(stroke.bbox[0] + dx),
+        round(stroke.bbox[1] + dy),
+        round(stroke.bbox[2] + dx),
+        round(stroke.bbox[3] + dy),
+      ],
+    }
   }
 
   /** Open a merged undo batch for an eraser sweep (pointerdown → pointerup). */
@@ -391,6 +516,9 @@ export class InkEngine {
           this.byId.set(item.stroke.id, item.stroke)
         }
         break
+      case 'editMany':
+        this.restoreStrokeSnapshots(op.before)
+        break
       case 'move':
         for (const s of op.strokes) {
           for (const p of s.pts) {
@@ -453,6 +581,9 @@ export class InkEngine {
       }
       case 'erase':
         for (const item of op.items) this.removeStrokeRef(item.stroke)
+        break
+      case 'editMany':
+        this.restoreStrokeSnapshots(op.after)
         break
       case 'move':
         this.moveStrokesQuiet(op.strokes, op.dx, op.dy)
@@ -531,6 +662,11 @@ export class InkEngine {
     this.emit(false)
   }
 
+  /** Select every annotation on one page (Ctrl/Cmd+A in annotate mode). */
+  selectPage(page: number): void {
+    this.setSelection(this.pageStrokes(page))
+  }
+
   /** Attach (or drop) the lasso polygon for the current selection. */
   setSelectionLoop(loop: number[][] | null) {
     this.selectionLoop = loop
@@ -554,11 +690,34 @@ export class InkEngine {
     this.emit(false)
   }
 
-  deleteSelection() {
-    const strokes = this.selectedStrokes()
-    if (strokes.length === 0) return
+  deleteSelection(): void {
+    const selected = this.selectedStrokes()
+    if (selected.length === 0) return
+
+    // Remove from the end of each page so recorded indexes remain exact.
+    const ordered = [...selected].sort((a, b) => {
+      if (a.page !== b.page) return a.page - b.page
+      return (this.pages.get(b.page)?.indexOf(b) ?? -1) - (this.pages.get(a.page)?.indexOf(a) ?? -1)
+    })
+    const items: Array<{ stroke: Stroke; page: number; index: number }> = []
+    for (const stroke of ordered) {
+      const list = this.pages.get(stroke.page)
+      if (!list) continue
+      const index = list.indexOf(stroke)
+      if (index < 0) continue
+      list.splice(index, 1)
+      if (list.length === 0) this.pages.delete(stroke.page)
+      this.byId.delete(stroke.id)
+      this.selection.delete(stroke.id)
+      items.push({ stroke, page: stroke.page, index })
+    }
+    if (items.length === 0) return
+
     this.selectionLoop = null
-    for (const s of strokes) this.eraseStroke(s)
+    this.undoStack.push({ kind: 'erase', items })
+    if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift()
+    this.redoStack.length = 0
+    this.emit(true)
   }
 
   // ------------------------------------------------------------------- i/o

@@ -206,9 +206,11 @@ export function asShapeKind(v: unknown): ShapeKind {
 /* ------------------------------------------------------- reader preferences */
 
 /** Look-and-feel of the reader itself (separate from tool prefs). */
+export type ReaderTheme = 'dune' | 'strata' | 'plum' | 'nocturne'
+
 export interface ReaderPrefs {
   /** Reader chrome theme — the paper itself always stays white. */
-  theme: 'dark' | 'light' | 'system' | 'graphite' | 'midnight' | 'forest' | 'ocean' | 'plum' | 'dune' | 'mono'
+  theme: ReaderTheme
   /** 'continuous' scrolls all pages; 'single' shows one page at a time. */
   pageDisplay: 'continuous' | 'single'
   /**
@@ -228,7 +230,7 @@ export function loadReaderPrefs(): ReaderPrefs {
   // picks a level in settings — 70% on tablets and bigger screens, fit
   // width on phones. A saved choice always wins afterwards.
   const fallback: ReaderPrefs = {
-    theme: 'dark',
+    theme: 'strata',
     pageDisplay: 'continuous',
     zoomIndex: defaultZoomIndex(),
     zoomGestures: false,
@@ -237,8 +239,22 @@ export function loadReaderPrefs(): ReaderPrefs {
     const raw = window.localStorage.getItem(READER_PREFS_KEY)
     if (!raw) return fallback
     const p = JSON.parse(raw) as Partial<ReaderPrefs>
+    const savedTheme = p.theme as string | undefined
+    const legacyThemeMap: Record<string, ReaderTheme> = {
+      light: 'strata',
+      system: 'strata',
+      dark: 'nocturne',
+      graphite: 'nocturne',
+      midnight: 'nocturne',
+      ocean: 'nocturne',
+      mono: 'nocturne',
+    }
+    const theme: ReaderTheme =
+      savedTheme === 'dune' || savedTheme === 'strata' || savedTheme === 'plum' || savedTheme === 'nocturne'
+        ? savedTheme
+        : legacyThemeMap[savedTheme ?? ''] ?? fallback.theme
     return {
-      theme: ['light', 'dark', 'system', 'graphite', 'midnight', 'forest', 'ocean', 'plum', 'dune', 'mono'].includes(p.theme as string) ? p.theme as ReaderPrefs['theme'] : 'dark',
+      theme,
       pageDisplay: p.pageDisplay === 'single' ? 'single' : 'continuous',
       // A saved index from an older build must land inside the step table.
       zoomIndex: Number.isInteger(p.zoomIndex) && (p.zoomIndex as number) >= 0 && (p.zoomIndex as number) <= 8
