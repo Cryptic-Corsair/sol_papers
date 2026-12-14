@@ -484,7 +484,7 @@ function ShortcutsDialog({ onClose, themeStyle, themeName, portalRoot }: { onClo
 
 function AboutDialog({ onClose, themeStyle, themeName, portalRoot }: { onClose: () => void; themeStyle: CSSProperties; themeName: ReaderPrefs['theme']; portalRoot: Element | null }) {
   return (
-    <DialogShell label="About the reader" title="About this reader" onClose={onClose} themeStyle={themeStyle} portalRoot={portalRoot}>
+    <DialogShell label="About the reader" title="About this reader" onClose={onClose} themeStyle={themeStyle} themeName={themeName} portalRoot={portalRoot}>
       <div className="mt-3 space-y-2.5 text-[13px] leading-relaxed text-[var(--r-muted)]">
         <p>
           Write directly on the blank question paper, mark it up, then flip to the solved sheet —
