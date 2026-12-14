@@ -3261,3 +3261,60 @@
 @media (prefers-reduced-motion: reduce) {
   .r-selection-bar, .r-selection-bar__action, .r-selection-bar__swatch { animation: none; transition: none; }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Reader assistant (grounded paper chat)                                      */
+/* -------------------------------------------------------------------------- */
+
+.r-assistant__md > :first-child { margin-top: 0; }
+.r-assistant__md > :last-child { margin-bottom: 0; }
+.r-assistant__md p { margin: 0 0 0.5em; }
+.r-assistant__md ul,
+.r-assistant__md ol { margin: 0.15em 0 0.6em; padding-left: 1.25em; display: flex; flex-direction: column; gap: 0.2em; }
+.r-assistant__md li::marker { color: var(--r-faint); }
+.r-assistant__md strong { font-weight: 650; }
+.r-assistant__md code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.92em;
+  background: var(--r-panel-hi);
+  border: 1px solid var(--r-border);
+  border-radius: 5px;
+  padding: 0.05em 0.3em;
+}
+.r-assistant__md pre {
+  background: var(--r-panel-hi);
+  border: 1px solid var(--r-border);
+  border-radius: 10px;
+  padding: 0.6em 0.8em;
+  overflow-x: auto;
+  margin: 0.3em 0 0.6em;
+}
+.r-assistant__md pre code { background: transparent; border: 0; padding: 0; }
+.r-assistant__md h3, .r-assistant__md h4 {
+  font-family: inherit;
+  font-size: 1em;
+  font-weight: 650;
+  margin: 0.5em 0 0.3em;
+}
+.r-assistant__md hr { border: 0; border-top: 1px solid var(--r-border); margin: 0.6em 0; }
+.r-assistant__md blockquote {
+  margin: 0.3em 0 0.6em;
+  padding: 0.15em 0 0.15em 0.8em;
+  border-left: 2px solid var(--r-accent);
+  color: var(--r-muted);
+}
+/* The blinking caret while an answer streams in. */
+.r-assistant__md--live > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 12px;
+  margin-left: 3px;
+  vertical-align: -1px;
+  background: var(--r-accent);
+  animation: assistant-caret 1s steps(2, start) infinite;
+}
+@keyframes assistant-caret { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .r-assistant__md--live > :last-child::after { animation: none; }
+}

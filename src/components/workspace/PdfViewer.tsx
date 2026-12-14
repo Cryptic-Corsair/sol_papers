@@ -59,6 +59,7 @@ import { ReaderTopBar } from './ReaderTopBar'
 import { ReaderSidebar } from './ReaderSidebar'
 import { ReaderSettings, type SettingsPanel } from './ReaderSettings'
 import { ReaderSearch } from './ReaderSearch'
+import { ReaderAssistant } from './ReaderAssistant'
 
 export type ViewerMode = 'solved' | 'blank' | 'ms'
 
@@ -145,17 +146,24 @@ export function PdfViewer({
   const [searchOpen, setSearchOpen] = useState(false)
   const settingsButtonRef = useRef<HTMLButtonElement>(null)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
+  const [assistantOpen, setAssistantOpen] = useState(false)
+  const assistantButtonRef = useRef<HTMLButtonElement>(null)
   const [libOpen, setLibOpen] = useState(false)
   const [printBusy, setPrintBusy] = useState(false)
   const [docProxy, setDocProxy] = useState<PDFDocumentProxy | null>(null)
 
   // Keep chrome-only interactions from rebuilding the PDF page tree.
-  const openLibrary = useCallback(() => {
+  const closeChromePanels = useCallback(() => {
     setDrawer(null)
     setSettingsPanel(null)
     setSearchOpen(false)
-    setLibOpen(true)
+    setAssistantOpen(false)
+    setLibOpen(false)
   }, [])
+  const openLibrary = useCallback(() => {
+    closeChromePanels()
+    setLibOpen(true)
+  }, [closeChromePanels])
   const closeLibrary = useCallback(() => setLibOpen(false), [])
   const switchFromLibrary = useCallback((nextPaper: Paper) => {
     setLibOpen(false)
@@ -290,6 +298,7 @@ export function PdfViewer({
     setDrawer(null)
     setSettingsPanel(null)
     setSearchOpen(false)
+    setAssistantOpen(false)
 
     const load = async (docUrl: string, role: 'primary' | 'blank' | 'ms') => {
       try {
@@ -650,7 +659,7 @@ export function PdfViewer({
         // The inline text editor commits on its own Escape (its handler runs
         // after this capture handler returns without stopping propagation).
         if (textEditingRef.current) return
-        if (settingsPanel || drawer || searchOpen || libOpen) {
+        if (settingsPanel || drawer || searchOpen || libOpen || assistantOpen) {
           e.preventDefault()
           e.stopImmediatePropagation()
           if (settingsPanel === 'shortcuts' || settingsPanel === 'about') setSettingsPanel('drawer')
@@ -658,6 +667,7 @@ export function PdfViewer({
             setSettingsPanel(null)
             setDrawer(null)
             setSearchOpen(false)
+            setAssistantOpen(false)
             setLibOpen(false)
           }
           return
@@ -689,6 +699,7 @@ export function PdfViewer({
         setDrawer(null)
         setSettingsPanel(null)
         setSearchOpen(false)
+        setAssistantOpen(false)
         setLibOpen((open) => !open)
         return
       }
@@ -767,7 +778,7 @@ export function PdfViewer({
     }
     document.addEventListener('keydown', onKey, true)
     return () => document.removeEventListener('keydown', onKey, true)
-  }, [status, numPages, stepPage, goToPage, stepZoom, resetZoom, ink, settingsPanel, drawer, searchOpen, libOpen])
+  }, [status, numPages, stepPage, goToPage, stepZoom, resetZoom, ink, settingsPanel, drawer, searchOpen, libOpen, assistantOpen])
 
   // Wheel zoom is a deliberate gesture: Ctrl/cmd + wheel, and only while
   // "pinch & wheel zoom" is enabled in the zoom menu. A plain wheel always
@@ -867,19 +878,35 @@ export function PdfViewer({
       onOpenLibrary={openLibrary}
       searchOpen={searchOpen}
       onSearchToggle={() => {
-        setSettingsPanel(null)
-        setDrawer(null)
-        setLibOpen(false)
-        setSearchOpen((open) => !open)
+        // A click on the panel's own button closes it; opening one panel
+        // always closes the others, exactly like the search/settings pair.
+        if (searchOpen) {
+          setSearchOpen(false)
+          return
+        }
+        closeChromePanels()
+        setSearchOpen(true)
       }}
       settingsOpen={settingsPanel === 'drawer'}
       settingsButtonRef={settingsButtonRef}
       searchButtonRef={searchButtonRef}
+      assistantOpen={assistantOpen}
+      assistantButtonRef={assistantButtonRef}
+      onAssistantToggle={() => {
+        if (assistantOpen) {
+          setAssistantOpen(false)
+          return
+        }
+        closeChromePanels()
+        setAssistantOpen(true)
+      }}
       onSettingsToggle={() => {
-        setSearchOpen(false)
-        setDrawer(null)
-        setLibOpen(false)
-        setSettingsPanel((panel) => (panel === 'drawer' ? null : 'drawer'))
+        if (settingsPanel === 'drawer') {
+          setSettingsPanel(null)
+          return
+        }
+        closeChromePanels()
+        setSettingsPanel('drawer')
       }}
     />
   )
@@ -959,6 +986,7 @@ export function PdfViewer({
           if (nextDrawer) {
             setSearchOpen(false)
             setSettingsPanel(null)
+            setAssistantOpen(false)
             setLibOpen(false)
           }
         }}
@@ -1054,6 +1082,17 @@ export function PdfViewer({
         currentPage={currentPage}
         onJump={jumpSearch}
         anchorRef={searchButtonRef}
+      />
+
+      {/* the grounded study assistant: reads the paper and its mark scheme,
+          answers from them alone, streams in markdown */}
+      <ReaderAssistant
+        open={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
+        paper={paper}
+        mode={mode}
+        currentPage={currentPage}
+        anchorRef={assistantButtonRef}
       />
       <ReaderSettings
         prefs={readerPrefs}

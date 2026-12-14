@@ -1,0 +1,249 @@
+/*
+ * POST /api/assistant — the reader's grounded AI study assistant.
+ *
+ * The client sends the open paper's identity, the current view and page,
+ * and the recent conversation. The route:
+ *
+ *   1. validates everything (path allowlist, turn caps — see context.ts);
+ *   2. loads the extracted text of the opened documents (cached per paper);
+ *   3. builds the cautious grounding system message;
+ *   4. streams the model's answer back as plain text deltas.
+ *
+ * Cautiousness contract: the model may only ground document claims in the
+ * provided text, must quote mark-scheme wording exactly and admit anything
+ * it cannot find. The route enforces the mechanical part (allowlists, caps,
+ * same-origin, rate limit); the prompt enforces the intellectual part.
+ */
+
+import ZAI from 'z-ai-web-dev-sdk'
+import {
+  buildAssistantSystem,
+  parseAssistantRequest,
+  type AssistantMode,
+} from '@/lib/assistant/context'
+import { getDocText } from '@/lib/assistant/extract'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+/** The answer stream gives up after this long with no first byte. */
+const FIRST_BYTE_TIMEOUT_MS = 45_000
+/** Safety cap on the streamed answer length (chars). */
+const MAX_ANSWER_CHARS = 20_000
+
+/* ------------------------------------------------------------ same-origin */
+
+function sameOrigin(request: Request): boolean {
+  const site = request.headers.get('sec-fetch-site')
+  if (site === 'same-origin' || site === 'same-site') return true
+  const referer = request.headers.get('referer')
+  if (!referer) return false
+  try {
+    return new URL(referer).host === request.headers.get('host')
+  } catch {
+    return false
+  }
+}
+
+/* -------------------------------------------------------------- rate limit */
+
+const RATE_LIMIT_MAX = 24
+const RATE_LIMIT_WINDOW_MS = 5 * 60_000
+const rateBuckets = new Map<string, number[]>()
+
+function rateLimited(request: Request): boolean {
+  const forwarded = request.headers.get('x-forwarded-for') ?? ''
+  const ip = forwarded.split(',')[0]?.trim() || 'local'
+  const now = Date.now()
+  const bucket = (rateBuckets.get(ip) ?? []).filter((t) => now - t < RATE_LIMIT_WINDOW_MS)
+  if (bucket.length >= RATE_LIMIT_MAX) {
+    rateBuckets.set(ip, bucket)
+    return true
+  }
+  bucket.push(now)
+  rateBuckets.set(ip, bucket)
+  if (rateBuckets.size > 1000) {
+    for (const [key, times] of rateBuckets) {
+      if (times.every((t) => now - t >= RATE_LIMIT_WINDOW_MS)) rateBuckets.delete(key)
+    }
+  }
+  return false
+}
+
+function jsonError(status: number, error: string): Response {
+  return Response.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'no-store' } })
+}
+
+/* -------------------------------------------------------------- SSE parse */
+
+/**
+ * Pull assistant-visible text deltas out of the upstream SSE stream. Returns
+ * null for keep-alives and anything that carries no text. Tolerant by
+ * design: a malformed chunk is skipped, never fatal.
+ */
+function deltaFromChunk(buffer: string, final: boolean): { text: string; rest: string } {
+  const sep = buffer.indexOf('\n\n')
+  const rawEvent = sep === -1 ? (final ? buffer : null) : buffer.slice(0, sep)
+  const rest = sep === -1 ? '' : buffer.slice(sep + 2)
+  if (rawEvent === null) return { text: '', rest: buffer }
+  let text = ''
+  for (const line of rawEvent.split('\n')) {
+    if (!line.startsWith('data:')) continue
+    const payload = line.slice(5).trim()
+    if (!payload || payload === '[DONE]') continue
+    try {
+      const parsed = JSON.parse(payload) as {
+        choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }>
+      }
+      const choice = parsed.choices?.[0]
+      text += choice?.delta?.content ?? choice?.message?.content ?? ''
+    } catch {
+      /* skip malformed chunk */
+    }
+  }
+  return { text, rest }
+}
+
+/* ------------------------------------------------------------------ POST */
+
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) return jsonError(403, 'This assistant only answers from the reader')
+  if (rateLimited(request)) {
+    return jsonError(429, 'Too many questions in a short while — give it a moment')
+  }
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return jsonError(400, 'Body must be JSON')
+  }
+  const parsed = parseAssistantRequest(body)
+  if (!parsed.ok) return jsonError(400, parsed.error)
+  const { href, qpHref, msHref, code, session, mode, currentPage, messages } = parsed.value
+
+  // Load the documents' text. A missing mark scheme is fine (old papers);
+  // a missing primary document is not — fail honestly rather than send an
+  // ungrounded model.
+  const texts: { solved: string | null; qp: string | null; ms: string | null } = {
+    solved: null,
+    qp: null,
+    ms: null,
+  }
+  try {
+    texts.solved = href.startsWith('/papers/') ? await getDocText(href) : null
+    texts.qp = qpHref ? await getDocText(qpHref) : null
+    texts.ms = msHref ? await getDocText(msHref) : null
+  } catch (err) {
+    console.error('[assistant] extraction failed', href, err)
+    return jsonError(502, 'The paper text could not be read — try again')
+  }
+  if (!texts.solved && !texts.qp && !texts.ms) {
+    return jsonError(503, 'No readable document text for this paper')
+  }
+
+  const system = buildAssistantSystem({ code, session, mode, currentPage, texts })
+  if (!system) return jsonError(503, 'No readable document text for this paper')
+
+  let upstream: ReadableStream<Uint8Array> | null = null
+  try {
+    const zai = await ZAI.create()
+    const completion = await zai.chat.completions.create({
+      messages: [
+        { role: 'system', content: system },
+        ...messages,
+      ],
+      thinking: { type: 'disabled' },
+      stream: true,
+      // Low temperature keeps repeated questions consistently grounded.
+      temperature: 0.2,
+    })
+    if (completion && typeof (completion as ReadableStream).getReader === 'function') {
+      upstream = completion as ReadableStream<Uint8Array>
+    } else {
+      // A non-streaming shape came back: emit the whole answer at once.
+      const content =
+        (completion as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? ''
+      return new Response(content || '', {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+      })
+    }
+  } catch {
+    return jsonError(502, 'The assistant could not be reached — try again')
+  }
+
+  const decoder = new TextDecoder()
+  const encoder = new TextEncoder()
+  const abort = new AbortController()
+  const firstByteTimer = setTimeout(() => abort.abort(), FIRST_BYTE_TIMEOUT_MS)
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const reader = upstream!.getReader()
+      let buffer = ''
+      let sent = 0
+      let firstByte = true
+      try {
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) break
+          if (firstByte) {
+            firstByte = false
+            clearTimeout(firstByteTimer)
+          }
+          if (request.signal.aborted) break
+          buffer += decoder.decode(value, { stream: true })
+          for (;;) {
+            const { text, rest } = deltaFromChunk(buffer, false)
+            if (!text && rest === buffer) break
+            buffer = rest
+            if (text) {
+              sent += text.length
+              if (sent <= MAX_ANSWER_CHARS) controller.enqueue(encoder.encode(text))
+              else break
+            }
+          }
+          if (sent > MAX_ANSWER_CHARS) {
+            controller.enqueue(encoder.encode('\n\n[… answer stopped: length limit …]'))
+            break
+          }
+        }
+        // Flush any trailing event that lacks its separator.
+        const { text } = deltaFromChunk(buffer, true)
+        if (text && sent <= MAX_ANSWER_CHARS) controller.enqueue(encoder.encode(text))
+        if (sent === 0) {
+          controller.enqueue(encoder.encode('The assistant returned an empty answer — please try again.'))
+        }
+      } catch {
+        // Upstream died mid-answer: say so instead of ending silently.
+        if (sent > 0) {
+          controller.enqueue(encoder.encode('\n\n[… the answer was interrupted — please ask again …]'))
+        } else {
+          controller.enqueue(encoder.encode('The assistant could not be reached — please try again.'))
+        }
+      } finally {
+        clearTimeout(firstByteTimer)
+        try {
+          await reader.cancel()
+        } catch {
+          /* already closed */
+        }
+        controller.close()
+      }
+    },
+    cancel() {
+      clearTimeout(firstByteTimer)
+      void upstream?.cancel()
+    },
+  })
+
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Accel-Buffering': 'no',
+    },
+  })
+}
