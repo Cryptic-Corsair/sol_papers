@@ -233,6 +233,9 @@ export const AnnotationSurface = memo(function AnnotationSurface({
   const [editor, setEditor] = useState<TextEditorState | null>(null)
   const [selectionColorsOpen, setSelectionColorsOpen] = useState(false)
   const [selectionViewportRev, setSelectionViewportRev] = useState(0)
+  useEffect(() => {
+    if (engine.selectedStrokes().length === 0) setSelectionColorsOpen(false)
+  }, [engine, engine.rev])
   const editorRef = useRef<TextEditorState | null>(null)
   editorRef.current = editor
   const commitEditorRef = useRef<((commit: boolean) => void) | null>(null)
@@ -1154,7 +1157,7 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     const left = Math.max(half, Math.min(window.innerWidth - half, centerX))
     const selectionTop = rect.top + bbox[1] * w
     const selectionBottom = rect.top + bbox[3] * w
-    const panelHeight = selectionColorsOpen ? 174 : 132
+    const panelHeight = selectionColorsOpen ? 189 : 154
     let top = selectionTop - panelHeight - 12
     if (top < 12) top = Math.min(window.innerHeight - panelHeight - 12, selectionBottom + 12)
     top = Math.max(12, Math.min(window.innerHeight - panelHeight - 12, top))
