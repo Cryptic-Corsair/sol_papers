@@ -108,6 +108,10 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
         dy: scene?.ghost?.dy ?? 0,
         fill: !!scene?.lasso,
       })
+    } else if (sel.length > 0 && !scene?.ghost) {
+      // Tap selections and Select All have no lasso boundary, so show a
+      // crisp group box instead of leaving the selected marks unframed.
+      painters.live.paintSelectionBox(unionBBox(sel), w)
     }
     if (!scene) return
     if (scene.ghost) {
