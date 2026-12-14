@@ -92,7 +92,9 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
     const sync = () => {
       const selectedTheme = (reader.getAttribute('data-rtheme') || 'strata') as ReaderPrefs['theme']
       const computed = window.getComputedStyle(reader)
-      const next: CSSProperties = {}
+      const next: CSSProperties = {
+        colorScheme: selectedTheme === 'strata' ? 'light' : 'dark',
+      }
       let signature = selectedTheme
       for (const name of THEME_VARS) {
         const value = computed.getPropertyValue(name).trim()
