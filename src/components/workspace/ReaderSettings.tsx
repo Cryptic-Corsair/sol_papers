@@ -88,17 +88,33 @@ export function ReaderSettings({ prefs, setPrefs, inputMode, onInputMode, panel,
   useEffect(() => {
     const reader = anchorRef.current?.closest('.paper-reader')
     if (!reader) return
+    let lastSignature = ''
     const sync = () => {
+      const selectedTheme = (reader.getAttribute('data-rtheme') || 'strata') as ReaderPrefs['theme']
       const computed = window.getComputedStyle(reader)
-      const selectedTheme = reader.getAttribute('data-rtheme') as ReaderPrefs['theme'] | null
-      if (selectedTheme) setThemeName(selectedTheme)
       const next: CSSProperties = {}
-      for (const name of THEME_VARS) (next as Record<string, string>)[name] = computed.getPropertyValue(name).trim()
-      setThemeVars(next)
+      let signature = selectedTheme
+      for (const name of THEME_VARS) {
+        const value = computed.getPropertyValue(name).trim()
+        ;(next as Record<string, string>)[name] = value
+        signature += `\\0${value}`
+      }
+      // Framer Motion updates the reader's inline style on every animation
+      // frame. Theme variables only change when data-rtheme changes, so never
+      // turn unrelated motion frames into React state updates.
+      if (signature === lastSignature) return
+      lastSignature = signature
+      setThemeName((current) => current === selectedTheme ? current : selectedTheme)
+      setThemeVars((current) => {
+        for (const name of THEME_VARS) {
+          if (current[name] !== next[name]) return next
+        }
+        return current
+      })
     }
     sync()
     const observer = new MutationObserver(sync)
-    observer.observe(reader, { attributes: true, attributeFilter: ['data-rtheme', 'class', 'style'] })
+    observer.observe(reader, { attributes: true, attributeFilter: ['data-rtheme'] })
     return () => observer.disconnect()
   }, [anchorRef])
 
