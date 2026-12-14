@@ -23,6 +23,7 @@ import {
   parseAssistantRequest,
   truncateDoc,
 } from '../src/lib/assistant/context'
+import { safeReveal, splitStableTail } from '../src/lib/assistant/reveal'
 import { referencePack } from '../src/lib/assistant/knowledge'
 import {
   clearChat,
@@ -204,6 +205,90 @@ describe('session chat store', () => {
     expect(api.at(-1)).toEqual({ role: 'user', content: 'final question' })
     expect(api.every((m) => Object.keys(m).length === 2)).toBe(true)
     resetChatStoreForTests()
+  })
+})
+
+describe('streaming reveal and split (src/lib/assistant/reveal)', () => {
+  test('safeReveal shows complete text when no math span is open', () => {
+    const t = 'Plain text with **bold** and no math.'
+    expect(safeReveal(t, t.length)).toBe(t)
+    expect(safeReveal(t, 10)).toBe(t.slice(0, 10))
+  })
+
+  test('safeReveal hides an unclosed inline or display span', () => {
+    expect(safeReveal('speed $v = 5', 12)).toBe('speed ')
+    expect(safeReveal('working\n\n$$\ns = vt', 11)).toBe('working\n\n')
+    expect(safeReveal('closed $v=5$ and open $a=2', 26)).toBe('closed $v=5$ and open ')
+  })
+
+  test('safeReveal releases the span once its closer arrives', () => {
+    expect(safeReveal('speed $v = 5$ m/s', 17)).toBe('speed $v = 5$ m/s')
+    expect(safeReveal('$$\ns = vt\n$$\ndone', 13)).toBe('$$\ns = vt\n$$\n')
+  })
+
+  test('safeReveal escapes and stale spans behave', () => {
+    // Escaped dollar is not a delimiter.
+    expect(safeReveal('cost \\$5 is $x', 14)).toBe('cost \\$5 is ')
+    // A pathological stale span is shown raw instead of hiding everything.
+    const stale = '$' + 'y'.repeat(700)
+    expect(safeReveal(stale, stale.length)).toBe(stale)
+  })
+
+  test('splitStableTail keeps everything in the tail without a safe boundary', () => {
+    expect(splitStableTail('one paragraph, no blank line')).toEqual({ stable: '', tail: 'one paragraph, no blank line' })
+    expect(splitStableTail('')).toEqual({ stable: '', tail: '' })
+  })
+
+  test('splitStableTail splits at the latest paragraph boundary', () => {
+    const t = 'First paragraph.\n\nSecond paragraph continues here.'
+    const { stable, tail } = splitStableTail(t)
+    expect(stable).toBe('First paragraph.\n\n')
+    expect(tail).toBe('Second paragraph continues here.')
+    expect(stable + tail).toBe(t)
+  })
+
+  test('splitStableTail never restarts a numbered list', () => {
+    // A loose list (blank lines between items) offers no safe boundary at
+    // all — every candidate is followed by another item, so the whole
+    // answer stays in the tail and the numbering can never restart.
+    const t = 'Working:\n\n1. first step\n\n2. second step\n\n3. third step'
+    expect(splitStableTail(t)).toEqual({ stable: '', tail: t })
+  })
+
+  test('splitStableTail keeps display math with blank lines inside whole', () => {
+    const t = 'Intro.\n\n$$\na = b\n\n c = d\n$$\n\nAfter.'
+    const { stable, tail } = splitStableTail(t)
+    // The latest safe boundary is after the environment closes: the whole
+    // display block stays in one part, never split across the blank line
+    // inside it.
+    expect(stable).toBe('Intro.\n\n$$\na = b\n\n c = d\n$$\n\n')
+    expect(tail).toBe('After.')
+  })
+
+  test('splitStableTail keeps fenced code with blank lines inside whole', () => {
+    const t = 'Before.\n\n```text\nline one\n\nline two\n```\n\nAfter the fence.'
+    const { stable, tail } = splitStableTail(t)
+    // The fence (blank lines inside included) stays in one part; the only
+    // safe boundary sits after it closes.
+    expect(stable).toBe('Before.\n\n```text\nline one\n\nline two\n```\n\n')
+    expect(tail).toBe('After the fence.')
+  })
+
+  test('splitStableTail refuses boundaries that continue blocks', () => {
+    // A quote chain offers no safe boundary at all; indented code is never
+    // taken as a boundary either — the latest safe split sits before the
+    // block that leads into it.
+    const quote = 'Intro\n\n> quoted\n\n> more quote'
+    expect(splitStableTail(quote)).toEqual({ stable: '', tail: quote })
+    const code = 'Intro\n\nplain\n\n    indented code'
+    expect(splitStableTail(code)).toEqual({ stable: 'Intro\n\n', tail: 'plain\n\n    indented code' })
+  })
+
+  test('splitStableTail uses the latest safe boundary', () => {
+    const t = 'P1.\n\nP2.\n\nP3.'
+    const { stable, tail } = splitStableTail(t)
+    expect(stable).toBe('P1.\n\nP2.\n\n')
+    expect(tail).toBe('P3.')
   })
 })
 

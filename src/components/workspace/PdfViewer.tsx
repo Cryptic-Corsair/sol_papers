@@ -95,6 +95,8 @@ export function PdfViewer({
   onToggleFocus,
   onClose,
   onSwitchPaper,
+  assistantOpen,
+  onAssistantOpenChange,
 }: {
   paper: Paper
   mode?: ViewerMode
@@ -113,6 +115,11 @@ export function PdfViewer({
   onClose: () => void
   /** Library sidebar: swap to another paper in place. */
   onSwitchPaper: (paper: Paper) => void
+  /** The assistant pane lives above this shell (in PaperReader) so it
+   *  survives paper switches and never gets closed by opening something
+   *  else — a docked pane, not a popup. */
+  assistantOpen: boolean
+  onAssistantOpenChange: (open: boolean) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   // The empty alignment strip above the practice pane in split view — the
@@ -146,19 +153,22 @@ export function PdfViewer({
   const [searchOpen, setSearchOpen] = useState(false)
   const settingsButtonRef = useRef<HTMLButtonElement>(null)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
-  const [assistantOpen, setAssistantOpen] = useState(false)
+  // The open/close state lives in PaperReader so the pane survives paper
+  // switches; this shell only mirrors it and captures anchors on close.
+  const setAssistantOpen = onAssistantOpenChange
   const [assistantDragging, setAssistantDragging] = useState(false)
   const assistantButtonRef = useRef<HTMLButtonElement>(null)
   const [libOpen, setLibOpen] = useState(false)
   const [printBusy, setPrintBusy] = useState(false)
   const [docProxy, setDocProxy] = useState<PDFDocumentProxy | null>(null)
 
-  // Keep chrome-only interactions from rebuilding the PDF page tree.
+  // Keep chrome-only interactions from rebuilding the PDF page tree. The
+  // assistant is deliberately absent from this list: it is a docked pane,
+  // and opening the library, search or settings never closes it.
   const closeChromePanels = useCallback(() => {
     setDrawer(null)
     setSettingsPanel(null)
     setSearchOpen(false)
-    setAssistantOpen(false)
     setLibOpen(false)
   }, [])
   const openLibrary = useCallback(() => {
@@ -307,7 +317,6 @@ export function PdfViewer({
     setDrawer(null)
     setSettingsPanel(null)
     setSearchOpen(false)
-    setAssistantOpen(false)
 
     const load = async (docUrl: string, role: 'primary' | 'blank' | 'ms') => {
       try {
@@ -668,6 +677,9 @@ export function PdfViewer({
         // The inline text editor commits on its own Escape (its handler runs
         // after this capture handler returns without stopping propagation).
         if (textEditingRef.current) return
+        // The assistant is a docked pane, not a popup: Escape clears the
+        // floating panels but never dismisses the conversation. When the
+        // pane is the only thing open, Escape is simply swallowed here.
         if (settingsPanel || drawer || searchOpen || libOpen || assistantOpen) {
           e.preventDefault()
           e.stopImmediatePropagation()
@@ -676,7 +688,6 @@ export function PdfViewer({
             setSettingsPanel(null)
             setDrawer(null)
             setSearchOpen(false)
-            setAssistantOpen(false)
             setLibOpen(false)
           }
           return
@@ -708,7 +719,6 @@ export function PdfViewer({
         setDrawer(null)
         setSettingsPanel(null)
         setSearchOpen(false)
-        setAssistantOpen(false)
         setLibOpen((open) => !open)
         return
       }
@@ -1000,7 +1010,6 @@ export function PdfViewer({
           if (nextDrawer) {
             setSearchOpen(false)
             setSettingsPanel(null)
-            setAssistantOpen(false)
             setLibOpen(false)
           }
         }}

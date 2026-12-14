@@ -3266,12 +3266,18 @@
 /* Reader assistant (grounded paper chat)                                      */
 /* -------------------------------------------------------------------------- */
 
-.r-assistant__md > :first-child { margin-top: 0; }
-.r-assistant__md > :last-child { margin-bottom: 0; }
-.r-assistant__md p { margin: 0 0 0.75em; }
+/* Edge rhythm is scoped to the whole message, not each rendered part: a
+   streaming body arrives as a stable prefix plus a small live tail (two
+   sibling blocks), and the seam between them must keep the normal block
+   spacing. The column itself is capped so a wide pane still reads. */
+.r-assistant__msg .r-assistant__md { max-width: 62ch; }
+.r-assistant__msg .r-assistant__md > :first-child { margin-top: 0; }
+.r-assistant__msg .r-assistant__md > :last-child { margin-bottom: 0; }
+.r-assistant__msg > .r-assistant__md:not(:last-child) > :last-child { margin-bottom: 0.75em; }
+.r-assistant__msg p { margin: 0 0 0.75em; }
 .r-assistant__md ul,
 .r-assistant__md ol { margin: 0.15em 0 0.8em; padding-left: 1.3em; display: flex; flex-direction: column; gap: 0.3em; }
-.r-assistant__md li::marker { color: var(--r-faint); }
+.r-assistant__msg li::marker { color: var(--r-faint); }
 .r-assistant__md strong { font-weight: 700; color: var(--r-text); }
 .r-assistant__md code {
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -3388,3 +3394,56 @@
    one resize cursor everywhere and nothing selectable mid-gesture. */
 .r-assistant--resizing,
 .r-assistant--resizing * { cursor: col-resize !important; user-select: none !important; }
+
+/* -------------------------------------------------------------------------- */
+/* Reader assistant — the composer                                             */
+/* -------------------------------------------------------------------------- */
+
+/* One calm field that visibly wakes up on focus: a layered, slightly
+   elevated surface instead of a flat grey box, an accent ring that fades
+   in, and a send button with gentle depth. */
+.r-assistant__composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  border: 1px solid var(--r-border);
+  border-radius: 26px;
+  background: var(--r-panel);
+  padding: 5px 6px 5px 9px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.05),
+    0 10px 24px -18px rgba(0, 0, 0, 0.28);
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+.r-assistant__composer:focus-within {
+  border-color: color-mix(in srgb, var(--r-accent) 52%, var(--r-border));
+  background: var(--r-panel-hi);
+  box-shadow:
+    0 0 0 3.5px color-mix(in srgb, var(--r-accent) 13%, transparent),
+    0 12px 26px -18px rgba(0, 0, 0, 0.32);
+}
+.r-assistant__send {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  margin-bottom: 1px;
+  border-radius: 9999px;
+  color: var(--r-accent-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--r-accent) 88%, #ffffff), var(--r-accent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 1px 3px rgba(0, 0, 0, 0.22);
+  transition: filter 0.15s ease, transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+.r-assistant__send:hover:not(:disabled) { filter: brightness(1.06); }
+.r-assistant__send:active:not(:disabled) { transform: scale(0.93); }
+.r-assistant__send:disabled { opacity: 0.32; box-shadow: none; cursor: default; }
+.r-assistant__send:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .r-assistant__composer, .r-assistant__send { transition: none; }
+}

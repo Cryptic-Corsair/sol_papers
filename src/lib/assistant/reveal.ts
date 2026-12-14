@@ -1,0 +1,146 @@
+/*
+ * Reveal helpers for the streaming assistant answer.
+ *
+ * Both functions here are pure string utilities so they can be unit-tested
+ * in isolation; AssistantPane only wires them into its rAF paint loop.
+ *
+ * - safeReveal decides HOW MUCH of the network's text may be shown when
+ *   the typewriter has reached character n: never half of a math span.
+ * - splitStableTail decides how that text is RENDERED while it streams:
+ *   everything up to the latest safe block boundary is a "stable" prefix
+ *   that React can keep untouched (memoised by its identical string), and
+ *   only the small tail after it is re-parsed each frame. Re-parsing the
+ *   whole growing document — remark, rehype and every KaTeX span — tens
+ *   of times a second was the main-thread churn that made paper scrolling
+ *   stutter while the pane was open.
+ */
+
+/**
+ * The text that may be shown when the model has produced `n` characters.
+ * A stream cut mid-equation would render a flash of red KaTeX errors, so
+ * the reveal stops at the last complete math span: an unclosed $$…$$ or
+ * $…$ region stays hidden until its closing delimiter arrives, and a
+ * pathological unclosed span cannot wedge the stream forever (long stale
+ * spans are shown raw rather than hiding half an answer).
+ */
+export function safeReveal(text: string, n: number): string {
+  const lim = Math.min(n, text.length)
+  let i = 0
+  let open = -1
+  let openDisplay = false
+  while (i < lim) {
+    const c = text[i]
+    if (c === '\\') {
+      i += 2
+      continue
+    }
+    if (c === '$') {
+      if (text[i + 1] === '$') {
+        if (open === -1) {
+          open = i
+          openDisplay = true
+        } else if (openDisplay) {
+          open = -1
+        }
+        i += 2
+        continue
+      }
+      if (open === -1) {
+        open = i
+        openDisplay = false
+      } else if (!openDisplay) {
+        open = -1
+      }
+      i += 1
+      continue
+    }
+    i += 1
+  }
+  if (open === -1) return text.slice(0, lim)
+  if (lim - open > 600) return text.slice(0, lim)
+  return text.slice(0, open)
+}
+
+/**
+ * A line that CONTINUES a construct across a blank line: list items in a
+ * loose list (blank line between items keeps one list — splitting there
+ * would restart the numbering), blockquotes, and indented continuations
+ * or code blocks. A boundary followed by such a line is not safe.
+ */
+const CONTINUES_BLOCK = /^\s*(?:[-*+]\s|\d+[.)]\s|>\s?)/
+const CONTINUES_INDENT = /^(?:\s{4}|\t)\S?/
+
+/**
+ * Split the revealed text into a stable prefix and a live tail at the
+ * LATEST safe block boundary. "Safe" means a blank line that:
+ * - sits outside a fenced code block (``` toggles),
+ * - sits outside an open math span ($…$ and $$…$$ are tracked across
+ *   lines, so display environments with blank lines inside are left
+ *   whole),
+ * - and is followed by a line that starts a fresh block rather than
+ *   continuing one (list item, quote, indented code / continuation).
+ *
+ * At such a boundary markdown composes trivially: rendering `stable` and
+ * `tail` as two sibling blocks renders exactly like rendering the whole
+ * text at once, so the seam is invisible and the final single-document
+ * render lands without a jump. Without a safe boundary the whole text is
+ * the tail (exactly the old behaviour).
+ */
+export function splitStableTail(text: string): { stable: string; tail: string } {
+  const lines = text.split('\n')
+  /** 0 = outside math, 1 = inside $…$, 2 = inside $$…$$ (carries across lines). */
+  let math: 0 | 1 | 2 = 0
+  let fence = false
+  /** Char index where the best boundary's next block starts (−1 = none). */
+  let best = -1
+  /** Char offset of the current line's first character. */
+  let offset = 0
+
+  for (let li = 0; li < lines.length; li++) {
+    const line = lines[li]
+    if (fence) {
+      if (/^\s{0,3}```/.test(line)) fence = false
+    } else if (/^\s{0,3}```/.test(line)) {
+      fence = true
+    } else {
+      let j = 0
+      while (j < line.length) {
+        const c = line[j]
+        if (c === '\\') {
+          j += 2
+          continue
+        }
+        if (c === '$') {
+          const dbl = line[j + 1] === '$'
+          if (math === 0) math = dbl ? 2 : 1
+          else if (math === 1) math = dbl ? 2 : 0
+          else if (dbl) math = 0
+          j += dbl ? 2 : 1
+          continue
+        }
+        j += 1
+      }
+    }
+
+    // Boundary candidate: this line ends, the next line is blank, we are
+    // outside every construct, and the next NON-blank line starts a fresh
+    // block. The split point is that non-blank line's start, so the blank
+    // separator stays with the stable prefix.
+    const next = lines[li + 1]
+    if (next !== undefined && next === '' && !fence && math === 0) {
+      let k = li + 1
+      while (k < lines.length && lines[k] === '') k += 1
+      const after = k < lines.length ? lines[k] : ''
+      if (after !== '' && !CONTINUES_BLOCK.test(after) && !CONTINUES_INDENT.test(after)) {
+        // Start of line k = offset + (this line + newlines up to k).
+        let start = offset + line.length + 1
+        for (let b = li + 1; b < k; b++) start += lines[b].length + 1
+        best = start
+      }
+    }
+    offset += line.length + 1
+  }
+
+  if (best <= 0 || best >= text.length) return { stable: '', tail: text }
+  return { stable: text.slice(0, best), tail: text.slice(best) }
+}

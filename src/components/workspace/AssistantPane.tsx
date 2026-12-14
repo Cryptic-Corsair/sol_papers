@@ -19,9 +19,11 @@
  * are buffered and re-revealed by a requestAnimationFrame loop at a calm,
  * adaptive pace — text types in, and LaTeX is held back until its closing
  * delimiter arrives so equations and working appear complete, never half-
- * typed. Messages are memoised so a streaming frame re-renders one message,
- * not the whole history, and the scroll follows the newest content smoothly
- * unless the student scrolled up to read.
+ * typed. A streaming frame re-renders only the tail of the newest message:
+ * the answer is split at the latest safe block boundary into a stable
+ * prefix (parsed once, kept by memo) and a small live tail (re-parsed each
+ * frame), so typing never churns the main thread and scrolling the paper
+ * stays smooth while the pane is open.
  *
  * The conversation is session-persistent (src/lib/assistant/session.ts):
  * closing the pane, switching views or swapping papers never loses a turn,
@@ -30,7 +32,7 @@
  * question stays available.
  */
 
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, RotateCcw, Sparkles, SquarePen, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkMath from 'remark-math'
@@ -39,6 +41,7 @@ import 'katex/dist/katex.min.css'
 import type { Paper } from '@/lib/papers'
 import type { ViewerMode } from './PdfViewer'
 import { clearChat, getChat, serializeForApi, setChat, type ChatTurn } from '@/lib/assistant/session'
+import { safeReveal, splitStableTail } from '@/lib/assistant/reveal'
 import { useIsMobile } from '@/hooks/use-mobile'
 
 interface AssistantPaneProps {
@@ -93,51 +96,8 @@ function saveWidth(px: number): void {
 
 /* ------------------------------------------------------ graceful reveal --- */
 
-/**
- * The text that may be shown when the model has produced `n` characters.
- * A stream cut mid-equation would render a flash of red KaTeX errors, so
- * the reveal stops at the last complete math span: an unclosed $$…$$ or
- * $…$ region stays hidden until its closing delimiter arrives, and a
- * pathological unclosed span cannot wedge the stream forever (long stale
- * spans are shown raw rather than hiding half an answer).
- */
-function safeReveal(text: string, n: number): string {
-  const lim = Math.min(n, text.length)
-  let i = 0
-  let open = -1
-  let openDisplay = false
-  while (i < lim) {
-    const c = text[i]
-    if (c === '\\') {
-      i += 2
-      continue
-    }
-    if (c === '$') {
-      if (text[i + 1] === '$') {
-        if (open === -1) {
-          open = i
-          openDisplay = true
-        } else if (openDisplay) {
-          open = -1
-        }
-        i += 2
-        continue
-      }
-      if (open === -1) {
-        open = i
-        openDisplay = false
-      } else if (!openDisplay) {
-        open = -1
-      }
-      i += 1
-      continue
-    }
-    i += 1
-  }
-  if (open === -1) return text.slice(0, lim)
-  if (lim - open > 600) return text.slice(0, lim)
-  return text.slice(0, open)
-}
+/* safeReveal and splitStableTail live in src/lib/assistant/reveal.ts so
+   they can be unit-tested; see that file for the full contracts. */
 
 interface StreamState {
   /** Everything the network has delivered so far. */
@@ -169,6 +129,23 @@ const MarkdownBody = memo(function MarkdownBody({ content, streaming }: { conten
   )
 })
 
+/**
+ * The streaming body of an answer: stable prefix + live tail. The prefix's
+ * string is unchanged between frames, so its memoised MarkdownBody never
+ * re-parses; the tail is a paragraph or two, so a frame costs almost
+ * nothing. The seam is invisible (see splitStableTail) and the final
+ * single-document render lands without a jump.
+ */
+const LiveMarkdown = memo(function LiveMarkdown({ text }: { text: string }) {
+  const { stable, tail } = useMemo(() => splitStableTail(text), [text])
+  return (
+    <>
+      {stable ? <MarkdownBody content={stable} /> : null}
+      {tail ? <MarkdownBody content={tail} streaming /> : null}
+    </>
+  )
+})
+
 const AssistantMessage = memo(function AssistantMessage({
   content,
   animate,
@@ -190,8 +167,8 @@ const AssistantMessage = memo(function AssistantMessage({
     }
   }
   return (
-    <div className={`group relative mb-5 ${animate ? 'r-assistant__enter' : ''}`}>
-      <MarkdownBody content={content} streaming={streaming} />
+    <div className={`r-assistant__msg group relative mb-5 ${animate ? 'r-assistant__enter' : ''}`}>
+      {streaming ? <LiveMarkdown text={content} /> : <MarkdownBody content={content} />}
       {canCopy && (
         <button
           type="button"
@@ -253,9 +230,23 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     // Re-baseline only on open transitions; the stream's message is counted.
   }, [open])
 
-  // A paper switch re-mounts the whole reader, but reload anyway so the pane
-  // would stay correct even if it ever survived one.
+  // A paper switch keeps the pane open (the conversation is per paper in
+  // session storage) and loads that paper's turns. Any stream that still
+  // belongs to the previous paper is hard-cancelled first: a half-landed
+  // answer must never commit into the new paper's history.
+  const prevHrefRef = useRef(paper.href)
   useEffect(() => {
+    if (prevHrefRef.current === paper.href) return
+    prevHrefRef.current = paper.href
+    cancelAnimationFrame(rafRef.current)
+    rafRef.current = 0
+    streamRef.current = null
+    pendingBaseRef.current = null
+    abortRef.current?.abort()
+    abortRef.current = null
+    setLive(null)
+    setError(null)
+    setLastQuestion(null)
     setTurns(getChat(paper.href))
   }, [paper.href])
 
@@ -654,7 +645,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             )}
           </div>
         )}
-        <div className="flex items-end gap-2 rounded-[22px] border border-[var(--r-border)] bg-[var(--r-panel)] px-2.5 py-1.5 transition-colors focus-within:border-[var(--r-border-hi)]">
+        <div className="r-assistant__composer">
           <textarea
             ref={inputRef}
             value={input}
@@ -666,7 +657,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             onKeyDown={onKeyDown}
             placeholder={streaming ? 'The assistant is writing…' : 'Ask about this paper…'}
             aria-label="Your question about this paper"
-            className="scroll-thin min-h-[28px] max-h-[148px] min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1.5 text-[12.5px] leading-relaxed text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
+            className="scroll-thin min-h-[30px] max-h-[148px] min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-[12.5px] leading-relaxed text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
           />
           {streaming ? (
             <button
@@ -683,11 +674,11 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
               type="button"
               onClick={() => void send(input)}
               disabled={!canSend}
-              className="mb-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--r-accent)] text-[var(--r-accent-ink)] transition-opacity disabled:opacity-35"
+              className="r-assistant__send"
               aria-label="Send the question"
               title="Send (Enter)"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 19V5m0 0-6 6m6-6 6 6" />
               </svg>
             </button>

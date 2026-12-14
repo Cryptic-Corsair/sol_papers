@@ -46,9 +46,23 @@ export function PaperReader({
   /** Swap to another paper from the library sidebar (by stable href). */
   onSwitchPaper: (paper: Paper) => void
 }) {
+  // The assistant's open state deliberately lives ABOVE the keyed shell:
+  // switching papers (which remounts the reader) must not close the pane —
+  // it is a docked pane, and the conversation it shows is per paper (kept
+  // in session storage) and simply follows the open paper.
+  const [assistantOpen, setAssistantOpen] = useState(false)
   return (
     <AnimatePresence>
-      {paper && <ReaderShell key={paper.href} paper={paper} onClose={onClose} onSwitchPaper={onSwitchPaper} />}
+      {paper && (
+        <ReaderShell
+          key={paper.href}
+          paper={paper}
+          onClose={onClose}
+          onSwitchPaper={onSwitchPaper}
+          assistantOpen={assistantOpen}
+          onAssistantOpenChange={setAssistantOpen}
+        />
+      )}
     </AnimatePresence>
   )
 }
@@ -63,10 +77,14 @@ function ReaderShell({
   paper,
   onClose,
   onSwitchPaper,
+  assistantOpen,
+  onAssistantOpenChange,
 }: {
   paper: Paper
   onClose: () => void
   onSwitchPaper: (paper: Paper) => void
+  assistantOpen: boolean
+  onAssistantOpenChange: (open: boolean) => void
 }) {
   const [mode, setMode] = useState<ViewerMode>('solved')
   const [blankReady, setBlankReady] = useState(false)
@@ -305,6 +323,8 @@ function ReaderShell({
           onToggleFocus={focus ? () => exitFocus() : enterFocus}
           onClose={onClose}
           onSwitchPaper={onSwitchPaper}
+          assistantOpen={assistantOpen}
+          onAssistantOpenChange={onAssistantOpenChange}
         />
       </motion.div>
     </AnimatePresence>
