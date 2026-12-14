@@ -81,14 +81,21 @@ export function ReaderSearch({ open, onClose, doc, numPages, currentPage, onJump
       const anchor = anchorRef.current
       const panel = panelRef.current
       if (!anchor || !panel) return
-      if (window.innerWidth <= 640) { setPosition(null); return }
+      if (window.innerWidth <= 640) {
+        setPosition((current) => current === null ? current : null)
+        return
+      }
       const a = anchor.getBoundingClientRect()
       const p = panel.getBoundingClientRect()
       const margin = 12, gap = 10
       const left = Math.max(margin, Math.min(a.right - p.width, window.innerWidth - p.width - margin))
       const below = a.bottom + gap
       const top = below + p.height <= window.innerHeight - margin ? below : Math.max(margin, a.top - p.height - gap)
-      setPosition({ top, left })
+      setPosition((current) =>
+        current && Math.abs(current.top - top) < 0.5 && Math.abs(current.left - left) < 0.5
+          ? current
+          : { top, left },
+      )
     }
     placePanel()
     const frame = requestAnimationFrame(placePanel)
