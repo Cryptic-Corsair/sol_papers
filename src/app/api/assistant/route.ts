@@ -15,16 +15,18 @@
  * same-origin, rate limit); the prompt enforces the intellectual part.
  */
 
-import ZAI from 'z-ai-web-dev-sdk'
 import {
   buildAssistantSystem,
   parseAssistantRequest,
   type AssistantMode,
 } from '@/lib/assistant/context'
 import { getDocText } from '@/lib/assistant/extract'
+import { AssistantNotConfiguredError, assistantModel, getZAI } from '@/lib/assistant/zai'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+/** Serverless hosts cap function time; streaming answers fit inside this. */
+export const maxDuration = 60
 
 /** The answer stream gives up after this long with no first byte. */
 const FIRST_BYTE_TIMEOUT_MS = 45_000
@@ -147,17 +149,20 @@ export async function POST(request: Request) {
 
   let upstream: ReadableStream<Uint8Array> | null = null
   try {
-    const zai = await ZAI.create()
+    const zai = await getZAI()
     const completion = await zai.chat.completions.create({
+      // Gateways that require an explicit model get one from the environment.
+      ...(assistantModel() ? { model: assistantModel() } : {}),
       messages: [
         { role: 'system', content: system },
         ...messages,
       ],
       thinking: { type: 'disabled' },
       stream: true,
-      // Low temperature keeps repeated questions consistently grounded.
-      temperature: 0.2,
-    })
+      // Low but not frozen: grounded enough to stay honest, loose enough to
+      // rephrase instead of repeating when the student asks for a clearer pass.
+      temperature: 0.35,
+    }) as ReadableStream<Uint8Array> | Record<string, unknown>
     if (completion && typeof (completion as ReadableStream).getReader === 'function') {
       upstream = completion as ReadableStream<Uint8Array>
     } else {
@@ -169,7 +174,12 @@ export async function POST(request: Request) {
         headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
       })
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof AssistantNotConfiguredError) {
+      console.error('[assistant] no AI credentials: set ZAI_BASE_URL and ZAI_API_KEY (or ZAI_CONFIG) in the environment')
+      return jsonError(502, 'The assistant is not configured on this deployment — add the AI credentials to the environment settings.')
+    }
+    console.error('[assistant] model request failed', err)
     return jsonError(502, 'The assistant could not be reached — try again')
   }
 

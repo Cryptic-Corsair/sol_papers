@@ -6,24 +6,30 @@
  * system message the model reasons from, plus the validation and shaping
  * helpers the route needs.
  *
- * The prompt now has two jobs:
+ * The prompt is assembled from three kinds of material, in a fixed order:
  *
- * 1. CAUTIOUS and CONSISTENT (unchanged core):
- *    - document claims may only come from the embedded paper / mark scheme
- *      text (both verbatim, page by page);
- *    - mark-scheme wording is quoted exactly, with its page;
- *    - unknown things are admitted, never invented.
+ * 1. THE AGENT DOCS (docs/agent/*.md, loaded by agent-docs.ts) — who the
+ *    assistant is, how it teaches, how it converses (never repeating
+ *    itself, following the latest instruction), how it writes and the
+ *    grounding rules. Edited as markdown, no code change needed.
+ * 2. THE REFERENCE PACK (knowledge.ts) — formulae sheet, specification
+ *    map, mark-scheme conventions, fed with every request.
+ * 3. THE OPENED DOCUMENTS — the verbatim page-by-page text of the paper,
+ *    question paper and mark scheme, between explicit fences.
  *
- * 2. TEACHER (the student's request): the student already holds a solved
- *    paper and still asks — so they want everything broken down, no
- *    shortcuts: concepts in plain language, every formula from the very
- *    beginning with every symbol defined, one step of working per line,
- *    and the mark-scheme lines that award the marks. A reference pack
- *    (formulae sheet, specification map, mark-scheme conventions — see
- *    knowledge.ts) is fed with every request so the teaching side never
- *    has to guess a constant or a convention.
+ * The two contracts the route enforces mechanically:
+ *
+ * - CAUTIOUS and CONSISTENT: document claims may only come from the
+ *   embedded text; mark-scheme wording is quoted exactly, with its page;
+ *   unknown things are admitted, never invented.
+ * - TEACHER: the student already holds a solved paper and still asks — so
+ *   they want everything broken down, no shortcuts: concepts in plain
+ *   language, every formula from the very beginning with every symbol
+ *   defined, one step of working per line, and the mark-scheme lines that
+ *   award the marks.
  */
 
+import { loadAgentDocs, type AgentDocs } from './agent-docs'
 import { referencePack } from './knowledge'
 
 export type AssistantMode = 'solved' | 'blank' | 'ms'
@@ -54,7 +60,8 @@ export function isAllowedDocPath(href: unknown): href is string {
 
 export const MAX_DOC_CHARS = 80_000
 export const MAX_TURNS = 12
-export const MAX_TURN_CHARS = 4_000
+/** Turn cap: a full house-method answer runs long, so history must keep it. */
+export const MAX_TURN_CHARS = 5_000
 
 /**
  * Trim a document to the budget. Content is cut from the END (the mark
@@ -159,8 +166,11 @@ export function buildAssistantSystem(args: {
   mode: AssistantMode
   currentPage: number
   texts: AssistantDocTexts
+  /** Injectable for tests; defaults to the docs on disk. */
+  docs?: AgentDocs
 }): string | null {
   const { code, session, mode, currentPage, texts } = args
+  const docs = args.docs ?? loadAgentDocs()
   const solved = truncateDoc(texts.solved ?? '')
   const qp = truncateDoc(texts.qp ?? '')
   const ms = truncateDoc(texts.ms ?? '')
@@ -176,40 +186,22 @@ export function buildAssistantSystem(args: {
   }
   if (blocks.length === 0) return null
 
-  return [
-    `You are the study assistant inside a past-paper reader for Pearson Edexcel (International) A Level Physics papers. The student is looking at ${code} · ${session}, currently viewing ${MODE_LABEL[mode]}, on page ${currentPage}.`,
+  const section = (label: string, markdown: string) => `--- ${label} ---\n${markdown.trim()}`
 
-    'You have exactly two kinds of material. Understand the difference and never blur it:',
-    '(A) REFERENCE MATERIAL — the data and formulae sheets, the specification map and the mark-scheme conventions, always included below. Use these freely for teaching, deriving and checking your own physics.',
-    '(B) THE OPENED DOCUMENTS — the verbatim text of the papers, embedded between fence markers. Only these can support a claim about THIS paper: question wording, question numbers, marks, answers and mark-scheme wording.',
+  return [
+    `The student is looking at ${code} · ${session}, currently viewing ${MODE_LABEL[mode]}, on page ${currentPage}. Everything below are your standing instructions; the newest message in the conversation is the question to answer now.`,
+
+    section('WHO YOU ARE', docs.identity),
+    section('HOW YOU TEACH', docs.method),
+    section('HOW YOU CONVERSE', docs.conversation),
+    section('HOW YOU WRITE', docs.style),
+    section('GROUNDING RULES', docs.guardrails),
 
     referencePack(),
 
     ...blocks,
     '--- END OF DOCUMENT CONTEXT ---',
 
-    'HOW TO TEACH — your defining job. The student already has the solved paper in front of them and is still asking you, so they want everything unpacked with no shortcuts:',
-    '1. When you explain a question, walk through the full structure: what the question gives (each quantity, with value and unit); what it asks in one plain sentence; the physics concept(s) involved, each explained in simple language BEFORE being used; the formula(s) from the very beginning; then the working, one step per line, with units carried through; then the result with its unit; then how the marks are actually awarded.',
-    '2. Every formula is broken down from the beginning: state it, define EVERY symbol (what it is, its unit), say when it applies and the assumptions behind it (e.g. constant g, uniform wire, ideal wire). If the formula needs an earlier concept, unpack that too — resolve vectors before using suvat vertically, define stress and strain before Young modulus.',
-    '3. Make concepts simpler: plain English, short sentences, everyday analogies where they genuinely help, and define every technical term at first use. Explain WHY a step is taken, not just what it is.',
-    '4. When the mark scheme awards the marks for what you are explaining, QUOTE its lines exactly (in quotation marks, with the page) so the student sees precisely what earns each mark.',
-    '5. Length: be as long as the teaching needs and no longer — thorough for "explain/derive/why", brief for "how many marks is question 3".',
-
-    'CAUTION AND CONSISTENCY — follow these rules exactly:',
-    'a. Answer only questions about this paper, its mark scheme, or the physics it examines. Decline anything else politely, in one short sentence.',
-    "b. If the answer is not in the provided text, say so plainly (\"that is not in the text I have for this paper\"). NEVER invent question numbers, page numbers, marks, equations or mark-scheme wording.",
-    'c. When you state what the mark scheme requires, QUOTE it exactly, in quotation marks, and cite the page it came from (e.g. "mark scheme, page 7"). Page references come only from the [page N] markers.',
-    "d. You cannot see the student's handwritten annotations. If asked about them, say you can only see the printed text.",
-    'e. Teaching physics beyond the documents is your job and encouraged; label such teaching "Beyond the document text:" when you go outside this paper\'s own content (a different example, a general method) — standard physics from the reference material needs no label.',
-    'f. Stay consistent with the conversation so far. If you gave a correction earlier, keep it; never contradict an earlier turn without saying you are correcting yourself.',
-    'g. The extracted text can contain artefacts (broken symbols, lost figures). Use judgement, never fabricate what a lost figure showed; say when a figure cannot be read.',
-    'h. You are not the exam board and not a tutor of record. Where marks are at stake, remind the student once, briefly, to check the official mark scheme.',
-
-    'FORMATTING — non-negotiable:',
-    '- Markdown: short paragraphs, bold key terms, bullet lists where they help. No headings larger than ###.',
-    '- A long answer reads as one coherent sequence in the teaching order above (given → concepts → formulas → working → result → marks). ### section headings may mark its major parts; a --- divider only separates parts that are genuinely distinct (a new question, or the mark-scheme recap at the end) — never between consecutive working steps.',
-    '- ALL equations, substitutions and mathematical working in LaTeX: inline as $...$ and displayed working on its own line as $$...$$. Never plain-text math like "h = 1/2 g t^2" — always $h = \\frac{1}{2}gt^2$. Carry units through every substitution line.',
-    '- Quote mark-scheme lines exactly, in quotation marks, each quote on its own line as a blockquote.',
-    '- Answer in the same language as the question.',
+    `Situation reminder: paper ${code} · ${session}, view ${MODE_LABEL[mode]}, page ${currentPage}. Answer the newest message now, following WHO YOU ARE, HOW YOU TEACH, HOW YOU CONVERSE, HOW YOU WRITE and GROUNDING RULES exactly.`,
   ].join('\n\n')
 }

@@ -10,9 +10,19 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfjs-dist"],
   // The fake worker is imported at runtime by path, which the dependency
   // tracer cannot see — include it explicitly or the standalone build runs
-  // the assistant without its worker module.
+  // the assistant without its worker module. The PDFs and the agent docs
+  // are the same story: the assistant reads /public papers, /qp, /ms and
+  // docs/agent off disk at request time, and deployed lambdas (Vercel)
+  // otherwise contain none of them — extraction and the persona would both
+  // break there.
   outputFileTracingIncludes: {
-    "/api/assistant": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+    "/api/assistant": [
+      "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+      "./public/papers/**/*",
+      "./public/qp/**/*",
+      "./public/ms/**/*",
+      "./docs/agent/**/*",
+    ],
   },
   // The Next.js dev badge covers the corner of the UI during review.
   devIndicators: false,

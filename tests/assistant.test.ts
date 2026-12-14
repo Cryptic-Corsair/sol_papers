@@ -7,10 +7,10 @@
  * by page inside explicit fences and always feeds the reference pack
  * (formulae sheet, specification map, mark-scheme conventions), and
  * truncation is announced rather than silent. The model-facing half
- * (quoting, admitting gaps, teaching with LaTeX) lives in the system prompt
- * text itself and is asserted here too, so a refactor can never quietly
- * drop the rules. The session store keeps per-paper conversations with
- * its own caps, mirror-tested below.
+ * (persona, quoting, admitting gaps, teaching with LaTeX, never repeating
+ * itself) lives in docs/agent/*.md and is asserted here too, so a doc edit
+ * or a refactor can never quietly drop the rules. The session store keeps
+ * per-paper conversations with its own caps, mirror-tested below.
  */
 
 import { describe, expect, test } from 'bun:test'
@@ -25,6 +25,8 @@ import {
 } from '../src/lib/assistant/context'
 import { safeReveal, splitStableTail } from '../src/lib/assistant/reveal'
 import { referencePack } from '../src/lib/assistant/knowledge'
+import { clearAgentDocsCacheForTests, FALLBACK_AGENT_DOCS, loadAgentDocs } from '../src/lib/assistant/agent-docs'
+import { assistantModel } from '../src/lib/assistant/zai'
 import {
   clearChat,
   getChat,
@@ -157,6 +159,72 @@ describe('reference pack (always-fed material)', () => {
   })
 })
 
+describe('agent docs (docs/agent/*.md)', () => {
+  /** Markdown wraps lines at ~75 chars; assertions match prose, not wrapping. */
+  const flat = (s: string) => s.replace(/\s+/g, ' ')
+
+  test('loads five non-empty docs from disk with the identity intact', () => {
+    clearAgentDocsCacheForTests()
+    const docs = loadAgentDocs()
+    for (const key of ['identity', 'method', 'conversation', 'style', 'guardrails'] as const) {
+      expect(docs[key].length).toBeGreaterThan(100)
+      expect(docs[key]).not.toMatch(/^# /) // leading title stripped, fences label instead
+    }
+    expect(docs.identity).toContain('Indigo')
+  })
+
+  test('the markdown files carry the house method and the anti-repetition rules', () => {
+    clearAgentDocsCacheForTests()
+    const docs = loadAgentDocs()
+    // The house order the ink itself uses.
+    expect(docs.method).toContain('**Given**')
+    expect(docs.method).toContain('**Idea**')
+    expect(docs.method).toContain('**Working**')
+    expect(docs.method).toContain('**Answer**')
+    expect(docs.method).toContain('**Marks**')
+    // The conversation contract: instructions followed, never repeating.
+    expect(docs.conversation).toContain('The latest instruction wins')
+    expect(docs.conversation).toContain('Never repeat yourself')
+    expect(docs.conversation).toContain('one operation per line')
+  })
+
+  test('the fallback docs keep the hard rules when the files cannot be read', () => {
+    for (const key of ['identity', 'method', 'conversation', 'style', 'guardrails'] as const) {
+      expect(FALLBACK_AGENT_DOCS[key].length).toBeGreaterThan(80)
+    }
+    expect(flat(FALLBACK_AGENT_DOCS.guardrails)).toContain('not in the text I have for this paper')
+    expect(flat(FALLBACK_AGENT_DOCS.conversation)).toContain('Never repeat yourself')
+  })
+
+  test('the builder accepts injected docs (and prefers them over disk)', () => {
+    const system = buildAssistantSystem({
+      code: 'X',
+      session: 'Y',
+      mode: 'solved',
+      currentPage: 1,
+      texts: { solved: '[page 1]\ncontent' },
+      docs: { ...FALLBACK_AGENT_DOCS, identity: 'Injected identity for tests.' },
+    })
+    expect(system).toContain('--- WHO YOU ARE ---')
+    expect(system).toContain('Injected identity for tests.')
+  })
+
+  test('env selects the model only when meaningfully set', () => {
+    const prev = process.env.ZAI_MODEL
+    try {
+      process.env.ZAI_MODEL = 'glm-4.6'
+      expect(assistantModel()).toBe('glm-4.6')
+      process.env.ZAI_MODEL = '   '
+      expect(assistantModel()).toBeUndefined()
+      delete process.env.ZAI_MODEL
+      expect(assistantModel()).toBeUndefined()
+    } finally {
+      if (prev === undefined) delete process.env.ZAI_MODEL
+      else process.env.ZAI_MODEL = prev
+    }
+  })
+})
+
 describe('session chat store', () => {
   test('keeps and clears a paper conversation independently', () => {
     resetChatStoreForTests()
@@ -189,7 +257,7 @@ describe('session chat store', () => {
     expect(stored.every((t) => t.role === 'user' || t.role === 'assistant')).toBe(true)
     // Turn content is capped like the route caps it.
     setChat(key, [{ role: 'user', content: 'y'.repeat(9000), at: 1 }])
-    expect(getChat(key)[0].content.length).toBeLessThanOrEqual(4000)
+    expect(getChat(key)[0].content.length).toBeLessThanOrEqual(5000)
     resetChatStoreForTests()
   })
 
@@ -323,6 +391,9 @@ describe('system prompt grounding', () => {
 
   test('keeps every caution rule in the prompt', () => {
     const system = buildAssistantSystem({ code: 'X', session: 'Y', mode: 'solved', currentPage: 1, texts })
+    expect(system).toBeTruthy()
+    if (!system) return
+    const flat = system.replace(/\s+/g, ' ')
     for (const rule of [
       'not in the text I have for this paper',
       'NEVER invent',
@@ -331,23 +402,33 @@ describe('system prompt grounding', () => {
       'Stay consistent',
       'official mark scheme',
     ]) {
-      expect(system).toContain(rule)
+      expect(flat).toContain(rule)
     }
   })
 
-  test('always feeds the reference pack and the teaching contract', () => {
+  test('always feeds the agent docs, the reference pack and the teaching contract', () => {
     const system = buildAssistantSystem({ code: 'WPH11/01', session: 'January 2020', mode: 'solved', currentPage: 17, texts })
+    expect(system).toBeTruthy()
+    if (!system) return
+    const flat = system.replace(/\s+/g, ' ')
+    // The five identity fences ride every request, before the documents.
+    for (const fence of ['--- WHO YOU ARE ---', '--- HOW YOU TEACH ---', '--- HOW YOU CONVERSE ---', '--- HOW YOU WRITE ---', '--- GROUNDING RULES ---']) {
+      expect(system).toContain(fence)
+    }
     // The formulae sheet and the mark-scheme conventions ride every request.
     expect(system).toContain('--- REFERENCE MATERIAL (always available) ---')
     expect(system).toContain('g = 9.81')
     expect(system).toContain('How to read an Edexcel mark scheme')
     // The teaching side: break everything down, define every symbol, math in
     // LaTeX — the reasons the student asks despite holding a solved paper.
-    expect(system).toContain('no shortcuts')
-    expect(system).toContain('define EVERY symbol')
-    expect(system).toContain('one step per line')
-    expect(system).toContain('how the marks are actually awarded')
-    expect(system).toContain('$h = \\frac{1}{2}gt^2$')
+    expect(flat).toContain('no shortcuts')
+    expect(flat).toContain('define EVERY symbol')
+    expect(flat).toContain('one step per line')
+    expect(flat).toContain('how the marks are actually awarded')
+    expect(flat).toContain('$h = \\frac{1}{2}gt^2$')
+    // The conversation side: instructions followed, repetition refused.
+    expect(flat).toContain('The latest instruction wins')
+    expect(flat).toContain('Never repeat yourself')
     // Two kinds of material, and the fence between their claims.
     expect(system).toContain('REFERENCE MATERIAL')
     expect(system).toContain('THE OPENED DOCUMENTS')

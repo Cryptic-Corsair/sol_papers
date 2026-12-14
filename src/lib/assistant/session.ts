@@ -30,7 +30,7 @@ const STORE_KEY = 'sp-assistant-chats'
 
 /** Turn caps mirroring the route's, so the store can never grow unbounded. */
 const MAX_TURNS_PER_PAPER = 80
-const MAX_TURN_CHARS = 4000
+const MAX_TURN_CHARS = 5000
 /** How many paper conversations to keep in the session store. */
 const MAX_PAPERS = 16
 

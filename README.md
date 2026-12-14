@@ -42,6 +42,27 @@ node scripts/verify-qp.mjs
 Reader PDF URLs are versioned with the manifest checksums so browser caches
 can never serve a stale file.
 
+## Deploying to Vercel
+
+The site deploys as a standard Next.js app. The paper assistant (`Indigo`)
+reads its AI credentials from the environment — without them every question
+answers "The assistant is not configured on this deployment". Set these in
+Project → Settings → Environment Variables:
+
+| Variable | Meaning |
+| --- | --- |
+| `ZAI_BASE_URL` | OpenAI-compatible chat endpoint base, e.g. `https://api.z.ai/api/paas/v4` |
+| `ZAI_API_KEY` | API key for that endpoint |
+| `ZAI_MODEL` | Optional model name (gateways that require one, e.g. `glm-4.6`) |
+| `ZAI_CONFIG` | Alternative to the pair above: a JSON object `{"baseUrl": "...", "apiKey": "..."}` |
+
+Locally, the assistant also falls back to a `.z-ai-config` file, so none of
+these variables are needed for `bun run dev` inside the usual sandbox.
+
+Who the assistant is lives in `docs/agent/*.md` — IDENTITY, METHOD,
+CONVERSATION, STYLE and GUARDRAILS. Edit those markdown files to change
+how it teaches; no code change is needed.
+
 ## Development
 
 ```bash
