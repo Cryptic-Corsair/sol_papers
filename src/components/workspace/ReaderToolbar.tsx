@@ -96,6 +96,14 @@ const DRAWER_WIDTH: Record<Exclude<ToolDrawer, null>, number> = {
 const STRIP_KEY = 'sp-extra-row'
 const DOCK_KEY = 'sp-annotation-dock-v2'
 
+function persistDockLayout(layout: DockLayout) {
+  try {
+    window.localStorage.setItem(DOCK_KEY, JSON.stringify(layout))
+  } catch {
+    /* best effort */
+  }
+}
+
 type DockOrientation = 'horizontal' | 'vertical'
 interface DockLayout {
   x: number
@@ -219,6 +227,9 @@ export const ReaderToolbar = memo(function ReaderToolbar({
       return fallback
     }
   })
+  const dockLayoutRef = useRef(dockLayout)
+  dockLayoutRef.current = dockLayout
+  const dockPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // The More menu belongs to the annotating dock: when annotate switches off,
   // drop it, so re-entering annotate never resumes a stale open menu. The
@@ -290,8 +301,10 @@ export const ReaderToolbar = memo(function ReaderToolbar({
       lastSignature = signature
       setDockTheme((current) => current === selectedTheme ? current : selectedTheme)
       setDockThemeStyle((current) => {
+        const currentVars = current as Record<string, string>
+        const nextVars = next as Record<string, string>
         for (const name of names) {
-          if ((current as Record<string, string>)[name] !== (next as Record<string, string>)[name]) return next
+          if (currentVars[name] !== nextVars[name]) return next
         }
         return current
       })
@@ -303,12 +316,26 @@ export const ReaderToolbar = memo(function ReaderToolbar({
   }, [annotating])
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(DOCK_KEY, JSON.stringify(dockLayout))
-    } catch {
-      /* best effort */
+    if (dockPersistTimerRef.current) clearTimeout(dockPersistTimerRef.current)
+    dockPersistTimerRef.current = setTimeout(() => {
+      dockPersistTimerRef.current = null
+      persistDockLayout(dockLayout)
+    }, 180)
+    return () => {
+      if (dockPersistTimerRef.current) {
+        clearTimeout(dockPersistTimerRef.current)
+        dockPersistTimerRef.current = null
+      }
     }
   }, [dockLayout])
+
+  // Preserve the final drag/dock position if the reader is closed before
+  // the debounce window expires.
+  useEffect(() => () => {
+    if (dockPersistTimerRef.current) clearTimeout(dockPersistTimerRef.current)
+    dockPersistTimerRef.current = null
+    persistDockLayout(dockLayoutRef.current)
+  }, [])
 
   // The More menu closes on Escape and on any pointer press outside it (the
   // toggle button itself counts as inside, so it keeps its toggle behavior).
