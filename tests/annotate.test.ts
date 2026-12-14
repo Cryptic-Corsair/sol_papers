@@ -318,6 +318,39 @@ describe('InkEngine', () => {
     expect(e.pageStrokes(1)[0]).toBe(a)
   })
 
+  test('selection resize and recolour are atomic undoable edits', () => {
+    const e = new InkEngine()
+    const a = mkStroke(1, [[0.2, 0.2], [0.4, 0.4]], 0.01, '#111111')
+    const b = mkStroke(1, [[0.5, 0.5], [0.6, 0.6]], 0.01, '#111111')
+    e.addStroke(a)
+    e.addStroke(b)
+    e.setSelection([a, b])
+
+    const originalFirstPoint = [...a.pts[0]]
+    const originalSize = a.size
+    e.scaleSelection(1.1)
+    expect(a.pts[0][0]).toBeLessThan(originalFirstPoint[0])
+    expect(a.size).toBeGreaterThan(originalSize)
+    expect(e.contentRev).toBe(3)
+
+    e.recolorSelection('#e14d45')
+    expect(a.color).toBe('#e14d45')
+    expect(b.color).toBe('#e14d45')
+
+    e.undo()
+    expect(a.color).toBe('#111111')
+    expect(b.color).toBe('#111111')
+    e.undo()
+    expect(a.pts[0][0]).toBeCloseTo(originalFirstPoint[0], 6)
+    expect(a.size).toBeCloseTo(originalSize, 6)
+
+    e.redo()
+    expect(a.pts[0][0]).toBeLessThan(originalFirstPoint[0])
+    e.redo()
+    expect(a.color).toBe('#e14d45')
+    expect(e.selectedStrokes()).toEqual([a, b])
+  })
+
   test('lasso loop rides the selection and moves with it', () => {
     const e = new InkEngine()
     const a = mkStroke(1, [[0.2, 0.2], [0.3, 0.3]])
