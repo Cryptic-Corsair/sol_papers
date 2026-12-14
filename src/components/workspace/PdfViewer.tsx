@@ -59,7 +59,7 @@ import { ReaderTopBar } from './ReaderTopBar'
 import { ReaderSidebar } from './ReaderSidebar'
 import { ReaderSettings, type SettingsPanel } from './ReaderSettings'
 import { ReaderSearch } from './ReaderSearch'
-import { ReaderAssistant } from './ReaderAssistant'
+import { AssistantPane } from './AssistantPane'
 
 export type ViewerMode = 'solved' | 'blank' | 'ms'
 
@@ -147,6 +147,7 @@ export function PdfViewer({
   const settingsButtonRef = useRef<HTMLButtonElement>(null)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
   const [assistantOpen, setAssistantOpen] = useState(false)
+  const [assistantDragging, setAssistantDragging] = useState(false)
   const assistantButtonRef = useRef<HTMLButtonElement>(null)
   const [libOpen, setLibOpen] = useState(false)
   const [printBusy, setPrintBusy] = useState(false)
@@ -197,7 +198,15 @@ export function PdfViewer({
 
   const zoomIndex = readerPrefs.zoomIndex
   const zoom = ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, Math.max(0, zoomIndex))]
-  const renderWidth = Math.round(containerWidth * zoom)
+  const liveRenderWidth = Math.round(containerWidth * zoom)
+  // While the assistant's divider is dragged the paper keeps its exact
+  // pixels: the committed render width is frozen for the gesture and the
+  // pages reflow once, on release — no mid-drag re-rasterisation churn.
+  const dragFreezeRef = useRef(liveRenderWidth)
+  useLayoutEffect(() => {
+    if (!assistantDragging) dragFreezeRef.current = liveRenderWidth
+  }, [assistantDragging, liveRenderWidth])
+  const renderWidth = assistantDragging ? dragFreezeRef.current : liveRenderWidth
   // The mark scheme is a different document with a different page count and
   // (in principle) page geometry, so everything page-related reads from the
   // document the mode actually shows.
@@ -894,10 +903,15 @@ export function PdfViewer({
       assistantButtonRef={assistantButtonRef}
       onAssistantToggle={() => {
         if (assistantOpen) {
+          captureAnchor()
           setAssistantOpen(false)
           return
         }
         closeChromePanels()
+        // The practice pane is about to give up its width to the assistant
+        // pane — freeze the reading line first, like the split toggle does,
+        // so the reflow puts it back once the new width commits.
+        captureAnchor()
         setAssistantOpen(true)
       }}
       onSettingsToggle={() => {
@@ -1008,7 +1022,13 @@ export function PdfViewer({
           dead space: the annotation dock parks inside it while annotating
           (see ReaderToolbar), keeping the tools inside this pane. */}
       <div className="flex min-h-0 min-w-0 flex-1">
-        <div className={split ? 'flex min-h-0 min-w-0 w-1/2 flex-none flex-col' : 'flex min-h-0 min-w-0 flex-1 flex-col'}>
+        <div
+          className={
+            split && !assistantOpen
+              ? 'flex min-h-0 min-w-0 w-1/2 flex-none flex-col'
+              : 'flex min-h-0 min-w-0 flex-1 basis-0 flex-col'
+          }
+        >
           {split && (
             <div
               ref={splitStripRef}
@@ -1068,8 +1088,27 @@ export function PdfViewer({
             initialScroll={sideScrollRef.current}
             onScrollPos={onSideScroll}
             onClose={toggleSplit}
+            flexFill={assistantOpen}
+            layoutSuspended={assistantDragging}
           />
         )}
+
+        {/* the study assistant as a dual pane: draggable divider on its left
+            edge, session-persistent conversation, markdown + math. It mounts
+            whenever the reader is showing documents — including while they
+            stream in — because its history and its answers come from the
+            frozen files, not the live canvases. */}
+        <AssistantPane
+          open={assistantOpen}
+          onClose={() => {
+            captureAnchor()
+            setAssistantOpen(false)
+          }}
+          paper={paper}
+          mode={mode}
+          currentPage={currentPage}
+          onDragChange={setAssistantDragging}
+        />
       </div>
 
       {/* search panel + settings drawer hang off the chrome. Jumping to a
@@ -1084,16 +1123,6 @@ export function PdfViewer({
         anchorRef={searchButtonRef}
       />
 
-      {/* the grounded study assistant: reads the paper and its mark scheme,
-          answers from them alone, streams in markdown */}
-      <ReaderAssistant
-        open={assistantOpen}
-        onClose={() => setAssistantOpen(false)}
-        paper={paper}
-        mode={mode}
-        currentPage={currentPage}
-        anchorRef={assistantButtonRef}
-      />
       <ReaderSettings
         prefs={readerPrefs}
         setPrefs={onReaderPrefs}

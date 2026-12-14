@@ -4,10 +4,13 @@
  * These pin down the mechanical half of the assistant's cautiousness: the
  * request validator refuses anything outside the frozen document sets or
  * over the turn/length caps, the context builder embeds the documents page
- * by page inside explicit fences, and truncation is announced rather than
- * silent. The model-facing half (quoting, admitting gaps) lives in the
- * system prompt text itself and is asserted here too, so a refactor can
- * never quietly drop the rules.
+ * by page inside explicit fences and always feeds the reference pack
+ * (formulae sheet, specification map, mark-scheme conventions), and
+ * truncation is announced rather than silent. The model-facing half
+ * (quoting, admitting gaps, teaching with LaTeX) lives in the system prompt
+ * text itself and is asserted here too, so a refactor can never quietly
+ * drop the rules. The session store keeps per-paper conversations with
+ * its own caps, mirror-tested below.
  */
 
 import { describe, expect, test } from 'bun:test'
@@ -20,6 +23,15 @@ import {
   parseAssistantRequest,
   truncateDoc,
 } from '../src/lib/assistant/context'
+import { referencePack } from '../src/lib/assistant/knowledge'
+import {
+  clearChat,
+  getChat,
+  serializeForApi,
+  setChat,
+  resetChatStoreForTests,
+  type ChatTurn,
+} from '../src/lib/assistant/session'
 
 describe('document path allowlist', () => {
   test('accepts the frozen document sets', () => {
@@ -120,6 +132,81 @@ describe('request validation', () => {
   })
 })
 
+describe('reference pack (always-fed material)', () => {
+  test('carries the data and formulae of both taught units', () => {
+    const pack = referencePack()
+    expect(pack).toContain('--- REFERENCE MATERIAL (always available) ---')
+    expect(pack).toContain('g = 9.81')
+    expect(pack).toContain('Unit 1 Mechanics')
+    expect(pack).toContain('Unit 2 Waves')
+    expect(pack).toContain('Young modulus')
+    expect(pack).toContain('de Broglie')
+    expect(pack).toContain('Unit 2 Quantum physics')
+    expect(pack).toContain('--- END OF REFERENCE MATERIAL ---')
+  })
+
+  test('carries the specification map and the mark-scheme conventions', () => {
+    const pack = referencePack()
+    expect(pack).toContain('WPH11  Mechanics and Materials')
+    expect(pack).toContain('WPH12  Waves and Electricity')
+    expect(pack).toContain('Physics on the Go')
+    expect(pack).toContain('How to read an Edexcel mark scheme')
+    expect(pack).toContain('show that')
+    expect(pack).toContain('no ue')
+  })
+})
+
+describe('session chat store', () => {
+  test('keeps and clears a paper conversation independently', () => {
+    resetChatStoreForTests()
+    const keyA = '/papers/wph11-2020-jan-solved.pdf'
+    const keyB = '/papers/wph02-2018-june-solved.pdf'
+    setChat(keyA, [
+      { role: 'user', content: 'Why is g 9.81?', mode: 'solved', page: 3, at: 1 },
+      { role: 'assistant', content: 'Because the sheet says so.', at: 2 },
+    ])
+    setChat(keyB, [{ role: 'user', content: 'Question 4 please', mode: 'ms', page: 7, at: 3 }])
+    expect(getChat(keyA)).toHaveLength(2)
+    expect(getChat(keyB)).toHaveLength(1)
+    clearChat(keyA)
+    expect(getChat(keyA)).toHaveLength(0)
+    expect(getChat(keyB)).toHaveLength(1)
+    resetChatStoreForTests()
+  })
+
+  test('sanitises malformed turns and caps the conversation length', () => {
+    resetChatStoreForTests()
+    const key = '/papers/wph11-2020-jan-solved.pdf'
+    const many: ChatTurn[] = []
+    for (let i = 0; i < 90; i++) {
+      many.push({ role: i % 2 === 0 ? 'user' : 'assistant', content: `turn ${i}`, at: i })
+    }
+    many.push({ role: 'intruder', content: 'bad' } as unknown as ChatTurn)
+    setChat(key, [...many, { role: 'user', content: '', at: 99 }])
+    const stored = getChat(key)
+    expect(stored.length).toBeLessThanOrEqual(80)
+    expect(stored.every((t) => t.role === 'user' || t.role === 'assistant')).toBe(true)
+    // Turn content is capped like the route caps it.
+    setChat(key, [{ role: 'user', content: 'y'.repeat(9000), at: 1 }])
+    expect(getChat(key)[0].content.length).toBeLessThanOrEqual(4000)
+    resetChatStoreForTests()
+  })
+
+  test('serialises only role and content for the API, capped to the route limit', () => {
+    resetChatStoreForTests()
+    const turns: ChatTurn[] = []
+    for (let i = 0; i < MAX_TURNS + 5; i++) {
+      turns.push({ role: i % 2 === 0 ? 'user' : 'assistant', content: `t${i}`, mode: 'solved', page: 2, at: i })
+    }
+    turns.push({ role: 'user', content: 'final question', mode: 'blank', page: 5, at: 99 })
+    const api = serializeForApi(turns)
+    expect(api.length).toBe(MAX_TURNS)
+    expect(api.at(-1)).toEqual({ role: 'user', content: 'final question' })
+    expect(api.every((m) => Object.keys(m).length === 2)).toBe(true)
+    resetChatStoreForTests()
+  })
+})
+
 describe('system prompt grounding', () => {
   const texts = {
     solved: '[page 1]\nsolved page one',
@@ -161,5 +248,34 @@ describe('system prompt grounding', () => {
     ]) {
       expect(system).toContain(rule)
     }
+  })
+
+  test('always feeds the reference pack and the teaching contract', () => {
+    const system = buildAssistantSystem({ code: 'WPH11/01', session: 'January 2020', mode: 'solved', currentPage: 17, texts })
+    // The formulae sheet and the mark-scheme conventions ride every request.
+    expect(system).toContain('--- REFERENCE MATERIAL (always available) ---')
+    expect(system).toContain('g = 9.81')
+    expect(system).toContain('How to read an Edexcel mark scheme')
+    // The teaching side: break everything down, define every symbol, math in
+    // LaTeX — the reasons the student asks despite holding a solved paper.
+    expect(system).toContain('no shortcuts')
+    expect(system).toContain('define EVERY symbol')
+    expect(system).toContain('one step per line')
+    expect(system).toContain('how the marks are actually awarded')
+    expect(system).toContain('$h = \\frac{1}{2}gt^2$')
+    // Two kinds of material, and the fence between their claims.
+    expect(system).toContain('REFERENCE MATERIAL')
+    expect(system).toContain('THE OPENED DOCUMENTS')
+  })
+
+  test('distinguishes reference material from document claims', () => {
+    const system = buildAssistantSystem({ code: 'X', session: 'Y', mode: 'solved', currentPage: 1, texts })
+    expect(system).toBeTruthy()
+    if (!system) return
+    expect(system).toContain('Only these can support a claim about THIS paper')
+    // The documents still sit between their own fences after the pack.
+    expect(system.indexOf('--- END OF REFERENCE MATERIAL ---')).toBeLessThan(
+      system.indexOf('--- TEXT OF THE SOLVED PAPER'),
+    )
   })
 })

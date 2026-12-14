@@ -42,6 +42,12 @@ interface SplitPaneProps {
   /** Reports scrollTop while the pane scrolls; the parent persists it. */
   onScrollPos: (top: number) => void
   onClose: () => void
+  /** Share the row's remaining space equally instead of taking half of it. */
+  flexFill?: boolean
+  /** Freeze the pane's committed width — used while the assistant's divider
+   *  is dragged, so the side document keeps its exact pixels and reflows
+   *  once, on release, instead of re-rasterising through the gesture. */
+  layoutSuspended?: boolean
 }
 
 /** One remembered reading position: page + depth into that page. */
@@ -61,6 +67,8 @@ export function SplitPane({
   initialScroll,
   onScrollPos,
   onClose,
+  flexFill = false,
+  layoutSuspended = false,
 }: SplitPaneProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -80,7 +88,10 @@ export function SplitPane({
   const pendingRestoreRef = useRef<Place | null>(null)
 
   // Track the available width so pages fit the pane exactly (padding read
-  // from the computed style, like the main pane).
+  // from the computed style, like the main pane). While the layout is
+  // suspended (the assistant's divider drag) the measured width is kept
+  // but not committed; re-running the effect on release commits it and the
+  // side document reflows once.
   useEffect(() => {
     const host = scrollRef.current
     if (!host) return
@@ -91,13 +102,14 @@ export function SplitPane({
       const nextWidth = Math.max(0, host.clientWidth - padX)
       if (Math.abs(nextWidth - lastWidth) < 0.5) return
       lastWidth = nextWidth
+      if (layoutSuspended) return
       setWidth(nextWidth)
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(host)
     return () => ro.disconnect()
-  }, [])
+  }, [layoutSuspended])
 
   // Switching the side document never resets to page one. Solved↔blank are
   // the same pages in the same slots, so their switch touches nothing.
@@ -209,7 +221,8 @@ export function SplitPane({
 
   return (
     <div
-      className="relative flex min-h-0 min-w-0 w-1/2 flex-none flex-col border-l border-[var(--r-border)] bg-[var(--r-bg)]"
+      className={`relative flex min-h-0 min-w-0 ${flexFill ? 'flex-1 basis-0' : 'w-1/2 flex-none'} flex-col border-l border-[var(--r-border)] bg-[var(--r-bg)]`
+      }
       aria-label={`Side document: ${sideDocLabel}`}
     >
       {/* strip — the side's own document pills and the split exit. Its height

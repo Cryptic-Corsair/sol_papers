@@ -3318,3 +3318,26 @@
 @media (prefers-reduced-motion: reduce) {
   .r-assistant__md--live > :last-child::after { animation: none; }
 }
+
+/* KaTeX: mathematics from the streamed answers. Display equations are
+   scrollable (long working never clips the pane) and inline math sits
+   comfortably inside the text line. */
+.r-assistant__md .katex { font-size: 1.04em; }
+.r-assistant__md .katex-display {
+  margin: 0.65em 0;
+  padding: 0.1em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.r-assistant__md .katex-display > .katex { white-space: nowrap; }
+.r-assistant__md .katex-error {
+  color: #b3261e;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.92em;
+}
+
+/* The whole document follows the assistant's divider while it is dragged:
+   one resize cursor everywhere and nothing selectable mid-gesture. */
+.r-assistant--resizing,
+.r-assistant--resizing * { cursor: col-resize !important; user-select: none !important; }
