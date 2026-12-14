@@ -141,7 +141,7 @@
     font-family: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.45s ease, color 0.45s ease;
+    transition: background-color 0.18s ease, color 0.18s ease;
     /* Dotted grid backdrop, matching the reference */
     background-image: radial-gradient(var(--dot) 1.6px, transparent 1.7px);
     background-size: 26px 26px;
@@ -419,6 +419,11 @@
     radial-gradient(ellipse at 50% 82%, var(--aurora-b) 0%, transparent 68%),
     linear-gradient(to top, transparent 0%, var(--aurora-a) 32%, var(--aurora-c) 68%, transparent 100%);
   animation: footer-aurora-flow 18s ease-in-out infinite alternate;
+  animation-play-state: paused;
+  will-change: auto;
+}
+.footer-spectrum[data-visible='true'] .footer-spectrum__ribbon {
+  animation-play-state: running;
   will-change: transform;
 }
 
