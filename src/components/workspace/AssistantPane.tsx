@@ -791,7 +791,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                 disabled={localBusy}
                 className="r-ibtn !h-7 shrink-0 !px-2 text-[10px]"
                 aria-label="Try the on-device model"
-                title="Runs in this browser; first use downloads model files"
+                title="Requires WebGPU and about 1.4 GB of available GPU memory; first use downloads model files"
               >
                 On-device
               </button>
