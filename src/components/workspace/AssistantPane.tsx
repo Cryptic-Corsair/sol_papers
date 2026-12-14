@@ -74,6 +74,49 @@ const WIDTH_DEFAULT = 400
 const WIDTH_MIN = 300
 const WIDTH_MAX = 800
 
+interface IndigoLocalMessage {
+  role: 'system' | 'user' | 'assistant'
+  content: string
+}
+
+interface IndigoLocalRuntime {
+  initialize: (onProgress: (message: string) => void) => Promise<void>
+  generate: (messages: IndigoLocalMessage[]) => Promise<string>
+}
+
+declare global {
+  interface Window {
+    __indigoLocalRuntime?: IndigoLocalRuntime
+  }
+}
+
+let indigoLocalRuntimePromise: Promise<IndigoLocalRuntime> | null = null
+
+function loadIndigoLocalRuntime(): Promise<IndigoLocalRuntime> {
+  if (window.__indigoLocalRuntime) return Promise.resolve(window.__indigoLocalRuntime)
+  if (!indigoLocalRuntimePromise) {
+    indigoLocalRuntimePromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.type = 'module'
+      script.src = '/indigo-local.js'
+      script.addEventListener('load', () => {
+        const runtime = window.__indigoLocalRuntime
+        if (runtime) resolve(runtime)
+        else {
+          indigoLocalRuntimePromise = null
+          reject(new Error('The on-device model library did not initialise.'))
+        }
+      }, { once: true })
+      script.addEventListener('error', () => {
+        indigoLocalRuntimePromise = null
+        reject(new Error('Could not load the on-device model library. Check your connection and try again.'))
+      }, { once: true })
+      document.head.appendChild(script)
+    })
+  }
+  return indigoLocalRuntimePromise
+}
+
 function loadWidth(): number {
   if (typeof window === 'undefined') return WIDTH_DEFAULT
   try {
@@ -217,8 +260,11 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const [input, setInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [lastQuestion, setLastQuestion] = useState<string | null>(null)
+  const [localBusy, setLocalBusy] = useState(false)
+  const [localStatus, setLocalStatus] = useState<string | null>(null)
 
   const streaming = live !== null
+  const busy = streaming || localBusy
 
   // Messages present when the pane opens do not play the entrance animation
   // (history should simply be there); only turns appended while it is open
@@ -428,6 +474,79 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     [paper.href, paper.qp, paper.ms, paper.code, paper.session, mode, currentPage, turns, commitTurns],
   )
 
+  const sendLocal = useCallback(
+    async (question: string, record = true) => {
+      const text = question.trim()
+      if (!text || streaming || localBusy) return
+      setError(null)
+      setLastQuestion(text)
+      setLocalBusy(true)
+      setLocalStatus('Preparing the current paper page…')
+
+      const asked: ChatTurn = { role: 'user', content: text, mode, page: currentPage, at: Date.now() }
+      const base = record ? [...turns, asked] : turns
+      if (record) commitTurns(base)
+      setInput('')
+      stickRef.current = true
+      requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }))
+
+      try {
+        const response = await fetch('/api/assistant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            localOnly: true,
+            href: paper.href,
+            qpHref: paper.qp ?? null,
+            msHref: paper.ms ?? null,
+            code: paper.code,
+            session: paper.session,
+            mode,
+            currentPage,
+            messages: [{ role: 'user', content: text }],
+          }),
+        })
+        const data = (await response.json()) as { ok?: boolean; error?: string; system?: string }
+        if (!response.ok || !data.system) {
+          throw new Error(data.error || 'Could not prepare the current paper page.')
+        }
+
+        setLocalStatus('Loading the on-device model…')
+        const runtime = await loadIndigoLocalRuntime()
+        await runtime.initialize((message) => setLocalStatus(message || 'Downloading model files…'))
+
+        setLocalStatus('Generating on this device…')
+        const recentMessages: IndigoLocalMessage[] = base.slice(-4).map((turn) => ({
+          role: turn.role,
+          content: turn.content.slice(0, 1_000),
+        }))
+        const answer = await runtime.generate([
+          { role: 'system', content: data.system },
+          ...recentMessages,
+        ])
+        if (!answer.trim()) throw new Error('The on-device model returned an empty answer.')
+
+        pendingBaseRef.current = base
+        streamRef.current = {
+          target: answer,
+          revealed: 0,
+          finished: true,
+          error: null,
+          painted: -1,
+          lastPaint: 0,
+        }
+        setLive('')
+        startPump()
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'The on-device model could not start.')
+      } finally {
+        setLocalBusy(false)
+        setLocalStatus(null)
+      }
+    },
+    [paper.href, paper.qp, paper.ms, paper.code, paper.session, mode, currentPage, turns, commitTurns, streaming, localBusy],
+  )
+
   const stop = () => {
     // The fetch loop unwinds with AbortError; the reveal drains the text
     // that already arrived and lands it as a (partial) answer.
@@ -543,7 +662,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
 
   if (!open) return null
 
-  const canSend = input.trim().length > 0 && !streaming
+  const canSend = input.trim().length > 0 && !busy
   const messages: ChatTurn[] = live === null ? turns : [...turns, { role: 'assistant', content: live, at: 0 }]
   const seen = seenRef.current
 
@@ -617,12 +736,17 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           )
         )}
 
-        {live === '' && (
+        {(live === '' || localBusy) && (
           <div className="r-assistant__dots flex items-center gap-1.5 py-1.5" role="status" aria-label="The assistant is thinking">
             <span />
             <span />
             <span />
           </div>
+        )}
+        {localStatus && (
+          <p className="pb-2 text-[10.5px] leading-relaxed text-[var(--r-faint)]" role="status">
+            {localStatus}
+          </p>
         )}
       </div>
 
@@ -643,6 +767,18 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                 <RotateCcw size={13} aria-hidden="true" /> Retry
               </button>
             )}
+            {lastQuestion && (
+              <button
+                type="button"
+                onClick={() => void sendLocal(lastQuestion, false)}
+                disabled={localBusy}
+                className="r-ibtn !h-7 shrink-0 !px-2 text-[10px]"
+                aria-label="Try the on-device model"
+                title="Runs in this browser; first use downloads model files"
+              >
+                On-device
+              </button>
+            )}
           </div>
         )}
         <div className="r-assistant__composer">
@@ -655,7 +791,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
               growInput(e.target)
             }}
             onKeyDown={onKeyDown}
-            placeholder={streaming ? 'The assistant is writing…' : 'Ask about this paper…'}
+            placeholder={busy ? 'The assistant is working…' : 'Ask about this paper…'}
             aria-label="Your question about this paper"
             className="scroll-thin min-h-[30px] max-h-[148px] min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-[12.5px] leading-relaxed text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
           />
