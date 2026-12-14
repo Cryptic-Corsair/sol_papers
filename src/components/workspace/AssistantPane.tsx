@@ -538,7 +538,11 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         // The pane may have closed while its runtime script was loading.
         if (localRunRef.current !== runId) return
 
-        await runtime.initialize((message) => setLocalStatus(message || 'Downloading model files…'))
+        await runtime.initialize((message) => {
+          if (localRunRef.current === runId) {
+            setLocalStatus(message || 'Downloading model files…')
+          }
+        })
         if (localRunRef.current !== runId) {
           // Covers the race where the pane closes during model initialisation.
           await runtime.unload()
@@ -569,7 +573,9 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         setLive('')
         startPump()
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'The on-device model could not start.')
+        if (localRunRef.current === runId) {
+          setError(err instanceof Error ? err.message : 'The on-device model could not start.')
+        }
       } finally {
         if (localRunRef.current === runId) {
           setLocalBusy(false)
