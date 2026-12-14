@@ -412,7 +412,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const send = useCallback(
     async (question: string, record = true) => {
       const text = question.trim()
-      if (!text || streamRef.current) return
+      if (!text || streamRef.current || localBusy) return
       setError(null)
       setLastQuestion(text)
 
@@ -479,7 +479,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         if (streamRef.current) streamRef.current.finished = true
       }
     },
-    [paper.href, paper.qp, paper.ms, paper.code, paper.session, mode, currentPage, turns, commitTurns],
+    [paper.href, paper.qp, paper.ms, paper.code, paper.session, mode, currentPage, turns, commitTurns, localBusy],
   )
 
   const sendLocal = useCallback(
