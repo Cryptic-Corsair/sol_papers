@@ -1119,7 +1119,7 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     const left = Math.min(Math.max(bbox[2] * w - BAR_W * 0.62, 8), Math.max(8, w - BAR_W - 8))
     const above = bbox[1] * w - 50
     const top = above < 6 ? bbox[1] * w + 12 : above
-    return { pageEl, left, top, n: selected.length }
+    return { page, pageEl, left, top, n: selected.length }
   }, [engine, engine.rev, renderWidth])
 
   return (
