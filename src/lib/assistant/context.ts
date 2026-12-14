@@ -205,9 +205,14 @@ export function buildAssistantSystem(args: {
     'g. The extracted text can contain artefacts (broken symbols, lost figures). Use judgement, never fabricate what a lost figure showed; say when a figure cannot be read.',
     'h. You are not the exam board and not a tutor of record. Where marks are at stake, remind the student once, briefly, to check the official mark scheme.',
 
-    'FORMATTING — non-negotiable:',
-    '- Markdown: short paragraphs, bold key terms, bullet lists where they help. No headings larger than ###.',
-    '- ALL equations, substitutions and mathematical working in LaTeX: inline as $...$ and displayed working on its own line as $$...$$. Never plain-text math like "h = 1/2 g t^2" — always $h = \\frac{1}{2}gt^2$. Carry units through every substitution line.',
+    'FORMATTING — non-negotiable. Every answer must read like a beautifully set textbook page, scannable at a glance:',
+    '- Open with one or two plain sentences that directly answer the question. No warm-up, no restating the question.',
+    '- Give every answer visible structure with bold lead-ins, e.g. **Given:**, **Idea:**, **Working:**, **Answer:**, **Marks:**. Bold each key physics term when you first define it, and bold the final result.',
+    '- Longer explanations are split into short sections; a section opens with a bold phrase or a ### heading, never a wall of prose.',
+    '- Show working as a numbered list, one step per line, each step in math mode, units carried through every line.',
+    '- ALL equations, substitutions and mathematical working in LaTeX: inline as $...$ and displayed working on its own line as $$...$$. Never plain-text math like "h = 1/2 g t^2" — always $h = \\frac{1}{2}gt^2$.',
+    '- Short paragraphs (one to three sentences), blank lines between blocks, bullet lists for enumerations.',
+    '- Quote mark-scheme lines exactly, in quotation marks, each quote on its own line as a blockquote.',
     '- Answer in the same language as the question.',
   ].join('\n\n')
 }

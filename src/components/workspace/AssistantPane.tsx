@@ -10,19 +10,28 @@
  * becomes a bottom sheet — the dual-pane gesture belongs to tablets and
  * desktops.
  *
+ * The surface follows the discipline of the best chat apps: almost nothing
+ * on screen. A slim header, the conversation, one rounded composer — no
+ * permanent meta rows, no disclaimers, no caption noise. Paper identity and
+ * grounding live in the empty state; per-turn view/page lives in a tooltip.
+ *
+ * Arrival is graceful, never sudden. Network chunks land in bursts, so they
+ * are buffered and re-revealed by a requestAnimationFrame loop at a calm,
+ * adaptive pace — text types in, and LaTeX is held back until its closing
+ * delimiter arrives so equations and working appear complete, never half-
+ * typed. Messages are memoised so a streaming frame re-renders one message,
+ * not the whole history, and the scroll follows the newest content smoothly
+ * unless the student scrolled up to read.
+ *
  * The conversation is session-persistent (src/lib/assistant/session.ts):
  * closing the pane, switching views or swapping papers never loses a turn,
  * and reopening shows the whole history again. Each user turn remembers the
- * view and page it was asked from, so the context of every past question
- * stays visible.
- *
- * Answers stream in as markdown with real math: LaTeX written by the model
- * ($...$ / $$...$$) is rendered through remark-math + KaTeX, so equations
- * and step-by-step working read like mathematics instead of ASCII art.
+ * view and page it was asked from (tooltip), so the context of every past
+ * question stays available.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Copy, Loader2, RotateCcw, Sparkles, SquarePen, X } from 'lucide-react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { Check, Copy, RotateCcw, Sparkles, SquarePen, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
@@ -43,17 +52,17 @@ interface AssistantPaneProps {
   onDragChange?: (dragging: boolean) => void
 }
 
-const MODE_BADGE: Record<ViewerMode, string> = {
-  solved: 'Solved',
-  blank: 'Blank',
-  ms: 'MS',
+const MODE_LABEL: Record<ViewerMode, string> = {
+  solved: 'solved paper',
+  blank: 'blank paper',
+  ms: 'mark scheme',
 }
 
 const SUGGESTIONS = [
-  'Walk me through the question on this page step by step',
-  'Break down every formula in this question from the beginning',
+  'Walk me through this page, step by step',
+  'Break every formula down from the beginning',
   'How does the mark scheme award the marks here?',
-  'Explain the physics concept this paper keeps testing',
+  'Explain the physics this paper keeps testing',
 ]
 
 /** Pane width, remembered between uses. */
@@ -82,21 +91,167 @@ function saveWidth(px: number): void {
   }
 }
 
+/* ------------------------------------------------------ graceful reveal --- */
+
+/**
+ * The text that may be shown when the model has produced `n` characters.
+ * A stream cut mid-equation would render a flash of red KaTeX errors, so
+ * the reveal stops at the last complete math span: an unclosed $$…$$ or
+ * $…$ region stays hidden until its closing delimiter arrives, and a
+ * pathological unclosed span cannot wedge the stream forever (long stale
+ * spans are shown raw rather than hiding half an answer).
+ */
+function safeReveal(text: string, n: number): string {
+  const lim = Math.min(n, text.length)
+  let i = 0
+  let open = -1
+  let openDisplay = false
+  while (i < lim) {
+    const c = text[i]
+    if (c === '\\') {
+      i += 2
+      continue
+    }
+    if (c === '$') {
+      if (text[i + 1] === '$') {
+        if (open === -1) {
+          open = i
+          openDisplay = true
+        } else if (openDisplay) {
+          open = -1
+        }
+        i += 2
+        continue
+      }
+      if (open === -1) {
+        open = i
+        openDisplay = false
+      } else if (!openDisplay) {
+        open = -1
+      }
+      i += 1
+      continue
+    }
+    i += 1
+  }
+  if (open === -1) return text.slice(0, lim)
+  if (lim - open > 600) return text.slice(0, lim)
+  return text.slice(0, open)
+}
+
+interface StreamState {
+  /** Everything the network has delivered so far. */
+  target: string
+  /** How much of the target the typewriter has reached. */
+  revealed: number
+  /** The network side is done (success, failure or stop); the reveal drains. */
+  finished: boolean
+  /** Set when the network side failed; surfaced when the reveal drains. */
+  error: string | null
+  /** Length actually painted last, so idle frames skip re-rendering. */
+  painted: number
+  lastPaint: number
+}
+
+/* ------------------------------------------------- memoised message views -- */
+
+const MarkdownBody = memo(function MarkdownBody({ content, streaming }: { content: string; streaming?: boolean }) {
+  return (
+    <div className={`r-assistant__md text-[13px] leading-[1.75] text-[var(--r-text)] ${streaming ? 'r-assistant__md--live' : ''}`}>
+      <ReactMarkdown
+        remarkPlugins={[remarkMath]}
+        rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
+        components={{ a: (props) => <a {...props} target="_blank" rel="noreferrer" /> }}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  )
+})
+
+const AssistantMessage = memo(function AssistantMessage({
+  content,
+  animate,
+  streaming,
+}: {
+  content: string
+  animate: boolean
+  streaming?: boolean
+}) {
+  const [copied, setCopied] = useState(false)
+  const canCopy = content.length > 80 && !streaming
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(content)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1400)
+    } catch {
+      /* clipboard refused — no drama */
+    }
+  }
+  return (
+    <div className={`group relative mb-5 ${animate ? 'r-assistant__enter' : ''}`}>
+      <MarkdownBody content={content} streaming={streaming} />
+      {canCopy && (
+        <button
+          type="button"
+          onClick={() => void copy()}
+          className="r-ibtn absolute -top-1 right-0 !h-7 !min-w-7 !px-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          aria-label="Copy this answer"
+          title="Copy"
+        >
+          {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+        </button>
+      )}
+    </div>
+  )
+})
+
+const UserBubble = memo(function UserBubble({ turn, animate }: { turn: ChatTurn; animate: boolean }) {
+  const tip =
+    turn.mode && turn.page
+      ? `Asked from the ${MODE_LABEL[turn.mode]} · page ${turn.page}`
+      : turn.mode
+        ? `Asked from the ${MODE_LABEL[turn.mode]}`
+        : undefined
+  return (
+    <div className={`mb-4 flex flex-col items-end ${animate ? 'r-assistant__enter' : ''}`} title={tip}>
+      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[var(--r-accent)] px-3.5 py-2 text-[12.5px] leading-relaxed text-[var(--r-accent-ink)]">
+        {turn.content}
+      </div>
+    </div>
+  )
+})
+
+/* ------------------------------------------------------------------ pane --- */
+
 export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragChange }: AssistantPaneProps) {
   const isMobile = useIsMobile()
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const stickRef = useRef(true)
+  const streamRef = useRef<StreamState | null>(null)
+  const rafRef = useRef(0)
+  const pendingBaseRef = useRef<ChatTurn[] | null>(null)
   const [width, setWidth] = useState<number>(() => loadWidth())
   const [turns, setTurns] = useState<ChatTurn[]>(() => getChat(paper.href))
   const [live, setLive] = useState<string | null>(null)
   const [input, setInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [lastQuestion, setLastQuestion] = useState<string | null>(null)
-  const [copiedAt, setCopiedAt] = useState<number | null>(null)
 
   const streaming = live !== null
+
+  // Messages present when the pane opens do not play the entrance animation
+  // (history should simply be there); only turns appended while it is open
+  // rise in. `null` = never opened yet.
+  const seenRef = useRef<number | null>(null)
+  if (seenRef.current === null) seenRef.current = turns.length
+  useEffect(() => {
+    if (open) seenRef.current = turns.length + (live !== null ? 1 : 0)
+    // Re-baseline only on open transitions; the stream's message is counted.
+  }, [open])
 
   // A paper switch re-mounts the whole reader, but reload anyway so the pane
   // would stay correct even if it ever survived one.
@@ -111,24 +266,94 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     },
     [paper.href],
   )
+  const commitRef = useRef(commitTurns)
+  commitRef.current = commitTurns
 
   // Fresh open: focus the field. Also focus after each completed answer so
   // the conversation flows without clicking back into the box.
   useEffect(() => {
     if (!open) return
-    const id = requestAnimationFrame(() => inputRef.current?.focus())
+    const id = requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(id)
   }, [open])
 
-  // Closing the pane (or the reader unmounting) must not leave a request
-  // running with nowhere to write.
+  /* ---------------------------------------------- stream reveal machinery --- */
+
+  const finalize = useCallback(() => {
+    const s = streamRef.current
+    streamRef.current = null
+    abortRef.current = null
+    setLive(null)
+    if (s?.error) {
+      setError(s.error)
+    } else {
+      const finalText = (s?.target ?? '').trim()
+      if (finalText) {
+        commitRef.current([...(pendingBaseRef.current ?? []), { role: 'assistant', content: finalText, at: Date.now() }])
+      }
+      // An empty answer with no error is a stop-before-first-byte: the
+      // question stays in the history, nothing else to show.
+    }
+    pendingBaseRef.current = null
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
+  }, [])
+
+  // Assign via ref so the rAF loop survives re-renders without re-binding.
+  const paintRef = useRef<(ts: number) => void>(null)
+  useEffect(() => {
+    paintRef.current = (ts: number) => {
+      const s = streamRef.current
+      if (!s) return
+      if (ts - s.lastPaint >= 36) {
+        s.lastPaint = ts
+        const backlog = s.target.length - s.revealed
+        if (backlog > 0) {
+          // Calm typewriter pace for small backlogs, quick catch-up for
+          // large ones: the answer never lags minutes behind the network.
+          const step = Math.max(2, Math.ceil(backlog / 18))
+          s.revealed = Math.min(s.target.length, s.revealed + step)
+        }
+        const text = safeReveal(s.target, s.revealed)
+        if (text.length !== s.painted) {
+          s.painted = text.length
+          setLive(text)
+        }
+        // Follow the newest content while the student has not scrolled up.
+        if (stickRef.current && scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+      }
+      if (s.finished && s.revealed >= s.target.length) {
+        finalize()
+        return
+      }
+      rafRef.current = requestAnimationFrame((t) => paintRef.current?.(t))
+    }
+    return () => cancelAnimationFrame(rafRef.current)
+  }, [finalize])
+
+  const startPump = () => {
+    cancelAnimationFrame(rafRef.current)
+    rafRef.current = requestAnimationFrame((t) => paintRef.current?.(t))
+  }
+
+  // Closing the pane (or the reader unmounting) hard-cancels: no request
+  // running with nowhere to write, no half-landed message.
   useEffect(() => {
     if (open) return
+    cancelAnimationFrame(rafRef.current)
+    rafRef.current = 0
+    streamRef.current = null
+    pendingBaseRef.current = null
     abortRef.current?.abort()
     abortRef.current = null
     setLive(null)
   }, [open])
-  useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(rafRef.current)
+      abortRef.current?.abort()
+    },
+    [],
+  )
 
   // Keep the newest content in view unless the student scrolled up to read.
   const onScroll = () => {
@@ -136,11 +361,114 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     if (!el) return
     stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32
   }
-  const stickToBottom = () => {
-    const el = scrollRef.current
-    if (el && stickRef.current) el.scrollTop = el.scrollHeight
+
+  /* ------------------------------------------------------------ ask + stream */
+
+  const send = useCallback(
+    async (question: string, record = true) => {
+      const text = question.trim()
+      if (!text || streamRef.current) return
+      setError(null)
+      setLastQuestion(text)
+
+      // The history this question rides on: what is stored, plus (unless a
+      // retry) the new user turn remembering where it was asked from.
+      const asked: ChatTurn = { role: 'user', content: text, mode, page: currentPage, at: Date.now() }
+      const base = record ? [...turns, asked] : turns
+      if (record) commitTurns(base)
+      setInput('')
+      stickRef.current = true
+      requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }))
+
+      pendingBaseRef.current = base
+      streamRef.current = { target: '', revealed: 0, finished: false, error: null, painted: -1, lastPaint: 0 }
+      setLive('')
+      startPump()
+
+      const controller = new AbortController()
+      abortRef.current = controller
+      try {
+        const response = await fetch('/api/assistant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            href: paper.href,
+            qpHref: paper.qp ?? null,
+            msHref: paper.ms ?? null,
+            code: paper.code,
+            session: paper.session,
+            mode,
+            currentPage,
+            messages: serializeForApi(base),
+          }),
+        })
+        if (!response.ok || !response.body) {
+          let message = 'The assistant could not be reached — please try again.'
+          try {
+            const data = (await response.json()) as { error?: string }
+            if (data?.error) message = data.error
+          } catch {
+            /* non-JSON error body */
+          }
+          throw new Error(message)
+        }
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) break
+          const cur = streamRef.current
+          if (!cur) break
+          cur.target += decoder.decode(value, { stream: true })
+        }
+        const cur = streamRef.current
+        if (cur) cur.target += decoder.decode()
+      } catch (err) {
+        // A stop or a pane close is not an error to show; the reveal drains
+        // what arrived. Real failures are surfaced when the stream drains.
+        if ((err as Error)?.name !== 'AbortError' && streamRef.current) {
+          streamRef.current.error = err instanceof Error ? err.message : 'Something went wrong — please try again.'
+        }
+      } finally {
+        if (streamRef.current) streamRef.current.finished = true
+      }
+    },
+    [paper.href, paper.qp, paper.ms, paper.code, paper.session, mode, currentPage, turns, commitTurns],
+  )
+
+  const stop = () => {
+    // The fetch loop unwinds with AbortError; the reveal drains the text
+    // that already arrived and lands it as a (partial) answer.
+    abortRef.current?.abort()
   }
-  useEffect(stickToBottom, [turns, live])
+
+  const clear = () => {
+    cancelAnimationFrame(rafRef.current)
+    streamRef.current = null
+    pendingBaseRef.current = null
+    abortRef.current?.abort()
+    abortRef.current = null
+    clearChat(paper.href)
+    setTurns([])
+    setLive(null)
+    setError(null)
+    setLastQuestion(null)
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
+  }
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      void send(input)
+    }
+  }
+
+  // Auto-grow the input up to six rows, then scroll internally.
+  const growInput = (el: HTMLTextAreaElement) => {
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 148)}px`
+  }
 
   /* --------------------------------------------- the divider drag machinery */
 
@@ -171,7 +499,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       window.removeEventListener('pointermove', onMove, true)
       window.removeEventListener('pointerup', onUp, true)
       window.removeEventListener('pointercancel', onUp, true)
-      setResizing(false)
+      document.documentElement.classList.remove('r-assistant--resizing')
       onDragChangeRef.current?.(false)
       setWidth((w) => {
         saveWidth(w)
@@ -197,7 +525,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       window.addEventListener('pointermove', onMove, true)
       window.addEventListener('pointerup', onUp, true)
       window.addEventListener('pointercancel', onUp, true)
-      setResizing(true)
+      document.documentElement.classList.add('r-assistant--resizing')
       onDragChangeRef.current?.(true)
       e.preventDefault()
     }
@@ -206,20 +534,14 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       saveWidth(WIDTH_DEFAULT)
     }
     el.addEventListener('pointerdown', onDown)
-    el.addEventListener('pointermove', onMove)
-    el.addEventListener('pointerup', onUp)
-    el.addEventListener('pointercancel', onUp)
     el.addEventListener('dblclick', reset)
     return () => {
       el.removeEventListener('pointerdown', onDown)
-      el.removeEventListener('pointermove', onMove)
-      el.removeEventListener('pointerup', onUp)
-      el.removeEventListener('pointercancel', onUp)
       el.removeEventListener('dblclick', reset)
       window.removeEventListener('pointermove', onMove, true)
       window.removeEventListener('pointerup', onUp, true)
       window.removeEventListener('pointercancel', onUp, true)
-      setResizing(false)
+      document.documentElement.classList.remove('r-assistant--resizing')
       if (dragRef.current) {
         dragRef.current = null
         onDragChangeRef.current?.(false)
@@ -228,148 +550,25 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     // Re-bind whenever the pane opens (the divider only exists then).
   }, [open])
 
-  // While dragging, the whole document follows the resize gesture: one
-  // resize cursor everywhere and nothing selectable mid-gesture. The class
-  // is managed by the drag handlers themselves.
-  const setResizing = (on: boolean) => {
-    document.documentElement.classList.toggle('r-assistant--resizing', on)
-  }
-
-  /* ------------------------------------------------------------ ask + stream */
-
-  const send = useCallback(
-    async (question: string, record = true) => {
-      const text = question.trim()
-      if (!text || streaming) return
-      setError(null)
-      setLastQuestion(text)
-
-      // The history this question rides on: what is stored, plus (unless a
-      // retry) the new user turn remembering where it was asked from.
-      const asked: ChatTurn = { role: 'user', content: text, mode, page: currentPage, at: Date.now() }
-      const base = record
-        ? [...turns, asked]
-        : turns
-      if (record) commitTurns(base)
-      setInput('')
-      stickRef.current = true
-      setLive('')
-
-      const controller = new AbortController()
-      abortRef.current = controller
-      try {
-        const response = await fetch('/api/assistant', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            href: paper.href,
-            qpHref: paper.qp ?? null,
-            msHref: paper.ms ?? null,
-            code: paper.code,
-            session: paper.session,
-            mode,
-            currentPage,
-            messages: serializeForApi([...base, asked]),
-          }),
-        })
-        if (!response.ok || !response.body) {
-          let message = 'The assistant could not be reached — please try again.'
-          try {
-            const data = (await response.json()) as { error?: string }
-            if (data?.error) message = data.error
-          } catch {
-            /* non-JSON error body */
-          }
-          throw new Error(message)
-        }
-        const reader = response.body.getReader()
-        const decoder = new TextDecoder()
-        let received = ''
-        for (;;) {
-          const { done, value } = await reader.read()
-          if (done) break
-          received += decoder.decode(value, { stream: true })
-          setLive(received)
-        }
-        const finalText = received.trim()
-        if (!finalText) throw new Error('The assistant returned an empty answer — please try again.')
-        // The completed answer joins the persistent history.
-        commitTurns([...base, { role: 'assistant', content: finalText, at: Date.now() }])
-      } catch (err) {
-        // An abort (pane closed, paper switched) is not an error to show.
-        if ((err as Error)?.name === 'AbortError') return
-        const message = err instanceof Error ? err.message : 'Something went wrong — please try again.'
-        setError(message)
-      } finally {
-        setLive(null)
-        abortRef.current = null
-        requestAnimationFrame(() => inputRef.current?.focus())
-      }
-    },
-    [paper.href, paper.qp, paper.ms, paper.code, paper.session, mode, currentPage, streaming, turns, commitTurns],
-  )
-
-  const stop = () => abortRef.current?.abort()
-
-  const clear = () => {
-    abortRef.current?.abort()
-    clearChat(paper.href)
-    setTurns([])
-    setLive(null)
-    setError(null)
-    setLastQuestion(null)
-    requestAnimationFrame(() => inputRef.current?.focus())
-  }
-
-  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      void send(input)
-    }
-  }
-
-  // Auto-grow the input up to six rows, then scroll internally.
-  const growInput = (el: HTMLTextAreaElement) => {
-    el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, 148)}px`
-  }
-
-  const copyAnswer = async (content: string) => {
-    try {
-      await navigator.clipboard.writeText(content)
-      setCopiedAt(Date.now())
-      setTimeout(() => setCopiedAt(null), 1400)
-    } catch {
-      /* clipboard refused — no drama */
-    }
-  }
-
   if (!open) return null
 
   const canSend = input.trim().length > 0 && !streaming
   const messages: ChatTurn[] = live === null ? turns : [...turns, { role: 'assistant', content: live, at: 0 }]
+  const seen = seenRef.current
 
   const body = (
     <>
-      {/* header */}
-      <div className="flex items-center gap-2.5 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-4 py-3 sm:px-5">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--r-accent)] text-[var(--r-accent-ink)]">
-          <Sparkles size={15} aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-[13.5px] font-semibold tracking-tight">Study assistant</p>
-          <p className="truncate font-mono text-[9.5px] uppercase tracking-[0.07em] text-[var(--r-faint)]">
-            {paper.code} · {paper.session} · {MODE_BADGE[mode]} · p. {currentPage}
-          </p>
-        </div>
+      {/* header — one quiet row, nothing to read but the name */}
+      <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-4">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--r-accent)]" aria-hidden="true" />
+        <p className="min-w-0 flex-1 truncate font-display text-[13px] font-semibold tracking-tight">Assistant</p>
         {turns.length > 0 && (
           <button
             type="button"
             onClick={clear}
             className="r-ibtn !h-8 !min-w-8 !px-2 shrink-0"
-            aria-label="Clear this conversation"
-            title="Clear conversation"
+            aria-label="Start a new conversation"
+            title="New conversation"
           >
             <SquarePen size={15} aria-hidden="true" />
           </button>
@@ -386,111 +585,76 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       </div>
 
       {/* conversation */}
-      <div ref={scrollRef} onScroll={onScroll} className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
-        {messages.length === 0 && (
-          <div className="flex flex-col gap-3">
-            <div className="rounded-2xl border border-[var(--r-border)] bg-[var(--r-panel)] px-4 py-3.5 text-[12.5px] leading-relaxed text-[var(--r-muted)]">
-              I read <strong className="text-[var(--r-text)]">{paper.code} · {paper.session}</strong>, its question
-              paper and its official mark scheme, and I carry the data and formulae sheet for this unit. Ask me
-              anything about the questions — I will break the physics down from the beginning, and quote the mark
-              scheme exactly wherever marks are at stake.
+      <div ref={scrollRef} onScroll={onScroll} className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+        {messages.length === 0 ? (
+          <div className="flex min-h-full flex-col items-center justify-center gap-5 px-2 py-6 text-center">
+            <span className="grid h-9 w-9 place-items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)] text-[var(--r-accent)]">
+              <Sparkles size={15} aria-hidden="true" />
+            </span>
+            <div className="space-y-1.5">
+              <p className="font-display text-[14.5px] font-semibold tracking-tight">Ask anything about this paper</p>
+              <p className="text-[11.5px] leading-relaxed text-[var(--r-faint)]">
+                Grounded in {paper.code} · {paper.session}, its official mark scheme and this unit&rsquo;s formulae
+                sheet.
+              </p>
             </div>
-            <div className="flex flex-col gap-1.5" role="group" aria-label="Suggested questions">
+            <div className="flex w-full max-w-[290px] flex-col gap-1.5" role="group" aria-label="Suggested questions">
               {SUGGESTIONS.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => void send(s)}
-                  className="rounded-xl border border-[var(--r-border)] bg-[var(--r-chrome)] px-3 py-2 text-left text-[12px] text-[var(--r-muted)] transition-colors hover:border-[var(--r-border-hi)] hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)]"
+                  className="rounded-xl border border-[var(--r-border)] bg-[var(--r-chrome)] px-3 py-2 text-left text-[12px] leading-snug text-[var(--r-muted)] transition-colors hover:border-[var(--r-border-hi)] hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)]"
                 >
                   {s}
                 </button>
               ))}
             </div>
           </div>
-        )}
-
-        {messages.map((turn, i) =>
-          turn.role === 'user' ? (
-            <div key={i} className="mb-4 flex flex-col items-end gap-1">
-              <div className="max-w-[85%] rounded-2xl rounded-br-md bg-[var(--r-accent)] px-3.5 py-2 text-[12.5px] leading-relaxed text-[var(--r-accent-ink)]">
-                {turn.content}
-              </div>
-              {turn.mode && (
-                <p className="pr-1 font-mono text-[9px] uppercase tracking-[0.07em] text-[var(--r-faint)]">
-                  asked from {MODE_BADGE[turn.mode]} · p. {turn.page ?? '—'}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div key={i} className="group relative mb-5">
-              <div className="r-assistant__md text-[13px] leading-[1.7] text-[var(--r-text)]">
-                <ReactMarkdown
-                  remarkPlugins={[remarkMath]}
-                  rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
-                  components={{ a: (props) => <a {...props} target="_blank" rel="noreferrer" /> }}
-                >
-                  {turn.content}
-                </ReactMarkdown>
-              </div>
-              {turn.content.length > 80 && (
-                <button
-                  type="button"
-                  onClick={() => void copyAnswer(turn.content)}
-                  className="r-ibtn absolute -right-1 -top-1 !h-7 !min-w-7 !px-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                  aria-label="Copy this answer"
-                  title="Copy"
-                >
-                  {copiedAt && Date.now() - copiedAt < 1300 ? (
-                    <Check size={13} aria-hidden="true" />
-                  ) : (
-                    <Copy size={13} aria-hidden="true" />
-                  )}
-                </button>
-              )}
-            </div>
-          ),
+        ) : (
+          messages.map((turn, i) =>
+            turn.role === 'user' ? (
+              <UserBubble key={i} turn={turn} animate={seen !== null && i >= seen} />
+            ) : (
+              <AssistantMessage
+                key={i}
+                content={turn.content}
+                animate={seen !== null && i >= seen}
+                streaming={live !== null && i === messages.length - 1}
+              />
+            ),
+          )
         )}
 
         {live === '' && (
-          <div className="flex items-center gap-2 py-1 font-mono text-[10px] uppercase tracking-wide text-[var(--r-faint)]" role="status">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            Reading the paper…
-          </div>
-        )}
-        {live !== null && live !== '' && (
-          <div className="r-assistant__md r-assistant__md--live text-[13px] leading-[1.7] text-[var(--r-text)]">
-            <ReactMarkdown
-              remarkPlugins={[remarkMath]}
-              rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
-              components={{ a: (props) => <a {...props} target="_blank" rel="noreferrer" /> }}
-            >
-              {live}
-            </ReactMarkdown>
+          <div className="r-assistant__dots flex items-center gap-1.5 py-1.5" role="status" aria-label="The assistant is thinking">
+            <span />
+            <span />
+            <span />
           </div>
         )}
       </div>
 
-      {/* error row */}
-      {error && (
-        <div className="flex items-center gap-2 border-t border-[var(--r-border)] bg-[var(--r-panel)] px-4 py-2 sm:px-5">
-          <p className="min-w-0 flex-1 text-[11.5px] leading-snug text-[var(--r-muted)]" role="alert">{error}</p>
-          {lastQuestion && (
-            <button
-              type="button"
-              onClick={() => void send(lastQuestion, false)}
-              className="r-ibtn !h-7 !min-w-7 !px-1.5 shrink-0 font-mono text-[9.5px] uppercase tracking-wide"
-              aria-label="Retry the last question"
-            >
-              <RotateCcw size={13} aria-hidden="true" /> Retry
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* composer */}
-      <div className="border-t border-[var(--r-border)] bg-[var(--r-chrome)] px-4 pb-3 pt-3 sm:px-5">
-        <div className="flex items-end gap-2">
+      {/* composer — one rounded field, send inside */}
+      <div className="shrink-0 border-t border-[var(--r-border)] bg-[var(--r-chrome)] px-3 pb-3 pt-3 sm:px-4">
+        {error && (
+          <div className="mb-2 flex items-center gap-2 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] px-3 py-2">
+            <p className="min-w-0 flex-1 text-[11.5px] leading-snug text-[var(--r-muted)]" role="alert">
+              {error}
+            </p>
+            {lastQuestion && (
+              <button
+                type="button"
+                onClick={() => void send(lastQuestion, false)}
+                className="r-ibtn !h-7 !min-w-7 shrink-0 !px-1.5 font-mono text-[9.5px] uppercase tracking-wide"
+                aria-label="Retry the last question"
+              >
+                <RotateCcw size={13} aria-hidden="true" /> Retry
+              </button>
+            )}
+          </div>
+        )}
+        <div className="flex items-end gap-2 rounded-[22px] border border-[var(--r-border)] bg-[var(--r-panel)] px-2.5 py-1.5 transition-colors focus-within:border-[var(--r-border-hi)]">
           <textarea
             ref={inputRef}
             value={input}
@@ -502,37 +666,33 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             onKeyDown={onKeyDown}
             placeholder={streaming ? 'The assistant is writing…' : 'Ask about this paper…'}
             aria-label="Your question about this paper"
-            className="scroll-thin min-h-[40px] max-h-[148px] min-w-0 flex-1 resize-none rounded-2xl border border-[var(--r-border)] bg-[var(--r-panel)] px-3 py-2 text-[12.5px] leading-relaxed text-[var(--r-text)] placeholder-[var(--r-faint)] focus:border-[var(--r-border-hi)] focus:outline-none"
+            className="scroll-thin min-h-[28px] max-h-[148px] min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1.5 text-[12.5px] leading-relaxed text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
           />
           {streaming ? (
             <button
               type="button"
               onClick={stop}
-              className="r-ibtn h-[40px] shrink-0 !px-3"
+              className="r-ibtn mb-0.5 grid !h-8 !w-8 shrink-0 place-items-center !min-w-8 !px-0"
               aria-label="Stop the answer"
               title="Stop"
             >
-              <X size={15} aria-hidden="true" />
+              <span className="h-2.5 w-2.5 rounded-[2px] bg-current" aria-hidden="true" />
             </button>
           ) : (
             <button
               type="button"
               onClick={() => void send(input)}
               disabled={!canSend}
-              className="r-ibtn h-[40px] shrink-0 !px-3"
+              className="mb-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--r-accent)] text-[var(--r-accent-ink)] transition-opacity disabled:opacity-35"
               aria-label="Send the question"
               title="Send (Enter)"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m5 12 14-7-7 14-2-5-5-2z" />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 19V5m0 0-6 6m6-6 6 6" />
               </svg>
             </button>
           )}
         </div>
-        <p className="mt-2 px-0.5 text-[10px] leading-snug text-[var(--r-faint)]">
-          Answers come from this paper, its official mark scheme and the unit's formulae sheet — always check the
-          official mark scheme before relying on them.
-        </p>
       </div>
     </>
   )
