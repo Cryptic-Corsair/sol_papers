@@ -272,17 +272,33 @@ export const ReaderToolbar = memo(function ReaderToolbar({
   useEffect(() => {
     const reader = toolbarRootRef.current?.closest('.paper-reader')
     if (!reader) return
+    const names = ['--r-chrome', '--r-chrome-2', '--r-panel', '--r-panel-hi', '--r-border-hi', '--r-text', '--r-muted', '--r-faint', '--r-accent', '--r-accent-ink', '--r-border']
+    let lastSignature = ''
     const syncTheme = () => {
-      setDockTheme(reader.getAttribute('data-rtheme') || 'strata')
+      const selectedTheme = reader.getAttribute('data-rtheme') || 'strata'
       const computed = window.getComputedStyle(reader)
-      const names = ['--r-chrome', '--r-chrome-2', '--r-panel', '--r-panel-hi', '--r-border-hi', '--r-text', '--r-muted', '--r-faint', '--r-accent', '--r-accent-ink', '--r-border']
       const next: React.CSSProperties = {}
-      for (const name of names) (next as Record<string, string>)[name] = computed.getPropertyValue(name).trim()
-      setDockThemeStyle(next)
+      let signature = selectedTheme
+      for (const name of names) {
+        const value = computed.getPropertyValue(name).trim()
+        ;(next as Record<string, string>)[name] = value
+        signature += `\\0${value}`
+      }
+      // Motion changes the shell's inline style while it enters. The dock
+      // only needs a sync when the semantic reader theme actually changes.
+      if (signature === lastSignature) return
+      lastSignature = signature
+      setDockTheme((current) => current === selectedTheme ? current : selectedTheme)
+      setDockThemeStyle((current) => {
+        for (const name of names) {
+          if ((current as Record<string, string>)[name] !== (next as Record<string, string>)[name]) return next
+        }
+        return current
+      })
     }
     syncTheme()
     const observer = new MutationObserver(syncTheme)
-    observer.observe(reader, { attributes: true, attributeFilter: ['data-rtheme', 'class', 'style'] })
+    observer.observe(reader, { attributes: true, attributeFilter: ['data-rtheme'] })
     return () => observer.disconnect()
   }, [annotating])
 
@@ -354,7 +370,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
   // drifted away from the deck. In the side-by-side view the parked dock
   // lives in the pane strip instead (see the strip effect below).
   useLayoutEffect(() => {
-    if (!dockLayout.dockedTop || dockLayout.orientation !== 'horizontal' || split) return
+    if (!annotating || !dockLayout.dockedTop || dockLayout.orientation !== 'horizontal' || split) return
     let frame = 0
     let frames = 0
     let last = Number.NaN
@@ -393,7 +409,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
       observers.forEach((observer) => observer.disconnect())
       window.removeEventListener('resize', snap)
     }
-  }, [dockLayout.dockedTop, dockLayout.orientation, split])
+  }, [annotating, dockLayout.dockedTop, dockLayout.orientation, split])
 
   // The split-view parking strip: while the side-by-side view is open and the
   // dock is docked, the dock parks INSIDE the empty strip above the practice
@@ -409,7 +425,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
   // therefore retries on the next animation frame — by then the whole commit,
   // refs included, has landed.
   useLayoutEffect(() => {
-    if (!split || !dockLayout.dockedTop || dockLayout.orientation !== 'horizontal') {
+    if (!annotating || !split || !dockLayout.dockedTop || dockLayout.orientation !== 'horizontal') {
       setStripRect(null)
       return
     }
