@@ -76,6 +76,16 @@ async function extract(href: string): Promise<string> {
   }
   if (!buf) throw new Error(`Document not found: ${href}`)
 
+  // pdf.js v5 expects browser geometry globals even in Node. Vercel's Node
+  // runtime does not provide them, so install the native Node implementations
+  // before importing pdf.js (which reads DOMMatrix during module evaluation).
+  const canvas = await import('@napi-rs/canvas')
+  Object.assign(globalThis, {
+    DOMMatrix: globalThis.DOMMatrix ?? canvas.DOMMatrix,
+    ImageData: globalThis.ImageData ?? canvas.ImageData,
+    Path2D: globalThis.Path2D ?? canvas.Path2D,
+  })
+
   const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist/legacy/build/pdf.mjs')
   GlobalWorkerOptions.workerSrc = await workerSrcUrl()
   const doc = await getDocument({
