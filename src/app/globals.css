@@ -3105,3 +3105,15 @@
   letter-spacing: .1em;
   line-height: 1;
 }
+
+
+/* Each reader palette owns its native form-control and scrollbar scheme.
+   The homepage theme can differ while the reader is open. */
+.paper-reader[data-rtheme='dune'],
+.paper-reader[data-rtheme='plum'],
+.paper-reader[data-rtheme='nocturne'] {
+  color-scheme: dark;
+}
+.paper-reader[data-rtheme='strata'] {
+  color-scheme: light;
+}
