@@ -27,6 +27,7 @@ import { createPortal } from 'react-dom'
 import {
   ArrowUpToLine,
   ChevronUp,
+  ClipboardPaste,
   Columns2,
   Download,
   Eraser,
@@ -992,6 +993,19 @@ export const ReaderToolbar = memo(function ReaderToolbar({
                       : 'right-0 top-[calc(100%+9px)]'
                 }`}
               >
+                {engine.hasClipboard && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      engine.pasteSelection(currentPage)
+                      setMoreOpen(false)
+                    }}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]"
+                  >
+                    <ClipboardPaste size={16} /> Paste annotations <span className="ml-auto text-[10px] text-[var(--r-faint)]">Ctrl/Cmd+V</span>
+                  </button>
+                )}
                 <button type="button" role="menuitem" onClick={() => { toggleDockOrientation(); setMoreOpen(false) }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--r-text)] hover:bg-[var(--r-panel-hi)]">
                   <RotateCw size={16} /> {dockLayout.orientation === 'horizontal' ? 'Move to vertical edge' : 'Make horizontal'}
                 </button>
