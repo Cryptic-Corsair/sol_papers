@@ -24,7 +24,7 @@
  * reason.
  */
 
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { InkPainter } from '@/lib/annotate/render'
 import type { InkEngine } from '@/lib/annotate/engine'
 import type { Stroke } from '@/lib/annotate/types'
@@ -53,8 +53,14 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
   const sizeRef = useRef({ w: 0, h: 0 })
   const engineRef = useRef(engine)
   const pageRef = useRef(page)
-  engineRef.current = engine
-  pageRef.current = page
+
+  // Keep the paint callbacks pointed at the latest page and engine before
+  // the browser paints. Ref writes happen outside render so the React hooks
+  // purity checks stay enabled.
+  useLayoutEffect(() => {
+    engineRef.current = engine
+    pageRef.current = page
+  }, [engine, page])
 
   // The layer paints imperatively through its subscription below. It does
   // not render any React state from the engine, so subscribing through
