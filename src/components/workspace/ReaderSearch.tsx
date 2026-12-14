@@ -97,11 +97,23 @@ export function ReaderSearch({ open, onClose, doc, numPages, currentPage, onJump
           : { top, left },
       )
     }
+    let frame = 0
+    const schedulePosition = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        placePanel()
+      })
+    }
     placePanel()
-    const frame = requestAnimationFrame(placePanel)
-    window.addEventListener('resize', placePanel)
-    window.addEventListener('scroll', placePanel, true)
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', placePanel); window.removeEventListener('scroll', placePanel, true) }
+    schedulePosition()
+    window.addEventListener('resize', schedulePosition)
+    window.addEventListener('scroll', schedulePosition, true)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', schedulePosition)
+      window.removeEventListener('scroll', schedulePosition, true)
+    }
   }, [open, anchorRef])
 
   // Fresh open: focus the field so typing can start immediately. Results
