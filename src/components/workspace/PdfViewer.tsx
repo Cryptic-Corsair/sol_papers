@@ -351,10 +351,16 @@ export function PdfViewer({
   useEffect(() => {
     const host = scrollRef.current
     if (!host) return
+    let lastWidth = Number.NaN
     const measure = () => {
       const cs = window.getComputedStyle(host)
       const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)
-      setContainerWidth(Math.max(0, host.clientWidth - padX))
+      const nextWidth = Math.max(0, host.clientWidth - padX)
+      // ResizeObserver also fires for height-only changes. Do not schedule
+      // a React update unless the available page width really changed.
+      if (Math.abs(nextWidth - lastWidth) < 0.5) return
+      lastWidth = nextWidth
+      setContainerWidth(nextWidth)
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -368,25 +374,36 @@ export function PdfViewer({
     if (single) return
     const host = scrollRef.current
     if (!host || status !== 'ready') return
+    // The page nodes are stable between mode/document changes. Cache the
+    // node list once per document instead of querying the whole pane on every
+    // scroll frame, then binary-search the reading line's page.
+    const pages = Array.from(host.querySelectorAll<HTMLElement>('[data-page]'))
     let raf = 0
     const onScroll = () => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
-        const pages = host.querySelectorAll<HTMLElement>('[data-page]')
         const mark = host.scrollTop + host.clientHeight * 0.35
-        let current = 1
-        let frac = 0
-        for (const el of pages) {
-          if (el.offsetTop <= mark) {
-            current = Number(el.dataset.page)
-            frac =
-              el.offsetHeight > 0
-                ? Math.min(1, Math.max(0, (mark - el.offsetTop) / el.offsetHeight))
-                : 0
+        let low = 0
+        let high = pages.length - 1
+        let index = 0
+        while (low <= high) {
+          const mid = (low + high) >> 1
+          if (pages[mid].offsetTop <= mark) {
+            index = mid
+            low = mid + 1
+          } else {
+            high = mid - 1
           }
         }
-        setCurrentPage(current)
-        pageRef.current = current
+        const el = pages[index]
+        const current = el ? Number(el.dataset.page) || 1 : 1
+        const top = el?.offsetTop ?? 0
+        const height = el?.offsetHeight ?? 0
+        const frac = height > 0 ? Math.min(1, Math.max(0, (mark - top) / height)) : 0
+        if (current !== pageRef.current) {
+          pageRef.current = current
+          setCurrentPage(current)
+        }
         livePosRef.current = { page: current, frac }
       })
     }
@@ -395,7 +412,7 @@ export function PdfViewer({
       host.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(raf)
     }
-  }, [status, numPages, single])
+  }, [status, numPages, single, mode])
 
   // Single-page mode: a freshly swapped page always starts at the top. The
   // pane scrolls when a zoom step makes the page larger than it, so without
