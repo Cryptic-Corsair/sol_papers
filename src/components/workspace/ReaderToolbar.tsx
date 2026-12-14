@@ -189,7 +189,16 @@ export const ReaderToolbar = memo(function ReaderToolbar({
   onDownload,
   printBusy,
 }: ReaderToolbarProps) {
-  useSyncExternalStore(engine.subscribe, engine.getSnapshot)
+  // The dock re-renders only when the engine state it DISPLAYS changes:
+  // undo/redo availability and whether the clipboard holds marks. A full
+  // revision subscription re-rendered the entire dock on every stroke tick
+  // (draw/erase/selection) even though nothing visible changed.
+  const dockSig = useSyncExternalStore(
+    engine.subscribe,
+    () =>
+      `${engine.canUndo ? 1 : 0}${engine.canRedo ? 1 : 0}${engine.hasClipboard ? 1 : 0}`,
+  )
+  void dockSig
   const [confirmClearAll, setConfirmClearAll] = useState(false)
   // extraOpen is the expanded state. Retracting the dock keeps the five
   // primary instruments visible and hides only the secondary tools.

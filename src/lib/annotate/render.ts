@@ -127,6 +127,15 @@ export class InkPainter {
     this.ctx.clearRect(0, 0, canvas.width, canvas.height)
   }
 
+  /**
+   * Draw another canvas over this painter's canvas, 1:1 in CSS pixels.
+   * Used to blit cached offscreen layers (the selection tint) without
+   * repainting every stroke each animation frame.
+   */
+  blit(source: HTMLCanvasElement, cssW: number, cssH: number) {
+    this.ctx.drawImage(source, 0, 0, cssW, cssH)
+  }
+
   private freehandPathFor(stroke: Stroke, pxPerUnit: number): Path2D {
     const key = String(pxPerUnit)
     const hit = this.cache.get(stroke)

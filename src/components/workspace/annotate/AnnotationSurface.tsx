@@ -231,11 +231,6 @@ export const AnnotationSurface = memo(function AnnotationSurface({
 
   // ---- inline text editor --------------------------------------------------
   const [editor, setEditor] = useState<TextEditorState | null>(null)
-  const [selectionColorsOpen, setSelectionColorsOpen] = useState(false)
-  const [selectionViewportRev, setSelectionViewportRev] = useState(0)
-  useEffect(() => {
-    if (engine.selectedStrokes().length === 0) setSelectionColorsOpen(false)
-  }, [engine, engine.rev])
   const editorRef = useRef<TextEditorState | null>(null)
   editorRef.current = editor
   const commitEditorRef = useRef<((commit: boolean) => void) | null>(null)
@@ -505,13 +500,18 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     if (!pt) return
     const sel = engineRef.current.selectedStrokes()
     const loop = engineRef.current.selectionLoopPts()
-    if (
-      !e.shiftKey &&
+    // Inside the marching-ants loop the drag MOVES the group. Only when the
+    // selection has no rope (tap pick, Select All) does the group box act as
+    // the grab zone. The old union-bbox test also fired for looped
+    // selections, which turned most of the page into a move zone and made
+    // throwing a new rope over a big selection impossible.
+    const insideGrabZone =
       sel.length > 0 &&
       sel[0].page === page &&
-      (pointInBBox(pt.u, pt.v, unionBBox(sel), 0.008) ||
-        (loop && loop.length > 2 && pointInPolygon(pt.u, pt.v, loop)))
-    ) {
+      (loop && loop.length > 2
+        ? pointInPolygon(pt.u, pt.v, loop)
+        : pointInBBox(pt.u, pt.v, unionBBox(sel), 0.008))
+    if (!e.shiftKey && insideGrabZone) {
       sessionRef.current = {
         kind: 'moveSel',
         pointerId: e.pointerId,
@@ -1108,73 +1108,6 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     prefs.eraserMode === 'precision' ? ERASER_RADIUS_FINE : ERASER_RADIUS
   const ringSize = Math.max(18, Math.round(eraserRadius * 2 * renderWidth))
 
-  // Reposition the viewport-level selection panel as the paper scrolls,
-  // zooms or changes size. rAF coalescing keeps this off the pointer hot path.
-  useEffect(() => {
-    if (engine.selectedStrokes().length === 0) return
-    let frame = 0
-    const schedule = () => {
-      if (frame) return
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        setSelectionViewportRev((value) => value + 1)
-      })
-    }
-    const host = scrollHostRef.current
-    host?.addEventListener('scroll', schedule, { passive: true })
-    document.addEventListener('scroll', schedule, true)
-    window.addEventListener('resize', schedule, { passive: true })
-    window.visualViewport?.addEventListener('resize', schedule, { passive: true })
-    window.visualViewport?.addEventListener('scroll', schedule, { passive: true })
-    return () => {
-      if (frame) cancelAnimationFrame(frame)
-      host?.removeEventListener('scroll', schedule)
-      document.removeEventListener('scroll', schedule, true)
-      window.removeEventListener('resize', schedule)
-      window.visualViewport?.removeEventListener('resize', schedule)
-      window.visualViewport?.removeEventListener('scroll', schedule)
-    }
-  }, [engine, engine.rev, scrollHostRef, renderWidth])
-
-  // ---- floating selection action bar --------------------------------------
-  // Rides the selection's top edge, inside its page slot, so it scrolls and
-  // stays put with the paper. Recomputed on every engine revision (the
-  // subscription above re-renders this component).
-  useSyncExternalStore(engine.subscribe, engine.getSnapshot)
-  const selBar = useMemo(() => {
-    const selected = engine.selectedStrokes()
-    if (selected.length === 0) return null
-    const page = selected[0].page
-    const pageEl = document.querySelector<HTMLElement>(`[data-page="${page}"]`)
-    if (!pageEl) return null
-    const rect = pageEl.getBoundingClientRect()
-    const w = rect.width
-    if (w <= 0) return null
-    const bbox = unionBBox(selected)
-    const panelWidth = Math.min(420, Math.max(176, window.innerWidth - 24))
-    const half = panelWidth / 2 + 12
-    const centerX = rect.left + ((bbox[0] + bbox[2]) / 2) * w
-    const left = Math.max(half, Math.min(window.innerWidth - half, centerX))
-    const selectionTop = rect.top + bbox[1] * w
-    const selectionBottom = rect.top + bbox[3] * w
-    const panelHeight = selectionColorsOpen ? 189 : 154
-    let top = selectionTop - panelHeight - 12
-    if (top < 12) top = Math.min(window.innerHeight - panelHeight - 12, selectionBottom + 12)
-    top = Math.max(12, Math.min(window.innerHeight - panelHeight - 12, top))
-    const reader = pageEl.closest<HTMLElement>('.paper-reader')
-    const computed = getComputedStyle(pageEl)
-    const themeStyle = Object.fromEntries(
-      ['--r-bg', '--r-chrome', '--r-chrome-2', '--r-panel', '--r-panel-hi', '--r-border',
-        '--r-border-hi', '--r-text', '--r-muted', '--r-faint', '--r-accent', '--r-accent-ink']
-        .map((name) => [name, computed.getPropertyValue(name).trim() || getComputedStyle(reader ?? pageEl).getPropertyValue(name).trim()])
-        .filter((entry) => entry[1]),
-    ) as React.CSSProperties
-    return {
-      page, pageEl, left, top, n: selected.length, themeStyle,
-      themeName: reader?.getAttribute('data-rtheme') ?? 'dune',
-    }
-  }, [engine, engine.rev, renderWidth, selectionViewportRev, selectionColorsOpen])
-
   return (
     <InkRegistryContext.Provider value={registryValue}>
       <div
@@ -1218,80 +1151,260 @@ export const AnnotationSurface = memo(function AnnotationSurface({
             />
           </TextEditorPortal>
         )}
-        {active && selBar && (
-          <SelectionPortal>
-            <div
-              className="r-selection-bar"
-              data-rtheme={selBar.themeName}
-              style={{
-                ...selBar.themeStyle,
-                left: selBar.left,
-                top: selBar.top,
-                width: 'min(420px, calc(100vw - 24px))',
-              }}
-              role="toolbar"
-              aria-label="Selected annotation actions"
-              onPointerDown={(e) => e.stopPropagation()}
-              onPointerUp={(e) => e.stopPropagation()}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="r-selection-bar__meta">
-                <span className="r-selection-bar__count">{selBar.n} selected</span>
-                <span className="r-selection-bar__hint">Drag the selection to move it</span>
-              </div>
-              <div className="r-selection-bar__actions">
-                <SelectionAction label="Copy" title="Copy (Ctrl/Cmd+C)" onClick={() => engine.copySelection()}>
-                  <ClipboardCopy size={15} />
-                </SelectionAction>
-                <SelectionAction label="Cut" title="Cut (Ctrl/Cmd+X)" onClick={() => engine.cutSelection()}>
-                  <Scissors size={15} />
-                </SelectionAction>
-                <SelectionAction label="Paste" title="Paste (Ctrl/Cmd+V)" disabled={!engine.hasClipboard} onClick={() => engine.pasteSelection(selBar.page)}>
-                  <ClipboardPaste size={15} />
-                </SelectionAction>
-                <SelectionAction label="Duplicate" title="Duplicate selection" onClick={() => engine.duplicateSelection()}>
-                  <Copy size={15} />
-                </SelectionAction>
-                <SelectionAction label="Smaller" title="Scale selection down" onClick={() => engine.scaleSelection(0.9)}>
-                  <Minus size={15} />
-                </SelectionAction>
-                <SelectionAction label="Larger" title="Scale selection up" onClick={() => engine.scaleSelection(1.1)}>
-                  <Plus size={15} />
-                </SelectionAction>
-                <SelectionAction label="Colour" title="Change selection colour" active={selectionColorsOpen} onClick={() => setSelectionColorsOpen((open) => !open)}>
-                  <Palette size={15} />
-                </SelectionAction>
-                <SelectionAction label="Delete" title="Delete selection (Delete)" danger onClick={() => engine.deleteSelection()}>
-                  <Trash2 size={15} />
-                </SelectionAction>
-                <SelectionAction label="Done" title="Deselect (Escape)" onClick={() => { engine.clearSelection(); setSelectionColorsOpen(false) }}>
-                  <X size={15} />
-                </SelectionAction>
-              </div>
-              {selectionColorsOpen && (
-                <div className="r-selection-bar__palette" role="group" aria-label="Selection colours">
-                  {SELECTION_COLORS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      className="r-selection-bar__swatch"
-                      style={{ background: color }}
-                      aria-label={`Change selected annotations to ${color}`}
-                      title={`Change colour to ${color}`}
-                      onClick={() => engine.recolorSelection(color)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </SelectionPortal>
-        )}
+        {active && <SelectionBar engine={engine} renderWidth={renderWidth} scrollHostRef={scrollHostRef} />}
       </div>
     </InkRegistryContext.Provider>
   )
 })
 
 const SELECTION_COLORS = ['#20242a', '#ffffff', '#e14d45', '#e58a32', '#e5c34b', '#3e9a73', '#3e7ed0', '#8c65c6'] as const
+
+/**
+ * Floating selection action bar — the lasso toolkit.
+ *
+ *   Move       drag the selected group (the ants loop, or the group box for
+ *              tap/Select-All selections, is the grab zone)
+ *   Copy/Cut   clipboard for the group; Paste works after cutting — Ctrl/Cmd+V
+ *   /Paste     anywhere in annotate mode, or the dock's "Paste annotations"
+ *   Duplicate  an offset copy of the group
+ *   Smaller    resize the group around its centre
+ *   /Larger
+ *   Colour     recolour the group from a palette
+ *   Delete     remove the group (one undo step)
+ *   Done       deselect
+ *
+ * The bar owns the engine subscription so it — and only it — re-renders per
+ * revision; the page tree never does. Theme variables are harvested once per
+ * reader theme and cached module-level (getComputedStyle per revision was
+ * measurable during erase sweeps). Positioning rides a rAF-coalesced
+ * viewport listener plus the bar's MEASURED height, so the palette row can
+ * open and close without ever overlapping the selection or the viewport edge.
+ */
+
+/** Reader theme variables the bar needs, harvested from the paper element. */
+const THEME_VAR_NAMES = [
+  '--r-chrome', '--r-panel', '--r-panel-hi', '--r-border', '--r-border-hi',
+  '--r-text', '--r-muted', '--r-faint', '--r-accent', '--r-accent-ink',
+] as const
+
+const themeVarCache = new Map<string, React.CSSProperties>()
+
+function themeStyleFor(pageEl: HTMLElement, themeName: string): React.CSSProperties {
+  const hit = themeVarCache.get(themeName)
+  if (hit) return hit
+  const computed = getComputedStyle(pageEl)
+  const style = Object.fromEntries(
+    THEME_VAR_NAMES.map((name) => [name, computed.getPropertyValue(name).trim()]).filter(
+      (entry) => entry[1],
+    ),
+  ) as React.CSSProperties
+  themeVarCache.set(themeName, style)
+  return style
+}
+
+function SelectionBar({
+  engine,
+  renderWidth,
+  scrollHostRef,
+}: {
+  engine: InkEngine
+  renderWidth: number
+  scrollHostRef: RefObject<HTMLDivElement | null>
+}) {
+  useSyncExternalStore(engine.subscribe, engine.getSnapshot)
+  const [colorsOpen, setColorsOpen] = useState(false)
+  const [viewportRev, setViewportRev] = useState(0)
+  const [barHeight, setBarHeight] = useState(0)
+  const barRef = useRef<HTMLDivElement | null>(null)
+
+  const selected = engine.selectedStrokes()
+  const n = selected.length
+
+  // Selection emptied (delete, cut, Done, a fresh lasso on empty paper):
+  // drop the palette row during render — the React-approved way to adjust
+  // state when a tracked value changes underneath us.
+  const [prevCount, setPrevCount] = useState(0)
+  if (prevCount !== n) {
+    setPrevCount(n)
+    if (n === 0 && colorsOpen) setColorsOpen(false)
+  }
+
+  // Reposition while the paper scrolls/zooms/resizes. The listeners live
+  // only while a selection exists and every callback is rAF-coalesced.
+  useEffect(() => {
+    if (n === 0) return
+    let frame = 0
+    const schedule = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        setViewportRev((value) => value + 1)
+      })
+    }
+    const host = scrollHostRef.current
+    host?.addEventListener('scroll', schedule, { passive: true })
+    document.addEventListener('scroll', schedule, true)
+    window.addEventListener('resize', schedule, { passive: true })
+    window.visualViewport?.addEventListener('resize', schedule, { passive: true })
+    window.visualViewport?.addEventListener('scroll', schedule, { passive: true })
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      host?.removeEventListener('scroll', schedule)
+      document.removeEventListener('scroll', schedule, true)
+      window.removeEventListener('resize', schedule)
+      window.visualViewport?.removeEventListener('resize', schedule)
+      window.visualViewport?.removeEventListener('scroll', schedule)
+    }
+  }, [engine, n > 0, renderWidth, scrollHostRef])
+
+  // Geometry is computed per render on purpose: this component re-renders
+  // exactly when the bar must move (engine revision, scroll/zoom rAF tick,
+  // measured height, selection size). A plain read is cheaper than fighting
+  // the memoizer, and every render is already event-coalesced.
+  const geometry = (() => {
+    if (n === 0) return null
+    const page = selected[0].page
+    const pageEl = document.querySelector<HTMLElement>(`[data-page="${page}"]`)
+    if (!pageEl) return null
+    const rect = pageEl.getBoundingClientRect()
+    const w = rect.width
+    if (w <= 0) return null
+    const bbox = unionBBox(selected)
+    const panelWidth = Math.min(420, Math.max(176, window.innerWidth - 24))
+    const half = panelWidth / 2 + 12
+    const centerX = rect.left + ((bbox[0] + bbox[2]) / 2) * w
+    const left = Math.max(half, Math.min(window.innerWidth - half, centerX))
+    const selectionTop = rect.top + bbox[1] * w
+    const selectionBottom = rect.top + bbox[3] * w
+    const height = barHeight || 120
+    let top = selectionTop - height - 10
+    if (top < 10) top = selectionBottom + 10
+    top = Math.max(10, Math.min(window.innerHeight - height - 10, top))
+    const readerEl = pageEl.closest<HTMLElement>('.paper-reader')
+    return {
+      page,
+      left,
+      top,
+      n,
+      themeStyle: themeStyleFor(pageEl, readerEl?.getAttribute('data-rtheme') ?? 'dune'),
+      themeName: readerEl?.getAttribute('data-rtheme') ?? 'dune',
+    }
+  })()
+
+  // Track the bar's real height so the palette row opening/closing moves
+  // the bar instead of leaving hardcoded guesses to overlap the selection.
+  // Re-attached whenever the bar actually mounts (geometry appears).
+  const barMounted = geometry !== null
+  useEffect(() => {
+    const el = barRef.current
+    if (!barMounted || !el) return
+    const observer = new ResizeObserver(() => {
+      setBarHeight(el.getBoundingClientRect().height)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [barMounted])
+
+  if (!geometry || n === 0) return null
+
+  // The group's dominant colour, so the palette can flag what is live.
+  const colourCounts = new Map<string, number>()
+  for (const stroke of selected) {
+    colourCounts.set(stroke.color, (colourCounts.get(stroke.color) ?? 0) + 1)
+  }
+  const currentColour = [...colourCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+
+  return (
+    <SelectionPortal>
+      <div
+        ref={barRef}
+        className="r-selection-bar"
+        data-rtheme={geometry.themeName}
+        style={{
+          ...geometry.themeStyle,
+          left: geometry.left,
+          top: geometry.top,
+          width: 'min(420px, calc(100vw - 24px))',
+        }}
+        role="toolbar"
+        aria-label="Selected annotation actions"
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerUp={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="r-selection-bar__meta">
+          <span className="r-selection-bar__count">
+            {geometry.n} {geometry.n === 1 ? 'mark' : 'marks'}
+          </span>
+          <span className="r-selection-bar__hint">Drag the selection to move it</span>
+        </div>
+        <div className="r-selection-bar__actions">
+          <SelectionAction label="Copy" title="Copy — Ctrl/Cmd+C" onClick={() => engine.copySelection()}>
+            <ClipboardCopy size={16} />
+          </SelectionAction>
+          <SelectionAction label="Cut" title="Cut — Ctrl/Cmd+X" onClick={() => engine.cutSelection()}>
+            <Scissors size={16} />
+          </SelectionAction>
+          <SelectionAction
+            label="Paste"
+            title="Paste — Ctrl/Cmd+V (works after cut too)"
+            disabled={!engine.hasClipboard}
+            onClick={() => engine.pasteSelection(geometry.page)}
+          >
+            <ClipboardPaste size={16} />
+          </SelectionAction>
+          <span className="r-selection-bar__divider" aria-hidden="true" />
+          <SelectionAction label="Duplicate" title="Duplicate — offset copy" onClick={() => engine.duplicateSelection()}>
+            <Copy size={16} />
+          </SelectionAction>
+          <span className="r-selection-bar__divider" aria-hidden="true" />
+          <SelectionAction label="Smaller" title="Smaller — resize the group down" onClick={() => engine.scaleSelection(0.9)}>
+            <Minus size={16} />
+          </SelectionAction>
+          <SelectionAction label="Larger" title="Larger — resize the group up" onClick={() => engine.scaleSelection(1.1)}>
+            <Plus size={16} />
+          </SelectionAction>
+          <span className="r-selection-bar__divider" aria-hidden="true" />
+          <SelectionAction
+            label="Colour"
+            title="Colour — recolour the group"
+            active={colorsOpen}
+            onClick={() => setColorsOpen((open) => !open)}
+          >
+            <Palette size={16} />
+          </SelectionAction>
+          <span className="r-selection-bar__divider" aria-hidden="true" />
+          <SelectionAction label="Delete" title="Delete — remove the group (Delete)" danger onClick={() => engine.deleteSelection()}>
+            <Trash2 size={16} />
+          </SelectionAction>
+          <SelectionAction
+            label="Done"
+            title="Done — deselect (Escape)"
+            onClick={() => engine.clearSelection()}
+          >
+            <X size={16} />
+          </SelectionAction>
+        </div>
+        {colorsOpen && (
+          <div className="r-selection-bar__palette" role="group" aria-label="Selection colours">
+            {SELECTION_COLORS.map((color) => (
+              <button
+                key={color}
+                type="button"
+                className="r-selection-bar__swatch"
+                style={{ background: color }}
+                data-current={color.toLowerCase() === currentColour?.toLowerCase() ? 'true' : 'false'}
+                aria-label={`Recolour the selection ${color === currentColour ? '(current colour)' : ''}`}
+                title={color.toLowerCase() === currentColour?.toLowerCase() ? 'Current colour' : `Recolour to ${color}`}
+                onClick={() => engine.recolorSelection(color)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </SelectionPortal>
+  )
+}
 
 function SelectionAction({
   label,
@@ -1319,10 +1432,10 @@ function SelectionAction({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
+      aria-keyshortcuts={title}
       title={title}
     >
       {children}
-      <span>{label}</span>
     </button>
   )
 }

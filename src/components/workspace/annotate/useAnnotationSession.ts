@@ -19,7 +19,7 @@
  * engine from the page context.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { InkEngine } from '@/lib/annotate/engine'
 import * as store from '@/lib/annotate/store'
 import {
@@ -201,8 +201,14 @@ export function useAnnotationSession(paper: Paper) {
     }
   }, [engine])
 
-  // Re-render on engine changes (undo/redo/erase/selection states).
-  useSyncExternalStore(engine.subscribe, engine.getSnapshot)
-
-  return { engine, prefs, setPrefs, saveState }
+  // The engine is a stable observable; nothing in this hook's return value
+  // depends on engine revisions, so there is deliberately NO
+  // useSyncExternalStore here. Subscribing the old way re-rendered the whole
+  // PdfViewer tree on every stroke tick (draw/erase/selection) — the single
+  // biggest source of reader lag. Consumers that need revision-driven UI
+  // (dock, selection bar, ink layers) subscribe narrowly themselves.
+  return useMemo(
+    () => ({ engine, prefs, setPrefs, saveState }),
+    [engine, prefs, setPrefs, saveState],
+  )
 }

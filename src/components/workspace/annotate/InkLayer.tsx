@@ -53,6 +53,15 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
   const sizeRef = useRef({ w: 0, h: 0 })
   const engineRef = useRef(engine)
   const pageRef = useRef(page)
+  /**
+   * Offscreen copy of the selection tint for static scenes (no gesture).
+   * The marching-ants loop repaints ~30 times a second; repainting the
+   * translucent wash over every captured stroke each frame lagged on large
+   * selections (Select All on a dense page). The tint only changes when the
+   * engine revision or the canvas size does, so it is painted once into an
+   * offscreen canvas and blitted per frame.
+   */
+  const tintCacheRef = useRef<{ canvas: HTMLCanvasElement; painter: InkPainter; key: string } | null>(null)
 
   // Keep the paint callbacks pointed at the latest page and engine before
   // the browser paints. Ref writes happen outside render so the React hooks
@@ -82,6 +91,24 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
     }
   }
 
+  /**
+   * Full committed repaints are coalesced to one per animation frame. The
+   * eraser emits a revision for every stroke it removes — often several per
+   * pointer event — and repainting every mark of a dense page per revision
+   * was the dominant input-path lag. `setHidden` still repaints
+   * synchronously: it runs twice per move gesture and must not lag a frame
+   * behind the ghost.
+   */
+  const commitRafRef = useRef(0)
+  function scheduleCommitted() {
+    if (commitRafRef.current) return
+    commitRafRef.current = requestAnimationFrame(() => {
+      commitRafRef.current = 0
+      repaintCommitted()
+      scheduleLive()
+    })
+  }
+
   function paintLiveNow() {
     const painters = paintersRef.current
     if (!painters) return
@@ -95,8 +122,28 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
     // captured marks get a translucent wash, the lasso loop runs its
     // marching ants; while dragging, both follow the ghost offset.
     const sel = engineRef.current.selectedStrokes().filter((s) => s.page === pageRef.current)
+    // A "static" scene is pure selection display — the marching-ants case.
+    // Anything gesture-shaped (ghost drag, live stroke, traced rope) paints
+    // directly; those frames are pointer-frequency, not animation-frequency.
+    const staticScene = !scene?.ghost && !scene?.stroke && !scene?.lasso
     if (sel.length > 0 && !scene?.ghost) {
-      painters.live.paintSelectionTint(sel, w)
+      if (staticScene) {
+        let cache = tintCacheRef.current
+        const key = `${engineRef.current.rev}|${w}x${h}`
+        if (!cache) {
+          const canvas = document.createElement('canvas')
+          cache = { canvas, painter: new InkPainter(canvas), key: '' }
+          tintCacheRef.current = cache
+        }
+        if (cache.key !== key) {
+          cache.key = key
+          cache.painter.resize(w, h)
+          cache.painter.paintSelectionTint(sel, w)
+        }
+        painters.live.blit(cache.canvas, w, h)
+      } else {
+        painters.live.paintSelectionTint(sel, w)
+      }
     }
     // The engine stores one active lasso loop globally. It belongs only
     // to the page containing the selected strokes — never paint the same
@@ -214,6 +261,11 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
     return () => {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = 0
+      if (commitRafRef.current) {
+        cancelAnimationFrame(commitRafRef.current)
+        commitRafRef.current = 0
+      }
+      tintCacheRef.current = null
       paintersRef.current = null
       committedSlot.replaceChildren()
       liveSlot.replaceChildren()
@@ -230,7 +282,10 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
       // because each nearby page listens to the same engine.
       if (engine.contentRev !== lastContentRev) {
         lastContentRev = engine.contentRev
-        repaintCommitted()
+        // Coalesced: an erase sweep bumps contentRev many times inside one
+        // frame; one repaint covers them all.
+        scheduleCommitted()
+        return
       }
       scheduleLive()
     }
