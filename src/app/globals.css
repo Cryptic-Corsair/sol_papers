@@ -3268,9 +3268,9 @@
 
 .r-assistant__md > :first-child { margin-top: 0; }
 .r-assistant__md > :last-child { margin-bottom: 0; }
-.r-assistant__md p { margin: 0 0 0.6em; }
+.r-assistant__md p { margin: 0 0 0.75em; }
 .r-assistant__md ul,
-.r-assistant__md ol { margin: 0.15em 0 0.7em; padding-left: 1.3em; display: flex; flex-direction: column; gap: 0.25em; }
+.r-assistant__md ol { margin: 0.15em 0 0.8em; padding-left: 1.3em; display: flex; flex-direction: column; gap: 0.3em; }
 .r-assistant__md li::marker { color: var(--r-faint); }
 .r-assistant__md strong { font-weight: 700; color: var(--r-text); }
 .r-assistant__md code {
@@ -3295,11 +3295,23 @@
   font-size: 1em;
   font-weight: 700;
   letter-spacing: -0.01em;
-  margin: 0.9em 0 0.35em;
+  margin: 1em 0 0.4em;
 }
-.r-assistant__md hr { border: 0; border-top: 1px solid var(--r-border); margin: 0.7em 0; }
+/* Section dividers: a hairline that fades at the ends, with room to
+   breathe — the quiet seams between the parts of a worked answer. */
+.r-assistant__md hr {
+  border: 0;
+  height: 1px;
+  margin: 1.15em 0;
+  background: linear-gradient(90deg, transparent, var(--r-border) 14%, var(--r-border) 86%, transparent);
+}
+/* Answer tables (e.g. a Final Answers recap) — quiet grid, header row. */
+.r-assistant__md table { width: 100%; border-collapse: collapse; margin: 0.45em 0 0.95em; font-size: 0.94em; }
+.r-assistant__md th,
+.r-assistant__md td { border: 1px solid var(--r-border); padding: 0.32em 0.6em; text-align: left; vertical-align: top; }
+.r-assistant__md th { background: var(--r-panel-hi); font-weight: 700; }
 .r-assistant__md blockquote {
-  margin: 0.35em 0 0.7em;
+  margin: 0.35em 0 0.8em;
   padding: 0.2em 0 0.2em 0.8em;
   border-left: 2px solid var(--r-accent);
   color: var(--r-muted);
@@ -3348,18 +3360,24 @@
   .r-assistant__md--live > :last-child::after { animation: none; }
 }
 
-/* KaTeX: mathematics from the streamed answers. Display equations are
-   scrollable (long working never clips the pane) and inline math sits
-   comfortably inside the text line. */
-.r-assistant__md .katex { font-size: 1.04em; }
+/* KaTeX: mathematics from the streamed answers. Display equations get the
+   room they deserve (a worked step per line, centred, slightly larger);
+   long working scrolls sideways instead of clipping the pane. */
+.r-assistant__md .katex { font-size: 1.06em; }
 .r-assistant__md .katex-display {
-  margin: 0.65em 0;
-  padding: 0.1em 0;
+  margin: 0.85em 0;
+  padding: 0.2em 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
 }
-.r-assistant__md .katex-display > .katex { white-space: nowrap; }
+.r-assistant__md .katex-display > .katex { white-space: nowrap; font-size: 1.1em; }
+/* \boxed final results: a calm frame around the answer. */
+.r-assistant__md .katex .boxed {
+  border: 1.1px solid var(--r-border-hi);
+  border-radius: 4px;
+  padding: 2px 7px;
+}
 .r-assistant__md .katex-error {
   color: #b3261e;
   font-family: var(--font-mono, ui-monospace, monospace);

@@ -17,6 +17,16 @@
  * approaches the viewport and released again once far off screen, so even
  * 32-page papers stay light on memory — and a slot without an engine
  * (the side-by-side reference pane) simply renders without ink.
+ *
+ * Rendering and releasing are deliberately asymmetric (hysteresis). A
+ * single boundary makes scroll jitter around it thrash canvases: every
+ * crossing clears and re-rasterises a page — white flashes and main-thread
+ * churn, worst when pages are small (narrow reader, assistant pane open)
+ * so a scroll crosses the boundary constantly. Pages now start rendering
+ * well before they are needed and are only released far off screen, so a
+ * normal scroll never crosses both boundaries and a page scrolled back
+ * into view is usually still there. A re-render (new render width) keeps
+ * the old canvas on screen until the new one is ready — no white flash.
  */
 
 import { memo, useEffect, useRef, useState } from 'react'
@@ -26,7 +36,44 @@ import type { InkEngine } from '@/lib/annotate/engine'
 import type { ViewerMode } from './PdfViewer'
 import { InkLayer } from './annotate/InkLayer'
 
-const RENDER_MARGIN = '1050px 0px'
+/** Layers start rendering this close to the viewport. */
+const RENDER_MARGIN = '1400px 0px'
+/** Layers survive until they drift beyond this — release lags render. */
+const RELEASE_MARGIN = '2800px 0px'
+
+/**
+ * The slot's two-range visibility: `render` when the slot is close enough
+ * to deserve a canvas, `released` only once it is genuinely far away. The
+ * band in between keeps whatever is on screen alive, so scroll jitter
+ * cannot toggle canvases on and off.
+ */
+function useRenderRange(hostRef: { current: HTMLElement | null }) {
+  const [render, setRender] = useState(false)
+  const [released, setReleased] = useState(true)
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    const renderIo = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) setRender(entry.isIntersecting)
+      },
+      { rootMargin: RENDER_MARGIN },
+    )
+    const releaseIo = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) setReleased(!entry.isIntersecting)
+      },
+      { rootMargin: RELEASE_MARGIN },
+    )
+    renderIo.observe(host)
+    releaseIo.observe(host)
+    return () => {
+      renderIo.disconnect()
+      releaseIo.disconnect()
+    }
+  }, [hostRef])
+  return { render, released }
+}
 
 export interface DocEntry {
   doc: PDFDocumentProxy
@@ -43,41 +90,18 @@ interface LayerProps {
 
 /**
  * One canvas layer of a page slot (the solved sheet, the blank sheet or
- * the mark scheme page). Renders when the slot nears the viewport and
- * releases its canvas once it drifts far away, so memory stays bounded
- * even with two layers per page. Visibility is CSS-only: toggling never
- * cancels a render or clears a canvas.
+ * the mark scheme page). Mounts when its slot is inside the release range
+ * and rasterises once inside the render range; the slot is unmounted (and
+ * the canvas goes with it) only when the page is released far off screen.
+ * Visibility is CSS-only, and a re-render keeps the previous canvas on
+ * screen until the new one completes — the page never flashes white.
  */
 const LayerCanvas = function LayerCanvas({ pdf, pageNumber, renderWidth, visible }: LayerProps) {
-  const hostRef = useRef<HTMLDivElement>(null)
   const slotRef = useRef<HTMLDivElement>(null)
-  const [near, setNear] = useState(false)
   const [placed, setPlaced] = useState(false)
 
   useEffect(() => {
-    const host = hostRef.current
-    if (!host) return
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) setNear(entry.isIntersecting)
-      },
-      { rootMargin: RENDER_MARGIN },
-    )
-    io.observe(host)
-    return () => io.disconnect()
-  }, [])
-
-  // Release the canvas once the page is far off screen again. The slot is
-  // never given React children, so imperative clear/unmount stays safe.
-  useEffect(() => {
-    if (!near) {
-      slotRef.current?.replaceChildren()
-      setPlaced(false)
-    }
-  }, [near])
-
-  useEffect(() => {
-    if (!near || renderWidth <= 0) return
+    if (renderWidth <= 0) return
     let cancelled = false
     let task: RenderTask | null = null
     void (async () => {
@@ -98,7 +122,8 @@ const LayerCanvas = function LayerCanvas({ pdf, pageNumber, renderWidth, visible
         await task.promise
         if (cancelled) return
         // Letterbox into the fixed slot: no distortion, no clipping, and
-        // both layers land on exactly the same rectangle.
+        // both layers land on exactly the same rectangle. Replacing — not
+        // clearing first — keeps an old-canvas page visible throughout.
         canvas.style.width = '100%'
         canvas.style.height = '100%'
         canvas.style.objectFit = 'contain'
@@ -115,16 +140,11 @@ const LayerCanvas = function LayerCanvas({ pdf, pageNumber, renderWidth, visible
     return () => {
       cancelled = true
       task?.cancel()
-      // Drop any canvas from a previous document so a paper switch never
-      // leaves the stale page image on screen.
-      slotRef.current?.replaceChildren()
-      setPlaced(false)
     }
-  }, [near, renderWidth, pdf, pageNumber])
+  }, [renderWidth, pdf, pageNumber])
 
   return (
     <div
-      ref={hostRef}
       className={`absolute inset-0 transition-opacity duration-150 ${
         visible ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
@@ -159,20 +179,10 @@ interface SlotProps {
  */
 export const PageSlot = memo(function PageSlot({ pageNumber, primary, blank, ms, renderWidth, ratio, mode, engine }: SlotProps) {
   const outerRef = useRef<HTMLDivElement>(null)
-  const [near, setNear] = useState(false)
-
-  useEffect(() => {
-    const host = outerRef.current
-    if (!host) return
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) setNear(entry.isIntersecting)
-      },
-      { rootMargin: RENDER_MARGIN },
-    )
-    io.observe(host)
-    return () => io.disconnect()
-  }, [])
+  const { render, released } = useRenderRange(outerRef)
+  // Layers stay mounted across the hysteresis band, so a page that drifted
+  // out of render range still shows its canvas when scrolled straight back.
+  const active = render && !released
 
   // Until the blank document has actually arrived the solved sheet stays on
   // screen, so a mode switch can never reveal an empty slot.
@@ -192,7 +202,7 @@ export const PageSlot = memo(function PageSlot({ pageNumber, primary, blank, ms,
           height: renderWidth ? Math.round(renderWidth * ratio) : undefined,
         }}
       >
-        {near && ms && (
+        {active && ms && (
           <LayerCanvas
             key="ms"
             pdf={ms.doc}
@@ -215,7 +225,7 @@ export const PageSlot = memo(function PageSlot({ pageNumber, primary, blank, ms,
         height: renderWidth ? Math.round(renderWidth * ratio) : undefined,
       }}
     >
-      {near && (
+      {active && (
         <>
           {blank && (
             <LayerCanvas
@@ -237,7 +247,7 @@ export const PageSlot = memo(function PageSlot({ pageNumber, primary, blank, ms,
               so switching never disturbs what the user has written. Panes
               without an engine (the reference side) skip it. */}
           {engine && (
-            <InkLayer page={pageNumber} renderWidth={renderWidth} ratio={ratio} engine={engine} near={near} />
+            <InkLayer page={pageNumber} renderWidth={renderWidth} ratio={ratio} engine={engine} near={render} />
           )}
         </>
       )}
