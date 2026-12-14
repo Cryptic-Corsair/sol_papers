@@ -24,7 +24,7 @@
  * reason.
  */
 
-import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { InkPainter } from '@/lib/annotate/render'
 import type { InkEngine } from '@/lib/annotate/engine'
 import type { Stroke } from '@/lib/annotate/types'
@@ -53,13 +53,16 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
   const sizeRef = useRef({ w: 0, h: 0 })
   const engineRef = useRef(engine)
   const pageRef = useRef(page)
-  useEffect(() => {
-    engineRef.current = engine
-    pageRef.current = page
-  }, [engine, page])
+  engineRef.current = engine
+  pageRef.current = page
 
-  // Re-render on engine changes (strokes added/erased/moved, undo, selection).
-  useSyncExternalStore(engine.subscribe, engine.getSnapshot)
+  // The layer paints imperatively through its subscription below. It does
+  // not render any React state from the engine, so subscribing through
+  // useSyncExternalStore here only made every nearby page re-render for
+  // strokes and selection changes on unrelated pages.
+  const hasPageSelection = () => engineRef.current.selectedStrokes().some(
+    (stroke) => stroke.page === pageRef.current,
+  )
 
   function repaintCommitted() {
     const painters = paintersRef.current
@@ -138,8 +141,8 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
       }
     }
     const tick = (now: number) => {
-      const anySelection = engineRef.current.selectedStrokes().length > 0
-      if (!anySelection) {
+      const selectionOnThisPage = hasPageSelection()
+      if (!selectionOnThisPage) {
         antsRafRef.current = 0
         return
       }
@@ -151,7 +154,7 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
       antsRafRef.current = requestAnimationFrame(tick)
     }
     const update = () => {
-      if (engineRef.current.selectedStrokes().length > 0) {
+      if (hasPageSelection()) {
         if (!antsRafRef.current) {
           antsLastRef.current = performance.now()
           antsRafRef.current = requestAnimationFrame(tick)
@@ -203,8 +206,15 @@ export function InkLayer({ page, renderWidth, ratio, engine, near }: InkLayerPro
   // Repaint when the engine changes (stroke added/erased/moved, undo/redo,
   // selection changed) and whenever the geometry forces a fresh subscription.
   useEffect(() => {
+    let lastContentRev = engine.contentRev
     const update = () => {
-      repaintCommitted()
+      // Selection/lasso changes touch only the live canvas. Repainting every
+      // committed stroke on every selection move was expensive, especially
+      // because each nearby page listens to the same engine.
+      if (engine.contentRev !== lastContentRev) {
+        lastContentRev = engine.contentRev
+        repaintCommitted()
+      }
       scheduleLive()
     }
     update()
