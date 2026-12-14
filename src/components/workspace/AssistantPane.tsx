@@ -250,6 +250,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const localRunRef = useRef(0)
   const stickRef = useRef(true)
   const streamRef = useRef<StreamState | null>(null)
   const rafRef = useRef(0)
@@ -284,6 +285,9 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   useEffect(() => {
     if (prevHrefRef.current === paper.href) return
     prevHrefRef.current = paper.href
+    localRunRef.current += 1
+    setLocalBusy(false)
+    setLocalStatus(null)
     cancelAnimationFrame(rafRef.current)
     rafRef.current = 0
     streamRef.current = null
@@ -377,6 +381,9 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   useEffect(() => {
     if (open) return
     cancelAnimationFrame(rafRef.current)
+    localRunRef.current += 1
+    setLocalBusy(false)
+    setLocalStatus(null)
     rafRef.current = 0
     streamRef.current = null
     pendingBaseRef.current = null
@@ -386,6 +393,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   }, [open])
   useEffect(
     () => () => {
+      localRunRef.current += 1
       cancelAnimationFrame(rafRef.current)
       abortRef.current?.abort()
     },
@@ -478,6 +486,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     async (question: string, record = true) => {
       const text = question.trim()
       if (!text || streaming || localBusy) return
+      const runId = ++localRunRef.current
       setError(null)
       setLastQuestion(text)
       setLocalBusy(true)
@@ -507,6 +516,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           }),
         })
         const data = (await response.json()) as { ok?: boolean; error?: string; system?: string }
+        if (localRunRef.current !== runId) return
         if (!response.ok || !data.system) {
           throw new Error(data.error || 'Could not prepare the current paper page.')
         }
@@ -514,6 +524,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         setLocalStatus('Loading the on-device model…')
         const runtime = await loadIndigoLocalRuntime()
         await runtime.initialize((message) => setLocalStatus(message || 'Downloading model files…'))
+        if (localRunRef.current !== runId) return
 
         setLocalStatus('Generating on this device…')
         const recentMessages: IndigoLocalMessage[] = base.slice(-4).map((turn) => ({
@@ -524,6 +535,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           { role: 'system', content: data.system },
           ...recentMessages,
         ])
+        if (localRunRef.current !== runId) return
         if (!answer.trim()) throw new Error('The on-device model returned an empty answer.')
 
         pendingBaseRef.current = base
@@ -540,8 +552,10 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       } catch (err) {
         setError(err instanceof Error ? err.message : 'The on-device model could not start.')
       } finally {
-        setLocalBusy(false)
-        setLocalStatus(null)
+        if (localRunRef.current === runId) {
+          setLocalBusy(false)
+          setLocalStatus(null)
+        }
       }
     },
     [paper.href, paper.qp, paper.ms, paper.code, paper.session, mode, currentPage, turns, commitTurns, streaming, localBusy],
@@ -555,6 +569,9 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
 
   const clear = () => {
     cancelAnimationFrame(rafRef.current)
+    localRunRef.current += 1
+    setLocalBusy(false)
+    setLocalStatus(null)
     streamRef.current = null
     pendingBaseRef.current = null
     abortRef.current?.abort()
