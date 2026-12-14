@@ -64,7 +64,7 @@ import {
 } from '@/lib/annotate/types'
 import {
   lassoSelect,
-  pathLength,
+  simplifyPath,
   pointInBBox,
   pointInPolygon,
   shapeOutlinePts,
@@ -82,7 +82,9 @@ const ZOOM_COOLDOWN_MS = 150
 const FLING_FRICTION = 0.94
 const FLING_MIN_V = 0.04 // px/ms
 const MAX_POINTS = 3000 // safety cap for one pathological scribble
-const TAP_PATH_LEN = 0.01 // a lasso drag shorter than this is a tap
+const LASSO_TAP_PX = 7
+const LASSO_SAMPLE_PX = 1.75
+const MAX_LASSO_POINTS = 4000
 const TAP_HIT_R = 0.008
 const TOUCH_TAP_PX = 7 // a touch drag shorter than this is a tap
 const PALM_CONTACT_PX = 64 // contacts wider than this are palms, not fingers
@@ -149,6 +151,8 @@ type Session =
       pageEl: HTMLElement
       type: string
       path: number[][]
+      startClientX: number
+      startClientY: number
     }
   | {
       kind: 'moveSel'
@@ -533,9 +537,12 @@ export const AnnotationSurface = memo(function AnnotationSurface({
       handle?.setHidden(new Set([hit.id]))
       return
     }
-    // A fresh loop replaces whatever was selected before it.
-    engineRef.current.clearSelection()
-    sessionRef.current = { kind: 'lasso', pointerId: e.pointerId, page, pageEl, type, path: [[pt.u, pt.v]] }
+    // Keep the previous selection until this gesture commits. A pinch
+    // interruption or pointer-cancel must not destroy an existing selection.
+    sessionRef.current = {
+      kind: 'lasso', pointerId: e.pointerId, page, pageEl, type,
+      path: [[pt.u, pt.v]], startClientX: e.clientX, startClientY: e.clientY,
+    }
     handle?.renderLive({ lasso: [[pt.u, pt.v]] })
   }
 
@@ -604,6 +611,23 @@ export const AnnotationSurface = memo(function AnnotationSurface({
         }
       }
     }
+  }
+
+  const appendLassoSample = (
+    session: Extract<Session, { kind: 'lasso' }>,
+    clientX: number,
+    clientY: number,
+    force = false,
+  ): boolean => {
+    const pt = handleFor(session.page)?.clientToPage(clientX, clientY)
+    if (!pt) return false
+    const last = session.path[session.path.length - 1]
+    const pageWidth = Math.max(1, session.pageEl.getBoundingClientRect().width)
+    if (!force && Math.hypot(pt.u - last[0], pt.v - last[1]) * pageWidth < LASSO_SAMPLE_PX) return false
+    const next = [Math.round(pt.u * 10000) / 10000, Math.round(pt.v * 10000) / 10000]
+    if (session.path.length < MAX_LASSO_POINTS) session.path.push(next)
+    else if (force) session.path[session.path.length - 1] = next
+    return true
   }
 
   // ---- pointer handlers ----------------------------------------------------------
@@ -727,17 +751,19 @@ export const AnnotationSurface = memo(function AnnotationSurface({
         eraseAt(e)
         break
       case 'lasso': {
-        const handle = handleFor(session.page)
-        if (!handle) return
-        const pt = handle.clientToPage(e.clientX, e.clientY)
-        if (!pt) return
-        const last = session.path[session.path.length - 1]
-        const dx = pt.u - last[0]
-        const dy = pt.v - last[1]
-        if (dx * dx + dy * dy >= 4e-6) {
-          session.path.push([pt.u, pt.v])
+        const native = e.nativeEvent as PointerEvent & { getCoalescedEvents?: () => PointerEvent[] }
+        let samples: PointerEvent[] = [native]
+        try {
+          const coalesced = native.getCoalescedEvents?.()
+          if (coalesced && coalesced.length > 0) samples = coalesced
+        } catch {
+          // Some browser implementations expose but do not support this API.
         }
-        handle.renderLive({ lasso: session.path })
+        let changed = false
+        for (const sample of samples) {
+          changed = appendLassoSample(session, sample.clientX, sample.clientY) || changed
+        }
+        if (changed) handleFor(session.page)?.renderLive({ lasso: session.path })
         break
       }
       case 'moveSel': {
@@ -828,23 +854,26 @@ export const AnnotationSurface = memo(function AnnotationSurface({
       case 'lasso': {
         sessionRef.current = null
         const handle = handleFor(session.page)
-        if (pathLength(session.path) < TAP_PATH_LEN) {
-          // Tap: select the mark under it, or clear the selection.
+        if (cancelled) {
+          // Cancellation is not a selection gesture (e.g. second-finger pinch).
+          handle?.renderLive(null)
+          break
+        }
+        appendLassoSample(session, e.clientX, e.clientY, true)
+        const dragPx = Math.hypot(e.clientX - session.startClientX, e.clientY - session.startClientY)
+        if (dragPx < LASSO_TAP_PX) {
           const pt = handle?.clientToPage(e.clientX, e.clientY)
           if (pt) {
             const hit = topHit(session.page, pt.u, pt.v, TAP_HIT_R)
             if (hit) engineRef.current.setSelection([hit])
             else engineRef.current.clearSelection()
-          } else {
-            engineRef.current.clearSelection()
-          }
+          } else engineRef.current.clearSelection()
         } else {
-          const captured = lassoSelect(engineRef.current.pageStrokes(session.page), session.path)
+          const pageWidth = Math.max(1, session.pageEl.getBoundingClientRect().width)
+          const path = simplifyPath(session.path, 1.1 / pageWidth)
+          const captured = lassoSelect(engineRef.current.pageStrokes(session.page), path)
           engineRef.current.setSelection(captured)
-          if (captured.length > 0) {
-            // Close the rope into a ring the marching ants can run around.
-            engineRef.current.setSelectionLoop([...session.path, [...session.path[0]]])
-          }
+          if (captured.length > 0) engineRef.current.setSelectionLoop([...path, [...path[0]]])
         }
         handle?.renderLive(null)
         break
