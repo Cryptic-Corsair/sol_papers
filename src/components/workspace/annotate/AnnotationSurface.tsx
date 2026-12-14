@@ -74,7 +74,7 @@ import {
 } from '@/lib/annotate/geometry'
 import { InkRegistryContext, type InkHandle } from './ink-registry'
 import { TextEditor, type TextEditorState } from './TextEditor'
-import { Copy, Trash2, X } from 'lucide-react'
+import { ClipboardCopy, ClipboardPaste, Copy, Scissors, Trash2, X } from 'lucide-react'
 
 const PINCH_UP = 1.2 // distance must grow 20% for one zoom-in step
 const PINCH_DOWN = 1 / PINCH_UP
@@ -153,6 +153,7 @@ type Session =
       path: number[][]
       startClientX: number
       startClientY: number
+      additive: boolean
     }
   | {
       kind: 'moveSel'
@@ -215,6 +216,7 @@ export const AnnotationSurface = memo(function AnnotationSurface({
   const prefsRef = useRef(prefs)
   const activeRef = useRef(active)
   const engineRef = useRef(engine)
+  const activePageRef = useRef<number | null>(null)
   const spacePanRef = useRef(false)
   /** Whether the in-flight shape drag snaps (fixed at pointerdown). */
   const shapeSnapRef = useRef(false)
@@ -499,6 +501,7 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     const sel = engineRef.current.selectedStrokes()
     const loop = engineRef.current.selectionLoopPts()
     if (
+      !e.shiftKey &&
       sel.length > 0 &&
       sel[0].page === page &&
       (pointInBBox(pt.u, pt.v, unionBBox(sel), 0.008) ||
@@ -520,6 +523,14 @@ export const AnnotationSurface = memo(function AnnotationSurface({
       return
     }
     const hit = topHit(page, pt.u, pt.v, TAP_HIT_R)
+    if (hit && e.shiftKey) {
+      const current = engineRef.current.selectedStrokes().filter((stroke) => stroke.page === page)
+      const alreadySelected = current.some((stroke) => stroke.id === hit.id)
+      engineRef.current.setSelection(
+        alreadySelected ? current.filter((stroke) => stroke.id !== hit.id) : [...current, hit],
+      )
+      return
+    }
     if (hit) {
       engineRef.current.setSelection([hit])
       sessionRef.current = {
@@ -542,6 +553,7 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     sessionRef.current = {
       kind: 'lasso', pointerId: e.pointerId, page, pageEl, type,
       path: [[pt.u, pt.v]], startClientX: e.clientX, startClientY: e.clientY,
+      additive: e.shiftKey,
     }
     handle?.renderLive({ lasso: [[pt.u, pt.v]] })
   }
@@ -651,6 +663,7 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     const target = e.target as Element | null
     const pageEl = (target?.closest?.('[data-page]') as HTMLElement | null) ?? null
     const page = pageEl ? Number(pageEl.dataset.page) : null
+    if (page != null && Number.isInteger(page)) activePageRef.current = page
     pointersRef.current.set(e.pointerId, {
       x: e.clientX,
       y: e.clientY,
@@ -872,8 +885,14 @@ export const AnnotationSurface = memo(function AnnotationSurface({
           const pageWidth = Math.max(1, session.pageEl.getBoundingClientRect().width)
           const path = simplifyPath(session.path, 1.1 / pageWidth)
           const captured = lassoSelect(engineRef.current.pageStrokes(session.page), path)
-          engineRef.current.setSelection(captured)
-          if (captured.length > 0) engineRef.current.setSelectionLoop([...path, [...path[0]]])
+          const previous = session.additive
+            ? engineRef.current.selectedStrokes().filter((stroke) => stroke.page === session.page)
+            : []
+          const merged = new Map([...previous, ...captured].map((stroke) => [stroke.id, stroke]))
+          engineRef.current.setSelection([...merged.values()])
+          if (!session.additive && captured.length > 0) {
+            engineRef.current.setSelectionLoop([...path, [...path[0]]])
+          }
         }
         handle?.renderLive(null)
         break
@@ -1004,6 +1023,74 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     }
   }, [])
 
+  // Selection editing shortcuts work across tools while annotate mode is active.
+  useEffect(() => {
+    if (!active) return
+    const isTypingTarget = (target: EventTarget | null) => {
+      const node = target as HTMLElement | null
+      return !!node && (
+        node.tagName === 'INPUT' ||
+        node.tagName === 'TEXTAREA' ||
+        node.isContentEditable
+      )
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target)) return
+      const currentEngine = engineRef.current
+      const selected = currentEngine.selectedStrokes()
+      const key = e.key.toLowerCase()
+      const mod = e.metaKey || e.ctrlKey
+
+      if (mod && key === 'a') {
+        const page = activePageRef.current ?? selected[0]?.page
+        if (page != null) {
+          e.preventDefault()
+          currentEngine.selectPage(page)
+        }
+        return
+      }
+      if (mod && key === 'c' && selected.length > 0) {
+        e.preventDefault()
+        currentEngine.copySelection()
+        return
+      }
+      if (mod && key === 'x' && selected.length > 0) {
+        e.preventDefault()
+        currentEngine.cutSelection()
+        return
+      }
+      if (mod && key === 'v' && currentEngine.hasClipboard) {
+        e.preventDefault()
+        currentEngine.pasteSelection(activePageRef.current ?? selected[0]?.page)
+        return
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selected.length > 0) {
+        e.preventDefault()
+        currentEngine.deleteSelection()
+        return
+      }
+      if (e.key === 'Escape' && selected.length > 0) {
+        e.preventDefault()
+        currentEngine.clearSelection()
+        return
+      }
+      if (selected.length > 0 && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        const page = selected[0].page
+        const pageEl = document.querySelector<HTMLElement>(`[data-page="${page}"]`)
+        const pageWidth = pageEl?.getBoundingClientRect().width ?? 0
+        if (pageWidth <= 0) return
+        const step = (e.shiftKey ? 10 : 1) / pageWidth
+        const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
+        const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
+        e.preventDefault()
+        currentEngine.moveStrokes(selected, dx, dy)
+        currentEngine.translateSelectionLoop(dx, dy)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [active, engine])
+
   const cursor =
     prefs.tool === 'eraser'
       ? 'none'
@@ -1028,7 +1115,7 @@ export const AnnotationSurface = memo(function AnnotationSurface({
     const w = pageEl.getBoundingClientRect().width
     if (w <= 0) return null
     const bbox = unionBBox(selected)
-    const BAR_W = 208
+    const BAR_W = 300
     const left = Math.min(Math.max(bbox[2] * w - BAR_W * 0.62, 8), Math.max(8, w - BAR_W - 8))
     const above = bbox[1] * w - 50
     const top = above < 6 ? bbox[1] * w + 12 : above
@@ -1087,6 +1174,34 @@ export const AnnotationSurface = memo(function AnnotationSurface({
               onPointerUp={(e) => e.stopPropagation()}
             >
               <span className="r-fab-count">{selBar.n} selected</span>
+              <button
+                type="button"
+                className="r-fab-btn"
+                onClick={() => engine.copySelection()}
+                aria-label="Copy selection"
+                title="Copy (Ctrl/Cmd+C)"
+              >
+                <ClipboardCopy size={16} />
+              </button>
+              <button
+                type="button"
+                className="r-fab-btn"
+                onClick={() => engine.cutSelection()}
+                aria-label="Cut selection"
+                title="Cut (Ctrl/Cmd+X)"
+              >
+                <Scissors size={16} />
+              </button>
+              <button
+                type="button"
+                className="r-fab-btn"
+                disabled={!engine.hasClipboard}
+                onClick={() => engine.pasteSelection(selBar.page)}
+                aria-label="Paste selection"
+                title="Paste (Ctrl/Cmd+V)"
+              >
+                <ClipboardPaste size={16} />
+              </button>
               <button
                 type="button"
                 className="r-fab-btn"
