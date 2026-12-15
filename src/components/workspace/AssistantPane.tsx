@@ -36,12 +36,14 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, RotateCcw, Sparkles, SquarePen, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkMath from 'remark-math'
+import remarkGfm from 'remark-gfm'
 import rehypeKatex from 'rehype-katex'
 import 'katex/dist/katex.min.css'
 import type { Paper } from '@/lib/papers'
 import type { ViewerMode } from './PdfViewer'
 import { clearChat, getChat, serializeForApi, setChat, type ChatTurn } from '@/lib/assistant/session'
 import { safeReveal, splitStableTail } from '@/lib/assistant/reveal'
+import { normalizeMath } from '@/lib/assistant/math'
 import { useIsMobile } from '@/hooks/use-mobile'
 
 interface AssistantPaneProps {
@@ -168,14 +170,19 @@ interface StreamState {
 /* ------------------------------------------------- memoised message views -- */
 
 const MarkdownBody = memo(function MarkdownBody({ content, streaming }: { content: string; streaming?: boolean }) {
+  // The model sometimes reaches for LaTeX's native \[ … \] / \( … \)
+  // delimiters, which remark-math cannot see (and markdown unescapes into
+  // literal brackets). Normalising to dollars here means every answer —
+  // fresh or restored from an older saved conversation — typesets.
+  const normalized = useMemo(() => normalizeMath(content), [content])
   return (
     <div className={`r-assistant__md text-[13px] leading-[1.75] text-[var(--r-text)] ${streaming ? 'r-assistant__md--live' : ''}`}>
       <ReactMarkdown
-        remarkPlugins={[remarkMath]}
+        remarkPlugins={[remarkMath, remarkGfm]}
         rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
         components={{ a: (props) => <a {...props} target="_blank" rel="noreferrer" /> }}
       >
-        {content}
+        {normalized}
       </ReactMarkdown>
     </div>
   )
@@ -189,7 +196,10 @@ const MarkdownBody = memo(function MarkdownBody({ content, streaming }: { conten
  * single-document render lands without a jump.
  */
 const LiveMarkdown = memo(function LiveMarkdown({ text }: { text: string }) {
-  const { stable, tail } = useMemo(() => splitStableTail(text), [text])
+  // Normalise BEFORE the split: a stable/tail seam must never fall inside a
+  // \[…\] span, or each half would render as broken raw text.
+  const normalized = useMemo(() => normalizeMath(text), [text])
+  const { stable, tail } = useMemo(() => splitStableTail(normalized), [normalized])
   return (
     <>
       {stable ? <MarkdownBody content={stable} /> : null}

@@ -119,7 +119,7 @@ function localSystemPrompt(args: {
     '**Working** — state the formula, define EVERY symbol with its unit, one step per line, units carried through every substitution.',
     '**Answer** — the result with its unit plus a one-line sense check.',
     '**Marks** — how the marks are awarded; quote the mark scheme exactly when its wording is in the source.',
-    'Use Markdown and LaTeX: inline $...$, displayed $$...$$ — never plain-text math.',
+    'Use Markdown and LaTeX: inline $...$, displayed $$...$$ — never plain-text math and never \\[ ... \\] or \\( ... \\) delimiters (they do not render).',
     'The source below is the ONLY evidence for claims about this particular paper. Never invent question numbers, marks, mark-scheme wording, diagrams, or values. If the source does not contain the answer, say that this page does not show it. You may explain general physics, but label it as general explanation rather than a claim about the paper.',
     'Answer in the same language as the student.',
     'Paper: ' + args.code + ' · ' + args.session + '. View: ' + view + '. PDF page: ' + args.currentPage + '.',

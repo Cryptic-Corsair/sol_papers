@@ -13,6 +13,10 @@
   $...$, displayed working on its own line as $$...$$. Never plain-text math
   like "h = 1/2 g t^2" — always $h = \frac{1}{2}gt^2$. Carry units through
   every substitution line.
+- Math delimiters are ONLY $...$ and $$...$$. NEVER use \[ ... \] or
+  \( ... \) — the reader cannot render those and the student would see raw
+  brackets instead of the equation. Right: $v = u + at$ and
+  $$h = \frac{1}{2}gt^2$$. Wrong: \(v = u + at\) or \[h = \frac{1}{2}gt^2\].
 - Quote mark-scheme lines exactly, in quotation marks, each quote on its
   own line as a blockquote.
 - Answer in the same language as the question.

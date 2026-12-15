@@ -18,38 +18,56 @@
 /**
  * The text that may be shown when the model has produced `n` characters.
  * A stream cut mid-equation would render a flash of red KaTeX errors, so
- * the reveal stops at the last complete math span: an unclosed $$…$$ or
- * $…$ region stays hidden until its closing delimiter arrives, and a
- * pathological unclosed span cannot wedge the stream forever (long stale
- * spans are shown raw rather than hiding half an answer).
+ * the reveal stops at the last complete math span: an unclosed $$…$$,
+ * $…$, \[…\] or \(…\) region stays hidden until its closing delimiter
+ * arrives (the bracket forms are normalised to dollars at render time, but
+ * they must be tracked here too or half a bracket span would flash as raw
+ * text), and a pathological unclosed span cannot wedge the stream forever
+ * (long stale spans are shown raw rather than hiding half an answer).
  */
 export function safeReveal(text: string, n: number): string {
   const lim = Math.min(n, text.length)
   let i = 0
   let open = -1
-  let openDisplay = false
+  let kind: 'none' | 'dollar' | 'display' | 'bracket' | 'paren' = 'none'
   while (i < lim) {
     const c = text[i]
     if (c === '\\') {
+      const next = text[i + 1]
+      if (next === '[' && kind === 'none') {
+        open = i
+        kind = 'bracket'
+      } else if (next === ']' && kind === 'bracket') {
+        open = -1
+        kind = 'none'
+      } else if (next === '(' && kind === 'none') {
+        open = i
+        kind = 'paren'
+      } else if (next === ')' && kind === 'paren') {
+        open = -1
+        kind = 'none'
+      }
       i += 2
       continue
     }
-    if (c === '$') {
+    if (c === '$' && kind !== 'bracket' && kind !== 'paren') {
       if (text[i + 1] === '$') {
-        if (open === -1) {
+        if (kind === 'none') {
           open = i
-          openDisplay = true
-        } else if (openDisplay) {
+          kind = 'display'
+        } else if (kind === 'display') {
           open = -1
+          kind = 'none'
         }
         i += 2
         continue
       }
-      if (open === -1) {
+      if (kind === 'none') {
         open = i
-        openDisplay = false
-      } else if (!openDisplay) {
+        kind = 'dollar'
+      } else if (kind === 'dollar') {
         open = -1
+        kind = 'none'
       }
       i += 1
       continue
@@ -88,8 +106,8 @@ const CONTINUES_INDENT = /^(?:\s{4}|\t)\S?/
  */
 export function splitStableTail(text: string): { stable: string; tail: string } {
   const lines = text.split('\n')
-  /** 0 = outside math, 1 = inside $…$, 2 = inside $$…$$ (carries across lines). */
-  let math: 0 | 1 | 2 = 0
+  /** 0 = outside math, 1 = inside $…$, 2 = inside $$…$$, 3 = \[…\], 4 = \(…\) (carries across lines). */
+  let math: 0 | 1 | 2 | 3 | 4 = 0
   let fence = false
   /** Char index where the best boundary's next block starts (−1 = none). */
   let best = -1
@@ -107,10 +125,15 @@ export function splitStableTail(text: string): { stable: string; tail: string } 
       while (j < line.length) {
         const c = line[j]
         if (c === '\\') {
+          const next = line[j + 1]
+          if (next === '[' && math === 0) math = 3
+          else if (next === ']' && math === 3) math = 0
+          else if (next === '(' && math === 0) math = 4
+          else if (next === ')' && math === 4) math = 0
           j += 2
           continue
         }
-        if (c === '$') {
+        if (c === '$' && math !== 3 && math !== 4) {
           const dbl = line[j + 1] === '$'
           if (math === 0) math = dbl ? 2 : 1
           else if (math === 1) math = dbl ? 2 : 0

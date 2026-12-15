@@ -30,6 +30,7 @@
  */
 
 import { loadAgentDocs, type AgentDocs } from './agent-docs'
+import { normalizeMath } from './math'
 import { referencePack } from './knowledge'
 
 export type AssistantMode = 'solved' | 'blank' | 'ms'
@@ -265,11 +266,17 @@ export function parseAssistantRequest(body: unknown): Parsed<AssistantRequestSha
     }
     messages.push({ role: msg.role, content: msg.content.slice(0, MAX_TURN_CHARS) })
   }
-  if (messages[messages.length - 1]?.role !== 'user') {
+  // Older saved answers may carry LaTeX's \[ … \] delimiters. They are
+  // normalised to dollars before the model sees them, so it never imitates
+  // the form the reader cannot render (the same normaliser runs on output).
+  const normalized: AssistantRequestShape['messages'] = messages.map((message) =>
+    message.role === 'assistant' ? { ...message, content: normalizeMath(message.content) } : message,
+  )
+  if (normalized[normalized.length - 1]?.role !== 'user') {
     return { ok: false, error: 'The last turn must be the question' }
   }
 
-  return { ok: true, value: { href, qpHref, msHref, code, session, mode, currentPage: page, messages } }
+  return { ok: true, value: { href, qpHref, msHref, code, session, mode, currentPage: page, messages: normalized } }
 }
 
 const MODE_LABEL: Record<AssistantMode, string> = {

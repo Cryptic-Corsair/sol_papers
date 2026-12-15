@@ -28,6 +28,7 @@ import {
   truncateDoc,
 } from '../src/lib/assistant/context'
 import { safeReveal, splitStableTail } from '../src/lib/assistant/reveal'
+import { normalizeMath } from '../src/lib/assistant/math'
 import { referencePack } from '../src/lib/assistant/knowledge'
 import { clearAgentDocsCacheForTests, FALLBACK_AGENT_DOCS, loadAgentDocs } from '../src/lib/assistant/agent-docs'
 import {
@@ -799,6 +800,84 @@ describe('streaming reveal and split (src/lib/assistant/reveal)', () => {
     const { stable, tail } = splitStableTail(t)
     expect(stable).toBe('P1.\n\nP2.\n\n')
     expect(tail).toBe('P3.')
+  })
+
+  test('safeReveal tracks the bracket delimiters the model sometimes emits', () => {
+    // Unclosed \[…\] and \(…\) stay hidden, exactly like unclosed dollars.
+    expect(safeReveal('falling \\[s = \\frac{1}{2}gt^2', 20)).toBe('falling ')
+    expect(safeReveal('value \\(v = 5', 12)).toBe('value ')
+    // Once the closer arrives the span is shown.
+    const closed = '\\[s = 0.31\\ \\text{m}\\] done'
+    expect(safeReveal(closed, closed.length)).toBe(closed)
+    expect(safeReveal('\\(v = 5\\) m/s', 15)).toBe('\\(v = 5\\) m/s')
+  })
+
+  test('splitStableTail keeps bracket display math whole', () => {
+    const t = 'Idea.\n\n\\[a = b\n\n c = d\n\\]\n\nAfter.'
+    const { stable, tail } = splitStableTail(t)
+    expect(stable).toBe('Idea.\n\n\\[a = b\n\n c = d\n\\]\n\n')
+    expect(tail).toBe('After.')
+  })
+})
+
+describe('math delimiter normalisation (src/lib/assistant/math)', () => {
+  test('display \\[…\\] becomes $$…$$', () => {
+    expect(normalizeMath('\\[h = \\frac{1}{2}gt^2\\]')).toBe('\n$$\nh = \\frac{1}{2}gt^2\n$$\n')
+  })
+
+  test('inline \\(…\\) becomes $…$', () => {
+    expect(normalizeMath('use \\(v = u + at\\) here')).toBe('use $v = u + at$ here')
+  })
+
+  test('the mangled bracket form is repaired when it carries LaTeX commands', () => {
+    const mangled = '[ 9.81\\ \\frac{\\text{m}}{\\text{s}^{2}}\\times 0.006889\\ \\text{s}^{2}=0.0676\\ \\text{m} ]'
+    expect(normalizeMath(mangled)).toBe('\n$$\n9.81\\ \\frac{\\text{m}}{\\text{s}^{2}}\\times 0.006889\\ \\text{s}^{2}=0.0676\\ \\text{m}\n$$\n')
+  })
+
+  test('the mangled parenthesis form is repaired the same way', () => {
+    expect(normalizeMath('Convert ((1\\ \\text{m}=100\\ \\text{cm})):')).toBe('Convert ($1\\ \\text{m}=100\\ \\text{cm}$):')
+  })
+
+  test('parentheses inside real math spans are never touched', () => {
+    const display = '$$s = (0\\ \\text{m s}^{-1})(0.25\\ \\text{s}) + \\frac{1}{2}(9.81\\ \\text{m s}^{-2})(0.25\\ \\text{s})^2$$'
+    expect(normalizeMath(display)).toBe(display)
+    const inline = 'value $(0.25\\ \\text{s})^2$ here'
+    expect(normalizeMath(inline)).toBe(inline)
+  })
+
+  test('prose brackets, links, currency and code fences are left alone', () => {
+    expect(normalizeMath('see [the mark scheme] for details')).toBe('see [the mark scheme] for details')
+    expect(normalizeMath('[label](https://example.com)')).toBe('[label](https://example.com)')
+    expect(normalizeMath('cost \\$5 and $x$')).toBe('cost \\$5 and $x$')
+    const code = '```\n\\[x = 1\\]\n```'
+    expect(normalizeMath(code)).toBe(code)
+  })
+
+  test('normalisation is idempotent', () => {
+    const once = normalizeMath('a \\[x^2\\] b \\(y\\) c')
+    expect(normalizeMath(once)).toBe(once)
+    expect(once).toContain('$$')
+    expect(once).toContain('$y$')
+    expect(once).not.toContain('\\[')
+  })
+
+  test('assistant history is normalised on its way to the model', () => {
+    const parsed = parseAssistantRequest({
+      href: '/papers/x.pdf',
+      code: 'X',
+      session: 'Y',
+      mode: 'solved',
+      currentPage: 1,
+      messages: [
+        { role: 'assistant', content: 'old answer \\[E = mc^2\\]' },
+        { role: 'user', content: 'again?' },
+      ],
+    })
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.value.messages[0].content).toContain('$$')
+    expect(parsed.value.messages[0].content).not.toContain('\\[')
+    expect(parsed.value.messages[1].content).toBe('again?')
   })
 })
 
