@@ -223,6 +223,49 @@ describe('agent docs (docs/agent/*.md)', () => {
       else process.env.ZAI_MODEL = prev
     }
   })
+
+  test('ZAI_MODEL wins over the host default', () => {
+    const prevModel = process.env.ZAI_MODEL
+    try {
+      process.env.ZAI_MODEL = 'openai/gpt-oss-120b'
+      expect(assistantModel('https://api.groq.com/openai/v1')).toBe('openai/gpt-oss-120b')
+    } finally {
+      if (prevModel === undefined) delete process.env.ZAI_MODEL
+      else process.env.ZAI_MODEL = prevModel
+    }
+  })
+
+  test('known free-tier hosts get a tested default model without ZAI_MODEL', () => {
+    const prevModel = process.env.ZAI_MODEL
+    const prevBase = process.env.ZAI_BASE_URL
+    const prevJson = process.env.ZAI_CONFIG
+    const prevKey = process.env.ZAI_API_KEY
+    delete process.env.ZAI_MODEL
+    delete process.env.ZAI_BASE_URL
+    delete process.env.ZAI_CONFIG
+    delete process.env.ZAI_API_KEY
+    try {
+      // Explicit baseUrl argument (Groq recommended provider)
+      expect(assistantModel('https://api.groq.com/openai/v1')).toBe('llama-3.3-70b-versatile')
+      expect(assistantModel('https://generativelanguage.googleapis.com/v1beta/openai')).toBe('gemini-2.0-flash')
+      expect(assistantModel('https://api.cerebras.ai/v1')).toBe('llama-3.3-70b')
+      // Resolved from ZAI_BASE_URL when no argument is passed
+      process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1 '
+      process.env.ZAI_API_KEY = 'gsk_test'
+      expect(assistantModel()).toBe('llama-3.3-70b-versatile')
+      // Unknown host: gateway default (undefined)
+      expect(assistantModel('https://example.invalid/v1')).toBeUndefined()
+    } finally {
+      if (prevModel === undefined) delete process.env.ZAI_MODEL
+      else process.env.ZAI_MODEL = prevModel
+      if (prevBase === undefined) delete process.env.ZAI_BASE_URL
+      else process.env.ZAI_BASE_URL = prevBase
+      if (prevJson === undefined) delete process.env.ZAI_CONFIG
+      else process.env.ZAI_CONFIG = prevJson
+      if (prevKey === undefined) delete process.env.ZAI_API_KEY
+      else process.env.ZAI_API_KEY = prevKey
+    }
+  })
 })
 
 describe('openai-compatible client (free-tier providers)', () => {

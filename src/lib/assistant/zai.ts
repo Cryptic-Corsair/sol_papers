@@ -12,12 +12,15 @@
  *   ZAI_CONFIG                   a JSON object {"baseUrl": "...", "apiKey": "..."}
  *                                accepted as a single-variable alternative
  *   ZAI_MODEL                    optional model name; gateways that require
- *                                an explicit model (most free tiers do) get
- *                                it injected into requests
+ *                                an explicit model get it injected into
+ *                                requests. Known free-tier hosts (Groq first
+ *                                among them) also get a tested default, so
+ *                                the variable can stay unset.
  *
  * The OpenAI-compatible client is deliberately provider-agnostic so the
- * deployment can use any free tier — Google AI Studio (Gemini), Groq,
- * OpenRouter's :free models, Cerebras — not just the paid Z.ai platform.
+ * deployment can use any free tier — Groq is the recommended one (a free
+ * key from console.groq.com, no credit card, generous limits), with Google
+ * AI Studio (Gemini), OpenRouter's :free models and Cerebras as alternates.
  * The one non-standard field, `thinking`, is sent only to Z.ai hosts:
  * the SDK hardcodes it into every request body, and strict third-party
  * gateways reject unknown fields.
@@ -70,10 +73,32 @@ function jsonConfig(): ClientConfig | null {
   return null
 }
 
-/** The model to request, when the host provides one. Undefined means "gateway default". */
-export function assistantModel(): string | undefined {
+/**
+ * Sensible default models for the known free-tier hosts, so a deployment
+ * only needs ZAI_BASE_URL + ZAI_API_KEY to work. ZAI_MODEL always wins.
+ * Verified against each provider's production model list (Groq, Dec 2026):
+ * llama-3.3-70b-versatile is still the flagship production chat model.
+ */
+const PROVIDER_DEFAULT_MODELS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/groq\.com/i, 'llama-3.3-70b-versatile'],
+  [/generativelanguage\.googleapis\.com/i, 'gemini-2.0-flash'],
+  [/openrouter\.ai/i, 'meta-llama/llama-3.3-70b-instruct:free'],
+  [/cerebras\.ai/i, 'llama-3.3-70b'],
+]
+
+/**
+ * The model to request. ZAI_MODEL wins; otherwise a known host gets its
+ * provider default, and anything else is undefined ("gateway default").
+ */
+export function assistantModel(baseUrl?: string): string | undefined {
   const model = process.env.ZAI_MODEL?.trim()
-  return model || undefined
+  if (model) return model
+  const base = baseUrl ?? envConfig()?.baseUrl ?? jsonConfig()?.baseUrl
+  if (!base) return undefined
+  for (const [host, providerModel] of PROVIDER_DEFAULT_MODELS) {
+    if (host.test(base)) return providerModel
+  }
+  return undefined
 }
 
 /**

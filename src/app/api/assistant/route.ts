@@ -200,9 +200,11 @@ export async function POST(request: Request) {
   let upstream: ReadableStream<Uint8Array> | null = null
   try {
     const zai = await getZAI()
+    // Gateways that require an explicit model get one from the environment,
+    // or a tested default for known free-tier hosts (Groq and friends).
+    const model = assistantModel()
     const completion = await zai.chat.completions.create({
-      // Gateways that require an explicit model get one from the environment.
-      ...(assistantModel() ? { model: assistantModel() } : {}),
+      ...(model ? { model } : {}),
       messages: [
         { role: 'system', content: system },
         ...messages,
@@ -227,7 +229,7 @@ export async function POST(request: Request) {
   } catch (err) {
     if (err instanceof AssistantNotConfiguredError) {
       console.error('[assistant] no AI credentials: set ZAI_BASE_URL and ZAI_API_KEY (or ZAI_CONFIG) in the environment')
-      return jsonError(502, 'The assistant is not configured on this deployment — add the AI credentials to the environment settings.')
+      return jsonError(502, 'The assistant is not configured on this deployment — add ZAI_BASE_URL and ZAI_API_KEY to the environment settings (a free Groq key from console.groq.com works).')
     }
     const providerMessage = err instanceof Error ? err.message : String(err)
     console.error('[assistant] model request failed', err)

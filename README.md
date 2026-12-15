@@ -46,27 +46,42 @@ can never serve a stale file.
 
 The site deploys as a standard Next.js app. The paper assistant (`Indigo`)
 reads its AI credentials from the environment — without them every question
-answers "The assistant is not configured on this deployment". Set these in
-Project → Settings → Environment Variables:
+answers "The assistant is not configured on this deployment".
 
-| Variable | Meaning |
+**Recommended provider: Groq.** Free, no credit card, fast streaming, and its
+endpoint speaks the OpenAI protocol that Indigo already uses:
+
+1. Sign up at [console.groq.com](https://console.groq.com) (Google or email —
+   no card required).
+2. Open **API Keys** → **Create API Key**, copy it.
+3. In Vercel, Project → Settings → Environment Variables, add:
+
+| Variable | Value |
 | --- | --- |
-| `ZAI_BASE_URL` | OpenAI-compatible chat endpoint base (see providers below) |
-| `ZAI_API_KEY` | API key for that endpoint |
-| `ZAI_MODEL` | Model name (required by most gateways) |
-| `ZAI_CONFIG` | Alternative to the pair above: a JSON object `{"baseUrl": "...", "apiKey": "..."}` |
+| `ZAI_BASE_URL` | `https://api.groq.com/openai/v1` |
+| `ZAI_API_KEY` | your Groq key (`gsk_...`) |
+| `ZAI_MODEL` | *(optional)* `llama-3.3-70b-versatile` is the default for Groq hosts; `openai/gpt-oss-120b` is a stronger paid-tier-free alternative |
 
-The endpoint must speak the OpenAI chat-completions protocol
-(`{baseUrl}/chat/completions`, Bearer auth, SSE streaming). Any provider
-that does works — including genuinely free tiers:
+4. Redeploy (Deployments → latest → **Redeploy**) so the new variables take
+   effect.
+
+Groq's free tier has per-minute and per-day request limits — plenty for one
+student studying; if a burst hits them, Indigo's message says so and the
+on-device fallback stays available.
+
+Other OpenAI-compatible providers work the same way — set the pair and
+optionally `ZAI_MODEL`:
 
 | Provider | Free tier | `ZAI_BASE_URL` | `ZAI_MODEL` example |
 | --- | --- | --- | --- |
-| Google AI Studio (Gemini) | free, no credit card | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.0-flash` |
-| Groq | free, no credit card | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
+| Google AI Studio (Gemini) | free, no credit card | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.0-flash` (default) |
 | OpenRouter | free `:free` models | `https://openrouter.ai/api/v1` | `meta-llama/llama-3.3-70b-instruct:free` |
-| Cerebras | free daily allowance | `https://api.cerebras.ai/v1` | `llama-3.3-70b` |
+| Cerebras | free daily allowance | `https://api.cerebras.ai/v1` | `llama-3.3-70b` (default) |
 | Z.ai open platform | paid per token | `https://api.z.ai/api/paas/v4` | `glm-4.6` |
+
+`ZAI_CONFIG` is a single-variable alternative to the pair: a JSON object
+`{"baseUrl": "...", "apiKey": "..."}`. Known free-tier hosts get a tested
+default model even when `ZAI_MODEL` is unset.
 
 Locally, the assistant also falls back to a `.z-ai-config` file, so none of
 these variables are needed for `bun run dev` inside the usual sandbox.
