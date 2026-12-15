@@ -94,7 +94,7 @@ function jsonConfig(): ClientConfig | null {
  * is only the fallback when the discovery request itself fails.
  */
 const PROVIDER_DEFAULT_MODELS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/groq\.com/i, 'openai/gpt-oss-120b'],
+  [/groq\.com/i, 'llama-3.3-70b-versatile'],
   [/generativelanguage\.googleapis\.com/i, 'gemini-2.0-flash'],
   [/openrouter\.ai/i, 'meta-llama/llama-3.3-70b-instruct:free'],
   [/cerebras\.ai/i, 'llama-3.3-70b'],
@@ -103,12 +103,15 @@ const PROVIDER_DEFAULT_MODELS: ReadonlyArray<readonly [RegExp, string]> = [
 /**
  * Teaching quality order for Groq's catalogue. The first entry present on
  * the account is chosen; anything speech/embedding/guard-model shaped is
- * excluded outright.
+ * excluded outright. The plain instruct model leads: it teaches in the
+ * house voice without the meta-commentary and invented scaffolding the
+ * reasoning-tuned models drift into, and streams without a reasoning
+ * preamble. Reasoning models follow as depth backups.
  */
 const GROQ_MODEL_PREFERENCES: ReadonlyArray<string> = [
+  'llama-3.3-70b-versatile',
   'openai/gpt-oss-120b',
   'qwen/qwen3.8-27b',
-  'llama-3.3-70b-versatile',
   'openai/gpt-oss-20b',
   'llama-3.1-8b-instant',
 ]

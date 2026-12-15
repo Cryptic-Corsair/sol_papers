@@ -412,13 +412,13 @@ describe('agent docs (docs/agent/*.md)', () => {
     try {
       // Explicit baseUrl argument (Groq recommended provider; static fallback —
       // the live discovery picks from the key's actual list)
-      expect(assistantModel('https://api.groq.com/openai/v1')).toBe('openai/gpt-oss-120b')
+      expect(assistantModel('https://api.groq.com/openai/v1')).toBe('llama-3.3-70b-versatile')
       expect(assistantModel('https://generativelanguage.googleapis.com/v1beta/openai')).toBe('gemini-2.0-flash')
       expect(assistantModel('https://api.cerebras.ai/v1')).toBe('llama-3.3-70b')
       // Resolved from ZAI_BASE_URL when no argument is passed
       process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1 '
       process.env.ZAI_API_KEY = 'gsk_test'
-      expect(assistantModel()).toBe('openai/gpt-oss-120b')
+      expect(assistantModel()).toBe('llama-3.3-70b-versatile')
       // Unknown host: gateway default (undefined)
       expect(assistantModel('https://example.invalid/v1')).toBeUndefined()
     } finally {
@@ -591,6 +591,8 @@ describe('live model discovery (Groq)', () => {
         { status: 200, headers: { 'content-type': 'application/json' } },
       )
     }) as unknown as typeof fetch
+    // The list carries no llama-3.3-70b-versatile, so the next preference
+    // (gpt-oss-120b) wins over the newer ids further down.
     await expect(resolveAssistantModel()).resolves.toBe('openai/gpt-oss-120b')
     expect(modelCalls).toEqual(['https://api.groq.com/openai/v1/models'])
   })
@@ -608,7 +610,7 @@ describe('live model discovery (Groq)', () => {
   test('a failing model list falls back to the static default', async () => {
     groqEnv()
     globalThis.fetch = (async () => new Response('nope', { status: 500 })) as unknown as typeof fetch
-    await expect(resolveAssistantModel()).resolves.toBe('openai/gpt-oss-120b')
+    await expect(resolveAssistantModel()).resolves.toBe('llama-3.3-70b-versatile')
   })
 
   test('a pinned ZAI_MODEL skips discovery entirely', async () => {
@@ -667,7 +669,7 @@ describe('assistant config status (health check)', () => {
     expect(status.configured).toBe(true)
     expect(status.source).toBe('environment')
     expect(status.host).toBe('api.groq.com')
-    expect(status.model).toBe('openai/gpt-oss-120b')
+    expect(status.model).toBe('llama-3.3-70b-versatile')
     expect(JSON.stringify(status)).not.toContain('gsk_secret')
   })
 

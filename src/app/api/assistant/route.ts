@@ -121,7 +121,7 @@ function localSystemPrompt(args: {
     '4. Marks after each part — quote the mark-scheme lines exactly when its wording is in the source; a compact table when the scheme has several rows.',
     'No paragraph of context before the working — teach inside the working. Bullets only for genuinely list-like data; depth follows the marks.',
     'Use Markdown and LaTeX: inline $...$, displayed $$...$$ — never plain-text math and never \\[ ... \\] or \\( ... \\) delimiters (they do not render).',
-    'The source below is the ONLY evidence for claims about this particular paper. Never invent question numbers, marks, mark-scheme wording, diagrams, or values. If the source does not contain the answer, say that this page does not show it. You may explain general physics, but label it as general explanation rather than a claim about the paper.',
+    'The source below is the ONLY evidence for claims about this particular paper. Never invent question numbers, marks, mark-scheme wording, diagrams, or values — a measurement the text does not carry does not exist: say the student must take it with a ruler and use the scheme\'s alternate route. If the source does not contain the answer, say that this page does not show it. You may explain general physics, but label it as general explanation rather than a claim about the paper.',
     'Answer in the same language as the student.',
     'Paper: ' + args.code + ' · ' + args.session + '. View: ' + view + '. PDF page: ' + args.currentPage + '.',
     '--- SOURCE PAGE ---',

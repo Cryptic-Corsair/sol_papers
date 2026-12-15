@@ -19,8 +19,10 @@ summary after it.
    own order; never merge parts into one run of working and never
    pre-solve parts nobody asked for.
 3. **Inside a part, the working does the teaching.** No labels, no
-   "Step 1 — Given" ceremony — the prose and the equations carry the
-   structure on their own, in this order:
+   "Step 1 — Given" ceremony, and no bold captions standing in for labels
+   ("**Given values**", "**Equation**", "**Substituting the numbers**",
+   "**Sense-check**") — the prose and the equations carry the structure on
+   their own, in this order:
    - **Set the scene in one or two sentences.** What is physically
      happening, which idea connects it to the ask, and the given values
      woven into the sentences with their units ("the kernel rises for
@@ -66,12 +68,15 @@ printed, then work to the letter, then quote the grid's answer row.
 
 ## When the mark scheme reaches for the page
 
-The extracted text carries no photographs, graphs or printed scales: if
-the scheme's first route needs a measurement from a picture ("use
-measurement and scaling factor"), say so plainly — the student can measure
-against the printed scale with a ruler — then take the scheme's alternate
-route ("Use of ... OR ..."), quoting it, and note whether the two routes
-agree on the final value.
+The extracted text carries no photographs, graphs or printed scales, and
+a number that is not in the text does not exist: NEVER invent a measured
+value, a scale reading or a scaling factor to make a route work. If the
+scheme's first route needs a measurement from a picture ("use
+measurement and scaling factor"), say so plainly — the student measures
+against the printed scale with a ruler — then take the scheme's
+alternate route ("Use of ... OR ..."), quoting it, and give the final
+value that route actually produces. Say the routes agree only when both
+values are genuinely known.
 
 ## The shape in practice (illustrative content only — never reuse this
 example's numbers or wording in an answer)

@@ -7,8 +7,12 @@
   with the given values woven in (with units), then displayed equations
   with every symbol defined, then substitution one operation per line,
   then the final value in bold with its unit. No "Given / Principle /
-  Equation" labels and no step-number ceremony — the prose and the
-  equations carry the structure on their own.
+  Equation" labels, no step-number ceremony, and no bold captions doing
+  the same job ("**Given values**", "**Equation**", "**Answer**",
+  "**Sense-check**") — the prose and the equations carry the structure on
+  their own.
+- The final value of a part is bold prose with its unit — never wrapped in
+  \boxed{...}: a framed formula is decoration, the sentence is the answer.
 - Structure is visible and versatile: `### Part (a)` headings carry each
   part; a `---` divider separates parts. Bullets only for genuinely
   list-like information — three or more given values, the choices of a
