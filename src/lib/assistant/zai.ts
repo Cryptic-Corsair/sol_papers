@@ -224,6 +224,13 @@ export function invalidateDiscoveredModel(model?: string): void {
   else excludedModels.clear()
 }
 
+/** The model live discovery last settled on, if it has run in this
+ * process. The health check reports this in preference to the static
+ * default, so diagnostics name the model that actually answers. */
+export function lastDiscoveredModel(): string | null {
+  return discoveredModel?.model ?? null
+}
+
 /**
  * True when the provider rejected the request purely for its size. The
  * route responds by rebuilding the context with the next smaller budget
@@ -334,7 +341,9 @@ export function assistantConfigStatus(): AssistantConfigStatus {
     } catch {
       host = config.baseUrl
     }
-    return { configured: true, source: 'environment', host, model: assistantModel(config.baseUrl) ?? null }
+    // Live discovery, when it has run, names the model that really answers;
+    // the static default is only the pre-discovery view.
+    return { configured: true, source: 'environment', host, model: lastDiscoveredModel() ?? assistantModel(config.baseUrl) ?? null }
   }
   return { configured: false, source: 'none', host: null, model: process.env.ZAI_MODEL?.trim() || null }
 }
