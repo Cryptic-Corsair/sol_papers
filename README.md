@@ -51,10 +51,22 @@ Project → Settings → Environment Variables:
 
 | Variable | Meaning |
 | --- | --- |
-| `ZAI_BASE_URL` | OpenAI-compatible chat endpoint base, e.g. `https://api.z.ai/api/paas/v4` |
+| `ZAI_BASE_URL` | OpenAI-compatible chat endpoint base (see providers below) |
 | `ZAI_API_KEY` | API key for that endpoint |
-| `ZAI_MODEL` | Optional model name (gateways that require one, e.g. `glm-4.6`) |
+| `ZAI_MODEL` | Model name (required by most gateways) |
 | `ZAI_CONFIG` | Alternative to the pair above: a JSON object `{"baseUrl": "...", "apiKey": "..."}` |
+
+The endpoint must speak the OpenAI chat-completions protocol
+(`{baseUrl}/chat/completions`, Bearer auth, SSE streaming). Any provider
+that does works — including genuinely free tiers:
+
+| Provider | Free tier | `ZAI_BASE_URL` | `ZAI_MODEL` example |
+| --- | --- | --- | --- |
+| Google AI Studio (Gemini) | free, no credit card | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.0-flash` |
+| Groq | free, no credit card | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
+| OpenRouter | free `:free` models | `https://openrouter.ai/api/v1` | `meta-llama/llama-3.3-70b-instruct:free` |
+| Cerebras | free daily allowance | `https://api.cerebras.ai/v1` | `llama-3.3-70b` |
+| Z.ai open platform | paid per token | `https://api.z.ai/api/paas/v4` | `glm-4.6` |
 
 Locally, the assistant also falls back to a `.z-ai-config` file, so none of
 these variables are needed for `bun run dev` inside the usual sandbox.

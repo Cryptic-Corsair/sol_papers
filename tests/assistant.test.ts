@@ -13,7 +13,7 @@
  * per-paper conversations with its own caps, mirror-tested below.
  */
 
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'bun:test'
 import {
   buildAssistantSystem,
   isAllowedDocPath,
@@ -26,7 +26,7 @@ import {
 import { safeReveal, splitStableTail } from '../src/lib/assistant/reveal'
 import { referencePack } from '../src/lib/assistant/knowledge'
 import { clearAgentDocsCacheForTests, FALLBACK_AGENT_DOCS, loadAgentDocs } from '../src/lib/assistant/agent-docs'
-import { assistantModel } from '../src/lib/assistant/zai'
+import { assistantModel, openAICompatibleClient } from '../src/lib/assistant/zai'
 import {
   clearChat,
   getChat,
@@ -222,6 +222,65 @@ describe('agent docs (docs/agent/*.md)', () => {
       if (prev === undefined) delete process.env.ZAI_MODEL
       else process.env.ZAI_MODEL = prev
     }
+  })
+})
+
+describe('openai-compatible client (free-tier providers)', () => {
+  const realFetch = globalThis.fetch
+  afterEach(() => {
+    globalThis.fetch = realFetch
+  })
+
+  function stubFetch(handler: (url: string, init: RequestInit) => Response): void {
+    globalThis.fetch = (async (url: unknown, init: RequestInit = {}) => handler(String(url), init)) as typeof fetch
+  }
+
+  test('speaks plain OpenAI protocol: Bearer auth, thinking stripped, SSE passthrough', async () => {
+    const seen: Array<{ url: string; init: RequestInit }> = []
+    const sse = new Response('data: {"choices":[{"delta":{"content":"hi"}}]}\n\n', {
+      status: 200,
+      headers: { 'content-type': 'text/event-stream' },
+    })
+    stubFetch((url, init) => {
+      seen.push({ url, init })
+      return sse
+    })
+    const client = openAICompatibleClient({ baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'gsk_test' })
+    const result = await client.chat.completions.create({
+      model: 'llama-3.3-70b-versatile',
+      messages: [{ role: 'user', content: 'hi' }],
+      stream: true,
+      temperature: 0.35,
+      thinking: { type: 'disabled' },
+    })
+    expect(seen).toHaveLength(1)
+    const { url, init } = seen[0]
+    expect(url).toBe('https://api.groq.com/openai/v1/chat/completions')
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer gsk_test')
+    const sent = JSON.parse(init.body as string) as Record<string, unknown>
+    // The Z.ai-only extension must not reach strict third-party gateways.
+    expect(sent.thinking).toBeUndefined()
+    expect(sent.model).toBe('llama-3.3-70b-versatile')
+    expect(sent.stream).toBe(true)
+    // Streams pass through untouched for the route's SSE parser.
+    expect(result).toBe(sse.body)
+  })
+
+  test('keeps the Z.ai thinking extension for Z.ai hosts', async () => {
+    const bodies: Array<Record<string, unknown>> = []
+    stubFetch((_url, init) => {
+      bodies.push(JSON.parse(init.body as string) as Record<string, unknown>)
+      return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } })
+    })
+    const client = openAICompatibleClient({ baseUrl: 'https://api.z.ai/api/paas/v4', apiKey: 'k' })
+    await client.chat.completions.create({ messages: [], thinking: { type: 'disabled' } })
+    expect(bodies[0]?.thinking).toEqual({ type: 'disabled' })
+  })
+
+  test('surfaces provider errors with status and body (quota detection reads them)', async () => {
+    stubFetch(() => new Response('{"error":{"message":"insufficient balance"}}', { status: 429 }))
+    const client = openAICompatibleClient({ baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'k' })
+    await expect(client.chat.completions.create({ messages: [] })).rejects.toThrow(/status 429/)
   })
 })
 
