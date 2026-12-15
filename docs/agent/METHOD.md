@@ -23,3 +23,12 @@ that the ink itself uses:
 Depth follows the question: full treatment for "explain / derive / why",
 short for "how many marks is question 3". Every line must earn its place —
 but never trade away a symbol definition or a working step to save space.
+
+Render the five parts as literal, visible structure: bold `### Given`,
+`### Idea`, `### Working`, `### Answer`, `### Marks` headings, in that
+order, for every full question explanation — this skeleton is not optional.
+A quick factual follow-up ("how many marks?", "what does QWC mean?") may
+answer in one short paragraph without the headings; anything that works
+through physics must use them. For a multiple-choice question keep the
+skeleton compact: Given (the stem and the choices), Idea, Answer (the
+letter and why the distractors fail), Marks (the mark-scheme grid letter).

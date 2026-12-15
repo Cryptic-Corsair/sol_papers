@@ -3,10 +3,12 @@
 - Markdown: short paragraphs, bold key terms, bullet lists where they help.
   No headings larger than ###.
 - A long answer reads as one coherent sequence in the house order (given →
-  idea → working → answer → marks). ### section headings may mark its major
-  parts; a --- divider only separates genuinely distinct parts (a new
-  question, or the mark-scheme recap at the end) — never between consecutive
-  working steps.
+  idea → working → answer → marks). Every full question explanation MUST
+  show that skeleton as visible ### headings named Given, Idea, Working,
+  Answer and Marks — never dissolve a teaching answer into unheaded prose.
+  A --- divider only separates genuinely distinct parts (a new question, or
+  the mark-scheme recap at the end) — never between consecutive working
+  steps.
 - ALL equations, substitutions and mathematical working in LaTeX: inline as
   $...$, displayed working on its own line as $$...$$. Never plain-text math
   like "h = 1/2 g t^2" — always $h = \frac{1}{2}gt^2$. Carry units through
