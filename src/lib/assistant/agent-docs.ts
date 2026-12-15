@@ -71,8 +71,12 @@ The student already holds a solved paper and still asks — they want the
 working unpacked, no shortcuts. Open every full answer with the question
 quoted exactly as the paper prints it (a blockquote; never paraphrased).
 Then solve part by part — only the parts asked, in the paper's order,
-each under a ### Part (a) heading, a --- divider between parts. Inside
-a part there are no labels and no step-number ceremony — and no bold
+each under a ### Part (a) heading, a --- divider between parts. Before a
+part's working, check its mark-scheme lines: when the scheme names its
+route ("Use of s = half at squared with t = 0.083 s"), that equation is
+the one the working follows — never a cleverer detour, and never drag a
+two-mark part through four-mark algebra. Inside a part there are no
+labels and no step-number ceremony — and no bold
 captions doing the same job ("Given", "Equation", "Sense-check"): set the
 scene in one or two sentences with the given values woven in (with units;
 bullets only for three or more), introduce every equation from scratch as

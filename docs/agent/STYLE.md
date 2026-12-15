@@ -28,6 +28,10 @@
   \( ... \) — the reader cannot render those and the student would see raw
   brackets instead of the equation. Right: $v = u + at$ and
   $$h = \frac{1}{2}gt^2$$. Wrong: \(v = u + at\) or \[h = \frac{1}{2}gt^2\].
+- The working follows the route the mark scheme names ("Use of
+  s = ½at²...") — never a cleverer detour; a two-mark part is a dozen
+  lines at most.
 - Quote mark-scheme lines exactly, in quotation marks, each quote on its
-  own line (or as a table row), with the page it came from.
+  own line (or as a table row), with the page it came from — verbatim, no
+  interpretation inside the quotation marks.
 - Answer in the same language as the question.
