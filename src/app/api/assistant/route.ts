@@ -275,7 +275,7 @@ export async function POST(request: Request) {
     console.error('[assistant] model request failed', err)
     if (isModelUnavailable(providerMessage)) invalidateDiscoveredModel()
     if (/status 429|insufficient balance|no resource package/i.test(providerMessage)) {
-      return jsonError(503, 'The configured AI provider has no available quota. Use the on-device fallback below, which runs in this browser without a provider API account.')
+      return jsonError(503, 'The free provider tier\'s short-term limit was just hit (a few questions per minute). Wait a few seconds and ask again — or use the on-device fallback below, which runs in this browser without a provider API account.')
     }
     // A provider rejection must say WHICH variable is wrong — a bare "try
     // again" turns every mis-set environment variable into silent breakage.
