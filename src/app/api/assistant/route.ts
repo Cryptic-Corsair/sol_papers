@@ -301,8 +301,21 @@ export async function POST(request: Request) {
         }
         break
       } catch (err) {
-        if (!smallestRungRejected || !model) throw err
-        console.warn('[assistant] the model cannot carry even the smallest context rung; swapping models', model)
+        lastError = err
+        const providerMessage = err instanceof Error ? err.message : String(err)
+        // Three ways a single model can fail while others could serve:
+        // a size rejection at the smallest rung (quota too small for the
+        // paper context), a decommissioned name, and an org-level block
+        // ("The model X is blocked at the organization level"). Any of
+        // them excludes the model and hands the ladder to the next
+        // preference, so one bad entry never breaks a question.
+        const modelCannotServe =
+          !!model &&
+          (smallestRungRejected ||
+            isModelUnavailable(providerMessage) ||
+            /is blocked|blocked at the organization|not enabled for/i.test(providerMessage))
+        if (!modelCannotServe) throw err
+        console.warn('[assistant] the model cannot serve this request; swapping models', model, providerMessage.slice(0, 140))
         invalidateDiscoveredModel(model)
         const next = await resolveAssistantModel()
         if (!next || next === model) throw err
