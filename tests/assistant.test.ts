@@ -210,7 +210,15 @@ describe('agent docs (docs/agent/*.md)', () => {
   })
 
   test('env selects the model only when meaningfully set', () => {
-    const prev = process.env.ZAI_MODEL
+    const prevModel = process.env.ZAI_MODEL
+    const prevBase = process.env.ZAI_BASE_URL
+    const prevConfig = process.env.ZAI_CONFIG
+    const prevKey = process.env.ZAI_API_KEY
+    // Isolate this test from deployment credentials: a known provider host
+    // legitimately supplies its own default when ZAI_MODEL is blank.
+    delete process.env.ZAI_BASE_URL
+    delete process.env.ZAI_CONFIG
+    delete process.env.ZAI_API_KEY
     try {
       process.env.ZAI_MODEL = 'glm-4.6'
       expect(assistantModel()).toBe('glm-4.6')
@@ -219,8 +227,14 @@ describe('agent docs (docs/agent/*.md)', () => {
       delete process.env.ZAI_MODEL
       expect(assistantModel()).toBeUndefined()
     } finally {
-      if (prev === undefined) delete process.env.ZAI_MODEL
-      else process.env.ZAI_MODEL = prev
+      if (prevModel === undefined) delete process.env.ZAI_MODEL
+      else process.env.ZAI_MODEL = prevModel
+      if (prevBase === undefined) delete process.env.ZAI_BASE_URL
+      else process.env.ZAI_BASE_URL = prevBase
+      if (prevConfig === undefined) delete process.env.ZAI_CONFIG
+      else process.env.ZAI_CONFIG = prevConfig
+      if (prevKey === undefined) delete process.env.ZAI_API_KEY
+      else process.env.ZAI_API_KEY = prevKey
     }
   })
 
