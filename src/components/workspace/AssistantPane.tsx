@@ -33,7 +33,7 @@
  */
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Copy, Library, MessageSquare, PenLine, RotateCcw, SquarePen, Trash2, X } from 'lucide-react'
+import { Check, ChevronDown, Copy, Cpu, Library, MessageSquare, PenLine, RotateCcw, SquarePen, Trash2, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkMath from 'remark-math'
 import remarkGfm from 'remark-gfm'
@@ -56,6 +56,14 @@ import {
 import { safeReveal, splitStableTail } from '@/lib/assistant/reveal'
 import { normalizeMath } from '@/lib/assistant/math'
 import { remarkRichText } from '@/lib/assistant/rich'
+import { ASSISTANT_MODELS, getModel, type AssistantModelId } from '@/lib/assistant/models'
+import {
+  loadAssistantPrefs,
+  saveAssistantPrefs,
+  WIDTH_DEFAULT,
+  WIDTH_MAX,
+  WIDTH_MIN,
+} from '@/lib/assistant/prefs'
 import { useIsMobile } from '@/hooks/use-mobile'
 
 interface AssistantPaneProps {
@@ -86,11 +94,8 @@ const SUGGESTIONS = [
   'Explain the physics this page is testing',
 ]
 
-/** Pane width, remembered between uses. */
-const WIDTH_KEY = 'sp-assistant-prefs'
-const WIDTH_DEFAULT = 400
-const WIDTH_MIN = 300
-const WIDTH_MAX = 800
+/** Pane width, remembered between uses (see src/lib/assistant/prefs.ts).
+ *  The same record now carries the chosen answering model. */
 
 /** Paper records by solved href — the library opens cross-paper history. */
 const ALL_PAPERS_BY_HREF = new Map<string, Paper>(
@@ -157,26 +162,6 @@ function unloadIndigoLocalRuntime(): void {
   void runtime.unload().catch((error: unknown) => {
     console.warn('[Indigo] Could not fully unload the on-device model', error)
   })
-}
-
-function loadWidth(): number {
-  if (typeof window === 'undefined') return WIDTH_DEFAULT
-  try {
-    const raw = window.localStorage.getItem(WIDTH_KEY)
-    const n = raw ? Number(JSON.parse(raw)?.width) : Number.NaN
-    if (Number.isFinite(n)) return Math.min(WIDTH_MAX, Math.max(WIDTH_MIN, Math.round(n)))
-  } catch {
-    /* corrupt or unavailable storage — the default stands */
-  }
-  return WIDTH_DEFAULT
-}
-
-function saveWidth(px: number): void {
-  try {
-    window.localStorage.setItem(WIDTH_KEY, JSON.stringify({ width: px }))
-  } catch {
-    /* ignore */
-  }
 }
 
 /* ------------------------------------------------------ graceful reveal --- */
@@ -310,7 +295,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const streamRef = useRef<StreamState | null>(null)
   const rafRef = useRef(0)
   const pendingBaseRef = useRef<ChatTurn[] | null>(null)
-  const [width, setWidth] = useState<number>(() => loadWidth())
+  const [width, setWidth] = useState<number>(() => loadAssistantPrefs().width)
   const [turns, setTurns] = useState<ChatTurn[]>(() => getChat(paper.href))
   const [live, setLive] = useState<string | null>(null)
   const [input, setInput] = useState('')
@@ -320,6 +305,58 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const [localStatus, setLocalStatus] = useState<string | null>(null)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [libraryRows, setLibraryRows] = useState<Conversation[]>(() => listConversations())
+  // The answering model: restored from the pane's saved preferences (or the
+  // registry default, Qwen 3.8 27B). Changing it never touches the
+  // conversation — it only shapes the next request.
+  const [modelId, setModelId] = useState<AssistantModelId>(() => loadAssistantPrefs().model)
+  const [modelOpen, setModelOpen] = useState(false)
+  const modelWrapRef = useRef<HTMLDivElement>(null)
+  // Which providers this deployment can currently serve, from the route's
+  // health check — so a model whose credentials are absent is labelled
+  // honestly in the selector. `null` (fetch failed or pending) shows all.
+  const [providerFlags, setProviderFlags] = useState<{ groq: boolean; google: boolean } | null>(null)
+
+  const changeModel = useCallback((id: AssistantModelId) => {
+    setModelId(id)
+    saveAssistantPrefs({ model: id })
+  }, [])
+
+  // Fetch the deployment's provider wiring once per open pane; a failure
+  // simply leaves every model selectable (the server still validates).
+  useEffect(() => {
+    if (!open) return
+    let alive = true
+    fetch('/api/assistant')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { assistant?: { providers?: { groq?: boolean; google?: boolean } } } | null) => {
+        if (alive && data?.assistant?.providers) {
+          setProviderFlags({ groq: !!data.assistant.providers.groq, google: !!data.assistant.providers.google })
+        }
+      })
+      .catch(() => {
+        /* health check is advisory — the selector stays fully usable */
+      })
+    return () => {
+      alive = false
+    }
+  }, [open])
+
+  // The selector is a light popover: outside clicks and Escape close it.
+  useEffect(() => {
+    if (!modelOpen) return
+    const onDown = (e: PointerEvent) => {
+      if (modelWrapRef.current && !modelWrapRef.current.contains(e.target as Node)) setModelOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModelOpen(false)
+    }
+    window.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [modelOpen])
 
   const refreshLibrary = useCallback(() => setLibraryRows(listConversations()), [])
   // While the library panel is open, new turns reorder its rows live.
@@ -513,6 +550,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             session: paper.session,
             mode,
             currentPage,
+            model: modelId,
             messages: serializeForApi(base),
           }),
         })
@@ -547,7 +585,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         if (streamRef.current) streamRef.current.finished = true
       }
     },
-    [paper.href, paper.qp, paper.ms, paper.code, paper.session, mode, currentPage, turns, commitTurns, localBusy],
+    [paper.href, paper.qp, paper.ms, paper.code, paper.session, mode, currentPage, turns, commitTurns, localBusy, modelId],
   )
 
   const sendLocal = useCallback(
@@ -742,7 +780,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       document.documentElement.classList.remove('r-assistant--resizing')
       onDragChangeRef.current?.(false)
       setWidth((w) => {
-        saveWidth(w)
+        saveAssistantPrefs({ width: w })
         return w
       })
     }
@@ -771,7 +809,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     }
     const reset = () => {
       setWidth(WIDTH_DEFAULT)
-      saveWidth(WIDTH_DEFAULT)
+      saveAssistantPrefs({ width: WIDTH_DEFAULT })
     }
     el.addEventListener('pointerdown', onDown)
     el.addEventListener('dblclick', reset)
@@ -801,8 +839,9 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const body = (
     <>
       {/* header — one quiet row: the library button where the name used to
-          be (the library IS the chat history), then new-conversation and
-          close. No name — the pane is the reader's assistant. */}
+          be (the library IS the chat history), then new-conversation, the
+          model selector and close. No name — the pane is the reader's
+          assistant. */}
       <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-4">
         <button
           type="button"
@@ -828,6 +867,79 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             <SquarePen size={15} aria-hidden="true" />
           </button>
         )}
+        <div ref={modelWrapRef} className="relative min-w-0 shrink">
+          <button
+            type="button"
+            onClick={() => setModelOpen((v) => !v)}
+            aria-haspopup="listbox"
+            aria-expanded={modelOpen}
+            className="r-ibtn flex !h-8 !max-w-[170px] items-center gap-1 !px-2 text-[10.5px] font-medium"
+            aria-label="Choose the answering model"
+            title="Answering model"
+          >
+            <Cpu size={14} className="shrink-0" aria-hidden="true" />
+            <span className="min-w-0 truncate">{getModel(modelId).label}</span>
+            <ChevronDown size={12} className={`shrink-0 transition-transform ${modelOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+          {modelOpen && (
+            <div
+              role="listbox"
+              aria-label="Answering model"
+              className="absolute right-0 top-[calc(100%+6px)] z-40 w-[268px] overflow-hidden rounded-xl border border-[var(--r-border)] bg-[var(--r-chrome)] shadow-[0_12px_36px_rgba(0,0,0,.22)]"
+            >
+              <p className="border-b border-[var(--r-border)] px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--r-faint)]">
+                Answering model
+              </p>
+              <div className="flex flex-col py-1">
+                {ASSISTANT_MODELS.map((m) => {
+                  const active = m.id === modelId
+                  const configured = !providerFlags || providerFlags[m.provider]
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => {
+                        changeModel(m.id)
+                        setModelOpen(false)
+                      }}
+                      className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left transition-colors ${
+                        active ? 'bg-[var(--r-panel-hi)]' : 'hover:bg-[var(--r-panel-hi)]'
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span
+                          className={`min-w-0 flex-1 truncate text-[12px] font-medium ${
+                            active ? 'text-[var(--r-accent)]' : 'text-[var(--r-text)]'
+                          }`}
+                        >
+                          {m.label}
+                        </span>
+                        {m.default && <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wide text-[var(--r-accent)]">default</span>}
+                        <span className="shrink-0 rounded-full border border-[var(--r-border)] px-1.5 py-px text-[9px] uppercase tracking-wide text-[var(--r-faint)]">
+                          {m.providerLabel}
+                        </span>
+                        {active && <Check size={13} className="shrink-0 text-[var(--r-accent)]" aria-hidden="true" />}
+                      </span>
+                      <span className="text-[10.5px] leading-snug text-[var(--r-muted)]">{m.description}</span>
+                      {!configured && (
+                        <span className="text-[9.5px] leading-snug text-[var(--r-faint)]">
+                          {m.provider === 'google'
+                            ? 'Needs GEMINI_API_KEY on this deployment — errors until it is set'
+                            : 'Needs the Groq credentials (ZAI_API_KEY) on this deployment'}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="border-t border-[var(--r-border)] px-3 py-2 text-[9.5px] leading-snug text-[var(--r-faint)]">
+                Your choice is remembered and stays put — a failing model is never swapped silently.
+              </p>
+            </div>
+          )}
+        </div>
         <div className="min-w-0 flex-1" aria-hidden="true" />
         <button
           type="button"
@@ -911,6 +1023,17 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                 aria-label="Retry the last question"
               >
                 <RotateCcw size={13} aria-hidden="true" /> Retry
+              </button>
+            )}
+            {lastQuestion && (
+              <button
+                type="button"
+                onClick={() => setModelOpen(true)}
+                className="r-ibtn !h-7 shrink-0 !px-2 text-[10px]"
+                aria-label="Switch the answering model"
+                title="Pick another model in the selector"
+              >
+                <Cpu size={13} aria-hidden="true" /> Model
               </button>
             )}
             {lastQuestion && (

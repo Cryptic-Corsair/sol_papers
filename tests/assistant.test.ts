@@ -36,12 +36,9 @@ import { referencePack } from '../src/lib/assistant/knowledge'
 import { clearAgentDocsCacheForTests, FALLBACK_AGENT_DOCS, loadAgentDocs } from '../src/lib/assistant/agent-docs'
 import {
   assistantConfigStatus,
-  assistantModel,
   describeProviderFailure,
-  invalidateDiscoveredModel,
   isPayloadTooLarge,
   openAICompatibleClient,
-  resolveAssistantModel,
 } from '../src/lib/assistant/zai'
 import {
   clearChat,
@@ -377,79 +374,6 @@ describe('agent docs (docs/agent/*.md)', () => {
     expect(system).toContain('--- WHO YOU ARE ---')
     expect(system).toContain('Injected identity for tests.')
   })
-
-  test('env selects the model only when meaningfully set', () => {
-    const prevModel = process.env.ZAI_MODEL
-    const prevBase = process.env.ZAI_BASE_URL
-    const prevConfig = process.env.ZAI_CONFIG
-    const prevKey = process.env.ZAI_API_KEY
-    // Isolate this test from deployment credentials: a known provider host
-    // legitimately supplies its own default when ZAI_MODEL is blank.
-    delete process.env.ZAI_BASE_URL
-    delete process.env.ZAI_CONFIG
-    delete process.env.ZAI_API_KEY
-    try {
-      process.env.ZAI_MODEL = 'glm-4.6'
-      expect(assistantModel()).toBe('glm-4.6')
-      process.env.ZAI_MODEL = '   '
-      expect(assistantModel()).toBeUndefined()
-      delete process.env.ZAI_MODEL
-      expect(assistantModel()).toBeUndefined()
-    } finally {
-      if (prevModel === undefined) delete process.env.ZAI_MODEL
-      else process.env.ZAI_MODEL = prevModel
-      if (prevBase === undefined) delete process.env.ZAI_BASE_URL
-      else process.env.ZAI_BASE_URL = prevBase
-      if (prevConfig === undefined) delete process.env.ZAI_CONFIG
-      else process.env.ZAI_CONFIG = prevConfig
-      if (prevKey === undefined) delete process.env.ZAI_API_KEY
-      else process.env.ZAI_API_KEY = prevKey
-    }
-  })
-
-  test('ZAI_MODEL wins over the host default', () => {
-    const prevModel = process.env.ZAI_MODEL
-    try {
-      process.env.ZAI_MODEL = 'openai/gpt-oss-120b'
-      expect(assistantModel('https://api.groq.com/openai/v1')).toBe('openai/gpt-oss-120b')
-    } finally {
-      if (prevModel === undefined) delete process.env.ZAI_MODEL
-      else process.env.ZAI_MODEL = prevModel
-    }
-  })
-
-  test('known free-tier hosts get a tested default model without ZAI_MODEL', () => {
-    const prevModel = process.env.ZAI_MODEL
-    const prevBase = process.env.ZAI_BASE_URL
-    const prevJson = process.env.ZAI_CONFIG
-    const prevKey = process.env.ZAI_API_KEY
-    delete process.env.ZAI_MODEL
-    delete process.env.ZAI_BASE_URL
-    delete process.env.ZAI_CONFIG
-    delete process.env.ZAI_API_KEY
-    try {
-      // Explicit baseUrl argument (Groq recommended provider; static fallback —
-      // the live discovery picks from the key's actual list)
-      expect(assistantModel('https://api.groq.com/openai/v1')).toBe('llama-3.3-70b-versatile')
-      expect(assistantModel('https://generativelanguage.googleapis.com/v1beta/openai')).toBe('gemini-2.0-flash')
-      expect(assistantModel('https://api.cerebras.ai/v1')).toBe('llama-3.3-70b')
-      // Resolved from ZAI_BASE_URL when no argument is passed
-      process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1 '
-      process.env.ZAI_API_KEY = 'gsk_test'
-      expect(assistantModel()).toBe('llama-3.3-70b-versatile')
-      // Unknown host: gateway default (undefined)
-      expect(assistantModel('https://example.invalid/v1')).toBeUndefined()
-    } finally {
-      if (prevModel === undefined) delete process.env.ZAI_MODEL
-      else process.env.ZAI_MODEL = prevModel
-      if (prevBase === undefined) delete process.env.ZAI_BASE_URL
-      else process.env.ZAI_BASE_URL = prevBase
-      if (prevJson === undefined) delete process.env.ZAI_CONFIG
-      else process.env.ZAI_CONFIG = prevJson
-      if (prevKey === undefined) delete process.env.ZAI_API_KEY
-      else process.env.ZAI_API_KEY = prevKey
-    }
-  })
 })
 
 describe('openai-compatible client (free-tier providers)', () => {
@@ -549,9 +473,13 @@ describe('provider failure diagnostics', () => {
     const msg = describeProviderFailure(
       'API request failed with status 404: {"error":{"message":"The model `llama-3.3-70b-versatile` does not exist or you do not have access to it."}}',
     )
-    expect(msg).toContain('not available on this provider account')
-    expect(msg).toContain('ZAI_MODEL')
+    expect(msg).toContain('not available on its provider account')
+    expect(msg).toContain('model selector')
     expect(msg).toContain('does not exist')
+    // No silent substitution: the message points at the selector, never
+    // claims another model took over.
+    expect(msg).toContain('Pick another model')
+    expect(msg).not.toMatch(/now (uses|answering|using)|switch(ed|ing) to/i)
   })
 
   test('quota stays with the route\'s dedicated 503 message', () => {
@@ -569,126 +497,8 @@ describe('provider failure diagnostics', () => {
   })
 })
 
-describe('live model discovery (Groq)', () => {
-  const saved = ['ZAI_MODEL', 'ZAI_BASE_URL', 'ZAI_API_KEY', 'ZAI_CONFIG'].map(
-    (name) => [name, process.env[name]] as const,
-  )
-  const realFetch = globalThis.fetch
-  beforeEach(() => {
-    for (const [name] of saved) delete process.env[name]
-    invalidateDiscoveredModel()
-  })
-  afterEach(() => {
-    globalThis.fetch = realFetch
-    invalidateDiscoveredModel()
-    for (const [name, value] of saved) {
-      if (value === undefined) delete process.env[name]
-      else process.env[name] = value
-    }
-  })
-
-  function groqEnv(): void {
-    process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1'
-    process.env.ZAI_API_KEY = 'gsk_test'
-  }
-
-  test('picks the best teaching model the key actually has, skipping non-chat entries', async () => {
-    groqEnv()
-    const modelCalls: string[] = []
-    globalThis.fetch = (async (url: unknown) => {
-      modelCalls.push(String(url))
-      return new Response(
-        JSON.stringify({
-          data: [
-            { id: 'whisper-large-v3' },
-            { id: 'llama-guard-3-8b' },
-            { id: 'openai/gpt-oss-20b' },
-            { id: 'openai/gpt-oss-120b' },
-          ],
-        }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      )
-    }) as unknown as typeof fetch
-    // The list carries no llama-3.3-70b-versatile, so the next preference
-    // (gpt-oss-120b) wins over the newer ids further down.
-    await expect(resolveAssistantModel()).resolves.toBe('openai/gpt-oss-120b')
-    expect(modelCalls).toEqual(['https://api.groq.com/openai/v1/models'])
-  })
-
-  test('when no preference exists, the first chat-capable id wins', async () => {
-    groqEnv()
-    globalThis.fetch = (async () =>
-      new Response(JSON.stringify({ data: [{ id: 'some-future-model' }] }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      })) as unknown as typeof fetch
-    await expect(resolveAssistantModel()).resolves.toBe('some-future-model')
-  })
-
-  test('a failing model list falls back to the static default', async () => {
-    groqEnv()
-    globalThis.fetch = (async () => new Response('nope', { status: 500 })) as unknown as typeof fetch
-    await expect(resolveAssistantModel()).resolves.toBe('llama-3.3-70b-versatile')
-  })
-
-  test('a model excluded for failing the context is skipped by later discovery', async () => {
-    groqEnv()
-    // The route excludes a model that 413s even at the smallest rung; the
-    // next teaching preference takes over for the process's lifetime.
-    invalidateDiscoveredModel('openai/gpt-oss-120b')
-    globalThis.fetch = (async () =>
-      new Response(JSON.stringify({ data: [{ id: 'openai/gpt-oss-120b' }, { id: 'llama-3.3-70b-versatile' }] }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      })) as unknown as typeof fetch
-    await expect(resolveAssistantModel()).resolves.toBe('llama-3.3-70b-versatile')
-  })
-
-  test('exclusions never empty the pool — the best preference is retried', async () => {
-    groqEnv()
-    // A quota burst can exclude several models in one warm instance; when
-    // every listed model is excluded, discovery falls back to the full
-    // list rather than giving up entirely.
-    invalidateDiscoveredModel('openai/gpt-oss-120b')
-    invalidateDiscoveredModel('llama-3.3-70b-versatile')
-    globalThis.fetch = (async () =>
-      new Response(JSON.stringify({ data: [{ id: 'openai/gpt-oss-120b' }, { id: 'llama-3.3-70b-versatile' }] }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      })) as unknown as typeof fetch
-    await expect(resolveAssistantModel()).resolves.toBe('openai/gpt-oss-120b')
-  })
-
-  test('a pinned ZAI_MODEL skips discovery entirely', async () => {
-    groqEnv()
-    process.env.ZAI_MODEL = 'llama-3.1-8b-instant'
-    globalThis.fetch = (async () => {
-      throw new Error('must not be called')
-    }) as unknown as typeof fetch
-    await expect(resolveAssistantModel()).resolves.toBe('llama-3.1-8b-instant')
-  })
-
-  test('the discovery result is cached per process until invalidated', async () => {
-    groqEnv()
-    let calls = 0
-    globalThis.fetch = (async () => {
-      calls += 1
-      return new Response(JSON.stringify({ data: [{ id: 'openai/gpt-oss-120b' }] }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      })
-    }) as unknown as typeof fetch
-    await resolveAssistantModel()
-    await resolveAssistantModel()
-    expect(calls).toBe(1)
-    invalidateDiscoveredModel()
-    await resolveAssistantModel()
-    expect(calls).toBe(2)
-  })
-})
-
 describe('assistant config status (health check)', () => {
-  const saved = ['ZAI_MODEL', 'ZAI_BASE_URL', 'ZAI_API_KEY', 'ZAI_CONFIG'].map(
+  const saved = ['ZAI_MODEL', 'ZAI_BASE_URL', 'ZAI_API_KEY', 'ZAI_CONFIG', 'GEMINI_API_KEY'].map(
     (name) => [name, process.env[name]] as const,
   )
   beforeEach(() => {
@@ -706,24 +516,34 @@ describe('assistant config status (health check)', () => {
     expect(status.configured).toBe(false)
     expect(status.source).toBe('none')
     expect(status.host).toBeNull()
+    expect(status.model).toBeNull()
+    expect(status.providers).toEqual({ groq: false, google: false })
+    expect(status.defaultModel).toBe('qwen-3.8-27b')
   })
 
-  test('with Groq credentials: host and resolved model, key never included', () => {
+  test('with Groq credentials: host and the default API model, key never included', () => {
     process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1'
     process.env.ZAI_API_KEY = 'gsk_secret'
     const status = assistantConfigStatus()
     expect(status.configured).toBe(true)
     expect(status.source).toBe('environment')
     expect(status.host).toBe('api.groq.com')
-    expect(status.model).toBe('llama-3.3-70b-versatile')
+    // A reader with no saved preference hits the registry default: Qwen 3.8 27B.
+    expect(status.model).toBe('qwen/qwen3.8-27b')
+    expect(status.providers).toEqual({ groq: true, google: false })
+    expect(status.defaultModel).toBe('qwen-3.8-27b')
     expect(JSON.stringify(status)).not.toContain('gsk_secret')
   })
 
-  test('an explicit ZAI_MODEL is reported', () => {
-    process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1'
-    process.env.ZAI_API_KEY = 'gsk_secret'
-    process.env.ZAI_MODEL = 'openai/gpt-oss-120b'
-    expect(assistantConfigStatus().model).toBe('openai/gpt-oss-120b')
+  test('with only Gemini credentials: Google is reported runnable, Groq is not', () => {
+    process.env.GEMINI_API_KEY = 'AIza_secret'
+    const status = assistantConfigStatus()
+    expect(status.configured).toBe(true)
+    expect(status.providers).toEqual({ groq: false, google: true })
+    expect(status.host).toBe('generativelanguage.googleapis.com')
+    // The Groq-hosted default cannot run without its provider's credentials.
+    expect(status.model).toBeNull()
+    expect(JSON.stringify(status)).not.toContain('AIza_secret')
   })
 })
 

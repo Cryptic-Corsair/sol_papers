@@ -33,6 +33,7 @@
 import { loadAgentDocs, type AgentDocs } from './agent-docs'
 import { normalizeMath } from './math'
 import { referencePack } from './knowledge'
+import { resolveModelSelection, type AssistantModelDef } from './models'
 
 export type AssistantMode = 'solved' | 'blank' | 'ms'
 
@@ -219,6 +220,8 @@ export interface AssistantRequestShape {
   currentPage: number
   /** Earlier turns, oldest first, alternating user/assistant. */
   messages: Array<{ role: 'user' | 'assistant'; content: string }>
+  /** The reader's chosen model, resolved server-side from the allowlist. */
+  model: AssistantModelDef
 }
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -285,7 +288,18 @@ export function parseAssistantRequest(body: unknown): Parsed<AssistantRequestSha
     return { ok: false, error: 'The last turn must be the question' }
   }
 
-  return { ok: true, value: { href, qpHref, msHref, code, session, mode, currentPage: page, messages: normalized } }
+  // The answering model: an allowlisted id from the registry. Absent (an
+  // old client, or a reader with no saved preference) resolves to the
+  // default — Qwen 3.8 27B. Anything else is refused here, before any
+  // provider is contacted: the browser never names a provider model
+  // directly and the server never guesses one.
+  const model = resolveModelSelection(b.model)
+  if (!model.ok) return { ok: false, error: model.error }
+
+  return {
+    ok: true,
+    value: { href, qpHref, msHref, code, session, mode, currentPage: page, messages: normalized, model: model.value },
+  }
 }
 
 const MODE_LABEL: Record<AssistantMode, string> = {

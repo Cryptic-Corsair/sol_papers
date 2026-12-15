@@ -26,11 +26,10 @@ import {
   AssistantNotConfiguredError,
   assistantConfigStatus,
   describeProviderFailure,
-  getZAI,
-  invalidateDiscoveredModel,
+  GeminiNotConfiguredError,
+  getProviderClient,
   isModelUnavailable,
   isPayloadTooLarge,
-  resolveAssistantModel,
 } from '@/lib/assistant/zai'
 
 export const runtime = 'nodejs'
@@ -192,7 +191,7 @@ export async function POST(request: Request) {
   }
   const parsed = parseAssistantRequest(body)
   if (!parsed.ok) return jsonError(400, parsed.error)
-  const { href, qpHref, msHref, code, session, mode, currentPage, messages } = parsed.value
+  const { href, qpHref, msHref, code, session, mode, currentPage, messages, model } = parsed.value
 
   // Local mode returns only the current PDF page as context. The model itself
   // runs in the student's browser; this branch never contacts the AI provider.
@@ -234,125 +233,102 @@ export async function POST(request: Request) {
   // The model call is wrapped in a context-budget ladder: if the provider
   // rejects the request as too large (HTTP 413), the same context is rebuilt
   // smaller — pages nearest the student's current page survive every rung —
-  // and retried, instead of the question failing on a provider limit.
+  // and retried on the SAME model.
+  //
+  // The chosen model itself is never swapped silently. A provider refusal
+  // (model unavailable, credentials, quota, downtime) surfaces with the
+  // model's name and an honest reason, and the reader picks another model
+  // in the pane's selector. No automatic substitution, no double requests.
   let upstream: ReadableStream<Uint8Array> | null = null
   let lastError: unknown = null
   try {
-    const zai = await getZAI()
-    // Gateways that require an explicit model get one from the environment,
-    // a static provider default, or — for Groq — a live discovery against
-    // the key's real model list (Groq retires names faster than its docs).
-    let model = await resolveAssistantModel()
-    // Two ladders, one inside the other. The budget ladder shrinks the
-    // context when a provider rejects a rung as too large. When even the
-    // SMALLEST rung is rejected — or a model is unavailable or org-blocked
-    // — the model is excluded from discovery and the next teaching model
-    // takes the ladder from the top, instead of every question failing.
-    // A bounded number of swaps (and one same-model retry, since a quota
-    // burst can clear between attempts) keeps the loop finite.
-    let swaps = 0
-    for (;;) {
-      let smallestRungRejected = false
+    // The registry's provider decides where the request goes: Groq rides
+    // the existing ZAI_* credentials (or the local SDK fallback, which
+    // keeps choosing its own model), Google rides GEMINI_API_KEY. Both
+    // speak the OpenAI protocol, so the ladder and the SSE pipeline below
+    // are shared verbatim — no second assistant implementation.
+    const { client, wantsExplicitModel } = await getProviderClient(model.provider)
+    for (const budget of DOC_BUDGETS) {
+      const system = buildAssistantSystem({
+        code,
+        session,
+        mode,
+        currentPage,
+        texts,
+        budget,
+        latestQuestion: messages[messages.length - 1]?.content,
+      })
+      if (!system) return jsonError(503, 'No readable document text for this paper')
       try {
-        for (const budget of DOC_BUDGETS) {
-          const system = buildAssistantSystem({
-            code,
-            session,
-            mode,
-            currentPage,
-            texts,
-            budget,
-            latestQuestion: messages[messages.length - 1]?.content,
+        const completion = await client.chat.completions.create({
+          ...(wantsExplicitModel ? { model: model.apiModel } : {}),
+          messages: [
+            { role: 'system', content: system },
+            ...messages,
+          ],
+          thinking: { type: 'disabled' },
+          stream: true,
+          // Low but not frozen: grounded enough to stay honest, loose enough to
+          // rephrase instead of repeating when the student asks for a clearer pass.
+          temperature: 0.35,
+        }) as ReadableStream<Uint8Array> | Record<string, unknown>
+        if (completion && typeof (completion as ReadableStream).getReader === 'function') {
+          upstream = completion as ReadableStream<Uint8Array>
+        } else {
+          // A non-streaming shape came back: emit the whole answer at once.
+          const content =
+            (completion as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? ''
+          return new Response(content || '', {
+            status: 200,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
           })
-          if (!system) return jsonError(503, 'No readable document text for this paper')
-          try {
-            const completion = await zai.chat.completions.create({
-              ...(model ? { model } : {}),
-              messages: [
-                { role: 'system', content: system },
-                ...messages,
-              ],
-              thinking: { type: 'disabled' },
-              stream: true,
-              // Low but not frozen: grounded enough to stay honest, loose enough to
-              // rephrase instead of repeating when the student asks for a clearer pass.
-              temperature: 0.35,
-            }) as ReadableStream<Uint8Array> | Record<string, unknown>
-            if (completion && typeof (completion as ReadableStream).getReader === 'function') {
-              upstream = completion as ReadableStream<Uint8Array>
-            } else {
-              // A non-streaming shape came back: emit the whole answer at once.
-              const content =
-                (completion as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? ''
-              return new Response(content || '', {
-                status: 200,
-                headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
-              })
-            }
-            break
-          } catch (err) {
-            lastError = err
-            const providerMessage = err instanceof Error ? err.message : String(err)
-            if (isPayloadTooLarge(providerMessage)) {
-              if (budget === DOC_BUDGETS[DOC_BUDGETS.length - 1]) {
-                smallestRungRejected = true
-              } else {
-                console.warn('[assistant] provider rejected the context as too large, retrying with a smaller budget', budget)
-                continue
-              }
-            }
-            throw err
-          }
         }
         break
       } catch (err) {
         lastError = err
         const providerMessage = err instanceof Error ? err.message : String(err)
-        // Three ways a single model can fail while others could serve:
-        // a size rejection at the smallest rung (quota too small for the
-        // paper context), a decommissioned name, and an org-level block
-        // ("The model X is blocked at the organization level"). Any of
-        // them excludes the model and hands the ladder to the next
-        // preference, so one bad entry never breaks a question.
-        const modelCannotServe =
-          !!model &&
-          (smallestRungRejected ||
-            isModelUnavailable(providerMessage) ||
-            /is blocked|blocked at the organization|not enabled for/i.test(providerMessage))
-        if (!modelCannotServe || swaps >= 4) throw err
-        swaps += 1
-        console.warn('[assistant] the model cannot serve this request; swapping models', model, providerMessage.slice(0, 140))
-        invalidateDiscoveredModel(model)
-        const next = await resolveAssistantModel()
-        // Every candidate may already be excluded; one retry on the same
-        // model is still better than failing outright — quota refills and
-        // blocks can lift between attempts.
-        model = next ?? model
-        // The loop continues: the ladder restarts on the chosen model.
+        if (isPayloadTooLarge(providerMessage)) {
+          if (budget === DOC_BUDGETS[DOC_BUDGETS.length - 1]) {
+            // Even the smallest rung was refused for size — reported below,
+            // with the model's name; the model is not swapped.
+            break
+          }
+          console.warn('[assistant] provider rejected the context as too large, retrying with a smaller budget', budget)
+          continue
+        }
+        throw err
       }
     }
   } catch (err) {
     if (err instanceof AssistantNotConfiguredError) {
       console.error('[assistant] no AI credentials: set ZAI_BASE_URL and ZAI_API_KEY (or ZAI_CONFIG) in the environment')
-      return jsonError(502, 'The assistant is not configured on this deployment — add ZAI_BASE_URL and ZAI_API_KEY to the environment settings (a free Groq key from console.groq.com works).')
+      return jsonError(502, 'The assistant is not configured on this deployment — add ZAI_BASE_URL and ZAI_API_KEY to the environment settings (a free Groq key from console.groq.com works), or pick another model in the selector.')
+    }
+    if (err instanceof GeminiNotConfiguredError) {
+      return jsonError(503, model.label + ' runs on Google Gemini, which is not configured on this deployment — add GEMINI_API_KEY to the environment settings, or pick another model in the selector.')
     }
     const providerMessage = err instanceof Error ? err.message : String(err)
     console.error('[assistant] model request failed', err)
-    if (isModelUnavailable(providerMessage)) invalidateDiscoveredModel()
     if (/status 429|insufficient balance|no resource package/i.test(providerMessage)) {
-      return jsonError(503, 'The free provider tier\'s short-term limit was just hit (a few questions per minute). Wait a few seconds and ask again — or use the on-device fallback below, which runs in this browser without a provider API account.')
+      return jsonError(503, model.label + ' just hit its provider\'s short-term limit (a few questions per minute). Wait a few seconds and ask again — switch models in the selector, or use the on-device fallback below, which runs in this browser without a provider API account.')
     }
     // A provider rejection must say WHICH variable is wrong — a bare "try
     // again" turns every mis-set environment variable into silent breakage.
-    const failure = describeProviderFailure(providerMessage)
+    if (isModelUnavailable(providerMessage)) {
+      const failure = describeProviderFailure(providerMessage, { provider: model.provider })
+      return jsonError(502, failure ?? 'The selected model is not available right now — pick another model in the selector.')
+    }
+    const failure = describeProviderFailure(providerMessage, { provider: model.provider })
     if (failure) return jsonError(502, failure)
     return jsonError(502, 'The assistant could not be reached — try again')
   }
   if (!upstream && lastError) {
-    // Every budget rung failed with a size rejection.
+    // Every budget rung failed with a size rejection. Name the model and
+    // offer the selector — never a silent swap to another model.
     const providerMessage = lastError instanceof Error ? lastError.message : String(lastError)
-    const failure = describeProviderFailure(providerMessage)
-    return jsonError(502, failure ?? 'The assistant could not be reached — try again')
+    const failure = describeProviderFailure(providerMessage, { provider: model.provider })
+    const detail = failure ?? 'the request was refused as too large'
+    return jsonError(502, model.label + ' could not carry this paper\'s context on its provider tier — ' + detail + ' Pick another model in the selector, or ask again later.')
   }
 
   const decoder = new TextDecoder()
