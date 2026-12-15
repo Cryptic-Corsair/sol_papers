@@ -4,6 +4,81 @@
   "algorithm": "sha256",
   "papers": [
     {
+      "file": "6ph01-2016-june-ms.pdf",
+      "sha256": "0e13b42ebb33fa082205d10cb25a1f3bedf8c349baad1784afe62bdc57f53ea1",
+      "bytes": 273245
+    },
+    {
+      "file": "wph01-2014-jan-ms.pdf",
+      "sha256": "3b1ec27789b27941b93be50366290e3c5bd1ba6a0e47a4a694bcf1a4641a22e0",
+      "bytes": 268875
+    },
+    {
+      "file": "wph01-2014-june-ms.pdf",
+      "sha256": "21c704a3348631d7e5c62f1a93444862cffc879df62df9b2460a8162abf4d8bc",
+      "bytes": 263350
+    },
+    {
+      "file": "wph01-2015-jan-ms.pdf",
+      "sha256": "e24e41f6623aea90b21be3fb3416edff3bb65456b8d4675e6751fbcf9967ef13",
+      "bytes": 265706
+    },
+    {
+      "file": "wph01-2015-june-ms.pdf",
+      "sha256": "2a884920cc87d498dab1e57ca3330b3742d2c0212c1b9dedf9e49b9b6f62b037",
+      "bytes": 259024
+    },
+    {
+      "file": "wph01-2016-jan-ms.pdf",
+      "sha256": "809e5eae3cd78cc47a6dd7425c2e42710a3f6ab526cadbe510f85693e73b284e",
+      "bytes": 263724
+    },
+    {
+      "file": "wph01-2016-june-ms.pdf",
+      "sha256": "17ed8d41db8ab3d5acaf8837691c362644af620e5e55b723c78df58cff906f91",
+      "bytes": 212848
+    },
+    {
+      "file": "wph01-2017-jan-ms.pdf",
+      "sha256": "cbc91d45af5dfd8c3fb046bcba0d21ad9157e782e0b6e7c37c2b4673f64d8f2e",
+      "bytes": 301991
+    },
+    {
+      "file": "wph01-2017-june-ms.pdf",
+      "sha256": "4d218c66c947b8c5dc7df616c2ff1f25e3177f1241f83bcb3e7082eca0be2bf3",
+      "bytes": 266564
+    },
+    {
+      "file": "wph01-2017-oct-ms.pdf",
+      "sha256": "9395cf92d6cd286ed4b63b744cb00319c54b70b216a5592a14bf111bc61cdd22",
+      "bytes": 270483
+    },
+    {
+      "file": "wph01-2018-jan-ms.pdf",
+      "sha256": "caeb4abb904a595801687119b760f759956315eb52c06f1b7fe2d836f065d3e8",
+      "bytes": 388059
+    },
+    {
+      "file": "wph01-2018-june-ms.pdf",
+      "sha256": "e095b110159de826442c5e94c0fa3322afe7c2fc723e0d138e3e651f2bc46ef2",
+      "bytes": 252645
+    },
+    {
+      "file": "wph01-2018-oct-ms.pdf",
+      "sha256": "08492807a779eafc16aae2d7dfce90e62c17d6f16ae2b46a5ae8109a2f63b3cb",
+      "bytes": 317140
+    },
+    {
+      "file": "wph01-2019-jan-ms.pdf",
+      "sha256": "2c9171c2a911cf4908a7f1e554e7654bcc8900c84bb0865589acc1043768e451",
+      "bytes": 730095
+    },
+    {
+      "file": "wph01-2019-june-ms.pdf",
+      "sha256": "58f816f9f566d48ebf624867b655bad203532d93f9fe82e3c8c03a3bf655d53c",
+      "bytes": 642325
+    },
+    {
       "file": "wph02-2015-jan-ms.pdf",
       "sha256": "ed276b29f089ef21da4be51777b2dd2f08bd72741162c58ee4d5b91c91ee62c9",
       "bytes": 231208
@@ -49,19 +124,9 @@
       "bytes": 348570
     },
     {
-      "file": "wph11-2023-oct-ms.pdf",
-      "sha256": "8f47dd0b22ffb0382c9fd675d46d04022473efdc89cd2f61343149214f145159",
-      "bytes": 379841
-    },
-    {
-      "file": "wph11-2023-june-ms.pdf",
-      "sha256": "f7e35d6debf4316da9ede1be46eb6306bc2f71fdb4db869b962a9dccfbe9d2a5",
-      "bytes": 505120
-    },
-    {
-      "file": "wph11-2022-jan-ms.pdf",
-      "sha256": "95db393b623d658252cce49baa18aa3ae2124a0af177a84ca8379b5620704e7e",
-      "bytes": 257289
+      "file": "wph11-2020-jan-ms.pdf",
+      "sha256": "69e6685c2473a35ec25b01ad2cd7295680b9ae8497cd6f66179a0b8458e44bae",
+      "bytes": 438304
     },
     {
       "file": "wph11-2020-june-ms.pdf",
@@ -69,19 +134,24 @@
       "bytes": 431832
     },
     {
-      "file": "wph11-2020-jan-ms.pdf",
-      "sha256": "69e6685c2473a35ec25b01ad2cd7295680b9ae8497cd6f66179a0b8458e44bae",
-      "bytes": 438304
+      "file": "wph11-2022-jan-ms.pdf",
+      "sha256": "95db393b623d658252cce49baa18aa3ae2124a0af177a84ca8379b5620704e7e",
+      "bytes": 257289
     },
     {
-      "file": "wph12-2021-jun-ms.pdf",
-      "sha256": "370c94fa31b0726765ad4c12267eae08362cea596ad58711cb54cc267e1cb654",
-      "bytes": 448377
+      "file": "wph11-2023-june-ms.pdf",
+      "sha256": "f7e35d6debf4316da9ede1be46eb6306bc2f71fdb4db869b962a9dccfbe9d2a5",
+      "bytes": 505120
     },
     {
-      "file": "wph12-2021-jan-ms.pdf",
-      "sha256": "93221cdfc7a79a37ae7cdda62fd50f03eeb01e5e5d76c083c6a1d6f70abae3c5",
-      "bytes": 433909
+      "file": "wph11-2023-oct-ms.pdf",
+      "sha256": "8f47dd0b22ffb0382c9fd675d46d04022473efdc89cd2f61343149214f145159",
+      "bytes": 379841
+    },
+    {
+      "file": "wph12-2020-jan-ms.pdf",
+      "sha256": "869c690b6edc3d623c5b46f8274ffd66581d3004915f067952161c409fd5b57f",
+      "bytes": 399141
     },
     {
       "file": "wph12-2020-june-ms.pdf",
@@ -89,9 +159,14 @@
       "bytes": 392332
     },
     {
-      "file": "wph12-2020-jan-ms.pdf",
-      "sha256": "869c690b6edc3d623c5b46f8274ffd66581d3004915f067952161c409fd5b57f",
-      "bytes": 399141
+      "file": "wph12-2021-jan-ms.pdf",
+      "sha256": "93221cdfc7a79a37ae7cdda62fd50f03eeb01e5e5d76c083c6a1d6f70abae3c5",
+      "bytes": 433909
+    },
+    {
+      "file": "wph12-2021-jun-ms.pdf",
+      "sha256": "370c94fa31b0726765ad4c12267eae08362cea596ad58711cb54cc267e1cb654",
+      "bytes": 448377
     }
   ]
 }

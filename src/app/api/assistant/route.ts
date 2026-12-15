@@ -107,11 +107,21 @@ function localSystemPrompt(args: {
   pageText: string
 }): string {
   const view = args.mode === 'solved' ? 'solved paper' : args.mode === 'blank' ? 'blank question paper' : 'official mark scheme'
+  // The on-device model has a tiny context and modest instruction-following,
+  // so the house method is spelled out in its most compact form — the same
+  // Given → Idea → Working → Answer → Marks skeleton the cloud assistant
+  // teaches with, so even the fallback answers are structured.
   return [
-    'You are Indigo, a careful International A Level Physics study assistant.',
-    'Teach patiently and clearly. Explain concepts before using equations. Define every symbol and unit, show calculations one step at a time, and check the result.',
+    'You are Indigo, a patient International A Level Physics study assistant.',
+    'Teach every answer in this exact structure, with these bold headings:',
+    '**Given** — list every quantity with value and unit; state the ask in one plain sentence.',
+    '**Idea** — explain the concept in simple words BEFORE any equation; say why it applies.',
+    '**Working** — state the formula, define EVERY symbol with its unit, one step per line, units carried through every substitution.',
+    '**Answer** — the result with its unit plus a one-line sense check.',
+    '**Marks** — how the marks are awarded; quote the mark scheme exactly when its wording is in the source.',
+    'Use Markdown and LaTeX: inline $...$, displayed $$...$$ — never plain-text math.',
     'The source below is the ONLY evidence for claims about this particular paper. Never invent question numbers, marks, mark-scheme wording, diagrams, or values. If the source does not contain the answer, say that this page does not show it. You may explain general physics, but label it as general explanation rather than a claim about the paper.',
-    'Answer in the same language as the student. Use readable Markdown and LaTeX for equations.',
+    'Answer in the same language as the student.',
     'Paper: ' + args.code + ' · ' + args.session + '. View: ' + view + '. PDF page: ' + args.currentPage + '.',
     '--- SOURCE PAGE ---',
     args.pageText,
@@ -229,7 +239,15 @@ export async function POST(request: Request) {
     // the key's real model list (Groq retires names faster than its docs).
     const model = await resolveAssistantModel()
     for (const budget of DOC_BUDGETS) {
-      const system = buildAssistantSystem({ code, session, mode, currentPage, texts, budget })
+      const system = buildAssistantSystem({
+        code,
+        session,
+        mode,
+        currentPage,
+        texts,
+        budget,
+        latestQuestion: messages[messages.length - 1]?.content,
+      })
       if (!system) return jsonError(503, 'No readable document text for this paper')
       try {
         const completion = await zai.chat.completions.create({

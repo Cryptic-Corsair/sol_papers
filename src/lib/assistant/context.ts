@@ -69,18 +69,28 @@ export const MAX_TURN_CHARS = 5_000
  * with HTTP 413 — so the route retries with a smaller budget instead of
  * failing. Page-windowing (below) keeps the chosen budget useful: the
  * pages around the student's current page survive every rung.
+ *
+ * The rungs are sized to what the documents really are: the mark scheme's
+ * extracted text never exceeds ~23k chars across the whole archive, so the
+ * first rung embeds THE ENTIRE official mark scheme every time — the
+ * student's question can always be answered with the exact official
+ * wording. The blank question paper is nearly redundant while the solved
+ * paper is open (it IS the question paper with answers), so it gets the
+ * smallest share — only the instructions and formulae pages matter from it.
  */
 export interface DocBudget {
-  /** Character cap for the document matching the open view. */
-  primary: number
-  /** Character cap for each of the other documents. */
-  secondary: number
+  /** Character cap for the solved paper (page-windowed). */
+  solved: number
+  /** Character cap for the blank question paper (head-truncated). */
+  qp: number
+  /** Character cap for the official mark scheme (question-aware). */
+  ms: number
 }
 
 export const DOC_BUDGETS: ReadonlyArray<DocBudget> = [
-  { primary: 24_000, secondary: 12_000 },
-  { primary: 12_000, secondary: 6_000 },
-  { primary: 5_000, secondary: 2_500 },
+  { solved: 24_000, qp: 6_000, ms: 24_000 },
+  { solved: 12_000, qp: 3_000, ms: 12_000 },
+  { solved: 5_000, qp: 1_500, ms: 6_000 },
 ]
 
 /**
@@ -122,6 +132,71 @@ export function pageWindowText(text: string, currentPage: number, cap: number): 
   if (kept.length === 0) return truncateDoc(text, cap)
   const restored = kept.sort((a, b) => a.num - b.num).map((slice) => slice.text.trim()).join('\n\n')
   return `${restored}\n[… showing the pages nearest your current page; the rest of this document was left out for the assistant …]`
+}
+
+/**
+ * Question numbers the student is referring to, parsed from their message:
+ * "question 7", "Q7", "q. 7", "7(b)(ii)", "part 3(c)". Conservative on
+ * purpose — bare numbers ("9.81", "2020", page numbers) are never treated
+ * as question references, only question-shaped phrases are.
+ */
+export function questionRefs(text: string): number[] {
+  const refs = new Set<number>()
+  const patterns = [
+    /question\s*(\d{1,2})/gi,
+    /\bq\s*\.?\s*(\d{1,2})\b/gi,
+    /\b(\d{1,2})\s*\(\s*(?:a|b|c|d|i{1,3}|iv|v)\s*\)/gi,
+  ]
+  for (const pattern of patterns) {
+    for (const match of text.matchAll(pattern)) {
+      const n = Number(match[1])
+      if (n >= 1 && n <= 30) refs.add(n)
+    }
+  }
+  return [...refs].sort((a, b) => a - b)
+}
+
+/**
+ * Select the mark-scheme pages that answer the referenced questions.
+ *
+ * Edexcel mark schemes announce the end of each written question with
+ * "Total for Question N", so the page carrying that anchor (and the page
+ * before it) holds that question's answer rows. Selection keeps the pages
+ * nearest any referenced question's anchor, filling outward until the cap
+ * is reached, then restores page order. With no references (or no anchors
+ * — multiple-choice answers sit in a compact grid with no totals) the
+ * document is head-truncated, which on the normal budget rung keeps the
+ * whole mark scheme anyway.
+ */
+export function msWindowText(text: string, refs: ReadonlyArray<number>, cap: number): string {
+  if (text.length <= cap || refs.length === 0) return truncateDoc(text, cap)
+  const markers = [...text.matchAll(/\[page (\d+)\]/g)]
+  if (markers.length === 0) return truncateDoc(text, cap)
+  const slices = markers.map((marker, index) => ({
+    num: Number(marker[1]),
+    text: text.slice(marker.index ?? 0, index + 1 < markers.length ? markers[index + 1].index ?? undefined : undefined),
+  }))
+  const anchors: number[] = []
+  for (const ref of refs) {
+    const anchor = slices.find((slice) =>
+      new RegExp(`total for question\\s*${ref}(?!\\d)`, 'i').test(slice.text),
+    )
+    if (anchor && !anchors.includes(anchor.num)) anchors.push(anchor.num)
+  }
+  if (anchors.length === 0) return truncateDoc(text, cap)
+  const distance = (num: number) => Math.min(...anchors.map((a) => Math.abs(a - num)))
+  const candidates = [...slices].sort(
+    (a, b) => distance(a.num) - distance(b.num) || a.num - b.num,
+  )
+  const kept: typeof slices = []
+  let used = 0
+  for (const slice of candidates) {
+    if (kept.length > 0 && used + slice.text.length > cap) continue
+    kept.push(slice)
+    used += slice.text.length
+  }
+  const restored = kept.sort((a, b) => a.num - b.num).map((slice) => slice.text.trim()).join('\n\n')
+  return `${restored}\n[… showing the mark-scheme pages for the question you asked about; the rest of the mark scheme was left out for the assistant …]`
 }
 
 export interface AssistantRequestShape {
@@ -220,16 +295,29 @@ export function buildAssistantSystem(args: {
   docs?: AgentDocs
   /** Document caps; defaults to the full MAX_DOC_CHARS budget. */
   budget?: DocBudget
+  /** The student's newest message, for question-aware mark-scheme selection. */
+  latestQuestion?: string
 }): string | null {
   const { code, session, mode, currentPage, texts } = args
   const docs = args.docs ?? loadAgentDocs()
-  const budget = args.budget ?? { primary: MAX_DOC_CHARS, secondary: MAX_DOC_CHARS }
+  const budget = args.budget ?? { solved: MAX_DOC_CHARS, qp: MAX_DOC_CHARS, ms: MAX_DOC_CHARS }
   // The opened document (solved sheet, else the qp/ms the student views)
-  // gets the primary cap and page-windowing; the supporting documents get
-  // the secondary cap with head truncation.
-  const solvedText = texts.solved ? pageWindowText(texts.solved, currentPage, budget.primary) : ''
-  const qpText = texts.qp ? truncateDoc(texts.qp, texts.solved ? budget.secondary : budget.primary) : ''
-  const msText = texts.ms ? truncateDoc(texts.ms, texts.solved ? budget.secondary : budget.primary) : ''
+  // gets the solved cap and page-windowing; the supporting documents get
+  // their own caps — head truncation for the question paper, question-aware
+  // windowing for the mark scheme.
+  const solvedText = texts.solved ? pageWindowText(texts.solved, currentPage, budget.solved) : ''
+  const qpText = texts.qp ? truncateDoc(texts.qp, texts.solved ? budget.qp : budget.solved) : ''
+
+  // The questions the mark-scheme pages must answer: what the student
+  // asked about, plus the questions whose "Total for Question" anchors sit
+  // inside the solved-paper window the student is reading.
+  const refs = new Set(questionRefs(args.latestQuestion ?? ''))
+  for (const match of solvedText.matchAll(/total for question\s*(\d{1,2})/gi)) {
+    refs.add(Number(match[1]))
+  }
+  const msText = texts.ms
+    ? msWindowText(texts.ms, [...refs], texts.solved ? budget.ms : budget.solved)
+    : ''
 
   const blocks: string[] = []
   if (solvedText) {
@@ -238,7 +326,10 @@ export function buildAssistantSystem(args: {
     blocks.push(`--- TEXT OF THE BLANK QUESTION PAPER ---\n${qpText}`)
   }
   if (msText) {
-    blocks.push(`--- TEXT OF THE OFFICIAL MARK SCHEME ---\n${msText}`)
+    blocks.push(
+      '--- TEXT OF THE OFFICIAL MARK SCHEME (multiple-choice answers appear as a compact "Question Number / Answer / Mark" grid near the front) ---',
+      msText,
+    )
   }
   if (blocks.length === 0) return null
 

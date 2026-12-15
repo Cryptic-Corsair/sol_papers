@@ -21,8 +21,10 @@ import {
   MAX_DOC_CHARS,
   MAX_TURNS,
   MAX_TURN_CHARS,
+  msWindowText,
   parseAssistantRequest,
   pageWindowText,
+  questionRefs,
   truncateDoc,
 } from '../src/lib/assistant/context'
 import { safeReveal, splitStableTail } from '../src/lib/assistant/reveal'
@@ -146,9 +148,74 @@ describe('page-windowed selection (context budgeting)', () => {
     expect(system).toBeTruthy()
     if (!system) return
     const bodyBytes = JSON.stringify({ messages: [{ role: 'system', content: system }] }).length
-    expect(bodyBytes).toBeLessThan(50_000)
+    // Rung 0 embeds the whole mark scheme (archive max ~23k chars) plus a
+    // page window of the solved paper — roughly 66k chars worst case, about
+    // 17k tokens, a fraction of every free provider's context window.
+    expect(bodyBytes).toBeLessThan(90_000)
     // The student's current page survived the windowing
     expect(system).toContain('[page 9]')
+  })
+
+  test('question references come only from question-shaped phrases', () => {
+    expect(questionRefs('Explain question 7 step by step')).toEqual([7])
+    expect(questionRefs('redo Q12(b) and also q. 14')).toEqual([12, 14])
+    expect(questionRefs('compare 3(a) with 3(c)')).toEqual([3])
+    expect(questionRefs('g is 9.81 and the year 2020, page 4, mark 2')).toEqual([])
+    expect(questionRefs('what is question 11 about? question 11 again')).toEqual([11])
+  })
+
+  test('mark-scheme windowing keeps the pages of the referenced question', () => {
+    const pages = Array.from({ length: 14 }, (_, i) => {
+      const q = i + 1
+      const anchor = q >= 11 ? ` Total for Question ${q} is 6 marks.` : ''
+      return `[page ${i + 1}]\n${'m'.repeat(900)}${anchor}`
+    }).join('\n\n')
+    // 14 pages x ~930 chars ≈ 13k chars; cap forces selection at 3k.
+    const out = msWindowText(pages, [13], 3_000)
+    expect(out).toContain('Total for Question 13')
+    expect(out).toContain('[page 13]')
+    // The anchor page and the page before it (the answer rows) survive.
+    expect(out).toContain('[page 12]')
+    // Unrelated pages do not.
+    expect(out).not.toContain('[page 1]')
+    expect(out).not.toContain('[page 9]')
+    // The cut is announced
+    expect(out).toContain('mark-scheme pages for the question you asked about')
+  })
+
+  test('mark-scheme windowing falls back to head truncation without anchors', () => {
+    const pages = Array.from({ length: 10 }, (_, i) => `[page ${i + 1}]\n${'x'.repeat(800)}`).join('\n\n')
+    const out = msWindowText(pages, [7], 2_000)
+    expect(out).toContain('[page 1]')
+    expect(out).toContain('this document was truncated')
+  })
+
+  test('the system prompt routes mark-scheme space to the asked question', () => {
+    const solvedPages = Array.from({ length: 24 }, (_, i) => {
+      const q = i + 4
+      return `[page ${i + 1}]\nsolved page ${i + 1}${q <= 20 ? ` Total for Question ${q} is 6 marks.` : ''}`
+    }).join('\n\n')
+    const msPages = Array.from({ length: 14 }, (_, i) => {
+      const q = i + 1
+      const anchor = q >= 11 ? ` Total for Question ${q} is 6 marks.` : ''
+      return `[page ${i + 1}]\nmark scheme page ${i + 1}${'m'.repeat(1200)}${anchor}`
+    }).join('\n\n')
+    const system = buildAssistantSystem({
+      code: 'WPH01',
+      session: 'January 2019',
+      mode: 'solved',
+      currentPage: 10,
+      texts: { solved: solvedPages, ms: msPages },
+      budget: DOC_BUDGETS[1],
+      latestQuestion: 'Why is my answer to question 13 wrong?',
+    })
+    expect(system).toBeTruthy()
+    if (!system) return
+    // The asked question's mark-scheme rows made it into the prompt.
+    expect(system).toContain('Total for Question 13')
+    expect(system).toContain('mark scheme page 13')
+    // And the announced selection keeps the model honest about the rest.
+    expect(system).toContain('mark-scheme pages for the question you asked about')
   })
 })
 
@@ -748,7 +815,7 @@ describe('system prompt grounding', () => {
     expect(system).toContain('page 4')
     expect(system).toContain('--- TEXT OF THE SOLVED PAPER')
     expect(system).toContain('[page 1]\nsolved page one')
-    expect(system).toContain('--- TEXT OF THE OFFICIAL MARK SCHEME ---')
+    expect(system).toContain('--- TEXT OF THE OFFICIAL MARK SCHEME')
     expect(system).toContain('[page 2]\nmark scheme page two')
     expect(system).toContain('--- END OF DOCUMENT CONTEXT ---')
   })
