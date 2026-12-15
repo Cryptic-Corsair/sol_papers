@@ -89,19 +89,68 @@ function jsonConfig(): ClientConfig | null {
 /**
  * Sensible default models for the known free-tier hosts, so a deployment
  * only needs ZAI_BASE_URL + ZAI_API_KEY to work. ZAI_MODEL always wins.
- * Verified against each provider's production model list (Groq, Dec 2026):
- * llama-3.3-70b-versatile is still the flagship production chat model.
+ * Groq additionally gets live discovery (see resolveAssistantModel): it
+ * retires model names faster than its docs update, so the static default
+ * is only the fallback when the discovery request itself fails.
  */
 const PROVIDER_DEFAULT_MODELS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/groq\.com/i, 'llama-3.3-70b-versatile'],
+  [/groq\.com/i, 'openai/gpt-oss-120b'],
   [/generativelanguage\.googleapis\.com/i, 'gemini-2.0-flash'],
   [/openrouter\.ai/i, 'meta-llama/llama-3.3-70b-instruct:free'],
   [/cerebras\.ai/i, 'llama-3.3-70b'],
 ]
 
 /**
+ * Teaching quality order for Groq's catalogue. The first entry present on
+ * the account is chosen; anything speech/embedding/guard-model shaped is
+ * excluded outright.
+ */
+const GROQ_MODEL_PREFERENCES: ReadonlyArray<string> = [
+  'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
+  'llama-3.3-70b-versatile',
+  'openai/gpt-oss-20b',
+  'llama-3.1-8b-instant',
+]
+const NON_CHAT_MODEL = /whisper|guard|embed|tts|orpheus|playai|distil|safety|moderation/i
+
+interface GroqModelList {
+  data?: Array<{ id?: string }>
+}
+
+let discoveredModel: { endpoint: string; model: string } | null = null
+
+/**
+ * Ask the provider which models THIS key can actually use, and pick the
+ * best teaching model among them. Model-name churn (Groq retires names
+ * faster than its docs update) otherwise breaks every deployment at once
+ * with "the model does not exist". Falls back to the static default when
+ * the list request itself fails, and caches per endpoint for the process
+ * lifetime (one small GET per cold start).
+ */
+async function discoverGroqModel(baseUrl: string, apiKey: string, fallback: string): Promise<string> {
+  const endpoint = `${normalizeBaseUrl(baseUrl)}/models`
+  if (discoveredModel && discoveredModel.endpoint === endpoint) return discoveredModel.model
+  try {
+    const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${apiKey}` } })
+    if (!response.ok) throw new Error(`models list status ${response.status}`)
+    const payload = (await response.json()) as GroqModelList
+    const ids = (payload.data ?? [])
+      .map((entry) => entry.id)
+      .filter((id): id is string => typeof id === 'string' && !NON_CHAT_MODEL.test(id))
+    const chosen = GROQ_MODEL_PREFERENCES.find((preference) => ids.includes(preference)) ?? ids[0]
+    if (!chosen) throw new Error('model list is empty')
+    discoveredModel = { endpoint, model: chosen }
+    return chosen
+  } catch {
+    return fallback
+  }
+}
+
+/**
  * The model to request. ZAI_MODEL wins; otherwise a known host gets its
  * provider default, and anything else is undefined ("gateway default").
+ * Sync view — the live Groq discovery is {@link resolveAssistantModel}.
  */
 export function assistantModel(baseUrl?: string): string | undefined {
   const model = process.env.ZAI_MODEL?.trim()
@@ -115,6 +164,27 @@ export function assistantModel(baseUrl?: string): string | undefined {
 }
 
 /**
+ * The model the next chat request will actually use: ZAI_MODEL verbatim,
+ * Groq hosts discovered live against the key's real model list, other
+ * known hosts from their static default, unknown hosts undefined.
+ */
+export async function resolveAssistantModel(): Promise<string | undefined> {
+  const pinned = process.env.ZAI_MODEL?.trim()
+  if (pinned) return pinned
+  const config = envConfig() ?? jsonConfig()
+  if (!config) return undefined
+  for (const [host, providerModel] of PROVIDER_DEFAULT_MODELS) {
+    if (host.test(config.baseUrl)) {
+      if (/groq\.com/i.test(config.baseUrl)) {
+        return discoverGroqModel(config.baseUrl, config.apiKey, providerModel)
+      }
+      return providerModel
+    }
+  }
+  return undefined
+}
+
+/**
  * True for the Z.ai / Zhipu gateways, which speak the OpenAI protocol plus
  * their own `thinking` extension. Everything else gets a clean OpenAI body.
  */
@@ -123,11 +193,33 @@ function isZaiHost(baseUrl: string): boolean {
 }
 
 /**
+ * True when the provider says the requested model does not exist on this
+ * account (Groq phrases it in a 404 body). Callers use this to drop the
+ * discovered-model cache so the next request re-discovers.
+ */
+export function isModelUnavailable(errMessage: string): boolean {
+  return /does not exist|model_not_found|do not have access|decommissioned/i.test(errMessage)
+}
+
+/** Drop the live-discovery cache (model churn, test isolation). */
+export function invalidateDiscoveredModel(): void {
+  discoveredModel = null
+}
+
+/**
  * Turn a provider rejection into a message a person can act on. The provider
  * body is quoted only as a short excerpt (it never contains the key, and the
  * status + excerpt are enough to name the wrong variable).
+ *
+ * A missing/inaccessible model comes FIRST: Groq signals it with 404 and
+ * the phrase "does not exist or you do not have access", which would
+ * otherwise masquerade as a wrong ZAI_BASE_URL.
  */
 export function describeProviderFailure(errMessage: string): string | null {
+  if (isModelUnavailable(errMessage)) {
+    const quoted = errMessage.match(/"message"\s*:\s*"([^"]{1,220})"/)
+    return 'The configured model is not available on this provider account' + (quoted ? ` (“${quoted[1].trim()}”)` : '') + '. Unset ZAI_MODEL so the deployment picks an available model automatically, or set it to a model the provider currently offers.'
+  }
   const statusMatch = errMessage.match(/status (\d{3})/)
   if (!statusMatch) return null
   const status = Number(statusMatch[1])
@@ -142,9 +234,6 @@ export function describeProviderFailure(errMessage: string): string | null {
     return 'The AI endpoint was not found (HTTP 404). Check ZAI_BASE_URL — for Groq it is exactly https://api.groq.com/openai/v1 — then redeploy.' + providerSaid
   }
   if (status === 400) {
-    if (/model/i.test(errMessage)) {
-      return 'The AI provider rejected the request (HTTP 400, model). Check ZAI_MODEL against the provider\'s model list — for Groq it is llama-3.3-70b-versatile (or unset it: Groq hosts get a tested default).' + providerSaid
-    }
     return 'The AI provider rejected the request (HTTP 400). Check ZAI_BASE_URL and ZAI_MODEL in Vercel → Settings → Environment Variables, then redeploy.' + providerSaid
   }
   if (status === 429) return null // quota — the route already has a dedicated message

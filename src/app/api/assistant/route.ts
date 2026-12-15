@@ -24,9 +24,11 @@ import { getDocText } from '@/lib/assistant/extract'
 import {
   AssistantNotConfiguredError,
   assistantConfigStatus,
-  assistantModel,
   describeProviderFailure,
   getZAI,
+  invalidateDiscoveredModel,
+  isModelUnavailable,
+  resolveAssistantModel,
 } from '@/lib/assistant/zai'
 
 export const runtime = 'nodejs'
@@ -219,8 +221,9 @@ export async function POST(request: Request) {
   try {
     const zai = await getZAI()
     // Gateways that require an explicit model get one from the environment,
-    // or a tested default for known free-tier hosts (Groq and friends).
-    const model = assistantModel()
+    // a static provider default, or — for Groq — a live discovery against
+    // the key's real model list (Groq retires names faster than its docs).
+    const model = await resolveAssistantModel()
     const completion = await zai.chat.completions.create({
       ...(model ? { model } : {}),
       messages: [
@@ -251,6 +254,7 @@ export async function POST(request: Request) {
     }
     const providerMessage = err instanceof Error ? err.message : String(err)
     console.error('[assistant] model request failed', err)
+    if (isModelUnavailable(providerMessage)) invalidateDiscoveredModel()
     if (/status 429|insufficient balance|no resource package/i.test(providerMessage)) {
       return jsonError(503, 'The configured AI provider has no available quota. Use the on-device fallback below, which runs in this browser without a provider API account.')
     }

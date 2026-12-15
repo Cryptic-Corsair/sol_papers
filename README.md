@@ -60,7 +60,7 @@ endpoint speaks the OpenAI protocol that Indigo already uses:
 | --- | --- |
 | `ZAI_BASE_URL` | `https://api.groq.com/openai/v1` |
 | `ZAI_API_KEY` | your Groq key (`gsk_...`) |
-| `ZAI_MODEL` | *(optional)* `llama-3.3-70b-versatile` is the default for Groq hosts; `openai/gpt-oss-120b` is a stronger paid-tier-free alternative |
+| `ZAI_MODEL` | *(optional)* leave unset — Groq deployments pick the best available model automatically from the key's actual model list (`openai/gpt-oss-120b` preferred); set it only to pin a specific model |
 
 4. Redeploy (Deployments → latest → **Redeploy**) so the new variables take
    effect.
