@@ -299,4 +299,16 @@ describe('provider routing (groq / google)', () => {
   test('gemini 429s stay with the route\'s dedicated quota message', () => {
     expect(describeProviderFailure('API request failed with status 429: RESOURCE_EXHAUSTED', { provider: 'google' })).toBeNull()
   })
+
+  test('a Groq org-level model block reads as an unavailable model, not bad credentials', () => {
+    // Groq reports org-disabled models with HTTP 403 — without this
+    // classification the reader would be told to check the API key, which
+    // is not the problem.
+    const msg = describeProviderFailure(
+      'API request failed with status 403: {"error":{"message":"The model `qwen/qwen3.8-27b` is blocked at the organization level. Please have the org admin enable this model in the org settings at https://console.groq.com/settings/limits"}}',
+      { provider: 'groq' },
+    )
+    expect(msg).toContain('not available')
+    expect(msg).toContain('Pick another model')
+  })
 })
