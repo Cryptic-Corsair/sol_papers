@@ -613,6 +613,19 @@ describe('live model discovery (Groq)', () => {
     await expect(resolveAssistantModel()).resolves.toBe('llama-3.3-70b-versatile')
   })
 
+  test('a model excluded for failing the context is skipped by later discovery', async () => {
+    groqEnv()
+    // The route excludes a model that 413s even at the smallest rung; the
+    // next teaching preference takes over for the process's lifetime.
+    invalidateDiscoveredModel('openai/gpt-oss-120b')
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ data: [{ id: 'openai/gpt-oss-120b' }, { id: 'llama-3.3-70b-versatile' }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch
+    await expect(resolveAssistantModel()).resolves.toBe('llama-3.3-70b-versatile')
+  })
+
   test('a pinned ZAI_MODEL skips discovery entirely', async () => {
     groqEnv()
     process.env.ZAI_MODEL = 'llama-3.1-8b-instant'

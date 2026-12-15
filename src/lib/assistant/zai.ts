@@ -103,14 +103,16 @@ const PROVIDER_DEFAULT_MODELS: ReadonlyArray<readonly [RegExp, string]> = [
 /**
  * Teaching quality order for Groq's catalogue. The first entry present on
  * the account is chosen; anything speech/embedding/guard-model shaped is
- * excluded outright. The plain instruct model leads: it teaches in the
- * house voice without the meta-commentary and invented scaffolding the
- * reasoning-tuned models drift into, and streams without a reasoning
- * preamble. Reasoning models follow as depth backups.
+ * excluded outright. The reasoning-tuned model leads because it is also
+ * the one whose free-tier quota can actually carry a full paper's context:
+ * llama-3.3-70b-versatile teaches in a lovely plain voice, but Groq's free
+ * keys cap it below even the smallest context rung, so requesting it fails
+ * with HTTP 413 on every full question (the route then swaps to the next
+ * model — see the model-swap ladder in the assistant route).
  */
 const GROQ_MODEL_PREFERENCES: ReadonlyArray<string> = [
-  'llama-3.3-70b-versatile',
   'openai/gpt-oss-120b',
+  'llama-3.3-70b-versatile',
   'qwen/qwen3.8-27b',
   'openai/gpt-oss-20b',
   'llama-3.1-8b-instant',
@@ -122,6 +124,13 @@ interface GroqModelList {
 }
 
 let discoveredModel: { endpoint: string; model: string } | null = null
+
+/**
+ * Models this process has seen fail to carry a request (HTTP 413 even at
+ * the smallest context rung). Discovery skips them for the process's
+ * lifetime, so one hard failure does not repeat on every question.
+ */
+const excludedModels = new Set<string>()
 
 /**
  * Ask the provider which models THIS key can actually use, and pick the
@@ -141,7 +150,8 @@ async function discoverGroqModel(baseUrl: string, apiKey: string, fallback: stri
     const ids = (payload.data ?? [])
       .map((entry) => entry.id)
       .filter((id): id is string => typeof id === 'string' && !NON_CHAT_MODEL.test(id))
-    const chosen = GROQ_MODEL_PREFERENCES.find((preference) => ids.includes(preference)) ?? ids[0]
+    const candidates = ids.filter((id) => !excludedModels.has(id))
+    const chosen = GROQ_MODEL_PREFERENCES.find((preference) => candidates.includes(preference)) ?? candidates[0]
     if (!chosen) throw new Error('model list is empty')
     discoveredModel = { endpoint, model: chosen }
     return chosen
@@ -204,9 +214,14 @@ export function isModelUnavailable(errMessage: string): boolean {
   return /does not exist|model_not_found|do not have access|decommissioned/i.test(errMessage)
 }
 
-/** Drop the live-discovery cache (model churn, test isolation). */
-export function invalidateDiscoveredModel(): void {
+/** Drop the live-discovery cache (model churn, test isolation). With a
+ * model name, that model is also excluded from future discovery — used by
+ * the route when a model turns out to be unable to carry the paper context
+ * at all. Without one, the exclusion list clears too (a fresh start). */
+export function invalidateDiscoveredModel(model?: string): void {
   discoveredModel = null
+  if (model) excludedModels.add(model)
+  else excludedModels.clear()
 }
 
 /**

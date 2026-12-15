@@ -239,51 +239,75 @@ export async function POST(request: Request) {
     // Gateways that require an explicit model get one from the environment,
     // a static provider default, or — for Groq — a live discovery against
     // the key's real model list (Groq retires names faster than its docs).
-    const model = await resolveAssistantModel()
-    for (const budget of DOC_BUDGETS) {
-      const system = buildAssistantSystem({
-        code,
-        session,
-        mode,
-        currentPage,
-        texts,
-        budget,
-        latestQuestion: messages[messages.length - 1]?.content,
-      })
-      if (!system) return jsonError(503, 'No readable document text for this paper')
+    let model = await resolveAssistantModel()
+    // The budget ladder shrinks the context when a provider rejects a rung
+    // as too large. When even the SMALLEST rung is rejected, the model
+    // itself cannot carry this paper (free tiers cap tokens per minute per
+    // model): it is excluded from discovery and the next teaching model
+    // takes the ladder from the top, instead of every question failing
+    // with a size error.
+    for (;;) {
+      let smallestRungRejected = false
       try {
-        const completion = await zai.chat.completions.create({
-          ...(model ? { model } : {}),
-          messages: [
-            { role: 'system', content: system },
-            ...messages,
-          ],
-          thinking: { type: 'disabled' },
-          stream: true,
-          // Low but not frozen: grounded enough to stay honest, loose enough to
-          // rephrase instead of repeating when the student asks for a clearer pass.
-          temperature: 0.35,
-        }) as ReadableStream<Uint8Array> | Record<string, unknown>
-        if (completion && typeof (completion as ReadableStream).getReader === 'function') {
-          upstream = completion as ReadableStream<Uint8Array>
-        } else {
-          // A non-streaming shape came back: emit the whole answer at once.
-          const content =
-            (completion as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? ''
-          return new Response(content || '', {
-            status: 200,
-            headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+        for (const budget of DOC_BUDGETS) {
+          const system = buildAssistantSystem({
+            code,
+            session,
+            mode,
+            currentPage,
+            texts,
+            budget,
+            latestQuestion: messages[messages.length - 1]?.content,
           })
+          if (!system) return jsonError(503, 'No readable document text for this paper')
+          try {
+            const completion = await zai.chat.completions.create({
+              ...(model ? { model } : {}),
+              messages: [
+                { role: 'system', content: system },
+                ...messages,
+              ],
+              thinking: { type: 'disabled' },
+              stream: true,
+              // Low but not frozen: grounded enough to stay honest, loose enough to
+              // rephrase instead of repeating when the student asks for a clearer pass.
+              temperature: 0.35,
+            }) as ReadableStream<Uint8Array> | Record<string, unknown>
+            if (completion && typeof (completion as ReadableStream).getReader === 'function') {
+              upstream = completion as ReadableStream<Uint8Array>
+            } else {
+              // A non-streaming shape came back: emit the whole answer at once.
+              const content =
+                (completion as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? ''
+              return new Response(content || '', {
+                status: 200,
+                headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+              })
+            }
+            break
+          } catch (err) {
+            lastError = err
+            const providerMessage = err instanceof Error ? err.message : String(err)
+            if (isPayloadTooLarge(providerMessage)) {
+              if (budget === DOC_BUDGETS[DOC_BUDGETS.length - 1]) {
+                smallestRungRejected = true
+              } else {
+                console.warn('[assistant] provider rejected the context as too large, retrying with a smaller budget', budget)
+                continue
+              }
+            }
+            throw err
+          }
         }
         break
       } catch (err) {
-        lastError = err
-        const providerMessage = err instanceof Error ? err.message : String(err)
-        if (isPayloadTooLarge(providerMessage) && budget !== DOC_BUDGETS[DOC_BUDGETS.length - 1]) {
-          console.warn('[assistant] provider rejected the context as too large, retrying with a smaller budget', budget)
-          continue
-        }
-        throw err
+        if (!smallestRungRejected || !model) throw err
+        console.warn('[assistant] the model cannot carry even the smallest context rung; swapping models', model)
+        invalidateDiscoveredModel(model)
+        const next = await resolveAssistantModel()
+        if (!next || next === model) throw err
+        model = next
+        // The loop continues: the ladder restarts on the next model.
       }
     }
   } catch (err) {
