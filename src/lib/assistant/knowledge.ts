@@ -122,17 +122,20 @@ const MS_CONVENTIONS = `How to read an Edexcel mark scheme (from the official ge
   - Graph marks: labelled axes with units, a scale that spreads points over more
     than half of each axis, points within 1 mm, a thin continuous best-fit line.`
 
-/** The whole pack, in the order the system prompt embeds it. */
-export function referencePack(): string {
-  return [
+/** The whole pack, in the order the system prompt embeds it. The slim
+ * variant drops the specification map — teaching still gets the formulae
+ * sheet and the marking conventions, but the emergency budget rung (free
+ * tiers that refuse anything over a few thousand tokens) keeps its head
+ * above water. */
+export function referencePack(slim = false): string {
+  const entries: string[] = [
     '--- REFERENCE MATERIAL (always available) ---',
     'Data, formulae and relationships — as printed on the WPH11/WPH12 question papers:',
     DATA_AND_FORMULAE,
-    '',
-    'Specification map:',
-    SPEC_MAP,
-    '',
-    MS_CONVENTIONS,
-    '--- END OF REFERENCE MATERIAL ---',
-  ].join('\n')
+  ]
+  if (!slim) {
+    entries.push('', 'Specification map:', SPEC_MAP)
+  }
+  entries.push('', MS_CONVENTIONS, '--- END OF REFERENCE MATERIAL ---')
+  return entries.join('\n')
 }

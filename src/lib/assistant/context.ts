@@ -87,12 +87,20 @@ export interface DocBudget {
   qp: number
   /** Character cap for the official mark scheme (question-aware). */
   ms: number
+  /** Emergency rung: also drop the specification map from the pack. */
+  slim?: boolean
 }
 
 export const DOC_BUDGETS: ReadonlyArray<DocBudget> = [
   { solved: 24_000, qp: 6_000, ms: 24_000 },
   { solved: 12_000, qp: 3_000, ms: 12_000 },
   { solved: 5_000, qp: 1_500, ms: 6_000 },
+  // The emergency rung. Free provider tiers cap TOKENS PER MINUTE per
+  // model (Groq's free llama keys sit at 6k), and a request larger than
+  // the cap is refused as "request too large" — so the smallest rung must
+  // fit under the tightest cap: documents are tiny and the specification
+  // map is dropped from the reference pack (slim).
+  { solved: 1_600, qp: 500, ms: 1_800, slim: true },
 ]
 
 /**
@@ -352,7 +360,7 @@ export function buildAssistantSystem(args: {
     section('HOW YOU WRITE', docs.style),
     section('GROUNDING RULES', docs.guardrails),
 
-    referencePack(),
+    referencePack(budget.slim === true),
 
     ...blocks,
     '--- END OF DOCUMENT CONTEXT ---',
