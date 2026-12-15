@@ -80,3 +80,4 @@ work/sources/cand_*
 /tool-results/
 /repo-export/
 /.sync-backup/
+.git-credentials

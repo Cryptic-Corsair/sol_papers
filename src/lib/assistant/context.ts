@@ -24,9 +24,10 @@
  *   unknown things are admitted, never invented.
  * - TEACHER: the student already holds a solved paper and still asks — so
  *   they want the working itself, unpacked: the question stated as it is,
- *   solved part by part in numbered steps (given values stated in the
- *   first step and wherever they re-enter), every equation broken down
- *   from scratch, and the mark-scheme lines that award the marks.
+ *   solved part by part step by step (given values woven into the first
+ *   working lines and restated wherever they re-enter), every equation
+ *   broken down from scratch, and the mark-scheme lines that award the
+ *   marks.
  */
 
 import { loadAgentDocs, type AgentDocs } from './agent-docs'

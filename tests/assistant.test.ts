@@ -317,15 +317,18 @@ describe('agent docs (docs/agent/*.md)', () => {
     clearAgentDocsCacheForTests()
     const docs = loadAgentDocs()
     // The house shape the ink itself uses: question first, part by part,
-    // numbered steps, marks per part — and no context dumps.
-    expect(docs.method).toContain('State the question as it is')
-    expect(docs.method).toContain('### Part (a)')
-    expect(docs.method).toContain('**Step 1 — Given.**')
-    expect(docs.method).toContain('**Step 3 — Equation.**')
-    expect(docs.method).toContain('Break every equation down from scratch')
-    expect(docs.method).toContain('One operation per line')
-    expect(docs.method).toContain('quote the official mark-scheme lines exactly')
-    expect(docs.method).toContain('No\nessay openings')
+    // the working does the teaching, marks per part — and no context
+    // dumps. The old "Step 1 — Given" labels stay gone.
+    const method = flat(docs.method)
+    expect(method).toContain('State the question as it is')
+    expect(method).toContain('### Part (a)')
+    expect(method).toContain('Introduce every equation from scratch')
+    expect(method).toContain('one operation per line')
+    expect(method).toContain('Depth follows the marks')
+    expect(method).toContain('quote the official mark-scheme lines exactly')
+    expect(method).toContain('no essay before it')
+    expect(method).toContain('never open with a paragraph of context')
+    expect(method).toContain('no "Step 1 — Given" ceremony')
     // The format contract: dividers, tables, bullets, question blockquote.
     expect(docs.style).toContain('### Part (a)')
     expect(docs.style).toContain('---')
@@ -954,7 +957,7 @@ describe('system prompt grounding', () => {
     expect(flat).toContain('unpacked line by line')
     expect(flat).toContain('State the question as it is')
     expect(flat).toContain('One part at a time')
-    expect(flat).toContain('define EVERY symbol')
+    expect(flat).toContain('what each symbol is and its unit')
     expect(flat).toContain('one operation per line')
     expect(flat).toContain('how the marks are actually awarded')
     expect(flat).toContain('$h = \\frac{1}{2}gt^2$')
