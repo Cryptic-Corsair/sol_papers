@@ -54,10 +54,21 @@ export class AssistantNotConfiguredError extends Error {
   }
 }
 
+/**
+ * Deployment URLs get mistyped in two predictable ways: a trailing slash
+ * (`.../v1/`) and pasting the full endpoint instead of the base
+ * (`.../v1/chat/completions`). Both produce a 404 at fetch time and look
+ * like "the AI is broken". Normalize here so neither can break a deployment.
+ */
+export function normalizeBaseUrl(raw: string): string {
+  const withoutEndpoint = raw.trim().replace(/\/chat\/completions\/?$/i, '')
+  return withoutEndpoint.replace(/\/+$/, '')
+}
+
 function envConfig(): ClientConfig | null {
   const baseUrl = process.env.ZAI_BASE_URL?.trim()
   const apiKey = process.env.ZAI_API_KEY?.trim()
-  if (baseUrl && apiKey) return { baseUrl, apiKey }
+  if (baseUrl && apiKey) return { baseUrl: normalizeBaseUrl(baseUrl), apiKey }
   return null
 }
 
@@ -66,7 +77,9 @@ function jsonConfig(): ClientConfig | null {
   if (!raw) return null
   try {
     const parsed = JSON.parse(raw) as Partial<ClientConfig>
-    if (parsed.baseUrl && parsed.apiKey) return { baseUrl: parsed.baseUrl, apiKey: parsed.apiKey }
+    if (parsed.baseUrl && parsed.apiKey) {
+      return { baseUrl: normalizeBaseUrl(parsed.baseUrl), apiKey: parsed.apiKey }
+    }
   } catch {
     /* malformed ZAI_CONFIG — fall through to the file lookup */
   }
@@ -110,19 +123,52 @@ function isZaiHost(baseUrl: string): boolean {
 }
 
 /**
+ * Turn a provider rejection into a message a person can act on. The provider
+ * body is quoted only as a short excerpt (it never contains the key, and the
+ * status + excerpt are enough to name the wrong variable).
+ */
+export function describeProviderFailure(errMessage: string): string | null {
+  const statusMatch = errMessage.match(/status (\d{3})/)
+  if (!statusMatch) return null
+  const status = Number(statusMatch[1])
+  const providerSaid = (() => {
+    const quoted = errMessage.match(/"message"\s*:\s*"([^"]{1,220})"/)
+    return quoted ? ` The provider said: “${quoted[1].trim()}”` : ''
+  })()
+  if (status === 401 || status === 403) {
+    return 'The AI provider rejected the credentials (HTTP ' + status + '). Check ZAI_API_KEY in Vercel → Settings → Environment Variables — a Groq key starts with gsk_ — then redeploy.' + providerSaid
+  }
+  if (status === 404) {
+    return 'The AI endpoint was not found (HTTP 404). Check ZAI_BASE_URL — for Groq it is exactly https://api.groq.com/openai/v1 — then redeploy.' + providerSaid
+  }
+  if (status === 400) {
+    if (/model/i.test(errMessage)) {
+      return 'The AI provider rejected the request (HTTP 400, model). Check ZAI_MODEL against the provider\'s model list — for Groq it is llama-3.3-70b-versatile (or unset it: Groq hosts get a tested default).' + providerSaid
+    }
+    return 'The AI provider rejected the request (HTTP 400). Check ZAI_BASE_URL and ZAI_MODEL in Vercel → Settings → Environment Variables, then redeploy.' + providerSaid
+  }
+  if (status === 429) return null // quota — the route already has a dedicated message
+  if (status >= 500) {
+    return 'The AI provider had a server problem (HTTP ' + status + '). This is on the provider\'s side — try again in a moment.' + providerSaid
+  }
+  return 'The AI provider refused the request (HTTP ' + status + '). Check the AI environment variables in Vercel, then redeploy.' + providerSaid
+}
+
+/**
  * A minimal OpenAI-compatible chat client: Bearer auth, `/chat/completions`,
  * SSE passthrough for streams — exactly the shapes the route already
  * handles. Z.ai-only fields are stripped for other providers.
  */
 export function openAICompatibleClient(config: ClientConfig): AssistantClient {
   const zaiHost = isZaiHost(config.baseUrl)
+  const base = normalizeBaseUrl(config.baseUrl)
   return {
     chat: {
       completions: {
         async create(body: Record<string, unknown>) {
           const payload: Record<string, unknown> = { ...body }
           if (!zaiHost) delete payload.thinking
-          const response = await fetch(`${config.baseUrl}/chat/completions`, {
+          const response = await fetch(`${base}/chat/completions`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -131,7 +177,7 @@ export function openAICompatibleClient(config: ClientConfig): AssistantClient {
             body: JSON.stringify(payload),
           })
           if (!response.ok) {
-            const errorBody = await response.text()
+            const errorBody = (await response.text()).slice(0, 2_000)
             throw new Error(`API request failed with status ${response.status}: ${errorBody}`)
           }
           const contentType = response.headers.get('content-type') ?? ''
@@ -146,6 +192,33 @@ export function openAICompatibleClient(config: ClientConfig): AssistantClient {
 }
 
 let cached: AssistantClient | null = null
+
+/** What the GET health check reports. No secrets — host and model only. */
+export interface AssistantConfigStatus {
+  configured: boolean
+  source: 'environment' | 'none'
+  host: string | null
+  model: string | null
+}
+
+/**
+ * Non-throwing snapshot of the assistant's wiring, for the route's health
+ * check: whether credentials are present in the environment, which host
+ * they point at, and which model will be requested. Never includes the key.
+ */
+export function assistantConfigStatus(): AssistantConfigStatus {
+  const config = envConfig() ?? jsonConfig()
+  if (config) {
+    let host: string | null
+    try {
+      host = new URL(config.baseUrl).host
+    } catch {
+      host = config.baseUrl
+    }
+    return { configured: true, source: 'environment', host, model: assistantModel(config.baseUrl) ?? null }
+  }
+  return { configured: false, source: 'none', host: null, model: process.env.ZAI_MODEL?.trim() || null }
+}
 
 /**
  * The assistant's model client: environment credentials first (as an

@@ -21,7 +21,13 @@ import {
   type AssistantMode,
 } from '@/lib/assistant/context'
 import { getDocText } from '@/lib/assistant/extract'
-import { AssistantNotConfiguredError, assistantModel, getZAI } from '@/lib/assistant/zai'
+import {
+  AssistantNotConfiguredError,
+  assistantConfigStatus,
+  assistantModel,
+  describeProviderFailure,
+  getZAI,
+} from '@/lib/assistant/zai'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -139,6 +145,18 @@ function deltaFromChunk(buffer: string, final: boolean): { text: string; rest: s
   return { text, rest }
 }
 
+/* ------------------------------------------------------------------ GET */
+
+/**
+ * Health check for the deployment's AI wiring. Returns whether credentials
+ * are present and which host/model they select — never the key itself — so
+ * a mis-set variable is diagnosable with a plain browser visit or curl.
+ */
+export async function GET() {
+  const status = assistantConfigStatus()
+  return Response.json({ ok: true, assistant: status }, { headers: { 'Cache-Control': 'no-store' } })
+}
+
 /* ------------------------------------------------------------------ POST */
 
 export async function POST(request: Request) {
@@ -236,6 +254,10 @@ export async function POST(request: Request) {
     if (/status 429|insufficient balance|no resource package/i.test(providerMessage)) {
       return jsonError(503, 'The configured AI provider has no available quota. Use the on-device fallback below, which runs in this browser without a provider API account.')
     }
+    // A provider rejection must say WHICH variable is wrong — a bare "try
+    // again" turns every mis-set environment variable into silent breakage.
+    const failure = describeProviderFailure(providerMessage)
+    if (failure) return jsonError(502, failure)
     return jsonError(502, 'The assistant could not be reached — try again')
   }
 

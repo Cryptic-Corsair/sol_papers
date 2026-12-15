@@ -65,6 +65,13 @@ endpoint speaks the OpenAI protocol that Indigo already uses:
 4. Redeploy (Deployments → latest → **Redeploy**) so the new variables take
    effect.
 
+**Health check:** after redeploying, open
+`https://<your-deployment>.vercel.app/api/assistant` in a browser. It reports
+whether credentials are present and which host/model they select (never the
+key) — `{"assistant":{"configured":true,"host":"api.groq.com","model":"..."}}`
+means the wiring is right. If a question still fails, the pane's error now
+names the exact variable to fix (credentials, base URL or model).
+
 Groq's free tier has per-minute and per-day request limits — plenty for one
 student studying; if a burst hits them, Indigo's message says so and the
 on-device fallback stays available.

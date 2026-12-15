@@ -13,7 +13,7 @@
  * per-paper conversations with its own caps, mirror-tested below.
  */
 
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import {
   buildAssistantSystem,
   isAllowedDocPath,
@@ -26,7 +26,7 @@ import {
 import { safeReveal, splitStableTail } from '../src/lib/assistant/reveal'
 import { referencePack } from '../src/lib/assistant/knowledge'
 import { clearAgentDocsCacheForTests, FALLBACK_AGENT_DOCS, loadAgentDocs } from '../src/lib/assistant/agent-docs'
-import { assistantModel, openAICompatibleClient } from '../src/lib/assistant/zai'
+import { assistantConfigStatus, assistantModel, describeProviderFailure, openAICompatibleClient } from '../src/lib/assistant/zai'
 import {
   clearChat,
   getChat,
@@ -338,6 +338,98 @@ describe('openai-compatible client (free-tier providers)', () => {
     stubFetch(() => new Response('{"error":{"message":"insufficient balance"}}', { status: 429 }))
     const client = openAICompatibleClient({ baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'k' })
     await expect(client.chat.completions.create({ messages: [] })).rejects.toThrow(/status 429/)
+  })
+
+  test('a pasted full endpoint or trailing slash still reaches the right URL', async () => {
+    const seen: string[] = []
+    stubFetch((url) => {
+      seen.push(url)
+      return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } })
+    })
+    const full = openAICompatibleClient({
+      baseUrl: 'https://api.groq.com/openai/v1/chat/completions/',
+      apiKey: 'k',
+    })
+    await full.chat.completions.create({ messages: [] })
+    const slashed = openAICompatibleClient({ baseUrl: 'https://api.groq.com/openai/v1///', apiKey: 'k' })
+    await slashed.chat.completions.create({ messages: [] })
+    expect(seen).toEqual([
+      'https://api.groq.com/openai/v1/chat/completions',
+      'https://api.groq.com/openai/v1/chat/completions',
+    ])
+  })
+})
+
+describe('provider failure diagnostics', () => {
+  test('bad credentials name the variable to fix', () => {
+    const msg = describeProviderFailure('API request failed with status 403: {"error":{"message":"Forbidden"}}')
+    expect(msg).toContain('HTTP 403')
+    expect(msg).toContain('ZAI_API_KEY')
+    expect(msg).toContain('Forbidden')
+  })
+
+  test('a wrong endpoint names ZAI_BASE_URL', () => {
+    const msg = describeProviderFailure('API request failed with status 404: Not Found')
+    expect(msg).toContain('HTTP 404')
+    expect(msg).toContain('ZAI_BASE_URL')
+    expect(msg).toContain('https://api.groq.com/openai/v1')
+  })
+
+  test('a bad model names ZAI_MODEL with the Groq default', () => {
+    const msg = describeProviderFailure(
+      'API request failed with status 400: {"error":{"message":"model_not_found: the model does not exist"}}',
+    )
+    expect(msg).toContain('HTTP 400')
+    expect(msg).toContain('ZAI_MODEL')
+    expect(msg).toContain('llama-3.3-70b-versatile')
+  })
+
+  test('quota stays with the route\'s dedicated 503 message', () => {
+    expect(describeProviderFailure('API request failed with status 429: rate limit')).toBeNull()
+  })
+
+  test('unparsable errors fall through to null (generic message stays)', () => {
+    expect(describeProviderFailure('fetch failed')).toBeNull()
+  })
+})
+
+describe('assistant config status (health check)', () => {
+  const saved = ['ZAI_MODEL', 'ZAI_BASE_URL', 'ZAI_API_KEY', 'ZAI_CONFIG'].map(
+    (name) => [name, process.env[name]] as const,
+  )
+  beforeEach(() => {
+    for (const [name] of saved) delete process.env[name]
+  })
+  afterEach(() => {
+    for (const [name, value] of saved) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  })
+
+  test('without credentials: configured false, nothing leaked', () => {
+    const status = assistantConfigStatus()
+    expect(status.configured).toBe(false)
+    expect(status.source).toBe('none')
+    expect(status.host).toBeNull()
+  })
+
+  test('with Groq credentials: host and resolved model, key never included', () => {
+    process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1'
+    process.env.ZAI_API_KEY = 'gsk_secret'
+    const status = assistantConfigStatus()
+    expect(status.configured).toBe(true)
+    expect(status.source).toBe('environment')
+    expect(status.host).toBe('api.groq.com')
+    expect(status.model).toBe('llama-3.3-70b-versatile')
+    expect(JSON.stringify(status)).not.toContain('gsk_secret')
+  })
+
+  test('an explicit ZAI_MODEL is reported', () => {
+    process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1'
+    process.env.ZAI_API_KEY = 'gsk_secret'
+    process.env.ZAI_MODEL = 'openai/gpt-oss-120b'
+    expect(assistantConfigStatus().model).toBe('openai/gpt-oss-120b')
   })
 })
 
