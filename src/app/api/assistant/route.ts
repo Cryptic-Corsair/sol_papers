@@ -240,12 +240,14 @@ export async function POST(request: Request) {
     // a static provider default, or — for Groq — a live discovery against
     // the key's real model list (Groq retires names faster than its docs).
     let model = await resolveAssistantModel()
-    // The budget ladder shrinks the context when a provider rejects a rung
-    // as too large. When even the SMALLEST rung is rejected, the model
-    // itself cannot carry this paper (free tiers cap tokens per minute per
-    // model): it is excluded from discovery and the next teaching model
-    // takes the ladder from the top, instead of every question failing
-    // with a size error.
+    // Two ladders, one inside the other. The budget ladder shrinks the
+    // context when a provider rejects a rung as too large. When even the
+    // SMALLEST rung is rejected — or a model is unavailable or org-blocked
+    // — the model is excluded from discovery and the next teaching model
+    // takes the ladder from the top, instead of every question failing.
+    // A bounded number of swaps (and one same-model retry, since a quota
+    // burst can clear between attempts) keeps the loop finite.
+    let swaps = 0
     for (;;) {
       let smallestRungRejected = false
       try {
@@ -314,13 +316,16 @@ export async function POST(request: Request) {
           (smallestRungRejected ||
             isModelUnavailable(providerMessage) ||
             /is blocked|blocked at the organization|not enabled for/i.test(providerMessage))
-        if (!modelCannotServe) throw err
+        if (!modelCannotServe || swaps >= 4) throw err
+        swaps += 1
         console.warn('[assistant] the model cannot serve this request; swapping models', model, providerMessage.slice(0, 140))
         invalidateDiscoveredModel(model)
         const next = await resolveAssistantModel()
-        if (!next || next === model) throw err
-        model = next
-        // The loop continues: the ladder restarts on the next model.
+        // Every candidate may already be excluded; one retry on the same
+        // model is still better than failing outright — quota refills and
+        // blocks can lift between attempts.
+        model = next ?? model
+        // The loop continues: the ladder restarts on the chosen model.
       }
     }
   } catch (err) {

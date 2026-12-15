@@ -150,8 +150,13 @@ async function discoverGroqModel(baseUrl: string, apiKey: string, fallback: stri
     const ids = (payload.data ?? [])
       .map((entry) => entry.id)
       .filter((id): id is string => typeof id === 'string' && !NON_CHAT_MODEL.test(id))
+    // Excluded models (previous hard failures) are skipped, but they can
+    // never empty the pool: a minute's quota burst must not permanently
+    // poison every candidate — when everything is excluded, the best
+    // preference is tried again anyway.
     const candidates = ids.filter((id) => !excludedModels.has(id))
-    const chosen = GROQ_MODEL_PREFERENCES.find((preference) => candidates.includes(preference)) ?? candidates[0]
+    const pool = candidates.length > 0 ? candidates : ids
+    const chosen = GROQ_MODEL_PREFERENCES.find((preference) => pool.includes(preference)) ?? pool[0]
     if (!chosen) throw new Error('model list is empty')
     discoveredModel = { endpoint, model: chosen }
     return chosen

@@ -626,6 +626,21 @@ describe('live model discovery (Groq)', () => {
     await expect(resolveAssistantModel()).resolves.toBe('llama-3.3-70b-versatile')
   })
 
+  test('exclusions never empty the pool — the best preference is retried', async () => {
+    groqEnv()
+    // A quota burst can exclude several models in one warm instance; when
+    // every listed model is excluded, discovery falls back to the full
+    // list rather than giving up entirely.
+    invalidateDiscoveredModel('openai/gpt-oss-120b')
+    invalidateDiscoveredModel('llama-3.3-70b-versatile')
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ data: [{ id: 'openai/gpt-oss-120b' }, { id: 'llama-3.3-70b-versatile' }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch
+    await expect(resolveAssistantModel()).resolves.toBe('openai/gpt-oss-120b')
+  })
+
   test('a pinned ZAI_MODEL skips discovery entirely', async () => {
     groqEnv()
     process.env.ZAI_MODEL = 'llama-3.1-8b-instant'
