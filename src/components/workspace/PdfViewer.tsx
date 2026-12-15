@@ -1117,6 +1117,7 @@ export function PdfViewer({
           mode={mode}
           currentPage={currentPage}
           onDragChange={setAssistantDragging}
+          onSwitchPaper={onSwitchPaper}
         />
       </div>
 

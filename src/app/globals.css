@@ -3324,6 +3324,36 @@
 }
 .r-assistant__md blockquote strong { color: var(--r-muted); }
 
+/* Highlight and colour — the five rich-text tags the assistant emits
+   (<mark>, <given>, <want>, <ans>, <ms>; see src/lib/assistant/rich.ts).
+   Colours lean toward the theme's own text colour with color-mix, so
+   they stay legible on light and dark palettes alike. */
+.r-assistant__md .r-assistant__hl {
+  border-radius: 0.28em;
+  padding: 0.02em 0.22em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.r-assistant__md .r-assistant__hl--mark {
+  background: color-mix(in srgb, #f6cf5a 42%, transparent);
+  color: inherit;
+}
+.r-assistant__md .r-assistant__hl--given {
+  color: color-mix(in oklab, oklch(0.52 0.17 255) 72%, var(--r-text));
+}
+.r-assistant__md .r-assistant__hl--want {
+  color: color-mix(in oklab, oklch(0.6 0.15 65) 72%, var(--r-text));
+}
+.r-assistant__md .r-assistant__hl--ans {
+  color: color-mix(in oklab, oklch(0.5 0.15 155) 72%, var(--r-text));
+  font-weight: 700;
+}
+.r-assistant__md .r-assistant__hl--ms {
+  color: color-mix(in oklab, oklch(0.5 0.16 305) 72%, var(--r-text));
+}
+.r-assistant__md .r-assistant__hl--ms .katex,
+.r-assistant__md .r-assistant__hl--given .katex { font-size: 1.02em; }
+
 /* New turns rise in gently; history never replays the animation. */
 .r-assistant__enter { animation: assistant-rise 0.26s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 @keyframes assistant-rise {

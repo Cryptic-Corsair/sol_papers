@@ -102,8 +102,8 @@ export function ReaderTopBar({
           onClick={onAssistantToggle}
           aria-pressed={assistantOpen}
           aria-haspopup="dialog"
-          aria-label="Ask Indigo about this paper"
-          title="Ask Indigo about this paper"
+          aria-label="Ask the assistant about this paper"
+          title="Ask the assistant about this paper"
           className="r-cbtn shrink-0"
           data-active={assistantOpen ? 'true' : 'false'}
         >

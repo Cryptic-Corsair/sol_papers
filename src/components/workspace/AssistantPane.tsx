@@ -33,17 +33,29 @@
  */
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Copy, PenLine, RotateCcw, SquarePen, X } from 'lucide-react'
+import { Check, Copy, Library, MessageSquare, PenLine, RotateCcw, SquarePen, Trash2, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkMath from 'remark-math'
 import remarkGfm from 'remark-gfm'
 import rehypeKatex from 'rehype-katex'
 import 'katex/dist/katex.min.css'
-import type { Paper } from '@/lib/papers'
+import { UNITS, type Paper } from '@/lib/papers'
 import type { ViewerMode } from './PdfViewer'
-import { clearChat, getChat, serializeForApi, setChat, type ChatTurn } from '@/lib/assistant/session'
+import {
+  deleteConversation,
+  getActiveConversation,
+  getChat,
+  listConversations,
+  openConversation,
+  serializeForApi,
+  setChat,
+  startNewChat,
+  type ChatTurn,
+  type Conversation,
+} from '@/lib/assistant/session'
 import { safeReveal, splitStableTail } from '@/lib/assistant/reveal'
 import { normalizeMath } from '@/lib/assistant/math'
+import { remarkRichText } from '@/lib/assistant/rich'
 import { useIsMobile } from '@/hooks/use-mobile'
 
 interface AssistantPaneProps {
@@ -55,6 +67,10 @@ interface AssistantPaneProps {
   /** Reports divider-drag gestures so the reader can freeze the paper's
    *  committed render width for the gesture and reflow once, on release. */
   onDragChange?: (dragging: boolean) => void
+  /** Library: open a conversation that belongs to another paper by
+   *  switching the reader to it. Comes from the reader's own paper
+   *  switcher, so the pane follows the paper it is reading. */
+  onSwitchPaper?: (paper: Paper) => void
 }
 
 const MODE_LABEL: Record<ViewerMode, string> = {
@@ -75,6 +91,21 @@ const WIDTH_KEY = 'sp-assistant-prefs'
 const WIDTH_DEFAULT = 400
 const WIDTH_MIN = 300
 const WIDTH_MAX = 800
+
+/** Paper records by solved href — the library opens cross-paper history. */
+const ALL_PAPERS_BY_HREF = new Map<string, Paper>(
+  UNITS.flatMap((u) => u.variants.flatMap((v) => v.papers.map((p) => [p.href, p] as const))),
+)
+
+/** Compact relative time for the library rows. */
+function timeAgo(at: number): string {
+  const s = Math.max(0, (Date.now() - at) / 1000)
+  if (s < 45) return 'just now'
+  if (s < 5400) return `${Math.max(1, Math.round(s / 60))} min ago`
+  if (s < 129_600) return `${Math.round(s / 3600)} h ago`
+  if (s < 604_800) return `${Math.round(s / 86_400)} d ago`
+  return new Date(at).toLocaleDateString()
+}
 
 interface IndigoLocalMessage {
   role: 'system' | 'user' | 'assistant'
@@ -173,12 +204,14 @@ const MarkdownBody = memo(function MarkdownBody({ content, streaming }: { conten
   // The model sometimes reaches for LaTeX's native \[ … \] / \( … \)
   // delimiters, which remark-math cannot see (and markdown unescapes into
   // literal brackets). Normalising to dollars here means every answer —
-  // fresh or restored from an older saved conversation — typesets.
+  // fresh or restored from an older saved conversation — typesets. The
+  // rich-text plugin then turns the five house tags (<mark> <given> <want>
+  // <ans> <ms>) into highlighted and coloured spans the renderer shows.
   const normalized = useMemo(() => normalizeMath(content), [content])
   return (
     <div className={`r-assistant__md text-[13px] leading-[1.75] text-[var(--r-text)] ${streaming ? 'r-assistant__md--live' : ''}`}>
       <ReactMarkdown
-        remarkPlugins={[remarkMath, remarkGfm]}
+        remarkPlugins={[remarkMath, remarkGfm, remarkRichText]}
         rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
         components={{ a: (props) => <a {...props} target="_blank" rel="noreferrer" /> }}
       >
@@ -267,7 +300,7 @@ const UserBubble = memo(function UserBubble({ turn, animate }: { turn: ChatTurn;
 
 /* ------------------------------------------------------------------ pane --- */
 
-export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragChange }: AssistantPaneProps) {
+export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragChange, onSwitchPaper }: AssistantPaneProps) {
   const isMobile = useIsMobile()
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -285,6 +318,14 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const [lastQuestion, setLastQuestion] = useState<string | null>(null)
   const [localBusy, setLocalBusy] = useState(false)
   const [localStatus, setLocalStatus] = useState<string | null>(null)
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [libraryRows, setLibraryRows] = useState<Conversation[]>(() => listConversations())
+
+  const refreshLibrary = useCallback(() => setLibraryRows(listConversations()), [])
+  // While the library panel is open, new turns reorder its rows live.
+  useEffect(() => {
+    if (libraryOpen) refreshLibrary()
+  }, [libraryOpen, turns, refreshLibrary])
 
   const streaming = live !== null
   const busy = streaming || localBusy
@@ -300,9 +341,10 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   }, [open])
 
   // A paper switch keeps the pane open (the conversation is per paper in
-  // session storage) and loads that paper's turns. Any stream that still
-  // belongs to the previous paper is hard-cancelled first: a half-landed
-  // answer must never commit into the new paper's history.
+  // the chat library) and loads that paper's active conversation. Any
+  // stream that still belongs to the previous paper is hard-cancelled
+  // first: a half-landed answer must never commit into the new paper's
+  // history.
   const prevHrefRef = useRef(paper.href)
   useEffect(() => {
     if (prevHrefRef.current === paper.href) return
@@ -310,6 +352,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     localRunRef.current += 1
     setLocalBusy(false)
     setLocalStatus(null)
+    setLibraryOpen(false)
     unloadIndigoLocalRuntime()
     cancelAnimationFrame(rafRef.current)
     rafRef.current = 0
@@ -326,9 +369,9 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const commitTurns = useCallback(
     (next: ChatTurn[]) => {
       setTurns(next)
-      setChat(paper.href, next)
+      setChat(paper.href, next, { code: paper.code, session: paper.session })
     },
-    [paper.href],
+    [paper.href, paper.code, paper.session],
   )
   const commitRef = useRef(commitTurns)
   commitRef.current = commitTurns
@@ -605,6 +648,8 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     abortRef.current?.abort()
   }
 
+  // "New conversation": the current one is archived in the library — never
+  // destroyed — and the pane starts fresh.
   const clear = () => {
     cancelAnimationFrame(rafRef.current)
     localRunRef.current += 1
@@ -614,12 +659,42 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     pendingBaseRef.current = null
     abortRef.current?.abort()
     abortRef.current = null
-    clearChat(paper.href)
+    startNewChat(paper.href, { code: paper.code, session: paper.session })
     setTurns([])
     setLive(null)
     setError(null)
     setLastQuestion(null)
+    refreshLibrary()
     requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
+  }
+
+  // Open a conversation from the library. Same paper: swap it in. Another
+  // paper: point that paper's pane at the conversation and switch the
+  // reader — the pane follows the paper it is reading, and picks the
+  // conversation up from the library once it arrives.
+  const openFromLibrary = (convo: Conversation) => {
+    if (convo.paperHref === paper.href) {
+      openConversation(paper.href, convo.id)
+      setTurns(getChat(paper.href))
+      setLibraryOpen(false)
+      requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
+      return
+    }
+    openConversation(convo.paperHref, convo.id)
+    const target = ALL_PAPERS_BY_HREF.get(convo.paperHref)
+    setLibraryOpen(false)
+    if (target) onSwitchPaper?.(target)
+  }
+
+  const removeFromLibrary = (convo: Conversation) => {
+    deleteConversation(convo.id)
+    if (convo.paperHref === paper.href) {
+      setTurns(getChat(paper.href))
+      setLive(null)
+      setError(null)
+      setLastQuestion(null)
+    }
+    refreshLibrary()
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -721,23 +796,39 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const messages: ChatTurn[] = live === null ? turns : [...turns, { role: 'assistant', content: live, at: 0 }]
   const seen = seenRef.current
 
+  const activeConvoId = getActiveConversation(paper.href)?.id ?? null
+
   const body = (
     <>
-      {/* header — one quiet row: the ink nib and the name, nothing else */}
-      <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-4">
-        <PenLine size={15} className="shrink-0 text-[var(--r-accent)]" aria-hidden="true" />
-        <p className="min-w-0 flex-1 truncate font-display text-[13px] font-semibold tracking-tight">Indigo</p>
+      {/* header — one quiet row: the library button where the name used to
+          be (the library IS the chat history), then new-conversation and
+          close. No name — the pane is the reader's assistant. */}
+      <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-4">
+        <button
+          type="button"
+          onClick={() => {
+            setLibraryOpen((v) => !v)
+            refreshLibrary()
+          }}
+          className="r-ibtn !h-8 !min-w-8 !px-0 shrink-0"
+          aria-label="Open the chat history library"
+          aria-pressed={libraryOpen}
+          title="Chat history"
+        >
+          <Library size={16} aria-hidden="true" />
+        </button>
         {turns.length > 0 && (
           <button
             type="button"
             onClick={clear}
             className="r-ibtn !h-8 !min-w-8 !px-2 shrink-0"
             aria-label="Start a new conversation"
-            title="New conversation"
+            title="New conversation — the current one stays in the library"
           >
             <SquarePen size={15} aria-hidden="true" />
           </button>
         )}
+        <div className="min-w-0 flex-1" aria-hidden="true" />
         <button
           type="button"
           onClick={onClose}
@@ -829,7 +920,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                 disabled={localBusy}
                 className="r-ibtn !h-7 shrink-0 !px-2 text-[10px]"
                 aria-label="Try the on-device model"
-                title="Requires WebGPU and about 1.4 GB of available GPU memory. The model unloads when Indigo closes; downloaded files stay cached."
+                title="Requires WebGPU and about 1.4 GB of available GPU memory. The model unloads when the assistant pane closes; downloaded files stay cached."
               >
                 On-device
               </button>
@@ -876,6 +967,82 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           )}
         </div>
       </div>
+
+      {/* the library — the chat history. A quiet overlay over the pane:
+          every saved conversation, any paper, newest first. Opening one
+          either swaps it into this pane or switches the reader to its
+          paper; deleting removes it for good. */}
+      {libraryOpen && (
+        <div className="absolute inset-0 z-30 flex flex-col bg-[var(--r-chrome)] text-[var(--r-text)]" role="dialog" aria-label="Chat history">
+          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-4">
+            <Library size={15} className="shrink-0 text-[var(--r-accent)]" aria-hidden="true" />
+            <p className="min-w-0 flex-1 truncate font-display text-[13px] font-semibold tracking-tight">Chat history</p>
+            {libraryRows.length > 0 && (
+              <span className="shrink-0 text-[10.5px] tabular-nums text-[var(--r-faint)]">{libraryRows.length}</span>
+            )}
+            <button
+              type="button"
+              onClick={() => setLibraryOpen(false)}
+              className="r-ibtn !h-8 !min-w-8 !px-0 shrink-0"
+              aria-label="Close the chat history"
+              title="Close"
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4">
+            {libraryRows.length === 0 ? (
+              <div className="flex min-h-full flex-col items-center justify-center gap-3 px-2 text-center">
+                <span className="grid h-9 w-9 place-items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)] text-[var(--r-faint)]">
+                  <MessageSquare size={15} aria-hidden="true" />
+                </span>
+                <p className="text-[11.5px] leading-relaxed text-[var(--r-faint)]">
+                  No saved conversations yet — ask something about a paper and it will be kept here.
+                </p>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-1.5">
+                {libraryRows.map((convo) => {
+                  const isHere = convo.paperHref === paper.href
+                  const isActive = isHere && convo.id === activeConvoId
+                  return (
+                    <li key={convo.id} className="flex items-stretch gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openFromLibrary(convo)}
+                        className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                          isActive
+                            ? 'border-[var(--r-accent)] bg-[var(--r-panel-hi)]'
+                            : 'border-[var(--r-border)] bg-[var(--r-panel)] hover:border-[var(--r-border-hi)] hover:bg-[var(--r-panel-hi)]'
+                        }`}
+                        aria-current={isActive ? 'true' : undefined}
+                      >
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--r-faint)]">
+                          {convo.code}{convo.session ? <> · {convo.session}</> : null}
+                          {isHere ? <> · <span className="text-[var(--r-accent)]">open paper</span></> : null}
+                        </p>
+                        <p className="mt-0.5 truncate text-[12.5px] font-medium text-[var(--r-text)]">{convo.title}</p>
+                        <p className="mt-0.5 text-[10.5px] text-[var(--r-faint)]">
+                          {convo.turns.length} message{convo.turns.length === 1 ? '' : 's'} · {timeAgo(convo.updatedAt)}
+                        </p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeFromLibrary(convo)}
+                        className="r-ibtn !h-9 !w-9 !min-w-9 !px-0 shrink-0 self-center text-[var(--r-faint)] opacity-70 transition-opacity hover:opacity-100"
+                        aria-label={`Delete “${convo.title}”`}
+                        title="Delete this conversation"
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
     </>
   )
 
@@ -914,7 +1081,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       {/* the pane itself */}
       <div
         style={{ width }}
-        className="flex min-h-0 min-w-0 shrink-0 flex-col overflow-hidden border-l border-[var(--r-border)] bg-[var(--r-chrome)] text-[var(--r-text)]"
+        className="relative flex min-h-0 min-w-0 shrink-0 flex-col overflow-hidden border-l border-[var(--r-border)] bg-[var(--r-chrome)] text-[var(--r-text)]"
         role="complementary"
         aria-label="Ask about this paper"
       >

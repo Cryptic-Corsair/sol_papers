@@ -17,19 +17,28 @@
 
 /**
  * The text that may be shown when the model has produced `n` characters.
- * A stream cut mid-equation would render a flash of red KaTeX errors, so
- * the reveal stops at the last complete math span: an unclosed $$…$$,
- * $…$, \[…\] or \(…\) region stays hidden until its closing delimiter
- * arrives (the bracket forms are normalised to dollars at render time, but
- * they must be tracked here too or half a bracket span would flash as raw
- * text), and a pathological unclosed span cannot wedge the stream forever
- * (long stale spans are shown raw rather than hiding half an answer).
+ * A stream cut mid-equation would render a flash of red KaTeX errors, and a
+ * stream cut mid-tag would flash a literal "<ans" or "<given" at the
+ * student — so the reveal stops at the last complete span: an unclosed
+ * $$…$$, $…$, \[…\] or \(…\) region stays hidden until its closing
+ * delimiter arrives (the bracket forms are normalised to dollars at render
+ * time, but they must be tracked here too or half a bracket span would
+ * flash as raw text), and an unclosed rich-text tag (<mark>, <given>,
+ * <want>, <ans>, <ms> — see rich.ts) is held back the same way. Only the
+ * five exact tags are tracked, so a comparison in prose ("t < 0.5 s") is
+ * never mistaken for one. A pathological unclosed span cannot wedge the
+ * stream forever (long stale spans are shown raw rather than hiding half
+ * an answer).
  */
+const RICH_TAG_RE = /^<\/?(?:mark|given|want|ans|ms)>/i
+
 export function safeReveal(text: string, n: number): string {
   const lim = Math.min(n, text.length)
   let i = 0
   let open = -1
   let kind: 'none' | 'dollar' | 'display' | 'bracket' | 'paren' = 'none'
+  let richOpen = -1
+  let richTag: string | null = null
   while (i < lim) {
     const c = text[i]
     if (c === '\\') {
@@ -72,11 +81,29 @@ export function safeReveal(text: string, n: number): string {
       i += 1
       continue
     }
+    if (c === '<' && kind === 'none') {
+      const match = RICH_TAG_RE.exec(text.slice(i, i + 8))
+      if (match) {
+        const token = match[0]
+        const closing = token.startsWith('</')
+        const name = token.replace(/^<\/?|>$/g, '').toLowerCase()
+        if (!closing && richOpen === -1) {
+          richOpen = i
+          richTag = name
+        } else if (closing && richOpen !== -1 && name === richTag) {
+          richOpen = -1
+          richTag = null
+        }
+        i += token.length
+        continue
+      }
+    }
     i += 1
   }
-  if (open === -1) return text.slice(0, lim)
-  if (lim - open > 600) return text.slice(0, lim)
-  return text.slice(0, open)
+  const cut = Math.min(open === -1 ? Infinity : open, richOpen === -1 ? Infinity : richOpen)
+  if (!Number.isFinite(cut)) return text.slice(0, lim)
+  if (lim - cut > 600) return text.slice(0, lim)
+  return text.slice(0, cut)
 }
 
 /**

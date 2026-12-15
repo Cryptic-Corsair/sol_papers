@@ -14,6 +14,9 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { renderToStaticMarkup } from 'react-dom/server'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import {
   buildAssistantSystem,
   DOC_BUDGETS,
@@ -42,12 +45,19 @@ import {
 } from '../src/lib/assistant/zai'
 import {
   clearChat,
+  deleteConversation,
+  getActiveConversation,
   getChat,
+  listConversations,
+  openConversation,
   serializeForApi,
   setChat,
+  startNewChat,
   resetChatStoreForTests,
   type ChatTurn,
+  type Conversation,
 } from '../src/lib/assistant/session'
+import { remarkRichText } from '../src/lib/assistant/rich'
 
 describe('document path allowlist', () => {
   test('accepts the frozen document sets', () => {
@@ -310,29 +320,37 @@ describe('agent docs (docs/agent/*.md)', () => {
       expect(docs[key].length).toBeGreaterThan(100)
       expect(docs[key]).not.toMatch(/^# /) // leading title stripped, fences label instead
     }
-    expect(docs.identity).toContain('Indigo')
+    expect(docs.identity).not.toContain('Indigo')
+    expect(docs.identity).toContain('study assistant')
   })
 
   test('the markdown files carry the house method and the anti-repetition rules', () => {
     clearAgentDocsCacheForTests()
     const docs = loadAgentDocs()
-    // The house shape the ink itself uses: question first, part by part,
-    // the working does the teaching, marks per part — and no context
-    // dumps. The old "Step 1 — Given" labels stay gone.
+    // The house shape: question first, the what-we-know inventory, every
+    // equation built from scratch, one operation per line, marks per part
+    // — and no context dumps. The old "Step 1 — Given" labels stay gone.
     const method = flat(docs.method)
     expect(method).toContain('State the question as it is')
     expect(method).toContain('### Part (a)')
-    expect(method).toContain('Introduce every equation from scratch')
+    expect(method).toContain('What we know')
+    expect(method).toContain('never quote it cold')
     expect(method).toContain('one operation per line')
     expect(method).toContain('Depth follows the marks')
     expect(method).toContain('quote the official mark-scheme lines exactly')
     expect(method).toContain('no essay before it')
-    expect(method).toContain('never open with a paragraph of context')
-    expect(method).toContain('no "Step 1 — Given" ceremony')
+    expect(method).toContain('never silently')
+    // The colour contract: givens, unknowns, answers, scheme quotes.
+    expect(method).toContain('<given>')
+    expect(method).toContain('<want>')
+    expect(method).toContain('<ans>')
+    expect(method).toContain('<ms>')
     // The format contract: dividers, tables, bullets, question blockquote.
     expect(docs.style).toContain('### Part (a)')
     expect(docs.style).toContain('---')
     expect(docs.style).toContain('blockquote')
+    expect(docs.style).toContain('<mark>')
+    expect(docs.style).toContain('<ms>')
     // The conversation contract: instructions followed, never repeating.
     expect(docs.conversation).toContain('The latest instruction wins')
     expect(docs.conversation).toContain('Never repeat yourself')
@@ -727,6 +745,53 @@ describe('session chat store', () => {
     resetChatStoreForTests()
   })
 
+  test('the library archives conversations; a new chat never destroys history', () => {
+    resetChatStoreForTests()
+    const href = '/papers/wph01-2019-june-solved.pdf'
+    setChat(href, [
+      { role: 'user', content: 'Solve question 16 part by part', mode: 'solved', page: 12, at: 10 },
+      { role: 'assistant', content: 'the working', at: 11 },
+    ])
+    const library = listConversations()
+    expect(library).toHaveLength(1)
+    // The library label carries the paper identity and the first question.
+    expect(library[0].code).toBe('WPH01/01')
+    expect(library[0].session).toBe('June 2019')
+    expect(library[0].title).toContain('Solve question 16')
+    const archived = library[0]
+
+    // A new conversation empties the pane but archives the old one.
+    startNewChat(href)
+    expect(getChat(href)).toHaveLength(0)
+    expect(listConversations()).toHaveLength(1)
+    expect(listConversations()[0].id).toBe(archived.id)
+
+    setChat(href, [{ role: 'user', content: 'Explain the graph', at: 20 }])
+    expect(listConversations()).toHaveLength(2)
+    expect(listConversations()[0].title).toContain('Explain the graph') // newest first
+    expect(getActiveConversation(href)?.title).toContain('Explain the graph')
+
+    // Re-opening the archived conversation points the pane back at it.
+    expect(openConversation(href, archived.id)).toBe(true)
+    expect(getChat(href)[0].content).toBe('Solve question 16 part by part')
+
+    // Deleting removes the conversation and its pointer.
+    deleteConversation(archived.id)
+    expect(listConversations()).toHaveLength(1)
+    expect(getChat(href)).toHaveLength(0)
+    resetChatStoreForTests()
+  })
+
+  test('labels a conversation from the caller when the paper is not in the catalogue', () => {
+    resetChatStoreForTests()
+    const href = '/papers/wph99-2099-june-solved.pdf'
+    setChat(href, [{ role: 'user', content: 'Anything', at: 1 }], { code: 'WPH99/01', session: 'June 2099' })
+    const convo = listConversations()[0] as Conversation
+    expect(convo.code).toBe('WPH99/01')
+    expect(convo.session).toBe('June 2099')
+    resetChatStoreForTests()
+  })
+
   test('sanitises malformed turns and caps the conversation length', () => {
     resetChatStoreForTests()
     const key = '/papers/wph11-2020-jan-solved.pdf'
@@ -784,6 +849,19 @@ describe('streaming reveal and split (src/lib/assistant/reveal)', () => {
     // A pathological stale span is shown raw instead of hiding everything.
     const stale = '$' + 'y'.repeat(700)
     expect(safeReveal(stale, stale.length)).toBe(stale)
+  })
+
+  test('safeReveal hides an unclosed rich tag and releases it when its closer arrives', () => {
+    // A half-arrived <ans> must not flash as literal text.
+    expect(safeReveal('the height <ans>3.4 cm', 21)).toBe('the height ')
+    expect(safeReveal('the height <ans>3.4 cm</ans>', 28)).toBe('the height <ans>3.4 cm</ans>')
+    // An open tag and an open math span: the earliest cut wins.
+    expect(safeReveal('<given>value $x', 14)).toBe('')
+  })
+
+  test('a comparison in prose is never mistaken for a rich tag', () => {
+    expect(safeReveal('t < 0.5 s is fine', 18)).toBe('t < 0.5 s is fine')
+    expect(safeReveal('a <b and c <d', 14)).toBe('a <b and c <d')
   })
 
   test('splitStableTail keeps everything in the tail without a safe boundary', () => {
@@ -981,13 +1059,13 @@ describe('system prompt grounding', () => {
     expect(system).toContain('--- REFERENCE MATERIAL (always available) ---')
     expect(system).toContain('g = 9.81')
     expect(system).toContain('How to read an Edexcel mark scheme')
-    // The teaching side: state the question as it is, solve part by part,
-    // break every equation down from scratch, define every symbol — the
-    // reasons the student asks despite holding a solved paper.
-    expect(flat).toContain('unpacked line by line')
+    // The teaching side: state the question as it is, the what-we-know
+    // inventory, every equation built from scratch, define every symbol —
+    // the reasons the student asks despite holding a solved paper.
+    expect(flat).toContain('unpacked one line at a time')
     expect(flat).toContain('State the question as it is')
     expect(flat).toContain('One part at a time')
-    expect(flat).toContain('what each symbol is and its unit')
+    expect(flat).toContain('word-meaning and unit')
     expect(flat).toContain('one operation per line')
     expect(flat).toContain('how the marks are actually awarded')
     expect(flat).toContain('$h = \\frac{1}{2}gt^2$')
@@ -1008,5 +1086,45 @@ describe('system prompt grounding', () => {
     expect(system.indexOf('--- END OF REFERENCE MATERIAL ---')).toBeLessThan(
       system.indexOf('--- TEXT OF THE SOLVED PAPER'),
     )
+  })
+})
+
+describe('rich text tags (src/lib/assistant/rich)', () => {
+  const render = (markdown: string): string =>
+    renderToStaticMarkup(
+      ReactMarkdown({
+        children: markdown,
+        remarkPlugins: [remarkGfm, remarkRichText],
+      }) as never,
+    )
+
+  test('renders the five tags as coloured spans and a real mark', () => {
+    const html = render('a <given>u = 0</given> b <mark>key</mark> c <ans>3.4</ans> d <want>h</want> e <ms>quote</ms>')
+    expect(html).toContain('r-assistant__hl--given')
+    expect(html).toContain('r-assistant__hl--want')
+    expect(html).toContain('r-assistant__hl--ans')
+    expect(html).toContain('r-assistant__hl--ms')
+    expect(html).toContain('<mark class="r-assistant__hl r-assistant__hl--mark">')
+    expect(html).not.toContain('<given>')
+    expect(html).not.toContain('&lt;given&gt;')
+  })
+
+  test('keeps inner markdown parsed inside a tag', () => {
+    const html = render('<ans>**3.4 cm**</ans>')
+    expect(html).toContain('<strong>3.4 cm</strong>')
+    expect(html).toContain('r-assistant__hl--ans')
+  })
+
+  test('drops unclosed tags gracefully instead of showing them literally', () => {
+    const html = render('value <want>42 unknown')
+    expect(html).not.toContain('<want>')
+    expect(html).not.toContain('&lt;want&gt;')
+    expect(html).toContain('value')
+    expect(html).toContain('42 unknown')
+  })
+
+  test('a comparison in prose is never wrapped or eaten', () => {
+    const html = render('t < 0.5 s is fine')
+    expect(html).toContain('t &lt; 0.5 s is fine')
   })
 })

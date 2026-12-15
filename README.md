@@ -44,12 +44,17 @@ can never serve a stale file.
 
 ## Deploying to Vercel
 
-The site deploys as a standard Next.js app. The paper assistant (`Indigo`)
+The site deploys as a standard Next.js app. The paper assistant
 reads its AI credentials from the environment — without them every question
 answers "The assistant is not configured on this deployment".
 
+**Local development needs no credentials:** with no `ZAI_*` variables set,
+the assistant falls back to the bundled `z-ai-web-dev-sdk` and its local
+GLM model — the deployment keeps using whatever provider the environment
+names (Groq on Vercel), so the two never interfere.
+
 **Recommended provider: Groq.** Free, no credit card, fast streaming, and its
-endpoint speaks the OpenAI protocol that Indigo already uses:
+endpoint speaks the OpenAI protocol the assistant already uses:
 
 1. Sign up at [console.groq.com](https://console.groq.com) (Google or email —
    no card required).
@@ -73,7 +78,7 @@ means the wiring is right. If a question still fails, the pane's error now
 names the exact variable to fix (credentials, base URL or model).
 
 Groq's free tier has per-minute and per-day request limits — plenty for one
-student studying; if a burst hits them, Indigo's message says so and the
+student studying; if a burst hits them, the assistant's message says so and the
 on-device fallback stays available.
 
 Other OpenAI-compatible providers work the same way — set the pair and
