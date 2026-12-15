@@ -17,6 +17,7 @@
 
 import {
   buildAssistantSystem,
+  DOC_BUDGETS,
   parseAssistantRequest,
   type AssistantMode,
 } from '@/lib/assistant/context'
@@ -28,6 +29,7 @@ import {
   getZAI,
   invalidateDiscoveredModel,
   isModelUnavailable,
+  isPayloadTooLarge,
   resolveAssistantModel,
 } from '@/lib/assistant/zai'
 
@@ -214,38 +216,55 @@ export async function POST(request: Request) {
     return jsonError(503, 'No readable document text for this paper')
   }
 
-  const system = buildAssistantSystem({ code, session, mode, currentPage, texts })
-  if (!system) return jsonError(503, 'No readable document text for this paper')
-
+  // The model call is wrapped in a context-budget ladder: if the provider
+  // rejects the request as too large (HTTP 413), the same context is rebuilt
+  // smaller — pages nearest the student's current page survive every rung —
+  // and retried, instead of the question failing on a provider limit.
   let upstream: ReadableStream<Uint8Array> | null = null
+  let lastError: unknown = null
   try {
     const zai = await getZAI()
     // Gateways that require an explicit model get one from the environment,
     // a static provider default, or — for Groq — a live discovery against
     // the key's real model list (Groq retires names faster than its docs).
     const model = await resolveAssistantModel()
-    const completion = await zai.chat.completions.create({
-      ...(model ? { model } : {}),
-      messages: [
-        { role: 'system', content: system },
-        ...messages,
-      ],
-      thinking: { type: 'disabled' },
-      stream: true,
-      // Low but not frozen: grounded enough to stay honest, loose enough to
-      // rephrase instead of repeating when the student asks for a clearer pass.
-      temperature: 0.35,
-    }) as ReadableStream<Uint8Array> | Record<string, unknown>
-    if (completion && typeof (completion as ReadableStream).getReader === 'function') {
-      upstream = completion as ReadableStream<Uint8Array>
-    } else {
-      // A non-streaming shape came back: emit the whole answer at once.
-      const content =
-        (completion as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? ''
-      return new Response(content || '', {
-        status: 200,
-        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
-      })
+    for (const budget of DOC_BUDGETS) {
+      const system = buildAssistantSystem({ code, session, mode, currentPage, texts, budget })
+      if (!system) return jsonError(503, 'No readable document text for this paper')
+      try {
+        const completion = await zai.chat.completions.create({
+          ...(model ? { model } : {}),
+          messages: [
+            { role: 'system', content: system },
+            ...messages,
+          ],
+          thinking: { type: 'disabled' },
+          stream: true,
+          // Low but not frozen: grounded enough to stay honest, loose enough to
+          // rephrase instead of repeating when the student asks for a clearer pass.
+          temperature: 0.35,
+        }) as ReadableStream<Uint8Array> | Record<string, unknown>
+        if (completion && typeof (completion as ReadableStream).getReader === 'function') {
+          upstream = completion as ReadableStream<Uint8Array>
+        } else {
+          // A non-streaming shape came back: emit the whole answer at once.
+          const content =
+            (completion as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? ''
+          return new Response(content || '', {
+            status: 200,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+          })
+        }
+        break
+      } catch (err) {
+        lastError = err
+        const providerMessage = err instanceof Error ? err.message : String(err)
+        if (isPayloadTooLarge(providerMessage) && budget !== DOC_BUDGETS[DOC_BUDGETS.length - 1]) {
+          console.warn('[assistant] provider rejected the context as too large, retrying with a smaller budget', budget)
+          continue
+        }
+        throw err
+      }
     }
   } catch (err) {
     if (err instanceof AssistantNotConfiguredError) {
@@ -263,6 +282,12 @@ export async function POST(request: Request) {
     const failure = describeProviderFailure(providerMessage)
     if (failure) return jsonError(502, failure)
     return jsonError(502, 'The assistant could not be reached — try again')
+  }
+  if (!upstream && lastError) {
+    // Every budget rung failed with a size rejection.
+    const providerMessage = lastError instanceof Error ? lastError.message : String(lastError)
+    const failure = describeProviderFailure(providerMessage)
+    return jsonError(502, failure ?? 'The assistant could not be reached — try again')
   }
 
   const decoder = new TextDecoder()

@@ -64,6 +64,26 @@ export const MAX_TURNS = 12
 export const MAX_TURN_CHARS = 5_000
 
 /**
+ * Per-attempt context budgets for the documents. Some providers cap the
+ * request payload well below what three full papers need, and reject it
+ * with HTTP 413 — so the route retries with a smaller budget instead of
+ * failing. Page-windowing (below) keeps the chosen budget useful: the
+ * pages around the student's current page survive every rung.
+ */
+export interface DocBudget {
+  /** Character cap for the document matching the open view. */
+  primary: number
+  /** Character cap for each of the other documents. */
+  secondary: number
+}
+
+export const DOC_BUDGETS: ReadonlyArray<DocBudget> = [
+  { primary: 24_000, secondary: 12_000 },
+  { primary: 12_000, secondary: 6_000 },
+  { primary: 5_000, secondary: 2_500 },
+]
+
+/**
  * Trim a document to the budget. Content is cut from the END (the mark
  * scheme's answer pages matter more than its boilerplate, so the cut keeps
  * the head), and the reader is told exactly what happened so the model can
@@ -72,6 +92,36 @@ export const MAX_TURN_CHARS = 5_000
 export function truncateDoc(text: string, cap = MAX_DOC_CHARS): string {
   if (text.length <= cap) return text
   return `${text.slice(0, cap).replace(/\n?\[page \d+\][^\n]*$/, '')}\n[… this document was truncated for the assistant …]`
+}
+
+/**
+ * Keep the pages nearest the student's current page, filling outward
+ * (current ± 1, ± 2, …) until the cap is reached, then restore page order.
+ * A student asking about page 7 does not need page 1 boilerplate — and a
+ * small budget spent on the wrong pages is grounding lost. Documents with
+ * no page markers fall back to head truncation.
+ */
+export function pageWindowText(text: string, currentPage: number, cap: number): string {
+  if (text.length <= cap) return text
+  const markers = [...text.matchAll(/\[page (\d+)\]/g)]
+  if (markers.length === 0) return truncateDoc(text, cap)
+  const slices = markers.map((marker, index) => ({
+    num: Number(marker[1]),
+    text: text.slice(marker.index ?? 0, index + 1 < markers.length ? markers[index + 1].index ?? undefined : undefined),
+  }))
+  const byDistance = [...slices].sort(
+    (a, b) => Math.abs(a.num - currentPage) - Math.abs(b.num - currentPage) || a.num - b.num,
+  )
+  const kept: typeof slices = []
+  let used = 0
+  for (const slice of byDistance) {
+    if (used > 0 && used + slice.text.length > cap) break
+    kept.push(slice)
+    used += slice.text.length
+  }
+  if (kept.length === 0) return truncateDoc(text, cap)
+  const restored = kept.sort((a, b) => a.num - b.num).map((slice) => slice.text.trim()).join('\n\n')
+  return `${restored}\n[… showing the pages nearest your current page; the rest of this document was left out for the assistant …]`
 }
 
 export interface AssistantRequestShape {
@@ -168,21 +218,27 @@ export function buildAssistantSystem(args: {
   texts: AssistantDocTexts
   /** Injectable for tests; defaults to the docs on disk. */
   docs?: AgentDocs
+  /** Document caps; defaults to the full MAX_DOC_CHARS budget. */
+  budget?: DocBudget
 }): string | null {
   const { code, session, mode, currentPage, texts } = args
   const docs = args.docs ?? loadAgentDocs()
-  const solved = truncateDoc(texts.solved ?? '')
-  const qp = truncateDoc(texts.qp ?? '')
-  const ms = truncateDoc(texts.ms ?? '')
+  const budget = args.budget ?? { primary: MAX_DOC_CHARS, secondary: MAX_DOC_CHARS }
+  // The opened document (solved sheet, else the qp/ms the student views)
+  // gets the primary cap and page-windowing; the supporting documents get
+  // the secondary cap with head truncation.
+  const solvedText = texts.solved ? pageWindowText(texts.solved, currentPage, budget.primary) : ''
+  const qpText = texts.qp ? truncateDoc(texts.qp, texts.solved ? budget.secondary : budget.primary) : ''
+  const msText = texts.ms ? truncateDoc(texts.ms, texts.solved ? budget.secondary : budget.primary) : ''
 
   const blocks: string[] = []
-  if (solved) {
-    blocks.push(`--- TEXT OF THE SOLVED PAPER (question paper with worked answers) ---\n${solved}`)
-  } else if (qp) {
-    blocks.push(`--- TEXT OF THE BLANK QUESTION PAPER ---\n${qp}`)
+  if (solvedText) {
+    blocks.push(`--- TEXT OF THE SOLVED PAPER (question paper with worked answers) ---\n${solvedText}`)
+  } else if (qpText) {
+    blocks.push(`--- TEXT OF THE BLANK QUESTION PAPER ---\n${qpText}`)
   }
-  if (ms) {
-    blocks.push(`--- TEXT OF THE OFFICIAL MARK SCHEME ---\n${ms}`)
+  if (msText) {
+    blocks.push(`--- TEXT OF THE OFFICIAL MARK SCHEME ---\n${msText}`)
   }
   if (blocks.length === 0) return null
 

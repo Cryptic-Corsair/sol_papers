@@ -207,6 +207,15 @@ export function invalidateDiscoveredModel(): void {
 }
 
 /**
+ * True when the provider rejected the request purely for its size. The
+ * route responds by rebuilding the context with the next smaller budget
+ * and retrying — pages nearest the student survive every rung.
+ */
+export function isPayloadTooLarge(errMessage: string): boolean {
+  return /status 413|entity too large|payload too large|request too large|context length|context_length/i.test(errMessage)
+}
+
+/**
  * Turn a provider rejection into a message a person can act on. The provider
  * body is quoted only as a short excerpt (it never contains the key, and the
  * status + excerpt are enough to name the wrong variable).
@@ -227,6 +236,9 @@ export function describeProviderFailure(errMessage: string): string | null {
     const quoted = errMessage.match(/"message"\s*:\s*"([^"]{1,220})"/)
     return quoted ? ` The provider said: “${quoted[1].trim()}”` : ''
   })()
+  if (status === 413) {
+    return 'The AI provider refused the context as too large (HTTP 413) even at the smallest setting. This is a provider limit — the paper context this assistant sends cannot fit.' + providerSaid
+  }
   if (status === 401 || status === 403) {
     return 'The AI provider rejected the credentials (HTTP ' + status + '). Check ZAI_API_KEY in Vercel → Settings → Environment Variables — a Groq key starts with gsk_ — then redeploy.' + providerSaid
   }

@@ -16,11 +16,13 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import {
   buildAssistantSystem,
+  DOC_BUDGETS,
   isAllowedDocPath,
   MAX_DOC_CHARS,
   MAX_TURNS,
   MAX_TURN_CHARS,
   parseAssistantRequest,
+  pageWindowText,
   truncateDoc,
 } from '../src/lib/assistant/context'
 import { safeReveal, splitStableTail } from '../src/lib/assistant/reveal'
@@ -31,6 +33,7 @@ import {
   assistantModel,
   describeProviderFailure,
   invalidateDiscoveredModel,
+  isPayloadTooLarge,
   openAICompatibleClient,
   resolveAssistantModel,
 } from '../src/lib/assistant/zai'
@@ -84,6 +87,68 @@ describe('document truncation', () => {
     // The dangling page marker the cut creates is removed, so the model is
     // never left quoting a page it cannot see.
     expect(out.split('\n').at(-2)).not.toMatch(/^\[page \d+\]$/)
+  })
+})
+
+describe('page-windowed selection (context budgeting)', () => {
+  function pageDoc(pageCount: number, charsPerPage = 2_000): string {
+    return Array.from({ length: pageCount }, (_, i) => `[page ${i + 1}]\n${String.fromCharCode(97 + (i % 26)).repeat(charsPerPage)}`).join('\n\n')
+  }
+
+  test('small documents pass through untouched', () => {
+    const text = '[page 1]\nhello world'
+    expect(pageWindowText(text, 1, 10_000)).toBe(text)
+  })
+
+  test('keeps the pages nearest the current page, in page order', () => {
+    const text = pageDoc(10, 200)
+    const out = pageWindowText(text, 7, 900)
+    expect(out.length).toBeLessThan(text.length)
+    expect(out).toContain('[page 7]')
+    expect(out).toContain('[page 8]')
+    expect(out).toContain('[page 6]')
+    expect(out).not.toContain('[page 1]')
+    // Page order restored after distance-based selection
+    expect(out.indexOf('[page 6]')).toBeLessThan(out.indexOf('[page 7]'))
+    expect(out.indexOf('[page 7]')).toBeLessThan(out.indexOf('[page 8]'))
+    // The cut is announced
+    expect(out).toContain('pages nearest your current page')
+  })
+
+  test('documents without page markers fall back to head truncation', () => {
+    const text = 'plain text without markers\n'.repeat(2_000)
+    const out = pageWindowText(text, 3, 500)
+    expect(out.length).toBeLessThan(text.length)
+    expect(out).toContain('plain text without markers')
+    expect(out).toContain('this document was truncated')
+  })
+
+  test('always keeps at least the current page even when it exceeds the cap', () => {
+    const text = pageDoc(5, 5_000)
+    const out = pageWindowText(text, 4, 1_000)
+    expect(out).toContain('[page 4]')
+  })
+
+  test('the first budget rung fits Groq-scale providers: system prompt stays small', () => {
+    const texts = {
+      solved: pageDoc(24, 2_000),
+      qp: pageDoc(20, 2_000),
+      ms: pageDoc(18, 2_000),
+    }
+    const system = buildAssistantSystem({
+      code: 'WPH11',
+      session: 'June 2024',
+      mode: 'solved',
+      currentPage: 9,
+      texts,
+      budget: DOC_BUDGETS[0],
+    })
+    expect(system).toBeTruthy()
+    if (!system) return
+    const bodyBytes = JSON.stringify({ messages: [{ role: 'system', content: system }] }).length
+    expect(bodyBytes).toBeLessThan(50_000)
+    // The student's current page survived the windowing
+    expect(system).toContain('[page 9]')
   })
 })
 
@@ -394,6 +459,12 @@ describe('provider failure diagnostics', () => {
 
   test('quota stays with the route\'s dedicated 503 message', () => {
     expect(describeProviderFailure('API request failed with status 429: rate limit')).toBeNull()
+  })
+
+  test('payload-too-large detection covers status code and provider wording', () => {
+    expect(isPayloadTooLarge('API request failed with status 413: request entity too large')).toBe(true)
+    expect(isPayloadTooLarge('API request failed with status 400: {"error":{"message":"context_length_exceeded"}}')).toBe(true)
+    expect(isPayloadTooLarge('API request failed with status 400: bad request')).toBe(false)
   })
 
   test('unparsable errors fall through to null (generic message stays)', () => {
