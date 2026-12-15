@@ -35,7 +35,7 @@ import { DEFAULT_MODEL_ID, getModel, type ProviderId } from './models'
 export interface AssistantClient {
   chat: {
     completions: {
-      create(body: Record<string, unknown>): Promise<unknown>
+      create(body: Record<string, unknown>, opts?: { signal?: AbortSignal }): Promise<unknown>
     }
   }
 }
@@ -59,6 +59,23 @@ export class GeminiNotConfiguredError extends Error {
     super('gemini credentials not configured')
     this.name = 'GeminiNotConfiguredError'
   }
+}
+
+/**
+ * Provider-specific request fields the route merges into every completion
+ * call. Google's OpenAI-compatibility layer accepts `reasoning_effort`
+ * (none | low | medium | high), which maps onto the model's thinking level
+ * — and a thinking model left at its default can spend longer reasoning
+ * than a serverless function allows before its FIRST streamed token (the
+ * deployment showed exactly that: gemini-3.8-flash dying to the platform's
+ * invocation timeout). So Google rides at 'low': bounded thinking, first
+ * token well inside the cap, still enough depth for grounded teaching.
+ * Groq's models need no extra shaping — their instruct defaults stream
+ * immediately, and Z.ai-only fields are handled by the client below.
+ */
+export function providerRequestFields(provider: ProviderId): Record<string, unknown> {
+  if (provider === 'google') return { reasoning_effort: 'low' }
+  return {}
 }
 
 /** Google's official OpenAI-compatible endpoint — fixed; only the key varies. */
@@ -187,7 +204,7 @@ export function openAICompatibleClient(config: ClientConfig): AssistantClient {
   return {
     chat: {
       completions: {
-        async create(body: Record<string, unknown>) {
+        async create(body: Record<string, unknown>, opts?: { signal?: AbortSignal }) {
           const payload: Record<string, unknown> = { ...body }
           if (!zaiHost) delete payload.thinking
           const response = await fetch(`${base}/chat/completions`, {
@@ -197,6 +214,11 @@ export function openAICompatibleClient(config: ClientConfig): AssistantClient {
               Authorization: `Bearer ${config.apiKey}`,
             },
             body: JSON.stringify(payload),
+            // Armed by the route's first-byte watchdog: a provider that
+            // accepts the request but streams nothing in time is cut off
+            // here, so the reader sees an honest timeout error instead of
+            // the serverless platform's raw invocation timeout.
+            signal: opts?.signal,
           })
           if (!response.ok) {
             const errorBody = (await response.text()).slice(0, 2_000)

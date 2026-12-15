@@ -30,6 +30,7 @@ import {
   getProviderClient,
   GOOGLE_OPENAI_BASE_URL,
   providerConfigured,
+  providerRequestFields,
 } from '../src/lib/assistant/zai'
 
 function validBody(extra: Record<string, unknown> = {}): Record<string, unknown> {
@@ -310,5 +311,24 @@ describe('provider routing (groq / google)', () => {
     )
     expect(msg).toContain('not available')
     expect(msg).toContain('Pick another model')
+  })
+
+  test('google requests bound thinking via reasoning_effort; groq requests carry no extra shaping', () => {
+    // Gemini is a thinking model — left at its default effort it can spend
+    // longer reasoning than a serverless function allows before the first
+    // streamed token (observed live as FUNCTION_INVOCATION_TIMEOUT).
+    expect(providerRequestFields('google')).toEqual({ reasoning_effort: 'low' })
+    expect(providerRequestFields('groq')).toEqual({})
+  })
+
+  test('the client forwards an abort signal so the first-byte watchdog can cut off slow providers', async () => {
+    process.env.GEMINI_API_KEY = 'AIza_test'
+    const seen: Array<{ url: string; init: RequestInit }> = []
+    stubFetch(seen)
+    const { client } = await getProviderClient('google')
+    const signal = new AbortController().signal
+    await client.chat.completions.create({ model: 'gemini-3.8-flash', messages: [] }, { signal })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].init.signal).toBe(signal)
   })
 })

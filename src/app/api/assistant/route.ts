@@ -30,6 +30,7 @@ import {
   getProviderClient,
   isModelUnavailable,
   isPayloadTooLarge,
+  providerRequestFields,
 } from '@/lib/assistant/zai'
 
 export const runtime = 'nodejs'
@@ -239,6 +240,14 @@ export async function POST(request: Request) {
   // (model unavailable, credentials, quota, downtime) surfaces with the
   // model's name and an honest reason, and the reader picks another model
   // in the pane's selector. No automatic substitution, no double requests.
+  //
+  // The first-byte watchdog arms here, before the ladder: if the provider
+  // accepts the request but takes too long to start answering (a thinking
+  // model at its default effort, a tier under load), the fetch is aborted
+  // and the reader gets an honest "took too long" error instead of the
+  // serverless platform's raw invocation timeout.
+  const abort = new AbortController()
+  const firstByteTimer = setTimeout(() => abort.abort(), FIRST_BYTE_TIMEOUT_MS)
   let upstream: ReadableStream<Uint8Array> | null = null
   let lastError: unknown = null
   try {
@@ -258,24 +267,34 @@ export async function POST(request: Request) {
         budget,
         latestQuestion: messages[messages.length - 1]?.content,
       })
-      if (!system) return jsonError(503, 'No readable document text for this paper')
+      if (!system) {
+        clearTimeout(firstByteTimer)
+        return jsonError(503, 'No readable document text for this paper')
+      }
       try {
-        const completion = await client.chat.completions.create({
-          ...(wantsExplicitModel ? { model: model.apiModel } : {}),
-          messages: [
-            { role: 'system', content: system },
-            ...messages,
-          ],
-          thinking: { type: 'disabled' },
-          stream: true,
-          // Low but not frozen: grounded enough to stay honest, loose enough to
-          // rephrase instead of repeating when the student asks for a clearer pass.
-          temperature: 0.35,
-        }) as ReadableStream<Uint8Array> | Record<string, unknown>
+        const completion = await client.chat.completions.create(
+          {
+            ...(wantsExplicitModel ? { model: model.apiModel } : {}),
+            messages: [
+              { role: 'system', content: system },
+              ...messages,
+            ],
+            thinking: { type: 'disabled' },
+            // Provider-specific shaping (Gemini: bounded thinking via
+            // reasoning_effort 'low' — see providerRequestFields).
+            ...providerRequestFields(model.provider),
+            stream: true,
+            // Low but not frozen: grounded enough to stay honest, loose enough to
+            // rephrase instead of repeating when the student asks for a clearer pass.
+            temperature: 0.35,
+          },
+          { signal: abort.signal },
+        ) as ReadableStream<Uint8Array> | Record<string, unknown>
         if (completion && typeof (completion as ReadableStream).getReader === 'function') {
           upstream = completion as ReadableStream<Uint8Array>
         } else {
           // A non-streaming shape came back: emit the whole answer at once.
+          clearTimeout(firstByteTimer)
           const content =
             (completion as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? ''
           return new Response(content || '', {
@@ -300,6 +319,13 @@ export async function POST(request: Request) {
       }
     }
   } catch (err) {
+    clearTimeout(firstByteTimer)
+    // The watchdog fired: the provider accepted the request but produced no
+    // streamed token inside the window. Honest, actionable — never a raw
+    // platform timeout.
+    if (err instanceof Error && (err.name === 'AbortError' || /aborted/i.test(err.message))) {
+      return jsonError(504, model.label + ' took too long to start answering — its provider is thinking slowly or under load right now. Try again, or pick a faster model in the selector.')
+    }
     if (err instanceof AssistantNotConfiguredError) {
       console.error('[assistant] no AI credentials: set ZAI_BASE_URL and ZAI_API_KEY (or ZAI_CONFIG) in the environment')
       return jsonError(502, 'The assistant is not configured on this deployment — add ZAI_BASE_URL and ZAI_API_KEY to the environment settings (a free Groq key from console.groq.com works), or pick another model in the selector.')
@@ -325,6 +351,7 @@ export async function POST(request: Request) {
   if (!upstream && lastError) {
     // Every budget rung failed with a size rejection. Name the model and
     // offer the selector — never a silent swap to another model.
+    clearTimeout(firstByteTimer)
     const providerMessage = lastError instanceof Error ? lastError.message : String(lastError)
     const failure = describeProviderFailure(providerMessage, { provider: model.provider })
     const detail = failure ?? 'the request was refused as too large'
@@ -333,8 +360,6 @@ export async function POST(request: Request) {
 
   const decoder = new TextDecoder()
   const encoder = new TextEncoder()
-  const abort = new AbortController()
-  const firstByteTimer = setTimeout(() => abort.abort(), FIRST_BYTE_TIMEOUT_MS)
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
