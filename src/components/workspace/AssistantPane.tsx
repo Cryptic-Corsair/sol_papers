@@ -33,7 +33,7 @@
  */
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Copy, RotateCcw, Sparkles, SquarePen, X } from 'lucide-react'
+import { Check, Copy, PenLine, RotateCcw, SquarePen, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkMath from 'remark-math'
 import remarkGfm from 'remark-gfm'
@@ -64,10 +64,10 @@ const MODE_LABEL: Record<ViewerMode, string> = {
 }
 
 const SUGGESTIONS = [
-  'Walk me through this page, step by step',
-  'Break every formula down from the beginning',
+  'Solve question 3 part by part, step by step',
+  'Break down every formula from scratch',
   'How does the mark scheme award the marks here?',
-  'Explain the physics this paper keeps testing',
+  'Explain the physics this page is testing',
 ]
 
 /** Pane width, remembered between uses. */
@@ -218,7 +218,10 @@ const AssistantMessage = memo(function AssistantMessage({
   streaming?: boolean
 }) {
   const [copied, setCopied] = useState(false)
-  const canCopy = content.length > 80 && !streaming
+  // Any finished answer can be copied — the control stays visible at rest
+  // (quietly) instead of appearing only on hover, so it is discoverable on
+  // touch devices too.
+  const canCopy = !streaming && content.length > 0
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(content)
@@ -235,7 +238,7 @@ const AssistantMessage = memo(function AssistantMessage({
         <button
           type="button"
           onClick={() => void copy()}
-          className="r-ibtn absolute -top-1 right-0 !h-7 !min-w-7 !px-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          className="r-ibtn absolute -top-1 right-0 !h-7 !min-w-7 !px-0 text-[var(--r-faint)] opacity-55 transition-opacity hover:opacity-100 focus-visible:opacity-100"
           aria-label="Copy this answer"
           title="Copy"
         >
@@ -720,10 +723,10 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
 
   const body = (
     <>
-      {/* header — one quiet row, nothing to read but the name */}
+      {/* header — one quiet row: the ink nib and the name, nothing else */}
       <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-4">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--r-accent)]" aria-hidden="true" />
-        <p className="min-w-0 flex-1 truncate font-display text-[13px] font-semibold tracking-tight">Assistant</p>
+        <PenLine size={15} className="shrink-0 text-[var(--r-accent)]" aria-hidden="true" />
+        <p className="min-w-0 flex-1 truncate font-display text-[13px] font-semibold tracking-tight">Indigo</p>
         {turns.length > 0 && (
           <button
             type="button"
@@ -751,7 +754,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         {messages.length === 0 ? (
           <div className="flex min-h-full flex-col items-center justify-center gap-5 px-2 py-6 text-center">
             <span className="grid h-9 w-9 place-items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)] text-[var(--r-accent)]">
-              <Sparkles size={15} aria-hidden="true" />
+              <PenLine size={15} aria-hidden="true" />
             </span>
             <div className="space-y-1.5">
               <p className="font-display text-[14.5px] font-semibold tracking-tight">Ask anything about this paper</p>

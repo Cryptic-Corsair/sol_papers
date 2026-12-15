@@ -316,12 +316,20 @@ describe('agent docs (docs/agent/*.md)', () => {
   test('the markdown files carry the house method and the anti-repetition rules', () => {
     clearAgentDocsCacheForTests()
     const docs = loadAgentDocs()
-    // The house order the ink itself uses.
-    expect(docs.method).toContain('**Given**')
-    expect(docs.method).toContain('**Idea**')
-    expect(docs.method).toContain('**Working**')
-    expect(docs.method).toContain('**Answer**')
-    expect(docs.method).toContain('**Marks**')
+    // The house shape the ink itself uses: question first, part by part,
+    // numbered steps, marks per part — and no context dumps.
+    expect(docs.method).toContain('State the question as it is')
+    expect(docs.method).toContain('### Part (a)')
+    expect(docs.method).toContain('**Step 1 — Given.**')
+    expect(docs.method).toContain('**Step 3 — Equation.**')
+    expect(docs.method).toContain('Break every equation down from scratch')
+    expect(docs.method).toContain('One operation per line')
+    expect(docs.method).toContain('quote the official mark-scheme lines exactly')
+    expect(docs.method).toContain('No\nessay openings')
+    // The format contract: dividers, tables, bullets, question blockquote.
+    expect(docs.style).toContain('### Part (a)')
+    expect(docs.style).toContain('---')
+    expect(docs.style).toContain('blockquote')
     // The conversation contract: instructions followed, never repeating.
     expect(docs.conversation).toContain('The latest instruction wins')
     expect(docs.conversation).toContain('Never repeat yourself')
@@ -940,11 +948,14 @@ describe('system prompt grounding', () => {
     expect(system).toContain('--- REFERENCE MATERIAL (always available) ---')
     expect(system).toContain('g = 9.81')
     expect(system).toContain('How to read an Edexcel mark scheme')
-    // The teaching side: break everything down, define every symbol, math in
-    // LaTeX — the reasons the student asks despite holding a solved paper.
-    expect(flat).toContain('no shortcuts')
+    // The teaching side: state the question as it is, solve part by part,
+    // break every equation down from scratch, define every symbol — the
+    // reasons the student asks despite holding a solved paper.
+    expect(flat).toContain('unpacked line by line')
+    expect(flat).toContain('State the question as it is')
+    expect(flat).toContain('One part at a time')
     expect(flat).toContain('define EVERY symbol')
-    expect(flat).toContain('one step per line')
+    expect(flat).toContain('one operation per line')
     expect(flat).toContain('how the marks are actually awarded')
     expect(flat).toContain('$h = \\frac{1}{2}gt^2$')
     // The conversation side: instructions followed, repetition refused.

@@ -23,10 +23,10 @@
  *   embedded text; mark-scheme wording is quoted exactly, with its page;
  *   unknown things are admitted, never invented.
  * - TEACHER: the student already holds a solved paper and still asks — so
- *   they want everything broken down, no shortcuts: concepts in plain
- *   language, every formula from the very beginning with every symbol
- *   defined, one step of working per line, and the mark-scheme lines that
- *   award the marks.
+ *   they want the working itself, unpacked: the question stated as it is,
+ *   solved part by part in numbered steps (given values stated in the
+ *   first step and wherever they re-enter), every equation broken down
+ *   from scratch, and the mark-scheme lines that award the marks.
  */
 
 import { loadAgentDocs, type AgentDocs } from './agent-docs'
@@ -356,6 +356,6 @@ export function buildAssistantSystem(args: {
     ...blocks,
     '--- END OF DOCUMENT CONTEXT ---',
 
-    `Situation reminder: paper ${code} · ${session}, view ${MODE_LABEL[mode]}, page ${currentPage}. Answer the newest message now, following WHO YOU ARE, HOW YOU TEACH, HOW YOU CONVERSE, HOW YOU WRITE and GROUNDING RULES exactly.`,
+    `Situation reminder: paper ${code} · ${session}, view ${MODE_LABEL[mode]}, page ${currentPage}. Answer the newest message now, following WHO YOU ARE, HOW YOU TEACH, HOW YOU CONVERSE, HOW YOU WRITE and GROUNDING RULES exactly — state the question as it is, solve part by part, step by step.`,
   ].join('\n\n')
 }
