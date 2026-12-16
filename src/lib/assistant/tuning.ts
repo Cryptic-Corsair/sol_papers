@@ -31,7 +31,7 @@ export function modelRequestFields(_model: AssistantModelDef): ModelRequestField
 /** A short reminder appended last so the teaching priorities stay salient. */
 export function modelSystemAddendum(model: AssistantModelDef): string {
   return [
-    \`--- SOL PAPERS TEACHING CHECKLIST — \${model.label.toUpperCase()} ---\`,
+    `--- SOL PAPERS TEACHING CHECKLIST — ${model.label.toUpperCase()} ---`,
     'Teach the method, not just the answer. Begin with the known quantities, their units, the unknowns, and any values implied by the wording.',
     'Explain why an equation applies. If the required formula is derived by combining equations, show the parent equations and the algebra that connects them. Never introduce a derived result without showing where it came from.',
     'Do not assume an initial velocity is zero, a final velocity is zero, or a time interval is a full journey unless the question establishes it. State the sign convention and explain the direction of acceleration.',
