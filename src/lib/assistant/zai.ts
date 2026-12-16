@@ -1,42 +1,41 @@
 /*
- * How the assistant reaches its model, wherever the app runs.
+ * How the assistant reaches its models, wherever the app runs.
  *
- * `z-ai-web-dev-sdk` authenticates by reading a `.z-ai-config` JSON file
- * from the project directory, the home directory or /etc. That works in
- * the local sandbox, but a deployed host (Vercel) has no such file — every
- * request would fail with "Configuration file not found". So when the
- * environment provides credentials, a small OpenAI-compatible client is
- * built from them and the SDK's file lookup stays as the local fallback:
+ * The reader picks a model from the registry (src/lib/assistant/models.ts);
+ * each model declares its provider, and this module owns the two provider
+ * connections. Both speak the OpenAI protocol, so one client shape serves
+ * them and the route's streaming pipeline never branches:
  *
- *   ZAI_BASE_URL + ZAI_API_KEY   the normal pair (recommended on Vercel)
- *   ZAI_CONFIG                   a JSON object {"baseUrl": "...", "apiKey": "..."}
- *                                accepted as a single-variable alternative
- *   ZAI_MODEL                    optional model name; gateways that require
- *                                an explicit model get it injected into
- *                                requests. Known free-tier hosts (Groq first
- *                                among them) also get a tested default, so
- *                                the variable can stay unset.
+ *   groq    the existing credentials — ZAI_BASE_URL + ZAI_API_KEY (the
+ *           recommended pair on Vercel), or ZAI_CONFIG as a single JSON
+ *           variable {"baseUrl": "...", "apiKey": "..."}. Locally, with
+ *           no environment credentials, the z-ai-web-dev-sdk's own
+ *           .z-ai-config file lookup stays as the sandbox fallback.
+ *   google  GEMINI_API_KEY alone — the client targets Google's official
+ *           OpenAI-compatible endpoint
+ *           (generativelanguage.googleapis.com/v1beta/openai) at a fixed
+ *           base URL, so no extra dependency and no second SDK: the same
+ *           Bearer auth, the same SSE passthrough, the same error shapes
+ *           the route already parses.
  *
- * The OpenAI-compatible client is deliberately provider-agnostic so the
- * deployment can use any free tier — Groq is the recommended one (a free
- * key from console.groq.com, no credit card, generous limits), with Google
- * AI Studio (Gemini), OpenRouter's :free models and Cerebras as alternates.
+ * The model id itself comes from the registry, resolved server-side from
+ * the browser's allowlisted slug — the browser never supplies a provider
+ * model string directly, and no automatic model substitution happens:
+ * a failing selection is reported, and the reader picks another model.
+ *
  * The one non-standard field, `thinking`, is sent only to Z.ai hosts:
  * the SDK hardcodes it into every request body, and strict third-party
- * gateways reject unknown fields.
- *
- * With none of the env vars set, `ZAI.create()`'s file lookup runs — same
- * behaviour as before for local development. The built client is cached
- * for the life of the instance; construction is cheap and stateless.
+ * gateways (Groq and Google among them) reject unknown fields.
  */
 
 import ZAI from 'z-ai-web-dev-sdk'
+import { DEFAULT_MODEL_ID, getModel, type ProviderId } from './models'
 
 /** The slice of the SDK client the route actually uses. */
 export interface AssistantClient {
   chat: {
     completions: {
-      create(body: Record<string, unknown>): Promise<unknown>
+      create(body: Record<string, unknown>, opts?: { signal?: AbortSignal }): Promise<unknown>
     }
   }
 }
@@ -46,13 +45,41 @@ interface ClientConfig {
   apiKey: string
 }
 
-/** Thrown (only) when neither the environment nor a config file provides credentials. */
+/** Thrown (only) when neither the environment nor a config file provides Groq-side credentials. */
 export class AssistantNotConfiguredError extends Error {
   constructor() {
     super('assistant credentials not configured')
     this.name = 'AssistantNotConfiguredError'
   }
 }
+
+/** Thrown when a Google model is selected but GEMINI_API_KEY is absent. */
+export class GeminiNotConfiguredError extends Error {
+  constructor() {
+    super('gemini credentials not configured')
+    this.name = 'GeminiNotConfiguredError'
+  }
+}
+
+/**
+ * Provider-specific request fields the route merges into every completion
+ * call. Google's OpenAI-compatibility layer accepts `reasoning_effort`
+ * (none | low | medium | high), which maps onto the model's thinking level
+ * — and a thinking model left at its default can spend longer reasoning
+ * than a serverless function allows before its FIRST streamed token (the
+ * deployment showed exactly that: gemini-3.8-flash dying to the platform's
+ * invocation timeout). So Google rides at 'low': bounded thinking, first
+ * token well inside the cap, still enough depth for grounded teaching.
+ * Groq's models need no extra shaping — their instruct defaults stream
+ * immediately, and Z.ai-only fields are handled by the client below.
+ */
+export function providerRequestFields(provider: ProviderId): Record<string, unknown> {
+  if (provider === 'google') return { reasoning_effort: 'low' }
+  return {}
+}
+
+/** Google's official OpenAI-compatible endpoint — fixed; only the key varies. */
+export const GOOGLE_OPENAI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai'
 
 /**
  * Deployment URLs get mistyped in two predictable ways: a trailing slash
@@ -86,178 +113,52 @@ function jsonConfig(): ClientConfig | null {
   return null
 }
 
-/**
- * Sensible default models for the known free-tier hosts, so a deployment
- * only needs ZAI_BASE_URL + ZAI_API_KEY to work. ZAI_MODEL always wins.
- * Groq additionally gets live discovery (see resolveAssistantModel): it
- * retires model names faster than its docs update, so the static default
- * is only the fallback when the discovery request itself fails.
- */
-const PROVIDER_DEFAULT_MODELS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/groq\.com/i, 'llama-3.3-70b-versatile'],
-  [/generativelanguage\.googleapis\.com/i, 'gemini-2.0-flash'],
-  [/openrouter\.ai/i, 'meta-llama/llama-3.3-70b-instruct:free'],
-  [/cerebras\.ai/i, 'llama-3.3-70b'],
-]
-
-/**
- * Teaching quality order for Groq's catalogue. The first entry present on
- * the account is chosen; anything speech/embedding/guard-model shaped is
- * excluded outright. The reasoning-tuned model leads because it is also
- * the one whose free-tier quota can actually carry a full paper's context:
- * llama-3.3-70b-versatile teaches in a lovely plain voice, but Groq's free
- * keys cap it below even the smallest context rung, so requesting it fails
- * with HTTP 413 on every full question (the route then swaps to the next
- * model — see the model-swap ladder in the assistant route).
- */
-const GROQ_MODEL_PREFERENCES: ReadonlyArray<string> = [
-  'openai/gpt-oss-120b',
-  'llama-3.3-70b-versatile',
-  'qwen/qwen3.8-27b',
-  'openai/gpt-oss-20b',
-  'llama-3.1-8b-instant',
-]
-const NON_CHAT_MODEL = /whisper|guard|embed|tts|orpheus|playai|distil|safety|moderation/i
-
-interface GroqModelList {
-  data?: Array<{ id?: string }>
-}
-
-let discoveredModel: { endpoint: string; model: string } | null = null
-
-/**
- * Models this process has seen fail to carry a request (HTTP 413 even at
- * the smallest context rung). Discovery skips them for the process's
- * lifetime, so one hard failure does not repeat on every question.
- */
-const excludedModels = new Set<string>()
-
-/**
- * Ask the provider which models THIS key can actually use, and pick the
- * best teaching model among them. Model-name churn (Groq retires names
- * faster than its docs update) otherwise breaks every deployment at once
- * with "the model does not exist". Falls back to the static default when
- * the list request itself fails, and caches per endpoint for the process
- * lifetime (one small GET per cold start).
- */
-async function discoverGroqModel(baseUrl: string, apiKey: string, fallback: string): Promise<string> {
-  const endpoint = `${normalizeBaseUrl(baseUrl)}/models`
-  if (discoveredModel && discoveredModel.endpoint === endpoint) return discoveredModel.model
-  try {
-    const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${apiKey}` } })
-    if (!response.ok) throw new Error(`models list status ${response.status}`)
-    const payload = (await response.json()) as GroqModelList
-    const ids = (payload.data ?? [])
-      .map((entry) => entry.id)
-      .filter((id): id is string => typeof id === 'string' && !NON_CHAT_MODEL.test(id))
-    // Excluded models (previous hard failures) are skipped, but they can
-    // never empty the pool: a minute's quota burst must not permanently
-    // poison every candidate — when everything is excluded, the best
-    // preference is tried again anyway.
-    const candidates = ids.filter((id) => !excludedModels.has(id))
-    const pool = candidates.length > 0 ? candidates : ids
-    const chosen = GROQ_MODEL_PREFERENCES.find((preference) => pool.includes(preference)) ?? pool[0]
-    if (!chosen) throw new Error('model list is empty')
-    discoveredModel = { endpoint, model: chosen }
-    return chosen
-  } catch {
-    return fallback
-  }
-}
-
-/**
- * The model to request. ZAI_MODEL wins; otherwise a known host gets its
- * provider default, and anything else is undefined ("gateway default").
- * Sync view — the live Groq discovery is {@link resolveAssistantModel}.
- */
-export function assistantModel(baseUrl?: string): string | undefined {
-  const model = process.env.ZAI_MODEL?.trim()
-  if (model) return model
-  const base = baseUrl ?? envConfig()?.baseUrl ?? jsonConfig()?.baseUrl
-  if (!base) return undefined
-  for (const [host, providerModel] of PROVIDER_DEFAULT_MODELS) {
-    if (host.test(base)) return providerModel
-  }
-  return undefined
-}
-
-/**
- * The model the next chat request will actually use: ZAI_MODEL verbatim,
- * Groq hosts discovered live against the key's real model list, other
- * known hosts from their static default, unknown hosts undefined.
- */
-export async function resolveAssistantModel(): Promise<string | undefined> {
-  const pinned = process.env.ZAI_MODEL?.trim()
-  if (pinned) return pinned
-  const config = envConfig() ?? jsonConfig()
-  if (!config) return undefined
-  for (const [host, providerModel] of PROVIDER_DEFAULT_MODELS) {
-    if (host.test(config.baseUrl)) {
-      if (/groq\.com/i.test(config.baseUrl)) {
-        return discoverGroqModel(config.baseUrl, config.apiKey, providerModel)
-      }
-      return providerModel
-    }
-  }
-  return undefined
-}
-
-/**
- * True for the Z.ai / Zhipu gateways, which speak the OpenAI protocol plus
- * their own `thinking` extension. Everything else gets a clean OpenAI body.
- */
-function isZaiHost(baseUrl: string): boolean {
-  return /z\.ai|zhipu|bigmodel/i.test(baseUrl)
+function googleConfig(): ClientConfig | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim()
+  if (!apiKey) return null
+  return { baseUrl: GOOGLE_OPENAI_BASE_URL, apiKey }
 }
 
 /**
  * True when the provider says the requested model does not exist on this
- * account (Groq phrases it in a 404 body). Callers use this to drop the
- * discovered-model cache so the next request re-discovers.
+ * account (Groq phrases it in a 404 body), and org-level blocks — Groq
+ * phrases those in a 403 body ("blocked at the organization level"), which
+ * would otherwise masquerade as rejected credentials. The route surfaces
+ * this as "pick another model" — never as a silent substitution.
  */
 export function isModelUnavailable(errMessage: string): boolean {
-  return /does not exist|model_not_found|do not have access|decommissioned/i.test(errMessage)
-}
-
-/** Drop the live-discovery cache (model churn, test isolation). With a
- * model name, that model is also excluded from future discovery — used by
- * the route when a model turns out to be unable to carry the paper context
- * at all. Without one, the exclusion list clears too (a fresh start). */
-export function invalidateDiscoveredModel(model?: string): void {
-  discoveredModel = null
-  if (model) excludedModels.add(model)
-  else excludedModels.clear()
-}
-
-/** The model live discovery last settled on, if it has run in this
- * process. The health check reports this in preference to the static
- * default, so diagnostics name the model that actually answers. */
-export function lastDiscoveredModel(): string | null {
-  return discoveredModel?.model ?? null
+  return /does not exist|model_not_found|do not have access|decommissioned|blocked at the organization level/i.test(errMessage)
 }
 
 /**
  * True when the provider rejected the request purely for its size. The
  * route responds by rebuilding the context with the next smaller budget
- * and retrying — pages nearest the student survive every rung.
+ * and retrying the SAME model — pages nearest the student survive every rung.
  */
 export function isPayloadTooLarge(errMessage: string): boolean {
   return /status 413|entity too large|payload too large|request too large|context length|context_length/i.test(errMessage)
 }
 
+/** Which provider a failure message is about, for variable-accurate diagnostics. */
+export interface ProviderFailureContext {
+  provider?: ProviderId
+}
+
 /**
  * Turn a provider rejection into a message a person can act on. The provider
  * body is quoted only as a short excerpt (it never contains the key, and the
- * status + excerpt are enough to name the wrong variable).
+ * status + excerpt are enough to name the wrong variable). The provider
+ * context decides WHICH credential variable the message names.
  *
  * A missing/inaccessible model comes FIRST: Groq signals it with 404 and
  * the phrase "does not exist or you do not have access", which would
- * otherwise masquerade as a wrong ZAI_BASE_URL.
+ * otherwise masquerade as a wrong base URL.
  */
-export function describeProviderFailure(errMessage: string): string | null {
+export function describeProviderFailure(errMessage: string, opts?: ProviderFailureContext): string | null {
+  const isGoogle = opts?.provider === 'google'
   if (isModelUnavailable(errMessage)) {
     const quoted = errMessage.match(/"message"\s*:\s*"([^"]{1,220})"/)
-    return 'The configured model is not available on this provider account' + (quoted ? ` (“${quoted[1].trim()}”)` : '') + '. Unset ZAI_MODEL so the deployment picks an available model automatically, or set it to a model the provider currently offers.'
+    return 'The selected model is not available on its provider account' + (quoted ? ` (“${quoted[1].trim()}”)` : '') + '. Pick another model in the assistant’s model selector — the choice is never switched automatically.'
   }
   const statusMatch = errMessage.match(/status (\d{3})/)
   if (!statusMatch) return null
@@ -270,13 +171,19 @@ export function describeProviderFailure(errMessage: string): string | null {
     return 'The AI provider refused the context as too large (HTTP 413) even at the smallest setting. This is a provider limit — the paper context this assistant sends cannot fit.' + providerSaid
   }
   if (status === 401 || status === 403) {
-    return 'The AI provider rejected the credentials (HTTP ' + status + '). Check ZAI_API_KEY in Vercel → Settings → Environment Variables — a Groq key starts with gsk_ — then redeploy.' + providerSaid
+    const hint = isGoogle
+      ? ' — a Google AI Studio key starts with AIza — '
+      : ' — a Groq key starts with gsk_ — '
+    return 'The AI provider rejected the credentials (HTTP ' + status + '). Check ' + (isGoogle ? 'GEMINI_API_KEY' : 'ZAI_API_KEY') + ' in Vercel → Settings → Environment Variables' + hint + 'then redeploy.' + providerSaid
   }
   if (status === 404) {
+    if (isGoogle) {
+      return 'The AI endpoint was not found (HTTP 404). The Gemini endpoint is fixed in the app (' + GOOGLE_OPENAI_BASE_URL + ') — check that the selected model is still offered in Google’s docs, then try again.' + providerSaid
+    }
     return 'The AI endpoint was not found (HTTP 404). Check ZAI_BASE_URL — for Groq it is exactly https://api.groq.com/openai/v1 — then redeploy.' + providerSaid
   }
   if (status === 400) {
-    return 'The AI provider rejected the request (HTTP 400). Check ZAI_BASE_URL and ZAI_MODEL in Vercel → Settings → Environment Variables, then redeploy.' + providerSaid
+    return 'The AI provider rejected the request (HTTP 400). Check ' + (isGoogle ? 'GEMINI_API_KEY and that the selected model is still offered' : 'ZAI_BASE_URL') + ' in Vercel → Settings → Environment Variables, then redeploy.' + providerSaid
   }
   if (status === 429) return null // quota — the route already has a dedicated message
   if (status >= 500) {
@@ -288,7 +195,8 @@ export function describeProviderFailure(errMessage: string): string | null {
 /**
  * A minimal OpenAI-compatible chat client: Bearer auth, `/chat/completions`,
  * SSE passthrough for streams — exactly the shapes the route already
- * handles. Z.ai-only fields are stripped for other providers.
+ * handles. Z.ai-only fields are stripped for other providers (Groq and
+ * Google included).
  */
 export function openAICompatibleClient(config: ClientConfig): AssistantClient {
   const zaiHost = isZaiHost(config.baseUrl)
@@ -296,7 +204,7 @@ export function openAICompatibleClient(config: ClientConfig): AssistantClient {
   return {
     chat: {
       completions: {
-        async create(body: Record<string, unknown>) {
+        async create(body: Record<string, unknown>, opts?: { signal?: AbortSignal }) {
           const payload: Record<string, unknown> = { ...body }
           if (!zaiHost) delete payload.thinking
           const response = await fetch(`${base}/chat/completions`, {
@@ -306,6 +214,11 @@ export function openAICompatibleClient(config: ClientConfig): AssistantClient {
               Authorization: `Bearer ${config.apiKey}`,
             },
             body: JSON.stringify(payload),
+            // Armed by the route's first-byte watchdog: a provider that
+            // accepts the request but streams nothing in time is cut off
+            // here, so the reader sees an honest timeout error instead of
+            // the serverless platform's raw invocation timeout.
+            signal: opts?.signal,
           })
           if (!response.ok) {
             const errorBody = (await response.text()).slice(0, 2_000)
@@ -322,43 +235,85 @@ export function openAICompatibleClient(config: ClientConfig): AssistantClient {
   }
 }
 
-let cached: AssistantClient | null = null
+/**
+ * True when the Z.ai / Zhipu gateways are the target — they speak the
+ * OpenAI protocol plus their own `thinking` extension.
+ */
+function isZaiHost(baseUrl: string): boolean {
+  return /z\.ai|zhipu|bigmodel/i.test(baseUrl)
+}
 
-/** What the GET health check reports. No secrets — host and model only. */
+/** What the GET health check reports. No secrets — hosts and flags only. */
 export interface AssistantConfigStatus {
+  /** Whether ANY provider credential is present in the environment. */
   configured: boolean
   source: 'environment' | 'none'
+  /** Host of the Groq-side credentials when set, else Google's when set. */
   host: string | null
+  /** The API model id a reader with no preference will hit, when runnable. */
   model: string | null
+  /** Which providers this deployment can currently serve. */
+  providers: { groq: boolean; google: boolean }
+  /** The user-facing default model id (the registry's default: Qwen 3.8 27B). */
+  defaultModel: string
+}
+
+/**
+ * Which provider credential sets are present. Presence only — never the
+ * key itself — so a mis-set variable is diagnosable without leaking anything.
+ */
+export function providerConfigured(provider: ProviderId): boolean {
+  if (provider === 'google') return googleConfig() !== null
+  return (envConfig() ?? jsonConfig()) !== null
 }
 
 /**
  * Non-throwing snapshot of the assistant's wiring, for the route's health
- * check: whether credentials are present in the environment, which host
- * they point at, and which model will be requested. Never includes the key.
+ * check: which providers are configured, which host serves the default
+ * model, and the API model id a reader with no preference will hit.
+ * Never includes a key.
  */
 export function assistantConfigStatus(): AssistantConfigStatus {
+  const groqReady = providerConfigured('groq')
+  const googleReady = providerConfigured('google')
   const config = envConfig() ?? jsonConfig()
+  let host: string | null = null
   if (config) {
-    let host: string | null
     try {
       host = new URL(config.baseUrl).host
     } catch {
       host = config.baseUrl
     }
-    // Live discovery, when it has run, names the model that really answers;
-    // the static default is only the pre-discovery view.
-    return { configured: true, source: 'environment', host, model: lastDiscoveredModel() ?? assistantModel(config.baseUrl) ?? null }
+  } else if (googleReady) {
+    host = new URL(GOOGLE_OPENAI_BASE_URL).host
   }
-  return { configured: false, source: 'none', host: null, model: process.env.ZAI_MODEL?.trim() || null }
+  // The default model is only "runnable" when its own provider is wired.
+  const defaultRunnable = getModel(DEFAULT_MODEL_ID).provider === 'groq' ? groqReady : googleReady
+  return {
+    configured: groqReady || googleReady,
+    source: config || googleReady ? 'environment' : 'none',
+    host,
+    model: defaultRunnable ? getModel(DEFAULT_MODEL_ID).apiModel : null,
+    providers: { groq: groqReady, google: googleReady },
+    defaultModel: DEFAULT_MODEL_ID,
+  }
+}
+
+let cached: AssistantClient | null = null
+let cachedGoogle: AssistantClient | null = null
+
+/** Test hook: drop the cached provider clients (env changes between tests). */
+export function clearProviderClientsForTests(): void {
+  cached = null
+  cachedGoogle = null
 }
 
 /**
- * The assistant's model client: environment credentials first (as an
- * OpenAI-compatible client usable with any free-tier provider), the SDK's
- * own `.z-ai-config` file lookup second for local development. Throws
- * AssistantNotConfiguredError when neither is available, so the route can
- * answer honestly instead of surfacing an SDK-internal message.
+ * The Groq-side client: environment credentials first (as an
+ * OpenAI-compatible client usable with any OpenAI-protocol host), the
+ * SDK's own `.z-ai-config` file lookup second for local development.
+ * Throws AssistantNotConfiguredError when neither is available, so the
+ * route can answer honestly instead of surfacing an SDK-internal message.
  */
 export async function getZAI(): Promise<AssistantClient> {
   if (cached) return cached
@@ -374,4 +329,43 @@ export async function getZAI(): Promise<AssistantClient> {
     if (err instanceof Error && /config/i.test(err.message)) throw new AssistantNotConfiguredError()
     throw err
   }
+}
+
+/**
+ * The Google-side client, built from GEMINI_API_KEY against Google's
+ * OpenAI-compatible endpoint. No file fallback: a missing key is a
+ * configuration error the route reports with the model's name, so the
+ * reader can pick another model rather than meet a raw exception.
+ */
+export async function getGemini(): Promise<AssistantClient> {
+  if (cachedGoogle) return cachedGoogle
+  const config = googleConfig()
+  if (!config) throw new GeminiNotConfiguredError()
+  cachedGoogle = openAICompatibleClient(config)
+  return cachedGoogle
+}
+
+export interface ProviderClient {
+  client: AssistantClient
+  /**
+   * True when the request must carry the registry's API model id. False
+   * only for the local SDK/file fallback, whose gateway picks its own
+   * model — same behaviour as before the selector existed.
+   */
+  wantsExplicitModel: boolean
+}
+
+/**
+ * The client for a selected model's provider. Groq rides the existing
+ * ZAI_* credentials (or the local SDK fallback); Google rides
+ * GEMINI_API_KEY. Both return the same OpenAI-compatible shape, so the
+ * route's budget ladder and SSE pipeline are shared verbatim.
+ */
+export async function getProviderClient(provider: ProviderId): Promise<ProviderClient> {
+  if (provider === 'google') {
+    return { client: await getGemini(), wantsExplicitModel: true }
+  }
+  const config = envConfig() ?? jsonConfig()
+  if (config) return { client: openAICompatibleClient(config), wantsExplicitModel: true }
+  return { client: await getZAI(), wantsExplicitModel: false }
 }
