@@ -12,7 +12,7 @@
  * voice of this reader.
  */
 
-import { Library, Maximize2, MessageSquareText, Minimize2, Search, Settings, X } from 'lucide-react'
+import { BookOpenCheck, Library, Maximize2, Minimize2, Search, Settings, X } from 'lucide-react'
 import type { Paper } from '@/lib/papers'
 import type { RefObject } from 'react'
 
@@ -107,7 +107,7 @@ export function ReaderTopBar({
           className="r-cbtn shrink-0"
           data-active={assistantOpen ? 'true' : 'false'}
         >
-          <MessageSquareText size={18} strokeWidth={1.8} aria-hidden="true" />
+          <BookOpenCheck size={18} strokeWidth={1.7} aria-hidden="true" />
         </button>
         <button
           ref={settingsButtonRef}
