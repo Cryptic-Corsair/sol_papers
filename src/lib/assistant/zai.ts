@@ -1,10 +1,10 @@
 /*
  * How the assistant reaches its models, wherever the app runs.
  *
- * The reader picks a model from the registry (src/lib/assistant/models.ts);
- * every model declares its provider, and this module owns the provider
- * connection. The provider speaks the OpenAI protocol, so one client shape
- * serves it and the route's streaming pipeline never branches:
+ * The reader uses the single Qwen tutor from the registry
+ * (src/lib/assistant/models.ts). This module owns the Groq connection.
+ * Groq speaks the OpenAI protocol, so the route's existing streaming
+ * pipeline can stay provider-agnostic:
  *
  *   groq    the existing credentials — ZAI_BASE_URL + ZAI_API_KEY (the
  *           recommended pair on Vercel), or ZAI_CONFIG as a single JSON
@@ -14,10 +14,9 @@
  *           gateway this file names serves the GLM model, so the local
  *           preview teaches with GLM while Vercel teaches with Groq.
  *
- * The model id itself comes from the registry, resolved server-side from
- * the browser's allowlisted slug — the browser never supplies a provider
- * model string directly, and no automatic model substitution happens:
- * a failing selection is reported, and the reader picks another model.
+ * The model id comes from the server-side registry allowlist; the browser
+ * never supplies an upstream model string. There is no model selector or
+ * automatic substitution: provider errors are shown honestly.
  *
  * The one non-standard field, `thinking`, is sent only to Z.ai hosts:
  * the SDK hardcodes it into every request body, and strict third-party
