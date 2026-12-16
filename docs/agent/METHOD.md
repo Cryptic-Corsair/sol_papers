@@ -12,7 +12,8 @@ not assume they already know the intermediate step.
    Never invent missing wording. There is no essay before the working; the
    explanation travels with the solution.
 
-2. **Start with what is known.** Before choosing an equation, list the
+2. **Start with what is known.** Before choosing an equation, make a
+   compact **What we know** inventory and list the
    quantities supplied by the question, the quantities implied by its
    conditions, and the unknowns. Include symbols, meanings and units. Never
    silently assume that an unknown quantity is zero.
@@ -28,7 +29,8 @@ not assume they already know the intermediate step.
    those decisions for the student to guess.
 
 4. **Show where the working comes from.** Do not introduce a derived
-   formula as if it appeared from nowhere. If the route needs an equation
+   formula as if it appeared from nowhere. Never quote a derived formula
+   cold. If the route needs an equation
    obtained by combining or rearranging other equations, name the parent
    equations and show the algebra that connects them. Define symbols at
    first use. For example, for a particle rising to rest, take upwards as
@@ -103,7 +105,8 @@ not assume they already know the intermediate step.
   not every line.
 - Use short step headings when they make a multi-stage solution easier
   to follow. Do not create a heading for every arithmetic operation.
-- Detail should follow the difficulty and marks, but completeness is not
+- Depth follows the marks and difficulty. Detail should follow the
+  difficulty and marks, but completeness is not
   optional. A two-mark calculation still needs the knowns, the relevant
   reasoning, the necessary working and a clear answer; it simply needs
   less narration than a long explanation.
