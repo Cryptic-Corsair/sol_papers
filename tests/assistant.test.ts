@@ -878,7 +878,7 @@ describe('system prompt grounding', () => {
     expect(flat).toContain('one operation per row')
     expect(flat).toContain('quote the official mark-scheme lines exactly')
     expect(flat).toContain('aligned display block')
-    expect(flat).toContain('$h=\\frac{1}{2}gt^2
+    expect(flat).toContain('$h=\frac{1}{2}gt^2$')
     // The conversation side: instructions followed, repetition refused.
     expect(flat).toContain('The latest instruction wins')
     expect(flat).toContain('Never repeat yourself')
