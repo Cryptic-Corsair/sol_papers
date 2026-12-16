@@ -131,7 +131,7 @@ export function describeProviderFailure(errMessage: string): string | null {
     return 'The AI endpoint was not found (HTTP 404). Check ZAI_BASE_URL — for Groq it is exactly https://api.groq.com/openai/v1 — then redeploy.' + providerSaid
   }
   if (status === 400) {
-    return 'The AI provider rejected the request (HTTP 400). Check ZAI_BASE_URL in Vercel → Settings → Environment Variables, then redeploy.' + providerSaid
+    return 'The AI provider rejected the request parameters (HTTP 400). The provider response below identifies the rejected field or setting. This is usually a request-compatibility issue, not a ZAI_BASE_URL problem.' + providerSaid
   }
   if (status === 429) return null // quota — the route already has a dedicated message
   if (status >= 500) {
