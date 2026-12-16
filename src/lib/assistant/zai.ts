@@ -113,7 +113,7 @@ export function isPayloadTooLarge(errMessage: string): boolean {
 export function describeProviderFailure(errMessage: string): string | null {
   if (isModelUnavailable(errMessage)) {
     const quoted = errMessage.match(/"message"\s*:\s*"([^"]{1,220})"/)
-    return 'The selected model is not available on its provider account' + (quoted ? ` (“${quoted[1].trim()}”)` : '') + '. Pick another model in the assistant’s model selector — the choice is never switched automatically.'
+    return 'The Qwen tutor is not available on its provider account' + (quoted ? ` (“${quoted[1].trim()}”)` : '') + '. Check that Qwen 3.8 27B is enabled for this Groq account, then retry.'
   }
   const statusMatch = errMessage.match(/status (\d{3})/)
   if (!statusMatch) return null
