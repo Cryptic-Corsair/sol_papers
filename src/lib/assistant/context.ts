@@ -30,7 +30,7 @@
  *   marks.
  */
 
-import { loadAgentDocs, type AgentDocs } from './agent-docs'
+import { loadAgentDocs, LEAN_AGENT_DOCS, type AgentDocs } from './agent-docs'
 import { normalizeMath } from './math'
 import { referencePack } from './knowledge'
 import { resolveModelSelection, type AssistantModelDef } from './models'
@@ -74,13 +74,16 @@ export const MAX_TURN_CHARS = 5_000
  * failing. Page-windowing (below) keeps the chosen budget useful: the
  * pages around the student's current page survive every rung.
  *
- * The rungs are sized to what the documents really are: the mark scheme's
- * extracted text never exceeds ~23k chars across the whole archive, so the
- * first rung embeds THE ENTIRE official mark scheme every time — the
- * student's question can always be answered with the exact official
- * wording. The blank question paper is nearly redundant while the solved
- * paper is open (it IS the question paper with answers), so it gets the
- * smallest share — only the instructions and formulae pages matter from it.
+ * What the rungs are sized against: free provider tiers cap TOKENS PER
+ * MINUTE per model (Groq's free tier: 8,000 for both served models), and
+ * a single request larger than that cap is refused as "request too large"
+ * — so the ladder must reach a rung whose WHOLE request fits, prompt and
+ * completion alike. Measured on the deployed papers (o200k tokenizer):
+ * the full doc set (frozen docs + pack, ~26k chars ≈ 6.7k tokens) rides
+ * EVERY rung, so the top rungs are for paid tiers and other providers,
+ * while the two bottom rungs swap the doc set for the LEAN one
+ * (agent-docs.ts) — the fixed overhead drops to ~10k chars ≈ 2.6k tokens
+ * and the request fits with room for the streamed answer.
  */
 export interface DocBudget {
   /** Character cap for the solved paper (page-windowed). */
@@ -89,20 +92,23 @@ export interface DocBudget {
   qp: number
   /** Character cap for the official mark scheme (question-aware). */
   ms: number
-  /** Emergency rung: also drop the specification map from the pack. */
+  /** Slim rung: also drop the specification map from the reference pack. */
   slim?: boolean
+  /** Lean rung: also swap the agent docs for the lean set (agent-docs.ts). */
+  lean?: boolean
 }
 
 export const DOC_BUDGETS: ReadonlyArray<DocBudget> = [
   { solved: 24_000, qp: 6_000, ms: 24_000 },
   { solved: 12_000, qp: 3_000, ms: 12_000 },
   { solved: 5_000, qp: 1_500, ms: 6_000 },
-  // The emergency rung. Free provider tiers cap TOKENS PER MINUTE per
-  // model (Groq's free llama keys sit at 6k), and a request larger than
-  // the cap is refused as "request too large" — so the smallest rung must
-  // fit under the tightest cap: documents are tiny and the specification
-  // map is dropped from the reference pack (slim).
-  { solved: 1_600, qp: 500, ms: 1_800, slim: true },
+  // The lean rungs. The doc set is swapped for the lean set (fixed
+  // overhead ~2.6k tokens), so these fit a free tier's 8k TPM ceiling
+  // with room for the answer: rung 4 keeps a useful page window, rung 5
+  // is the emergency — the mark-scheme pages for the question asked and
+  // almost nothing else.
+  { solved: 3_200, qp: 1_000, ms: 4_000, slim: true, lean: true },
+  { solved: 1_200, qp: 400, ms: 1_800, slim: true, lean: true },
 ]
 
 /**
@@ -322,18 +328,21 @@ export function buildAssistantSystem(args: {
   mode: AssistantMode
   currentPage: number
   texts: AssistantDocTexts
-  /** Injectable for tests; defaults to the docs on disk. */
-  docs?: AgentDocs
-  /** Document caps; defaults to the full MAX_DOC_CHARS budget. */
   budget?: DocBudget
+  /** Injectable for tests; defaults to the docs on disk (or lean docs). */
+  docs?: AgentDocs
   /** The student's newest message, for question-aware mark-scheme selection. */
   latestQuestion?: string
   /** The answering model; picks the per-model checklist appended last. */
   model?: AssistantModelDef
 }): string | null {
   const { code, session, mode, currentPage, texts, model } = args
-  const docs = args.docs ?? loadAgentDocs()
   const budget = args.budget ?? { solved: MAX_DOC_CHARS, qp: MAX_DOC_CHARS, ms: MAX_DOC_CHARS }
+  // The lean rungs swap the doc set for the lean one — the fixed overhead
+  // must shrink for the request to fit a free tier's per-request token cap
+  // (see DOC_BUDGETS). A docs override in args wins over the lean swap
+  // (tests pin exact docs).
+  const docs = args.docs ?? (budget.lean === true ? LEAN_AGENT_DOCS : loadAgentDocs())
   // The opened document (solved sheet, else the qp/ms the student views)
   // gets the solved cap and page-windowing; the supporting documents get
   // their own caps — head truncation for the question paper, question-aware

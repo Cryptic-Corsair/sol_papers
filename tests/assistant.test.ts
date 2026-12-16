@@ -33,7 +33,8 @@ import {
 import { safeReveal, splitStableTail } from '../src/lib/assistant/reveal'
 import { normalizeMath } from '../src/lib/assistant/math'
 import { referencePack } from '../src/lib/assistant/knowledge'
-import { clearAgentDocsCacheForTests, FALLBACK_AGENT_DOCS, loadAgentDocs } from '../src/lib/assistant/agent-docs'
+import { clearAgentDocsCacheForTests, FALLBACK_AGENT_DOCS, LEAN_AGENT_DOCS, loadAgentDocs } from '../src/lib/assistant/agent-docs'
+import { DEFAULT_MODEL_ID, getModel } from '../src/lib/assistant/models'
 import {
   assistantConfigStatus,
   describeProviderFailure,
@@ -394,6 +395,78 @@ describe('agent docs (docs/agent/*.md)', () => {
     })
     expect(system).toContain('--- WHO YOU ARE ---')
     expect(system).toContain('Injected identity for tests.')
+  })
+})
+
+describe('the lean context rungs (free-tier per-request token caps)', () => {
+  const texts = {
+    solved: '[page 1]\nkernel question\n[page 2]\nmore',
+    ms: '[page 3]\nTotal for Question 16\nanswer rows',
+  }
+
+  test('the ladder ends in two lean rungs sized under a free tier token cap', () => {
+    expect(DOC_BUDGETS.length).toBe(5)
+    const [lean, emergency] = DOC_BUDGETS.slice(-2)
+    for (const budget of [lean, emergency]) {
+      expect(budget.slim).toBe(true)
+      expect(budget.lean).toBe(true)
+    }
+    // The lean rungs carry less document than the last full rung.
+    expect(lean.solved).toBeLessThan(DOC_BUDGETS[2].solved)
+    expect(emergency.ms).toBeLessThan(lean.ms)
+  })
+
+  test('a lean rung swaps the doc set for the lean one, guardrails intact', () => {
+    const system = buildAssistantSystem({
+      code: 'WPH01',
+      session: 'June 2015',
+      mode: 'solved',
+      currentPage: 1,
+      texts,
+      budget: DOC_BUDGETS[3],
+      model: getModel(DEFAULT_MODEL_ID),
+    })
+    // The lean method defers to the checklist; the full method is gone.
+    expect(system).toContain('follow the checklist at the END of')
+    expect(system).not.toContain('State the question as it is')
+    // The honesty contract still rides whole.
+    expect(system).toContain('NEVER invent question numbers')
+    // So does the per-model checklist.
+    expect(system).toContain('HOW YOU TEACH ON QWEN 3.8 27B')
+    // And the reference pack stays slim (no specification map).
+    expect(system).toContain('Data')
+    expect(system.length).toBeLessThan(16_000)
+  })
+
+  test('the emergency rung stays tiny even with the largest allowed docs', () => {
+    const bigTexts = {
+      solved: `[page 1]\n${'working '.repeat(200)}`,
+      ms: `[page 2]\nTotal for Question 16\n${'marking point '.repeat(150)}`,
+    }
+    const system = buildAssistantSystem({
+      code: 'WPH01',
+      session: 'June 2015',
+      mode: 'solved',
+      currentPage: 1,
+      texts: bigTexts,
+      budget: DOC_BUDGETS[4],
+      model: getModel(DEFAULT_MODEL_ID),
+    })
+    // ~3.5k tokens ceiling: chars / 3.9 measured on the deployed papers.
+    expect(system.length).toBeLessThan(14_000)
+  })
+
+  test('an injected docs override wins over the lean swap', () => {
+    const system = buildAssistantSystem({
+      code: 'X',
+      session: 'Y',
+      mode: 'solved',
+      currentPage: 1,
+      texts,
+      budget: DOC_BUDGETS[3],
+      docs: { ...LEAN_AGENT_DOCS, identity: 'Lean override for tests.' },
+    })
+    expect(system).toContain('Lean override for tests.')
   })
 })
 

@@ -43,6 +43,21 @@ const FIRST_BYTE_TIMEOUT_MS = 45_000
 /** Safety cap on the streamed answer length (chars). */
 const MAX_ANSWER_CHARS = 20_000
 
+/**
+ * The ladder rung this server instance starts from. A provider tier that
+ * refuses big contexts (a free tier's per-request token cap answers HTTP
+ * 413 before generation starts) teaches the instance where its ceiling
+ * is: after one question has walked the ladder, later questions start
+ * where the last one succeeded — the rich-context rungs stay available to
+ * tiers that can carry them, and a capped tier stops re-paying a round
+ * trip per oversized rung on every question. Instance-lifetime memory
+ * with a TTL: serverless instances are ephemeral anyway, and a redeploy
+ * (the only way the tier changes) starts fresh instances.
+ */
+let startRung = 0
+let startRungAt = 0
+const START_RUNG_TTL_MS = 10 * 60_000
+
 /* ------------------------------------------------------------ same-origin */
 
 function sameOrigin(request: Request): boolean {
@@ -257,7 +272,9 @@ export async function POST(request: Request) {
     // protocol, so the ladder and the SSE pipeline below are shared
     // verbatim — no second assistant implementation.
     const { client, wantsExplicitModel } = await getProviderClient(model.provider)
-    for (const budget of DOC_BUDGETS) {
+    const startAt = Date.now() - startRungAt < START_RUNG_TTL_MS ? Math.min(startRung, DOC_BUDGETS.length - 1) : 0
+    for (let index = startAt; index < DOC_BUDGETS.length; index++) {
+      const budget = DOC_BUDGETS[index]
       const system = buildAssistantSystem({
         code,
         session,
@@ -320,17 +337,24 @@ export async function POST(request: Request) {
             headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
           })
         }
+        // This rung was carried: the instance starts here next question.
+        startRung = index
+        startRungAt = Date.now()
         break
       } catch (err) {
         lastError = err
         const providerMessage = err instanceof Error ? err.message : String(err)
         if (isPayloadTooLarge(providerMessage)) {
-          if (budget === DOC_BUDGETS[DOC_BUDGETS.length - 1]) {
+          // This rung (and every larger one) cannot fit the tier: next
+          // question starts below it.
+          startRung = index + 1
+          startRungAt = Date.now()
+          if (index === DOC_BUDGETS.length - 1) {
             // Even the smallest rung was refused for size — reported below,
             // with the model's name; the model is not swapped.
             break
           }
-          console.warn('[assistant] provider rejected the context as too large, retrying with a smaller budget', budget)
+          console.warn('[assistant] provider rejected the context as too large, retrying with a smaller budget', index, budget)
           continue
         }
         throw err

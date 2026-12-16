@@ -126,14 +126,14 @@ export function isPayloadTooLarge(errMessage: string): boolean {
  */
 export function describeProviderFailure(errMessage: string): string | null {
   if (isModelUnavailable(errMessage)) {
-    const quoted = errMessage.match(/"message"\s*:\s*"([^"]{1,220})"/)
+    const quoted = errMessage.match(/"message"\s*:\s*"([^"]{1,400})"/)
     return 'The selected model is not available on its provider account' + (quoted ? ` (“${quoted[1].trim()}”)` : '') + '. Pick another model in the assistant’s model selector — the choice is never switched automatically.'
   }
   const statusMatch = errMessage.match(/status (\d{3})/)
   if (!statusMatch) return null
   const status = Number(statusMatch[1])
   const providerSaid = (() => {
-    const quoted = errMessage.match(/"message"\s*:\s*"([^"]{1,220})"/)
+    const quoted = errMessage.match(/"message"\s*:\s*"([^"]{1,400})"/)
     return quoted ? ` The provider said: “${quoted[1].trim()}”` : ''
   })()
   if (status === 413) {
