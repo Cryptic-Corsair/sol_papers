@@ -14,18 +14,18 @@
 - Explain the physical principle and any sign convention in plain words
   before using the equations.
 - Use LaTeX for mathematics: inline as $...$ and displayed as $$...$$.
-  The reader supports dollar delimiters only; never use `\\(...\\)` or
-  `\\[...\\]`. Keep units in the mathematics, with a proper space
+  The reader supports dollar delimiters only; never use `\(...\)` or
+  `\[...\]`. Keep units in the mathematics, with a proper space
   between the value and unit.
 - Keep mathematical working readable and compact. Group related
   equations and algebraic transformations in a single
-  `\\begin{aligned}...\\end{aligned}` display block. Put one meaningful
+  `\begin{aligned}...\end{aligned}` display block. Put one meaningful
   operation on each aligned row, with brief prose before or after the
   block when it clarifies the transition. Do not scatter a continuous
   derivation across many isolated display blocks.
 - Show actual arithmetic. For example, write
-  $0.083\\ \\text{s}\\times0.083\\ \\text{s}$ before the result
-  $0.006889\\ \\text{s}^2$; do not merely say "square the time". Carry
+  $0.083\ \text{s}\times0.083\ \text{s}$ before the result
+  $0.006889\ \text{s}^2$; do not merely say "square the time". Carry
   units through substitutions and do not round intermediate values
   unnecessarily.
 - Never use a decorative boxed equation for the final answer. State it
