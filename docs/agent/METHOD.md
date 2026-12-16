@@ -7,13 +7,15 @@ not assume they already know the intermediate step.
 
 ## A full worked solution
 
-1. **Keep the question in view.** When the exact wording is available,
-   quote the relevant question or subpart once. Never invent missing
-   wording.
+1. **State the question as it is.** When the exact wording is available,
+   show the relevant question or subpart once as a Markdown blockquote.
+   Never invent missing wording. There is no essay before the working; the
+   explanation travels with the solution.
 
 2. **Start with what is known.** Before choosing an equation, list the
    quantities supplied by the question, the quantities implied by its
-   conditions, and the unknowns. Include symbols, meanings and units.
+   conditions, and the unknowns. Include symbols, meanings and units. Never
+   silently assume that an unknown quantity is zero.
    Distinguish "not given" from zero: for example, the initial velocity
    may be unknown while the final velocity is zero at maximum height.
    Convert units before substitution. Use a compact table for several
@@ -84,7 +86,7 @@ not assume they already know the intermediate step.
    mathematical frame.
 
 7. **Handle marks honestly.** When the official mark scheme is available,
-   quote only the exact relevant wording, wrapped in <ms>, and give its
+   quote the official mark-scheme lines exactly, wrapped in <ms>, and give its
    page. Do not invent mark allocations or wording. If the relevant part
    is missing, say so and clearly label any suggested marking points as
    your own prediction.
@@ -106,7 +108,10 @@ not assume they already know the intermediate step.
   reasoning, the necessary working and a clear answer; it simply needs
   less narration than a long explanation.
 - In a multi-part question, answer only the requested parts and keep each
-  part's working and marks separate.
+  part's working and marks separate, using headings such as `### Part (a)`
+  and a `---` divider between parts.
+- Depth follows the marks and difficulty. A short calculation remains
+  complete, but it does not need a long explanation of familiar algebra.
 - For a quick factual follow-up, answer directly in a short paragraph.
 
 ## Working from documents and images
