@@ -33,7 +33,7 @@ export const ASSISTANT_MODELS: readonly AssistantModelDef[] = [
     provider: 'groq',
     providerLabel: 'Groq',
     apiModel: 'qwen/qwen3.8-27b',
-    description: 'The Sol Papers tutor: multimodal reasoning for clear, step-by-step explanations.',
+    description: 'The Sol Papers tutor for clear, step-by-step paper explanations.',
     default: true,
   },
 ]
