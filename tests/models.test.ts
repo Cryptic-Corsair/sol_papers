@@ -72,7 +72,7 @@ describe('assistant model registry', () => {
     if (resolved.ok) expect(resolved.value.id).toBe('qwen-3.8-27b')
   })
 
-  test('maps each model to its declared provider', () => {
+  test('maps the sole model to its declared provider', () => {
     expect(getModel('qwen-3.8-27b').provider).toBe('groq')
     expect(ASSISTANT_MODELS[0].provider).toBe('groq')
   })
@@ -84,7 +84,7 @@ describe('assistant model registry', () => {
     expect(ASSISTANT_MODELS.every((m) => !m.id.includes('/'))).toBe(true)
   })
 
-  test('every model carries selector data: label, provider label, description', () => {
+  test('the model registry carries its label, provider and description', () => {
     for (const m of ASSISTANT_MODELS) {
       expect(m.label.length).toBeGreaterThan(2)
       expect(m.providerLabel).toBe('Groq')
@@ -155,7 +155,7 @@ describe('model selection in the request contract', () => {
   })
 })
 
-describe('assistant prefs (persisted model choice)', () => {
+describe('assistant prefs (persisted pane preferences)', () => {
   interface FakeWindow {
     localStorage: { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
   }
