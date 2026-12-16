@@ -1,10 +1,10 @@
 /*
  * How the assistant reaches its models, wherever the app runs.
  *
- * The reader picks a model from the registry (src/lib/assistant/models.ts);
- * every model declares its provider, and this module owns the provider
- * connection. The provider speaks the OpenAI protocol, so one client shape
- * serves it and the route's streaming pipeline never branches:
+ * The reader uses the single Qwen tutor from the registry
+ * (src/lib/assistant/models.ts). This module owns the Groq connection.
+ * Groq speaks the OpenAI protocol, so the route's existing streaming
+ * pipeline can stay provider-agnostic:
  *
  *   groq    the existing credentials — ZAI_BASE_URL + ZAI_API_KEY (the
  *           recommended pair on Vercel), or ZAI_CONFIG as a single JSON
@@ -14,10 +14,9 @@
  *           gateway this file names serves the GLM model, so the local
  *           preview teaches with GLM while Vercel teaches with Groq.
  *
- * The model id itself comes from the registry, resolved server-side from
- * the browser's allowlisted slug — the browser never supplies a provider
- * model string directly, and no automatic model substitution happens:
- * a failing selection is reported, and the reader picks another model.
+ * The model id comes from the server-side registry allowlist; the browser
+ * never supplies an upstream model string. There is no model selector or
+ * automatic substitution: provider errors are shown honestly.
  *
  * The one non-standard field, `thinking`, is sent only to Z.ai hosts:
  * the SDK hardcodes it into every request body, and strict third-party
@@ -86,7 +85,7 @@ function jsonConfig(): ClientConfig | null {
  * account (Groq phrases it in a 404 body), and org-level blocks — Groq
  * phrases those in a 403 body ("blocked at the organization level"), which
  * would otherwise masquerade as rejected credentials. The route surfaces
- * this as "pick another model" — never as a silent substitution.
+ * this as a Qwen account-access problem — never as a silent substitution.
  */
 export function isModelUnavailable(errMessage: string): boolean {
   return /does not exist|model_not_found|do not have access|decommissioned|blocked at the organization level/i.test(errMessage)
@@ -113,7 +112,7 @@ export function isPayloadTooLarge(errMessage: string): boolean {
 export function describeProviderFailure(errMessage: string): string | null {
   if (isModelUnavailable(errMessage)) {
     const quoted = errMessage.match(/"message"\s*:\s*"([^"]{1,220})"/)
-    return 'The selected model is not available on its provider account' + (quoted ? ` (“${quoted[1].trim()}”)` : '') + '. Pick another model in the assistant’s model selector — the choice is never switched automatically.'
+    return 'The Qwen tutor is not available on its provider account' + (quoted ? ` (“${quoted[1].trim()}”)` : '') + '. Check that Qwen 3.8 27B is enabled for this Groq account, then retry.'
   }
   const statusMatch = errMessage.match(/status (\d{3})/)
   if (!statusMatch) return null

@@ -321,37 +321,34 @@ describe('agent docs (docs/agent/*.md)', () => {
     expect(docs.identity).toContain('study assistant')
   })
 
-  test('the markdown files carry the house method and the anti-repetition rules', () => {
+  test('the markdown files carry the teaching method and anti-repetition rules', () => {
     clearAgentDocsCacheForTests()
     const docs = loadAgentDocs()
-    // The house shape: question first, the what-we-know inventory, every
-    // equation built from scratch, one operation per line, marks per part
-    // — and no context dumps. The old "Step 1 — Given" labels stay gone.
     const method = flat(docs.method)
     expect(method).toContain('State the question as it is')
-    expect(method).toContain('### Part (a)')
     expect(method).toContain('What we know')
-    expect(method).toContain('never quote it cold')
-    expect(method).toContain('one operation per line')
+    expect(method).toContain('silently assume')
+    expect(method).toContain('parent equations')
+    expect(method).toContain('Never quote a derived formula cold')
+    expect(method).toContain('one operation per row')
     expect(method).toContain('Depth follows the marks')
     expect(method).toContain('quote the official mark-scheme lines exactly')
-    expect(method).toContain('no essay before it')
-    expect(method).toContain('never silently')
-    // The colour contract: givens, unknowns, answers, scheme quotes.
-    expect(method).toContain('<given>')
-    expect(method).toContain('<want>')
-    expect(method).toContain('<ans>')
-    expect(method).toContain('<ms>')
-    // The format contract: dividers, tables, bullets, question blockquote.
+    expect(method).toContain('no essay before the working')
+
     expect(docs.style).toContain('### Part (a)')
     expect(docs.style).toContain('---')
     expect(docs.style).toContain('blockquote')
     expect(docs.style).toContain('<mark>')
+    expect(docs.style).toContain('<given>')
+    expect(docs.style).toContain('<want>')
+    expect(docs.style).toContain('<ans>')
     expect(docs.style).toContain('<ms>')
-    // The conversation contract: instructions followed, never repeating.
+    expect(docs.style).toContain('\\begin{aligned}')
+    expect(docs.style).toContain('ordinary bold prose')
+
     expect(docs.conversation).toContain('The latest instruction wins')
     expect(docs.conversation).toContain('Never repeat yourself')
-    expect(docs.conversation).toContain('one operation per line')
+    expect(docs.conversation).toContain('one operation per row')
   })
 
   test('the fallback docs keep the hard rules when the files cannot be read', () => {
@@ -471,14 +468,12 @@ describe('provider failure diagnostics', () => {
 
   test('a missing model is named even when the provider hides it in a 404', () => {
     const msg = describeProviderFailure(
-      'API request failed with status 404: {"error":{"message":"The model `llama-3.3-70b-versatile` does not exist or you do not have access to it."}}',
+      'API request failed with status 404: {"error":{"message":"The model qwen/qwen3.8-27b does not exist or you do not have access to it."}}',
     )
     expect(msg).toContain('not available on its provider account')
-    expect(msg).toContain('model selector')
     expect(msg).toContain('does not exist')
-    // No silent substitution: the message points at the selector, never
-    // claims another model took over.
-    expect(msg).toContain('Pick another model')
+    expect(msg).toContain('Qwen 3.8 27B is enabled for this Groq account')
+    expect(msg).not.toContain('Pick another model')
     expect(msg).not.toMatch(/now (uses|answering|using)|switch(ed|ing) to/i)
   })
 
@@ -859,33 +854,27 @@ describe('system prompt grounding', () => {
     }
   })
 
-  test('always feeds the agent docs, the reference pack and the teaching contract', () => {
+  test('always feeds the agent docs, reference pack and compact teaching contract', () => {
     const system = buildAssistantSystem({ code: 'WPH11/01', session: 'January 2020', mode: 'solved', currentPage: 17, texts })
     expect(system).toBeTruthy()
     if (!system) return
     const flat = system.replace(/\s+/g, ' ')
-    // The five identity fences ride every request, before the documents.
     for (const fence of ['--- WHO YOU ARE ---', '--- HOW YOU TEACH ---', '--- HOW YOU CONVERSE ---', '--- HOW YOU WRITE ---', '--- GROUNDING RULES ---']) {
       expect(system).toContain(fence)
     }
-    // The formulae sheet and the mark-scheme conventions ride every request.
     expect(system).toContain('--- REFERENCE MATERIAL (always available) ---')
     expect(system).toContain('g = 9.81')
     expect(system).toContain('How to read an Edexcel mark scheme')
-    // The teaching side: state the question as it is, the what-we-know
-    // inventory, every equation built from scratch, define every symbol —
-    // the reasons the student asks despite holding a solved paper.
-    expect(flat).toContain('unpacked one line at a time')
+
+    expect(flat).toContain('make the route understandable')
     expect(flat).toContain('State the question as it is')
-    expect(flat).toContain('One part at a time')
-    expect(flat).toContain('word-meaning and unit')
-    expect(flat).toContain('one operation per line')
-    expect(flat).toContain('how the marks are actually awarded')
-    expect(flat).toContain('$h = \\frac{1}{2}gt^2$')
-    // The conversation side: instructions followed, repetition refused.
+    expect(flat).toContain('What we know')
+    expect(flat).toContain('one operation per row')
+    expect(flat).toContain('quote the official mark-scheme lines exactly')
+    expect(flat).toContain('aligned display block')
+    expect(flat).toContain('$h=\\frac{1}{2}gt^2$')
     expect(flat).toContain('The latest instruction wins')
     expect(flat).toContain('Never repeat yourself')
-    // Two kinds of material, and the fence between their claims.
     expect(system).toContain('REFERENCE MATERIAL')
     expect(system).toContain('THE OPENED DOCUMENTS')
   })

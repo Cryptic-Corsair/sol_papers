@@ -11,8 +11,8 @@
  * desktops.
  *
  * The surface follows the discipline of the best chat apps: almost nothing
- * on screen. A slim header — one brand mark, the model, three quiet
- * controls — the conversation, one rounded composer. Paper identity and
+ * on screen. A slim header — one tutor mark, a fixed Qwen identity and
+ * quiet controls — the conversation, one rounded composer. Paper identity and
  * grounding live in the empty state; per-turn view/page lives in a small
  * caption under each question.
  *
@@ -39,10 +39,10 @@ import {
   ArrowUp,
   Atom,
   BookOpen,
-  Check,
+  BookOpenCheck,
   ChevronDown,
+  Check,
   Copy,
-  Cpu,
   Library,
   ListChecks,
   LoaderCircle,
@@ -52,7 +52,6 @@ import {
   ScrollText,
   Search,
   Sigma,
-  Sparkles,
   Square,
   SquarePen,
   Trash2,
@@ -80,7 +79,7 @@ import {
 import { safeReveal, splitStableTail } from '@/lib/assistant/reveal'
 import { normalizeMath } from '@/lib/assistant/math'
 import { remarkRichText } from '@/lib/assistant/rich'
-import { ASSISTANT_MODELS, getModel, type AssistantModelId } from '@/lib/assistant/models'
+import { DEFAULT_MODEL_ID, getModel } from '@/lib/assistant/models'
 import {
   loadAssistantPrefs,
   saveAssistantPrefs,
@@ -336,64 +335,44 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [libraryRows, setLibraryRows] = useState<Conversation[]>(() => listConversations())
   const [libraryQuery, setLibraryQuery] = useState('')
-  // The answering model: restored from the pane's saved preferences (or the
-  // registry default, Qwen 3.8 27B). Changing it never touches the
-  // conversation — it only shapes the next request.
-  const [modelId, setModelId] = useState<AssistantModelId>(() => loadAssistantPrefs().model)
+  // The deployed tutor is fixed to Qwen. The local development preview
+  // is labelled separately because it can use the sandbox gateway.
+  const modelId = DEFAULT_MODEL_ID
   const [modelOpen, setModelOpen] = useState(false)
   const modelWrapRef = useRef<HTMLDivElement>(null)
-  // The deployment's provider wiring, from the route's health check — so
-  // the selector can label a model whose credentials are absent honestly.
-  // `null` (fetch failed or pending) means "assume ready": the server
-  // still validates, and a missing key surfaces in the answer's error.
-  const [groqReady, setGroqReady] = useState<boolean | null>(null)
-  // True when this deployment runs on the sandbox's SDK file fallback (the
-  // local GLM preview): no environment credentials, the gateway picks its
-  // own model. The selector then says so instead of showing provider
-  // warnings that do not apply to the preview.
-  const [localFallback, setLocalFallback] = useState(false)
+  const [providerMode, setProviderMode] = useState<'checking' | 'qwen' | 'local'>('checking')
 
-  const changeModel = useCallback((id: AssistantModelId) => {
-    setModelId(id)
-    saveAssistantPrefs({ model: id })
-  }, [])
-
-  // Fetch the deployment's provider wiring once per open pane; a failure
-  // simply leaves every model selectable (the server still validates).
   useEffect(() => {
     if (!open) return
     let alive = true
     fetch('/api/assistant')
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { assistant?: { providers?: { groq?: boolean }; localFallback?: boolean } } | null) => {
-        if (!alive) return
-        if (data?.assistant) {
-          setGroqReady(!!data.assistant.providers?.groq)
-          setLocalFallback(!!data.assistant.localFallback)
-        }
+      .then((data: { assistant?: { localFallback?: boolean } } | null) => {
+        if (!alive || !data?.assistant) return
+        setProviderMode(data.assistant.localFallback ? 'local' : 'qwen')
       })
       .catch(() => {
-        /* health check is advisory — the selector stays fully usable */
+        /* health check is advisory — the route reports configuration errors */
       })
     return () => {
       alive = false
     }
   }, [open])
 
-  // The selector is a light popover: outside clicks and Escape close it.
+  // Keep the model menu dismissible without stealing focus from the reader.
   useEffect(() => {
     if (!modelOpen) return
-    const onDown = (e: PointerEvent) => {
-      if (modelWrapRef.current && !modelWrapRef.current.contains(e.target as Node)) setModelOpen(false)
+    const onPointerDown = (event: PointerEvent) => {
+      if (modelWrapRef.current && !modelWrapRef.current.contains(event.target as Node)) setModelOpen(false)
     }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setModelOpen(false)
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setModelOpen(false)
     }
-    window.addEventListener('pointerdown', onDown, true)
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onPointerDown, true)
+    window.addEventListener('keydown', onKeyDown)
     return () => {
-      window.removeEventListener('pointerdown', onDown, true)
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onPointerDown, true)
+      window.removeEventListener('keydown', onKeyDown)
     }
   }, [modelOpen])
 
@@ -625,7 +604,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         if (streamRef.current) streamRef.current.finished = true
       }
     },
-    [paper.href, paper.qp, paper.ms, paper.code, paper.session, mode, currentPage, turns, commitTurns, localBusy, modelId],
+    [paper.href, paper.qp, paper.ms, paper.code, paper.session, mode, currentPage, turns, commitTurns, localBusy],
   )
 
   const sendLocal = useCallback(
@@ -890,25 +869,23 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
 
   const body = (
     <>
-      {/* header — one quiet row: the assistant's brand mark, the model
-          selector, then the library (the chat history), new-conversation
-          and close. No name — the pane IS the reader's assistant. */}
+      {/* header — tutor identity, model selector, history, new conversation and close. */}
       <div className="flex h-[52px] shrink-0 items-center gap-1 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-3.5">
         <span
-          className="mr-1.5 grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--r-accent)_86%,#ffffff),var(--r-accent))] text-[var(--r-accent-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_1px_3px_rgba(0,0,0,0.18)]"
+          className="mr-1.5 grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] bg-[var(--r-panel-hi)] text-[var(--r-accent)]"
           aria-hidden="true"
         >
-          <Sparkles size={13} />
+          <BookOpenCheck size={15} strokeWidth={1.7} />
         </span>
         <div ref={modelWrapRef} className="relative min-w-0 shrink">
           <button
             type="button"
-            onClick={() => setModelOpen((v) => !v)}
+            onClick={() => setModelOpen((value) => !value)}
             aria-haspopup="listbox"
             aria-expanded={modelOpen}
-            className="r-ibtn flex !h-8 !max-w-[168px] items-center gap-1.5 !px-2 text-[11px] font-semibold tracking-tight"
             aria-label="Choose the answering model"
             title="Answering model"
+            className="r-ibtn flex !h-8 !max-w-[168px] items-center gap-1.5 !px-2 text-[11px] font-semibold tracking-tight"
           >
             <span className="r-assistant__dot shrink-0" aria-hidden="true" />
             <span className="min-w-0 truncate">{getModel(modelId).label}</span>
@@ -918,61 +895,34 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             <div
               role="listbox"
               aria-label="Answering model"
-              className="absolute left-0 top-[calc(100%+8px)] z-40 w-[284px] overflow-hidden rounded-2xl border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_18px_50px_rgba(0,0,0,.28),0_2px_8px_rgba(0,0,0,.12)]"
+              className="absolute left-0 top-[calc(100%+8px)] z-40 w-[276px] overflow-hidden rounded-xl border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_16px_42px_rgba(0,0,0,.22),0_2px_8px_rgba(0,0,0,.1)]"
             >
-              <p className="border-b border-[var(--r-border)] px-3.5 pb-2.5 pt-3 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--r-faint)]">
+              <p className="border-b border-[var(--r-border)] px-3.5 py-2.5 text-[9px] font-bold uppercase tracking-[0.09em] text-[var(--r-faint)]">
                 Answering model
               </p>
-              <div className="flex flex-col p-1.5">
-                {ASSISTANT_MODELS.map((m) => {
-                  const active = m.id === modelId
-                  const configured = groqReady === null || groqReady || localFallback
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      role="option"
-                      aria-selected={active}
-                      onClick={() => {
-                        changeModel(m.id)
-                        setModelOpen(false)
-                      }}
-                      className={`group/model flex w-full flex-col gap-1 rounded-xl px-2.5 py-2.5 text-left transition-colors ${
-                        active ? 'bg-[var(--r-panel-hi)]' : 'hover:bg-[var(--r-panel-hi)]'
-                      }`}
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          className={`min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-tight ${
-                            active ? 'text-[var(--r-accent)]' : 'text-[var(--r-text)]'
-                          }`}
-                        >
-                          {m.label}
-                        </span>
-                        {m.default && (
-                          <span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--r-accent)_16%,transparent)] px-1.5 py-px text-[8.5px] font-bold uppercase tracking-[0.06em] text-[var(--r-accent)]">
-                            default
-                          </span>
-                        )}
-                        <span className="shrink-0 rounded-full border border-[var(--r-border)] px-1.5 py-px text-[8.5px] font-semibold uppercase tracking-[0.06em] text-[var(--r-faint)]">
-                          {m.providerLabel}
-                        </span>
-                        {active && <Check size={13} className="shrink-0 text-[var(--r-accent)]" aria-hidden="true" />}
-                      </span>
-                      <span className="text-[10.5px] leading-snug text-[var(--r-muted)]">{m.description}</span>
-                      {!configured && (
-                        <span className="text-[9.5px] leading-snug text-[var(--r-faint)]">
-                          Needs the Groq credentials (ZAI_API_KEY) on this deployment — errors until they are set
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
+              <div className="p-1.5">
+                <div
+                  role="option"
+                  aria-selected="true"
+                  className="flex w-full items-start gap-2.5 rounded-lg bg-[var(--r-panel-hi)] px-2.5 py-2.5 text-left"
+                >
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[var(--r-panel)] text-[var(--r-accent)]">
+                    <BookOpenCheck size={14} strokeWidth={1.7} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <span className="text-[11.5px] font-semibold text-[var(--r-text)]">{getModel(modelId).label}</span>
+                      <span className="rounded-full border border-[var(--r-border)] px-1.5 py-px text-[8px] font-semibold uppercase tracking-wide text-[var(--r-faint)]">Groq</span>
+                    </span>
+                    <span className="mt-0.5 block text-[10px] leading-snug text-[var(--r-muted)]">{getModel(modelId).description}</span>
+                  </span>
+                  <Check size={13} className="mt-1 shrink-0 text-[var(--r-accent)]" aria-hidden="true" />
+                </div>
               </div>
-              <p className="border-t border-[var(--r-border)] px-3.5 py-2.5 text-[9.5px] leading-snug text-[var(--r-faint)]">
-                {localFallback
-                  ? 'Local preview — the sandbox’s GLM gateway answers; your model choice applies on the deployment.'
-                  : 'Your choice is remembered and stays put — a failing model is never swapped silently.'}
+              <p className="border-t border-[var(--r-border)] px-3.5 py-2 text-[9px] leading-snug text-[var(--r-faint)]">
+                {providerMode === 'local'
+                  ? 'Preview requests use the local development gateway. The deployed tutor uses Qwen through Groq.'
+                  : 'Qwen is the selected cloud model for every tutor response.'}
               </p>
             </div>
           )}
@@ -1021,7 +971,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
               className="grid h-11 w-11 place-items-center rounded-2xl bg-[linear-gradient(135deg,color-mix(in_srgb,var(--r-accent)_86%,#ffffff),var(--r-accent))] text-[var(--r-accent-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_18px_-6px_color-mix(in_srgb,var(--r-accent)_55%,transparent)]"
               aria-hidden="true"
             >
-              <Sparkles size={19} />
+              <BookOpenCheck size={20} strokeWidth={1.65} />
             </span>
             <div className="space-y-1.5">
               <p className="font-display text-[15px] font-bold tracking-tight">Ask anything about this paper</p>
@@ -1095,15 +1045,6 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                   title="Retry"
                 >
                   <RotateCcw size={12} aria-hidden="true" /> Retry
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModelOpen(true)}
-                  className="r-ibtn !h-7 shrink-0 !px-2 text-[10px] font-semibold"
-                  aria-label="Switch the answering model"
-                  title="Pick another model in the selector"
-                >
-                  <Cpu size={12} aria-hidden="true" /> Model
                 </button>
                 <button
                   type="button"
