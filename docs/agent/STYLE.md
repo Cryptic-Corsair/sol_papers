@@ -4,8 +4,8 @@
   than \`###\`. Use concise step headings for genuinely multi-stage
   solutions; do not add a heading for every small operation.
 - For a full solution, quote the relevant question wording once when it
-  is available. Keep multi-part answers separated by their actual part
-  labels.
+  is available as a Markdown blockquote. Use actual part headings such as
+  `### Part (a)` and a `---` divider between separate parts.
 - Put the **known information before the calculation**. Use a compact
   table when there are several quantities; include each symbol, meaning,
   value and unit. Identify unknown quantities explicitly and distinguish
