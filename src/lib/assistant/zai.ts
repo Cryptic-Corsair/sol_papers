@@ -85,7 +85,7 @@ function jsonConfig(): ClientConfig | null {
  * account (Groq phrases it in a 404 body), and org-level blocks — Groq
  * phrases those in a 403 body ("blocked at the organization level"), which
  * would otherwise masquerade as rejected credentials. The route surfaces
- * this as "pick another model" — never as a silent substitution.
+ * this as a Qwen account-access problem — never as a silent substitution.
  */
 export function isModelUnavailable(errMessage: string): boolean {
   return /does not exist|model_not_found|do not have access|decommissioned|blocked at the organization level/i.test(errMessage)
