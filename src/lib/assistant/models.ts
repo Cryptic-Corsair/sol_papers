@@ -9,7 +9,7 @@
  *              model identifier a client may ever supply, and it is
  *              allowlisted: anything outside this table is refused.
  *   provider   which credential set serves the model (groq → the existing
- *              ZAI_* environment, google → GEMINI_API_KEY).
+ *              ZAI_* environment).
  *   apiModel   the model identifier the provider's API actually receives.
  *
  * The route resolves `id` through this registry and injects `apiModel`
@@ -19,17 +19,19 @@
  * table: the selector, the server allowlist, the persisted-preference
  * validation and the health check all follow it.
  *
- * The ids below were verified against the providers' live documentation
- * (console.groq.com/docs/models and aistudio.google.com/docs/models).
+ * The Gemini pair (Gemini 3.8 Flash, Gemini 4 Hydrogen) was retired: on
+ * the deployments that carried it the models timed out behind their
+ * thinking phase and returned answers that ignored the house method, and
+ * a model a reader cannot rely on is worse than no model. The ids below
+ * were verified against the providers' live documentation
+ * (console.groq.com/docs/models). A reader whose saved preference points
+ * at a retired id falls back to the default (see prefs.ts) — the
+ * selector simply stops offering it.
  */
 
-export type ProviderId = 'groq' | 'google'
+export type ProviderId = 'groq'
 
-export type AssistantModelId =
-  | 'qwen-3.8-27b'
-  | 'gemini-3.8-flash'
-  | 'gemini-4-hydrogen'
-  | 'gpt-oss-120b'
+export type AssistantModelId = 'qwen-3.8-27b' | 'gpt-oss-120b'
 
 export interface AssistantModelDef {
   /** User-facing identifier the browser sends (allowlisted). */
@@ -59,28 +61,12 @@ export const ASSISTANT_MODELS: readonly AssistantModelDef[] = [
     default: true,
   },
   {
-    id: 'gemini-3.8-flash',
-    label: 'Gemini 3.8 Flash',
-    provider: 'google',
-    providerLabel: 'Google Gemini',
-    apiModel: 'gemini-3.8-flash',
-    description: 'Google’s fast workhorse — quick, capable answers for everyday study questions.',
-  },
-  {
-    id: 'gemini-4-hydrogen',
-    label: 'Gemini 4 Hydrogen',
-    provider: 'google',
-    providerLabel: 'Google Gemini',
-    apiModel: 'gemini-4-hydrogen',
-    description: 'Google’s newest efficiency tier — crisp answers at high speed.',
-  },
-  {
     id: 'gpt-oss-120b',
     label: 'GPT-OSS 120B',
     provider: 'groq',
     providerLabel: 'Groq',
     apiModel: 'openai/gpt-oss-120b',
-    description: 'OpenAI’s open-weight 120B model on Groq — a capable backup for heavier questions.',
+    description: 'OpenAI’s open-weight 120B model on Groq — a deeper thinker for heavy derivations.',
   },
 ]
 

@@ -26,12 +26,11 @@ import {
   AssistantNotConfiguredError,
   assistantConfigStatus,
   describeProviderFailure,
-  GeminiNotConfiguredError,
   getProviderClient,
   isModelUnavailable,
   isPayloadTooLarge,
-  providerRequestFields,
 } from '@/lib/assistant/zai'
+import { modelRequestFields } from '@/lib/assistant/tuning'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -253,9 +252,9 @@ export async function POST(request: Request) {
   try {
     // The registry's provider decides where the request goes: Groq rides
     // the existing ZAI_* credentials (or the local SDK fallback, which
-    // keeps choosing its own model), Google rides GEMINI_API_KEY. Both
-    // speak the OpenAI protocol, so the ladder and the SSE pipeline below
-    // are shared verbatim — no second assistant implementation.
+    // keeps choosing its own model — GLM locally). It speaks the OpenAI
+    // protocol, so the ladder and the SSE pipeline below are shared
+    // verbatim — no second assistant implementation.
     const { client, wantsExplicitModel } = await getProviderClient(model.provider)
     for (const budget of DOC_BUDGETS) {
       const system = buildAssistantSystem({
@@ -266,6 +265,7 @@ export async function POST(request: Request) {
         texts,
         budget,
         latestQuestion: messages[messages.length - 1]?.content,
+        model,
       })
       if (!system) {
         clearTimeout(firstByteTimer)
@@ -280,9 +280,10 @@ export async function POST(request: Request) {
               ...messages,
             ],
             thinking: { type: 'disabled' },
-            // Provider-specific shaping (Gemini: bounded thinking via
-            // reasoning_effort 'low' — see providerRequestFields).
-            ...providerRequestFields(model.provider),
+            // Per-model shaping (GPT-OSS: bounded reasoning effort — see
+            // tuning.ts). The client strips the Z.ai-only `thinking` field
+            // for non-Z.ai hosts.
+            ...modelRequestFields(model),
             stream: true,
             // Low but not frozen: grounded enough to stay honest, loose enough to
             // rephrase instead of repeating when the student asks for a clearer pass.
@@ -330,9 +331,6 @@ export async function POST(request: Request) {
       console.error('[assistant] no AI credentials: set ZAI_BASE_URL and ZAI_API_KEY (or ZAI_CONFIG) in the environment')
       return jsonError(502, 'The assistant is not configured on this deployment — add ZAI_BASE_URL and ZAI_API_KEY to the environment settings (a free Groq key from console.groq.com works), or pick another model in the selector.')
     }
-    if (err instanceof GeminiNotConfiguredError) {
-      return jsonError(503, model.label + ' runs on Google Gemini, which is not configured on this deployment — add GEMINI_API_KEY to the environment settings, or pick another model in the selector.')
-    }
     const providerMessage = err instanceof Error ? err.message : String(err)
     console.error('[assistant] model request failed', err)
     if (/status 429|insufficient balance|no resource package/i.test(providerMessage)) {
@@ -341,10 +339,10 @@ export async function POST(request: Request) {
     // A provider rejection must say WHICH variable is wrong — a bare "try
     // again" turns every mis-set environment variable into silent breakage.
     if (isModelUnavailable(providerMessage)) {
-      const failure = describeProviderFailure(providerMessage, { provider: model.provider })
+      const failure = describeProviderFailure(providerMessage)
       return jsonError(502, failure ?? 'The selected model is not available right now — pick another model in the selector.')
     }
-    const failure = describeProviderFailure(providerMessage, { provider: model.provider })
+    const failure = describeProviderFailure(providerMessage)
     if (failure) return jsonError(502, failure)
     return jsonError(502, 'The assistant could not be reached — try again')
   }
@@ -353,7 +351,7 @@ export async function POST(request: Request) {
     // offer the selector — never a silent swap to another model.
     clearTimeout(firstByteTimer)
     const providerMessage = lastError instanceof Error ? lastError.message : String(lastError)
-    const failure = describeProviderFailure(providerMessage, { provider: model.provider })
+    const failure = describeProviderFailure(providerMessage)
     const detail = failure ?? 'the request was refused as too large'
     return jsonError(502, model.label + ' could not carry this paper\'s context on its provider tier — ' + detail + ' Pick another model in the selector, or ask again later.')
   }

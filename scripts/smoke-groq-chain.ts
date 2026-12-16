@@ -36,7 +36,7 @@ try {
 const message = threw instanceof Error ? threw.message : String(threw)
 console.log('2. provider rejection surfaced:', message.slice(0, 120))
 
-const human = describeProviderFailure(message, { provider: model.provider })
+const human = describeProviderFailure(message)
 console.log('3. human message:', human)
 if (!human || !/ZAI_API_KEY/.test(human)) throw new Error('diagnostics did not name ZAI_API_KEY')
 console.log('SMOKE OK')

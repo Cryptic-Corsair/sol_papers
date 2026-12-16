@@ -498,7 +498,7 @@ describe('provider failure diagnostics', () => {
 })
 
 describe('assistant config status (health check)', () => {
-  const saved = ['ZAI_MODEL', 'ZAI_BASE_URL', 'ZAI_API_KEY', 'ZAI_CONFIG', 'GEMINI_API_KEY'].map(
+  const saved = ['ZAI_MODEL', 'ZAI_BASE_URL', 'ZAI_API_KEY', 'ZAI_CONFIG'].map(
     (name) => [name, process.env[name]] as const,
   )
   beforeEach(() => {
@@ -511,14 +511,17 @@ describe('assistant config status (health check)', () => {
     }
   })
 
-  test('without credentials: configured false, nothing leaked', () => {
+  test('without credentials: configured false, nothing leaked, local fallback flagged', () => {
     const status = assistantConfigStatus()
     expect(status.configured).toBe(false)
     expect(status.source).toBe('none')
     expect(status.host).toBeNull()
     expect(status.model).toBeNull()
-    expect(status.providers).toEqual({ groq: false, google: false })
+    expect(status.providers).toEqual({ groq: false })
     expect(status.defaultModel).toBe('qwen-3.8-27b')
+    // No environment credential means the SDK file fallback serves the
+    // preview (the GLM gateway) — worth naming in the health check.
+    expect(status.localFallback).toBe(true)
   })
 
   test('with Groq credentials: host and the default API model, key never included', () => {
@@ -530,20 +533,10 @@ describe('assistant config status (health check)', () => {
     expect(status.host).toBe('api.groq.com')
     // A reader with no saved preference hits the registry default: Qwen 3.8 27B.
     expect(status.model).toBe('qwen/qwen3.8-27b')
-    expect(status.providers).toEqual({ groq: true, google: false })
+    expect(status.providers).toEqual({ groq: true })
     expect(status.defaultModel).toBe('qwen-3.8-27b')
+    expect(status.localFallback).toBe(false)
     expect(JSON.stringify(status)).not.toContain('gsk_secret')
-  })
-
-  test('with only Gemini credentials: Google is reported runnable, Groq is not', () => {
-    process.env.GEMINI_API_KEY = 'AIza_secret'
-    const status = assistantConfigStatus()
-    expect(status.configured).toBe(true)
-    expect(status.providers).toEqual({ groq: false, google: true })
-    expect(status.host).toBe('generativelanguage.googleapis.com')
-    // The Groq-hosted default cannot run without its provider's credentials.
-    expect(status.model).toBeNull()
-    expect(JSON.stringify(status)).not.toContain('AIza_secret')
   })
 })
 

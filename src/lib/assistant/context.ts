@@ -34,6 +34,7 @@ import { loadAgentDocs, type AgentDocs } from './agent-docs'
 import { normalizeMath } from './math'
 import { referencePack } from './knowledge'
 import { resolveModelSelection, type AssistantModelDef } from './models'
+import { modelSystemAddendum } from './tuning'
 
 export type AssistantMode = 'solved' | 'blank' | 'ms'
 
@@ -327,8 +328,10 @@ export function buildAssistantSystem(args: {
   budget?: DocBudget
   /** The student's newest message, for question-aware mark-scheme selection. */
   latestQuestion?: string
+  /** The answering model; picks the per-model checklist appended last. */
+  model?: AssistantModelDef
 }): string | null {
-  const { code, session, mode, currentPage, texts } = args
+  const { code, session, mode, currentPage, texts, model } = args
   const docs = args.docs ?? loadAgentDocs()
   const budget = args.budget ?? { solved: MAX_DOC_CHARS, qp: MAX_DOC_CHARS, ms: MAX_DOC_CHARS }
   // The opened document (solved sheet, else the qp/ms the student views)
@@ -378,6 +381,13 @@ export function buildAssistantSystem(args: {
 
     ...blocks,
     '--- END OF DOCUMENT CONTEXT ---',
+
+    // The per-model checklist rides LAST — the last thing the model reads
+    // before the situation reminder is the list of the exact failure modes
+    // this model drifts into (see tuning.ts). On the emergency rung the
+    // documents are tiny; the checklist still rides, though the reference
+    // pack goes slim.
+    ...(model ? [modelSystemAddendum(model)] : []),
 
     `Situation reminder: paper ${code} · ${session}, view ${MODE_LABEL[mode]}, page ${currentPage}. Answer the newest message now, following WHO YOU ARE, HOW YOU TEACH, HOW YOU CONVERSE, HOW YOU WRITE and GROUNDING RULES exactly — state the question as it is, solve part by part, step by step.`,
   ].join('\n\n')

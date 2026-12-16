@@ -53,18 +53,22 @@ the assistant falls back to the bundled `z-ai-web-dev-sdk` and its local
 GLM model — the deployment keeps using whatever provider the environment
 names (Groq on Vercel), so the two never interfere.
 
-### The four models
+### The two models
 
-The assistant's header carries a model selector. All four models receive
-the same grounded context (agent docs, reference pack, open documents) and
-differ only in who serves them:
+The assistant's header carries a model selector. Both models receive
+the same grounded context (agent docs, reference pack, open documents,
+per-model teaching checklist) and are served by the same provider:
 
 | Display name | Provider | Model ID |
 | --- | --- | --- |
 | Qwen 3.8 27B *(default)* | Groq | `qwen/qwen3.8-27b` |
-| Gemini 3.8 Flash | Google Gemini | `gemini-3.8-flash` |
-| Gemini 4 Hydrogen | Google Gemini | `gemini-4-hydrogen` |
 | GPT-OSS 120B | Groq | `openai/gpt-oss-120b` |
+
+Each model is tuned to teach the house method on its own terms — see
+`src/lib/assistant/tuning.ts`: GPT-OSS rides a bounded reasoning effort
+so its first token arrives in time, and every model gets an end-of-system
+checklist naming the failure mode it drifts into (Qwen compresses the
+working; GPT-OSS oversummarises) with those modes explicitly forbidden.
 
 - The browser sends only the allowlisted slug (e.g. `qwen-3.8-27b`); the
   server validates it against the registry in
@@ -92,7 +96,6 @@ and its endpoint speaks the OpenAI protocol the assistant already uses:
 | --- | --- |
 | `ZAI_BASE_URL` | `https://api.groq.com/openai/v1` |
 | `ZAI_API_KEY` | your Groq key (`gsk_...`) |
-| `GEMINI_API_KEY` | *(optional)* a Google AI Studio key ([aistudio.google.com](https://aistudio.google.com/apikey), starts with `AIza`) — needed only for the two Gemini models; without it those models report "not configured" and the Groq models keep working |
 
 4. Redeploy (Deployments → latest → **Redeploy**) so the new variables take
    effect.
@@ -103,11 +106,11 @@ All credentials stay server-side; none of them ever reaches the browser.
 `https://<your-deployment>.vercel.app/api/assistant` in a browser. It
 reports which providers are configured and which host serves the default
 model (never the key) —
-`{"assistant":{"configured":true,"providers":{"groq":true,"google":false},"host":"api.groq.com","model":"qwen/qwen3.8-27b","defaultModel":"qwen-3.8-27b"}}`
+`{"assistant":{"configured":true,"providers":{"groq":true},"host":"api.groq.com","model":"qwen/qwen3.8-27b","defaultModel":"qwen-3.8-27b","localFallback":false}}`
 means the wiring is right. If a question still fails, the pane's error
 names the exact variable to fix (or the model to switch away from).
 
-Groq's and Google's free tiers have per-minute and per-day request limits —
+Groq's free tier has per-minute and per-day request limits —
 plenty for one student studying; when a burst hits them, the assistant's
 message says so (naming the model) and the on-device fallback stays
 available. No model is advertised as free or unlimited: quotas belong to

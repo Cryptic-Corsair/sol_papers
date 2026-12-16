@@ -1,11 +1,11 @@
 /*
- * Optional on-device Indigo runtime.
+ * Optional on-device assistant runtime.
  *
  * The model runs locally in the browser through WebLLM/WebGPU. Only the
  * library and model files are fetched; chat prompts are passed to the local
  * engine and are not sent to a hosted model provider.
  *
- * GPU resources are released when Indigo closes or the reader changes paper.
+ * GPU resources are released when the assistant closes or the reader changes paper.
  * The browser's WebLLM cache is deliberately left intact, so later loads can
  * reuse downloaded model assets without keeping the model resident in memory.
  */
@@ -28,13 +28,13 @@ async function initialize(onProgress) {
 
   for (;;) {
     if (requestedLifecycle !== lifecycle) {
-      throw new Error("Model loading was cancelled because Indigo was closed or the paper changed.");
+      throw new Error("Model loading was cancelled because the assistant was closed or the paper changed.");
     }
 
     if (unloadPromise) await unloadPromise;
 
     if (requestedLifecycle !== lifecycle) {
-      throw new Error("Model loading was cancelled because Indigo was closed or the paper changed.");
+      throw new Error("Model loading was cancelled because the assistant was closed or the paper changed.");
     }
 
     if (engine) return;
@@ -66,7 +66,7 @@ async function initialize(onProgress) {
     const loaded = await pending;
 
     if (requestedLifecycle !== lifecycle) {
-      throw new Error("Model loading was cancelled because Indigo was closed or the paper changed.");
+      throw new Error("Model loading was cancelled because the assistant was closed or the paper changed.");
     }
 
     if (unloadPromise) continue;
@@ -77,7 +77,7 @@ async function initialize(onProgress) {
 
 async function generate(messages) {
   if (unloadPromise) {
-    throw new Error("The on-device model is being unloaded. Reopen Indigo and try again.");
+    throw new Error("The on-device model is being unloaded. Reopen the assistant and try again.");
   }
   if (generationPromise) {
     throw new Error("The on-device model is already generating an answer.");
@@ -172,4 +172,4 @@ async function unload() {
   }
 }
 
-window.__indigoLocalRuntime = { initialize, generate, unload };
+window.__onDeviceRuntime = { initialize, generate, unload };

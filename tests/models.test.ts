@@ -1,16 +1,17 @@
 /*
- * Unit tests for the assistant's four-model registry and its contracts
+ * Unit tests for the assistant's model registry and its contracts
  * (bun test).
  *
  * These pin the mechanics the multi-model system stands on: exactly the
- * four supported models with Qwen 3.8 27B as the default, the model →
+ * two supported models with Qwen 3.8 27B as the default, the model →
  * provider → API-model mapping (verified against the providers' current
  * documentation), the server-side allowlist refusing anything the browser
  * is not allowed to send, the persisted preference surviving reloads with
- * retired ids falling back to the default, and the provider routing
- * (Groq via ZAI_*, Google via GEMINI_API_KEY) never leaking credentials
- * or forwarding Z.ai-only fields. External API calls are mocked — no
- * test here touches a real provider or consumes quota.
+ * retired ids falling back to the default, the provider routing (Groq via
+ * ZAI_*, the SDK file fallback locally) never leaking credentials or
+ * forwarding Z.ai-only fields, and the per-model tuning (generation
+ * fields + teaching checklist) every request carries. External API calls
+ * are mocked — no test here touches a real provider or consumes quota.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
@@ -26,12 +27,10 @@ import { loadAssistantPrefs, PREFS_KEY, saveAssistantPrefs } from '../src/lib/as
 import {
   clearProviderClientsForTests,
   describeProviderFailure,
-  GeminiNotConfiguredError,
   getProviderClient,
-  GOOGLE_OPENAI_BASE_URL,
   providerConfigured,
-  providerRequestFields,
 } from '../src/lib/assistant/zai'
+import { modelRequestFields, modelSystemAddendum } from '../src/lib/assistant/tuning'
 
 function validBody(extra: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -46,13 +45,21 @@ function validBody(extra: Record<string, unknown> = {}): Record<string, unknown>
 }
 
 describe('assistant model registry', () => {
-  test('exposes exactly the four supported models in priority order', () => {
+  test('exposes exactly the two supported models in priority order', () => {
     expect(ASSISTANT_MODELS.map((m) => m.id)).toEqual([
       'qwen-3.8-27b',
-      'gemini-3.8-flash',
-      'gemini-4-hydrogen',
       'gpt-oss-120b',
     ])
+  })
+
+  test('the retired Gemini pair stays retired', () => {
+    // Removed because their thinking phase blew past the deployment's
+    // invocation timeout and their answers ignored the house method.
+    expect(isAssistantModelId('gemini-3.8-flash')).toBe(false)
+    expect(isAssistantModelId('gemini-4-hydrogen')).toBe(false)
+    // And the Google plumbing is gone with them.
+    expect(resolveModelSelection('gemini-3.8-flash').ok).toBe(false)
+    expect(resolveModelSelection('gemini-4-hydrogen').ok).toBe(false)
   })
 
   test('Qwen 3.8 27B is the primary and default model', () => {
@@ -69,15 +76,11 @@ describe('assistant model registry', () => {
   test('maps each model to its declared provider', () => {
     expect(getModel('qwen-3.8-27b').provider).toBe('groq')
     expect(getModel('gpt-oss-120b').provider).toBe('groq')
-    expect(getModel('gemini-3.8-flash').provider).toBe('google')
-    expect(getModel('gemini-4-hydrogen').provider).toBe('google')
   })
 
   test('uses the API model ids the providers currently document', () => {
     expect(getModel('qwen-3.8-27b').apiModel).toBe('qwen/qwen3.8-27b')
     expect(getModel('gpt-oss-120b').apiModel).toBe('openai/gpt-oss-120b')
-    expect(getModel('gemini-3.8-flash').apiModel).toBe('gemini-3.8-flash')
-    expect(getModel('gemini-4-hydrogen').apiModel).toBe('gemini-4-hydrogen')
     // Groq's org-prefixed names never leak into the client contract.
     expect(ASSISTANT_MODELS.every((m) => !m.id.includes('/'))).toBe(true)
   })
@@ -85,12 +88,12 @@ describe('assistant model registry', () => {
   test('every model carries selector data: label, provider label, description', () => {
     for (const m of ASSISTANT_MODELS) {
       expect(m.label.length).toBeGreaterThan(2)
-      expect(['Groq', 'Google Gemini']).toContain(m.providerLabel)
+      expect(m.providerLabel).toBe('Groq')
       expect(m.description.length).toBeGreaterThan(15)
     }
-    // Exactly one default; all four remain independently selectable.
+    // Exactly one default; both remain independently selectable.
     expect(ASSISTANT_MODELS.filter((m) => m.default)).toHaveLength(1)
-    expect(new Set(ASSISTANT_MODELS.map((m) => m.id)).size).toBe(4)
+    expect(new Set(ASSISTANT_MODELS.map((m) => m.id)).size).toBe(2)
   })
 
   test('unknown or retired ids are refused, never guessed or substituted', () => {
@@ -114,7 +117,7 @@ describe('model selection in the request contract', () => {
     }
   })
 
-  test('each of the four selections rides validation to the right provider and API model', () => {
+  test('each selection rides validation to the right provider and API model', () => {
     for (const m of ASSISTANT_MODELS) {
       const parsed = parseAssistantRequest(validBody({ model: m.id }))
       expect(parsed.ok).toBe(true)
@@ -127,7 +130,7 @@ describe('model selection in the request contract', () => {
   })
 
   test('an invalid model selection is refused before any provider is contacted', () => {
-    for (const bad of ['llama-3.3-70b-versatile', 'gpt-4', '', '  ', 7, true, {}]) {
+    for (const bad of ['llama-3.3-70b-versatile', 'gemini-3.8-flash', 'gpt-4', '', '  ', 7, true, {}]) {
       const parsed = parseAssistantRequest(validBody({ model: bad }))
       expect(parsed.ok).toBe(false)
       if (!parsed.ok) expect(parsed.error).toBe('Unknown model selection')
@@ -137,7 +140,7 @@ describe('model selection in the request contract', () => {
   test('conversation history rides along unchanged with any model choice', () => {
     const parsed = parseAssistantRequest(
       validBody({
-        model: 'gemini-4-hydrogen',
+        model: 'gpt-oss-120b',
         messages: [
           { role: 'assistant', content: 'Earlier answer.' },
           { role: 'user', content: 'Go on about question 5.' },
@@ -182,12 +185,12 @@ describe('assistant prefs (persisted model choice)', () => {
 
   test('a chosen model is saved and restored', () => {
     const store = withFakeWindow()
-    saveAssistantPrefs({ model: 'gemini-3.8-flash' })
-    expect(loadAssistantPrefs().model).toBe('gemini-3.8-flash')
+    saveAssistantPrefs({ model: 'gpt-oss-120b' })
+    expect(loadAssistantPrefs().model).toBe('gpt-oss-120b')
     expect(loadAssistantPrefs().width).toBe(400)
     saveAssistantPrefs({ width: 620 })
-    expect(loadAssistantPrefs()).toEqual({ width: 620, model: 'gemini-3.8-flash' })
-    expect(JSON.parse(store.get(PREFS_KEY)!)).toEqual({ width: 620, model: 'gemini-3.8-flash' })
+    expect(loadAssistantPrefs()).toEqual({ width: 620, model: 'gpt-oss-120b' })
+    expect(JSON.parse(store.get(PREFS_KEY)!)).toEqual({ width: 620, model: 'gpt-oss-120b' })
   })
 
   test('a record from the previous build (width only) still loads', () => {
@@ -199,8 +202,12 @@ describe('assistant prefs (persisted model choice)', () => {
     expect(loadAssistantPrefs()).toEqual({ width: 560, model: 'qwen-3.8-27b' })
   })
 
-  test('an invalid or retired saved model id falls back to the new default', () => {
+  test('an invalid or retired saved model id falls back to the default', () => {
+    // Includes the retired Gemini ids: a browser that saved one before
+    // the retirement must not ride it into the next request.
     const store = withFakeWindow()
+    store.set(PREFS_KEY, JSON.stringify({ width: 500, model: 'gemini-3.8-flash' }))
+    expect(loadAssistantPrefs()).toEqual({ width: 500, model: 'qwen-3.8-27b' })
     store.set(PREFS_KEY, JSON.stringify({ width: 500, model: 'llama-3.3-70b-versatile' }))
     expect(loadAssistantPrefs()).toEqual({ width: 500, model: 'qwen-3.8-27b' })
     store.set(PREFS_KEY, JSON.stringify({ model: 'gpt-4' }))
@@ -210,8 +217,8 @@ describe('assistant prefs (persisted model choice)', () => {
   })
 })
 
-describe('provider routing (groq / google)', () => {
-  const saved = ['ZAI_MODEL', 'ZAI_BASE_URL', 'ZAI_API_KEY', 'ZAI_CONFIG', 'GEMINI_API_KEY'].map(
+describe('provider routing (groq / local SDK fallback)', () => {
+  const saved = ['ZAI_MODEL', 'ZAI_BASE_URL', 'ZAI_API_KEY', 'ZAI_CONFIG'].map(
     (name) => [name, process.env[name]] as const,
   )
   const realFetch = globalThis.fetch
@@ -235,7 +242,7 @@ describe('provider routing (groq / google)', () => {
     }) as typeof fetch
   }
 
-  test('groq models ride the existing ZAI_* credentials and get the registry API model', async () => {
+  test('models ride the existing ZAI_* credentials and get the registry API model', async () => {
     process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1'
     process.env.ZAI_API_KEY = 'gsk_test'
     const seen: Array<{ url: string; init: RequestInit }> = []
@@ -249,56 +256,52 @@ describe('provider routing (groq / google)', () => {
     expect(JSON.parse(seen[0].init.body as string).model).toBe('openai/gpt-oss-120b')
   })
 
-  test('google models ride GEMINI_API_KEY against the Gemini OpenAI-compatible endpoint', async () => {
-    process.env.GEMINI_API_KEY = 'AIza_test'
+  test('mistyped base URLs are normalized before the wire', async () => {
+    process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1/'
+    process.env.ZAI_API_KEY = 'gsk_test'
     const seen: Array<{ url: string; init: RequestInit }> = []
     stubFetch(seen)
-    const { client, wantsExplicitModel } = await getProviderClient('google')
-    expect(wantsExplicitModel).toBe(true)
-    await client.chat.completions.create({
-      model: getModel('gemini-4-hydrogen').apiModel,
-      messages: [],
-      thinking: { type: 'disabled' },
-      temperature: 0.35,
-    })
-    expect(seen).toHaveLength(1)
-    expect(seen[0].url).toBe(GOOGLE_OPENAI_BASE_URL + '/chat/completions')
-    expect(new Headers(seen[0].init.headers).get('Authorization')).toBe('Bearer AIza_test')
-    const body = JSON.parse(seen[0].init.body as string) as Record<string, unknown>
-    expect(body.model).toBe('gemini-4-hydrogen')
-    // Groq/Z.ai-specific request fields never reach Gemini.
-    expect(body.thinking).toBeUndefined()
-    expect(body.temperature).toBe(0.35)
+    const { client } = await getProviderClient()
+    await client.chat.completions.create({ model: 'x', messages: [] })
+    expect(seen[0].url).toBe('https://api.groq.com/openai/v1/chat/completions')
   })
 
-  test('missing GEMINI_API_KEY is a clear configuration error, not a crash', async () => {
-    expect(providerConfigured('google')).toBe(false)
-    await expect(getProviderClient('google')).rejects.toBeInstanceOf(GeminiNotConfiguredError)
+  test('Z.ai-only fields are stripped for Groq, kept for a Z.ai host', async () => {
+    process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1'
+    process.env.ZAI_API_KEY = 'gsk_test'
+    const seen: Array<{ url: string; init: RequestInit }> = []
+    stubFetch(seen)
+    const { client } = await getProviderClient()
+    await client.chat.completions.create({ thinking: { type: 'disabled' }, temperature: 0.35, messages: [] })
+    const body = JSON.parse(seen[0].init.body as string) as Record<string, unknown>
+    expect(body.thinking).toBeUndefined()
+    expect(body.temperature).toBe(0.35)
+    // A Z.ai gateway (the local GLM preview) keeps the field the SDK sends.
+    process.env.ZAI_BASE_URL = 'https://api.z.ai/api/paas/v4'
+    clearProviderClientsForTests()
+    const zaiSeen: Array<{ url: string; init: RequestInit }> = []
+    stubFetch(zaiSeen)
+    const zai = await getProviderClient()
+    await zai.client.chat.completions.create({ thinking: { type: 'disabled' }, messages: [] })
+    expect(JSON.parse(zaiSeen[0].init.body as string).thinking).toEqual({ type: 'disabled' })
   })
 
   test('provider configuration flags never expose secrets and follow the environment', () => {
-    expect(providerConfigured('groq')).toBe(false)
-    expect(providerConfigured('google')).toBe(false)
-    process.env.GEMINI_API_KEY = 'AIza_x'
-    expect(providerConfigured('google')).toBe(true)
     expect(providerConfigured('groq')).toBe(false)
     process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1'
     process.env.ZAI_API_KEY = 'gsk_x'
     expect(providerConfigured('groq')).toBe(true)
   })
 
-  test('gemini failures are diagnosed with the right variable name', () => {
-    const msg = describeProviderFailure(
-      'API request failed with status 403: {"error":{"message":"Forbidden"}}',
-      { provider: 'google' },
-    )
+  test('failures are diagnosed with the right variable name', () => {
+    const msg = describeProviderFailure('API request failed with status 403: {"error":{"message":"Forbidden"}}')
     expect(msg).toContain('HTTP 403')
-    expect(msg).toContain('GEMINI_API_KEY')
+    expect(msg).toContain('ZAI_API_KEY')
     expect(msg).toContain('Forbidden')
   })
 
-  test('gemini 429s stay with the route\'s dedicated quota message', () => {
-    expect(describeProviderFailure('API request failed with status 429: RESOURCE_EXHAUSTED', { provider: 'google' })).toBeNull()
+  test('429s stay with the route\'s dedicated quota message', () => {
+    expect(describeProviderFailure('API request failed with status 429: RESOURCE_EXHAUSTED')).toBeNull()
   })
 
   test('a Groq org-level model block reads as an unavailable model, not bad credentials', () => {
@@ -307,28 +310,52 @@ describe('provider routing (groq / google)', () => {
     // is not the problem.
     const msg = describeProviderFailure(
       'API request failed with status 403: {"error":{"message":"The model `qwen/qwen3.8-27b` is blocked at the organization level. Please have the org admin enable this model in the org settings at https://console.groq.com/settings/limits"}}',
-      { provider: 'groq' },
     )
     expect(msg).toContain('not available')
     expect(msg).toContain('Pick another model')
   })
 
-  test('google requests bound thinking via reasoning_effort; groq requests carry no extra shaping', () => {
-    // Gemini is a thinking model — left at its default effort it can spend
-    // longer reasoning than a serverless function allows before the first
-    // streamed token (observed live as FUNCTION_INVOCATION_TIMEOUT).
-    expect(providerRequestFields('google')).toEqual({ reasoning_effort: 'low' })
-    expect(providerRequestFields('groq')).toEqual({})
-  })
-
   test('the client forwards an abort signal so the first-byte watchdog can cut off slow providers', async () => {
-    process.env.GEMINI_API_KEY = 'AIza_test'
+    process.env.ZAI_BASE_URL = 'https://api.groq.com/openai/v1'
+    process.env.ZAI_API_KEY = 'gsk_test'
     const seen: Array<{ url: string; init: RequestInit }> = []
     stubFetch(seen)
-    const { client } = await getProviderClient('google')
+    const { client } = await getProviderClient()
     const signal = new AbortController().signal
-    await client.chat.completions.create({ model: 'gemini-3.8-flash', messages: [] }, { signal })
+    await client.chat.completions.create({ model: 'openai/gpt-oss-120b', messages: [] }, { signal })
     expect(seen).toHaveLength(1)
     expect(seen[0].init.signal).toBe(signal)
+  })
+})
+
+describe('per-model tuning (the finetune layer)', () => {
+  test('the reasoning model is bounded; the instruct model is not', () => {
+    // GPT-OSS left at its default effort can spend longer thinking than a
+    // serverless function allows before the first streamed token.
+    expect(modelRequestFields(getModel('gpt-oss-120b'))).toEqual({ reasoning_effort: 'medium', top_p: 0.95 })
+    expect(modelRequestFields(getModel('qwen-3.8-27b'))).toEqual({ top_p: 0.95 })
+  })
+
+  test('every model carries a checklist addendum that names its failure mode', () => {
+    for (const m of ASSISTANT_MODELS) {
+      const addendum = modelSystemAddendum(m)
+      expect(addendum).toContain(m.label.toUpperCase())
+      expect(addendum).toContain('<given>')
+      expect(addendum).toContain('<ms>')
+      expect(addendum).toContain('$$')
+      // The method's hardest rules ride for every model.
+      expect(addendum).toMatch(/one (algebra |)step|one operation/)
+      expect(addendum).toMatch(/never/i)
+    }
+  })
+
+  test('the two addenda are distinct and tuned to each model', () => {
+    const qwen = modelSystemAddendum(getModel('qwen-3.8-27b'))
+    const oss = modelSystemAddendum(getModel('gpt-oss-120b'))
+    expect(qwen).not.toBe(oss)
+    // Qwen's known drift is compression under long instructions.
+    expect(qwen).toMatch(/compress/i)
+    // GPT-OSS's is neatness plus the hidden reasoning register.
+    expect(oss).toMatch(/reasoning model/i)
   })
 })

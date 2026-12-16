@@ -12,7 +12,7 @@
  * voice of this reader.
  */
 
-import { Library, Maximize2, Minimize2, PenLine, Search, Settings, X } from 'lucide-react'
+import { Library, Maximize2, Minimize2, Search, Settings, Sparkles, X } from 'lucide-react'
 import type { Paper } from '@/lib/papers'
 import type { RefObject } from 'react'
 
@@ -102,12 +102,12 @@ export function ReaderTopBar({
           onClick={onAssistantToggle}
           aria-pressed={assistantOpen}
           aria-haspopup="dialog"
-          aria-label="Ask the assistant about this paper"
-          title="Ask the assistant about this paper"
+          aria-label="Ask the AI tutor about this paper"
+          title="Ask the AI tutor about this paper"
           className="r-cbtn shrink-0"
           data-active={assistantOpen ? 'true' : 'false'}
         >
-          <PenLine size={18} aria-hidden="true" />
+          <Sparkles size={18} aria-hidden="true" />
         </button>
         <button
           ref={settingsButtonRef}

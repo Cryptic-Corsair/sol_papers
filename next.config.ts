@@ -26,6 +26,11 @@ const nextConfig: NextConfig = {
   },
   // The Next.js dev badge covers the corner of the UI during review.
   devIndicators: false,
+  // The preview environment loads the dev server through the sandbox's
+  // preview host (preview-*.space-z.ai) while Next.js dev serves it from
+  // localhost — without this allowlist every static asset fetch logs a
+  // cross-origin warning and future Next majors will refuse it.
+  allowedDevOrigins: ["preview-*.space-z.ai"],
   async headers() {
     return [
       {

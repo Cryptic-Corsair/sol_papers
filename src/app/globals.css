@@ -3477,3 +3477,31 @@
 @media (prefers-reduced-motion: reduce) {
   .r-assistant__composer, .r-assistant__send { transition: none; }
 }
+
+/* The model selector's live indicator: a small accent dot that marks the
+   answering-model pill in the header. */
+.r-assistant__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--r-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--r-accent) 16%, transparent);
+}
+
+/* The shimmering "Thinking" label beside the dots — quiet motion that
+   reads as alive without demanding attention. */
+.r-assistant__shimmer {
+  background: linear-gradient(90deg, var(--r-faint) 36%, var(--r-text) 50%, var(--r-faint) 64%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: assistant-shimmer 1.9s linear infinite;
+}
+@keyframes assistant-shimmer {
+  from { background-position: 170% 0; }
+  to { background-position: -70% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r-assistant__shimmer { animation: none; background: none; color: var(--r-faint); }
+}

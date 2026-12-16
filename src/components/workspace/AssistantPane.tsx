@@ -11,9 +11,10 @@
  * desktops.
  *
  * The surface follows the discipline of the best chat apps: almost nothing
- * on screen. A slim header, the conversation, one rounded composer — no
- * permanent meta rows, no disclaimers, no caption noise. Paper identity and
- * grounding live in the empty state; per-turn view/page lives in a tooltip.
+ * on screen. A slim header — one brand mark, the model, three quiet
+ * controls — the conversation, one rounded composer. Paper identity and
+ * grounding live in the empty state; per-turn view/page lives in a small
+ * caption under each question.
  *
  * Arrival is graceful, never sudden. Network chunks land in bursts, so they
  * are buffered and re-revealed by a requestAnimationFrame loop at a calm,
@@ -28,12 +29,35 @@
  * The conversation is session-persistent (src/lib/assistant/session.ts):
  * closing the pane, switching views or swapping papers never loses a turn,
  * and reopening shows the whole history again. Each user turn remembers the
- * view and page it was asked from (tooltip), so the context of every past
- * question stays available.
+ * view and page it was asked from (caption under the bubble), so the
+ * context of every past question stays available.
  */
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, Copy, Cpu, Library, MessageSquare, PenLine, RotateCcw, SquarePen, Trash2, X } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowUp,
+  Atom,
+  BookOpen,
+  Check,
+  ChevronDown,
+  Copy,
+  Cpu,
+  Library,
+  ListChecks,
+  LoaderCircle,
+  MessageSquareDashed,
+  PanelRightClose,
+  RotateCcw,
+  ScrollText,
+  Search,
+  Sigma,
+  Sparkles,
+  Square,
+  SquarePen,
+  Trash2,
+  X,
+} from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkMath from 'remark-math'
 import remarkGfm from 'remark-gfm'
@@ -87,11 +111,12 @@ const MODE_LABEL: Record<ViewerMode, string> = {
   ms: 'mark scheme',
 }
 
-const SUGGESTIONS = [
-  'Solve question 3 part by part, step by step',
-  'Break down every formula from scratch',
-  'How does the mark scheme award the marks here?',
-  'Explain the physics this page is testing',
+/** The empty state's starter questions — each with the icon of its ask. */
+const SUGGESTIONS: Array<{ icon: typeof ListChecks; text: string }> = [
+  { icon: ListChecks, text: 'Solve question 3 part by part, step by step' },
+  { icon: Sigma, text: 'Break down every formula from scratch' },
+  { icon: ScrollText, text: 'How does the mark scheme award the marks here?' },
+  { icon: Atom, text: 'Explain the physics this page is testing' },
 ]
 
 /** Pane width, remembered between uses (see src/lib/assistant/prefs.ts).
@@ -112,55 +137,55 @@ function timeAgo(at: number): string {
   return new Date(at).toLocaleDateString()
 }
 
-interface IndigoLocalMessage {
+interface OnDeviceMessage {
   role: 'system' | 'user' | 'assistant'
   content: string
 }
 
-interface IndigoLocalRuntime {
+interface OnDeviceRuntime {
   initialize: (onProgress: (message: string) => void) => Promise<void>
-  generate: (messages: IndigoLocalMessage[]) => Promise<string>
+  generate: (messages: OnDeviceMessage[]) => Promise<string>
   unload: () => Promise<void>
 }
 
 declare global {
   interface Window {
-    __indigoLocalRuntime?: IndigoLocalRuntime
+    __onDeviceRuntime?: OnDeviceRuntime
   }
 }
 
-let indigoLocalRuntimePromise: Promise<IndigoLocalRuntime> | null = null
+let onDeviceRuntimePromise: Promise<OnDeviceRuntime> | null = null
 
-function loadIndigoLocalRuntime(): Promise<IndigoLocalRuntime> {
-  if (window.__indigoLocalRuntime) return Promise.resolve(window.__indigoLocalRuntime)
-  if (!indigoLocalRuntimePromise) {
-    indigoLocalRuntimePromise = new Promise((resolve, reject) => {
+function loadOnDeviceRuntime(): Promise<OnDeviceRuntime> {
+  if (window.__onDeviceRuntime) return Promise.resolve(window.__onDeviceRuntime)
+  if (!onDeviceRuntimePromise) {
+    onDeviceRuntimePromise = new Promise((resolve, reject) => {
       const script = document.createElement('script')
       script.type = 'module'
-      script.src = '/indigo-local.js'
+      script.src = '/on-device-runtime.js'
       script.addEventListener('load', () => {
-        const runtime = window.__indigoLocalRuntime
+        const runtime = window.__onDeviceRuntime
         if (runtime) resolve(runtime)
         else {
-          indigoLocalRuntimePromise = null
+          onDeviceRuntimePromise = null
           reject(new Error('The on-device model library did not initialise.'))
         }
       }, { once: true })
       script.addEventListener('error', () => {
-        indigoLocalRuntimePromise = null
+        onDeviceRuntimePromise = null
         reject(new Error('Could not load the on-device model library. Check your connection and try again.'))
       }, { once: true })
       document.head.appendChild(script)
     })
   }
-  return indigoLocalRuntimePromise
+  return onDeviceRuntimePromise
 }
 
-function unloadIndigoLocalRuntime(): void {
-  const runtime = window.__indigoLocalRuntime
+function unloadOnDeviceRuntime(): void {
+  const runtime = window.__onDeviceRuntime
   if (!runtime) return
   void runtime.unload().catch((error: unknown) => {
-    console.warn('[Indigo] Could not fully unload the on-device model', error)
+    console.warn('[assistant] Could not fully unload the on-device model', error)
   })
 }
 
@@ -256,7 +281,7 @@ const AssistantMessage = memo(function AssistantMessage({
         <button
           type="button"
           onClick={() => void copy()}
-          className="r-ibtn absolute -top-1 right-0 !h-7 !min-w-7 !px-0 text-[var(--r-faint)] opacity-55 transition-opacity hover:opacity-100 focus-visible:opacity-100"
+          className="r-ibtn absolute -top-1 right-0 !h-7 !min-w-7 !px-0 text-[var(--r-faint)] opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-40"
           aria-label="Copy this answer"
           title="Copy"
         >
@@ -268,17 +293,22 @@ const AssistantMessage = memo(function AssistantMessage({
 })
 
 const UserBubble = memo(function UserBubble({ turn, animate }: { turn: ChatTurn; animate: boolean }) {
-  const tip =
-    turn.mode && turn.page
-      ? `Asked from the ${MODE_LABEL[turn.mode]} · page ${turn.page}`
-      : turn.mode
-        ? `Asked from the ${MODE_LABEL[turn.mode]}`
-        : undefined
+  // The context every question was asked from, as a quiet caption — the
+  // conversation stays legible when the reader has moved on to other pages.
+  const context = turn.mode
+    ? `${MODE_LABEL[turn.mode]}${turn.page ? ` · page ${turn.page}` : ''}`
+    : undefined
   return (
-    <div className={`mb-4 flex flex-col items-end ${animate ? 'r-assistant__enter' : ''}`} title={tip}>
-      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[var(--r-accent)] px-3.5 py-2 text-[12.5px] leading-relaxed text-[var(--r-accent-ink)]">
+    <div className={`mb-4 flex flex-col items-end ${animate ? 'r-assistant__enter' : ''}`}>
+      <div className="max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-br-md bg-[var(--r-accent)] px-3.5 py-2 text-[12.5px] leading-relaxed text-[var(--r-accent-ink)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]">
         {turn.content}
       </div>
+      {context && (
+        <p className="mt-1 flex items-center gap-1 pr-1 text-[9.5px] uppercase tracking-wide text-[var(--r-faint)]">
+          <BookOpen size={10} className="shrink-0" aria-hidden="true" />
+          {context}
+        </p>
+      )}
     </div>
   )
 })
@@ -305,16 +335,23 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const [localStatus, setLocalStatus] = useState<string | null>(null)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [libraryRows, setLibraryRows] = useState<Conversation[]>(() => listConversations())
+  const [libraryQuery, setLibraryQuery] = useState('')
   // The answering model: restored from the pane's saved preferences (or the
   // registry default, Qwen 3.8 27B). Changing it never touches the
   // conversation — it only shapes the next request.
   const [modelId, setModelId] = useState<AssistantModelId>(() => loadAssistantPrefs().model)
   const [modelOpen, setModelOpen] = useState(false)
   const modelWrapRef = useRef<HTMLDivElement>(null)
-  // Which providers this deployment can currently serve, from the route's
-  // health check — so a model whose credentials are absent is labelled
-  // honestly in the selector. `null` (fetch failed or pending) shows all.
-  const [providerFlags, setProviderFlags] = useState<{ groq: boolean; google: boolean } | null>(null)
+  // The deployment's provider wiring, from the route's health check — so
+  // the selector can label a model whose credentials are absent honestly.
+  // `null` (fetch failed or pending) means "assume ready": the server
+  // still validates, and a missing key surfaces in the answer's error.
+  const [groqReady, setGroqReady] = useState<boolean | null>(null)
+  // True when this deployment runs on the sandbox's SDK file fallback (the
+  // local GLM preview): no environment credentials, the gateway picks its
+  // own model. The selector then says so instead of showing provider
+  // warnings that do not apply to the preview.
+  const [localFallback, setLocalFallback] = useState(false)
 
   const changeModel = useCallback((id: AssistantModelId) => {
     setModelId(id)
@@ -328,9 +365,11 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     let alive = true
     fetch('/api/assistant')
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { assistant?: { providers?: { groq?: boolean; google?: boolean } } } | null) => {
-        if (alive && data?.assistant?.providers) {
-          setProviderFlags({ groq: !!data.assistant.providers.groq, google: !!data.assistant.providers.google })
+      .then((data: { assistant?: { providers?: { groq?: boolean }; localFallback?: boolean } } | null) => {
+        if (!alive) return
+        if (data?.assistant) {
+          setGroqReady(!!data.assistant.providers?.groq)
+          setLocalFallback(!!data.assistant.localFallback)
         }
       })
       .catch(() => {
@@ -390,7 +429,8 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     setLocalBusy(false)
     setLocalStatus(null)
     setLibraryOpen(false)
-    unloadIndigoLocalRuntime()
+    setLibraryQuery('')
+    unloadOnDeviceRuntime()
     cancelAnimationFrame(rafRef.current)
     rafRef.current = 0
     streamRef.current = null
@@ -487,7 +527,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     localRunRef.current += 1
     setLocalBusy(false)
     setLocalStatus(null)
-    unloadIndigoLocalRuntime()
+    unloadOnDeviceRuntime()
     rafRef.current = 0
     streamRef.current = null
     pendingBaseRef.current = null
@@ -498,7 +538,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   useEffect(
     () => () => {
       localRunRef.current += 1
-      unloadIndigoLocalRuntime()
+      unloadOnDeviceRuntime()
       cancelAnimationFrame(rafRef.current)
       abortRef.current?.abort()
     },
@@ -628,7 +668,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         }
 
         setLocalStatus('Loading the on-device model…')
-        const runtime = await loadIndigoLocalRuntime()
+        const runtime = await loadOnDeviceRuntime()
         // The pane may have closed while its runtime script was loading.
         if (localRunRef.current !== runId) return
 
@@ -644,7 +684,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         }
 
         setLocalStatus('Generating on this device…')
-        const recentMessages: IndigoLocalMessage[] = base.slice(-4).map((turn) => ({
+        const recentMessages: OnDeviceMessage[] = base.slice(-4).map((turn) => ({
           role: turn.role,
           content: turn.content.slice(0, 1_000),
         }))
@@ -836,13 +876,108 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
 
   const activeConvoId = getActiveConversation(paper.href)?.id ?? null
 
+  // The library's rows, filtered by the search query (paper code, session,
+  // title — the three things a student remembers about a conversation).
+  const query = libraryQuery.trim().toLowerCase()
+  const visibleRows = query
+    ? libraryRows.filter(
+        (c) =>
+          c.title.toLowerCase().includes(query) ||
+          c.code.toLowerCase().includes(query) ||
+          c.session.toLowerCase().includes(query),
+      )
+    : libraryRows
+
   const body = (
     <>
-      {/* header — one quiet row: the library button where the name used to
-          be (the library IS the chat history), then new-conversation, the
-          model selector and close. No name — the pane is the reader's
-          assistant. */}
-      <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-4">
+      {/* header — one quiet row: the assistant's brand mark, the model
+          selector, then the library (the chat history), new-conversation
+          and close. No name — the pane IS the reader's assistant. */}
+      <div className="flex h-[52px] shrink-0 items-center gap-1 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-3.5">
+        <span
+          className="mr-1.5 grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--r-accent)_86%,#ffffff),var(--r-accent))] text-[var(--r-accent-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_1px_3px_rgba(0,0,0,0.18)]"
+          aria-hidden="true"
+        >
+          <Sparkles size={13} />
+        </span>
+        <div ref={modelWrapRef} className="relative min-w-0 shrink">
+          <button
+            type="button"
+            onClick={() => setModelOpen((v) => !v)}
+            aria-haspopup="listbox"
+            aria-expanded={modelOpen}
+            className="r-ibtn flex !h-8 !max-w-[168px] items-center gap-1.5 !px-2 text-[11px] font-semibold tracking-tight"
+            aria-label="Choose the answering model"
+            title="Answering model"
+          >
+            <span className="r-assistant__dot shrink-0" aria-hidden="true" />
+            <span className="min-w-0 truncate">{getModel(modelId).label}</span>
+            <ChevronDown size={12} className={`shrink-0 opacity-60 transition-transform ${modelOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+          {modelOpen && (
+            <div
+              role="listbox"
+              aria-label="Answering model"
+              className="absolute left-0 top-[calc(100%+8px)] z-40 w-[284px] overflow-hidden rounded-2xl border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_18px_50px_rgba(0,0,0,.28),0_2px_8px_rgba(0,0,0,.12)]"
+            >
+              <p className="border-b border-[var(--r-border)] px-3.5 pb-2.5 pt-3 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--r-faint)]">
+                Answering model
+              </p>
+              <div className="flex flex-col p-1.5">
+                {ASSISTANT_MODELS.map((m) => {
+                  const active = m.id === modelId
+                  const configured = groqReady === null || groqReady || localFallback
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => {
+                        changeModel(m.id)
+                        setModelOpen(false)
+                      }}
+                      className={`group/model flex w-full flex-col gap-1 rounded-xl px-2.5 py-2.5 text-left transition-colors ${
+                        active ? 'bg-[var(--r-panel-hi)]' : 'hover:bg-[var(--r-panel-hi)]'
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span
+                          className={`min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-tight ${
+                            active ? 'text-[var(--r-accent)]' : 'text-[var(--r-text)]'
+                          }`}
+                        >
+                          {m.label}
+                        </span>
+                        {m.default && (
+                          <span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--r-accent)_16%,transparent)] px-1.5 py-px text-[8.5px] font-bold uppercase tracking-[0.06em] text-[var(--r-accent)]">
+                            default
+                          </span>
+                        )}
+                        <span className="shrink-0 rounded-full border border-[var(--r-border)] px-1.5 py-px text-[8.5px] font-semibold uppercase tracking-[0.06em] text-[var(--r-faint)]">
+                          {m.providerLabel}
+                        </span>
+                        {active && <Check size={13} className="shrink-0 text-[var(--r-accent)]" aria-hidden="true" />}
+                      </span>
+                      <span className="text-[10.5px] leading-snug text-[var(--r-muted)]">{m.description}</span>
+                      {!configured && (
+                        <span className="text-[9.5px] leading-snug text-[var(--r-faint)]">
+                          Needs the Groq credentials (ZAI_API_KEY) on this deployment — errors until they are set
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="border-t border-[var(--r-border)] px-3.5 py-2.5 text-[9.5px] leading-snug text-[var(--r-faint)]">
+                {localFallback
+                  ? 'Local preview — the sandbox’s GLM gateway answers; your model choice applies on the deployment.'
+                  : 'Your choice is remembered and stays put — a failing model is never swapped silently.'}
+              </p>
+            </div>
+          )}
+        </div>
+        <div className="min-w-0 flex-1" aria-hidden="true" />
         <button
           type="button"
           onClick={() => {
@@ -860,87 +995,13 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           <button
             type="button"
             onClick={clear}
-            className="r-ibtn !h-8 !min-w-8 !px-2 shrink-0"
+            className="r-ibtn !h-8 !min-w-8 !px-0 shrink-0"
             aria-label="Start a new conversation"
             title="New conversation — the current one stays in the library"
           >
             <SquarePen size={15} aria-hidden="true" />
           </button>
         )}
-        <div ref={modelWrapRef} className="relative min-w-0 shrink">
-          <button
-            type="button"
-            onClick={() => setModelOpen((v) => !v)}
-            aria-haspopup="listbox"
-            aria-expanded={modelOpen}
-            className="r-ibtn flex !h-8 !max-w-[170px] items-center gap-1 !px-2 text-[10.5px] font-medium"
-            aria-label="Choose the answering model"
-            title="Answering model"
-          >
-            <Cpu size={14} className="shrink-0" aria-hidden="true" />
-            <span className="min-w-0 truncate">{getModel(modelId).label}</span>
-            <ChevronDown size={12} className={`shrink-0 transition-transform ${modelOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </button>
-          {modelOpen && (
-            <div
-              role="listbox"
-              aria-label="Answering model"
-              className="absolute right-0 top-[calc(100%+6px)] z-40 w-[268px] overflow-hidden rounded-xl border border-[var(--r-border)] bg-[var(--r-chrome)] shadow-[0_12px_36px_rgba(0,0,0,.22)]"
-            >
-              <p className="border-b border-[var(--r-border)] px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--r-faint)]">
-                Answering model
-              </p>
-              <div className="flex flex-col py-1">
-                {ASSISTANT_MODELS.map((m) => {
-                  const active = m.id === modelId
-                  const configured = !providerFlags || providerFlags[m.provider]
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      role="option"
-                      aria-selected={active}
-                      onClick={() => {
-                        changeModel(m.id)
-                        setModelOpen(false)
-                      }}
-                      className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left transition-colors ${
-                        active ? 'bg-[var(--r-panel-hi)]' : 'hover:bg-[var(--r-panel-hi)]'
-                      }`}
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          className={`min-w-0 flex-1 truncate text-[12px] font-medium ${
-                            active ? 'text-[var(--r-accent)]' : 'text-[var(--r-text)]'
-                          }`}
-                        >
-                          {m.label}
-                        </span>
-                        {m.default && <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wide text-[var(--r-accent)]">default</span>}
-                        <span className="shrink-0 rounded-full border border-[var(--r-border)] px-1.5 py-px text-[9px] uppercase tracking-wide text-[var(--r-faint)]">
-                          {m.providerLabel}
-                        </span>
-                        {active && <Check size={13} className="shrink-0 text-[var(--r-accent)]" aria-hidden="true" />}
-                      </span>
-                      <span className="text-[10.5px] leading-snug text-[var(--r-muted)]">{m.description}</span>
-                      {!configured && (
-                        <span className="text-[9.5px] leading-snug text-[var(--r-faint)]">
-                          {m.provider === 'google'
-                            ? 'Needs GEMINI_API_KEY on this deployment — errors until it is set'
-                            : 'Needs the Groq credentials (ZAI_API_KEY) on this deployment'}
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-              <p className="border-t border-[var(--r-border)] px-3 py-2 text-[9.5px] leading-snug text-[var(--r-faint)]">
-                Your choice is remembered and stays put — a failing model is never swapped silently.
-              </p>
-            </div>
-          )}
-        </div>
-        <div className="min-w-0 flex-1" aria-hidden="true" />
         <button
           type="button"
           onClick={onClose}
@@ -948,7 +1009,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           aria-label="Close the assistant pane"
           title="Close"
         >
-          <X size={15} aria-hidden="true" />
+          {isMobile ? <X size={16} aria-hidden="true" /> : <PanelRightClose size={16} aria-hidden="true" />}
         </button>
       </div>
 
@@ -956,25 +1017,29 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       <div ref={scrollRef} onScroll={onScroll} className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
         {messages.length === 0 ? (
           <div className="flex min-h-full flex-col items-center justify-center gap-5 px-2 py-6 text-center">
-            <span className="grid h-9 w-9 place-items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)] text-[var(--r-accent)]">
-              <PenLine size={15} aria-hidden="true" />
+            <span
+              className="grid h-11 w-11 place-items-center rounded-2xl bg-[linear-gradient(135deg,color-mix(in_srgb,var(--r-accent)_86%,#ffffff),var(--r-accent))] text-[var(--r-accent-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_18px_-6px_color-mix(in_srgb,var(--r-accent)_55%,transparent)]"
+              aria-hidden="true"
+            >
+              <Sparkles size={19} />
             </span>
             <div className="space-y-1.5">
-              <p className="font-display text-[14.5px] font-semibold tracking-tight">Ask anything about this paper</p>
-              <p className="text-[11.5px] leading-relaxed text-[var(--r-faint)]">
+              <p className="font-display text-[15px] font-bold tracking-tight">Ask anything about this paper</p>
+              <p className="mx-auto max-w-[240px] text-[11.5px] leading-relaxed text-[var(--r-faint)]">
                 Grounded in {paper.code} · {paper.session}, its official mark scheme and this unit&rsquo;s formulae
                 sheet.
               </p>
             </div>
-            <div className="flex w-full max-w-[290px] flex-col gap-1.5" role="group" aria-label="Suggested questions">
-              {SUGGESTIONS.map((s) => (
+            <div className="grid w-full max-w-[310px] grid-cols-1 gap-1.5 max-[380px]:grid-cols-1 sm:grid-cols-2" role="group" aria-label="Suggested questions">
+              {SUGGESTIONS.map(({ icon: Icon, text: s }) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => void send(s)}
-                  className="rounded-xl border border-[var(--r-border)] bg-[var(--r-chrome)] px-3 py-2 text-left text-[12px] leading-snug text-[var(--r-muted)] transition-colors hover:border-[var(--r-border-hi)] hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)]"
+                  className="flex items-start gap-2 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] px-2.5 py-2 text-left text-[11.5px] leading-snug text-[var(--r-muted)] transition-all hover:-translate-y-px hover:border-[var(--r-border-hi)] hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)] hover:shadow-[0_4px_12px_-6px_rgba(0,0,0,0.25)]"
                 >
-                  {s}
+                  <Icon size={13} className="mt-px shrink-0 text-[var(--r-accent)]" aria-hidden="true" />
+                  <span className="min-w-0">{s}</span>
                 </button>
               ))}
             </div>
@@ -995,58 +1060,62 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         )}
 
         {(live === '' || localBusy) && (
-          <div className="r-assistant__dots flex items-center gap-1.5 py-1.5" role="status" aria-label="The assistant is thinking">
-            <span />
-            <span />
-            <span />
+          <div className="flex items-center gap-2 py-1.5" role="status" aria-label="The assistant is thinking">
+            <div className="r-assistant__dots flex items-center gap-1.5" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+            <span className="r-assistant__shimmer text-[11px] font-semibold">Thinking</span>
           </div>
         )}
         {localStatus && (
-          <p className="pb-2 text-[10.5px] leading-relaxed text-[var(--r-faint)]" role="status">
-            {localStatus}
+          <p className="flex items-center gap-1.5 pb-2 text-[10.5px] leading-relaxed text-[var(--r-faint)]" role="status">
+            <LoaderCircle size={11} className="shrink-0 animate-spin" aria-hidden="true" />
+            <span className="min-w-0">{localStatus}</span>
           </p>
         )}
       </div>
 
       {/* composer — one rounded field, send inside */}
-      <div className="shrink-0 border-t border-[var(--r-border)] bg-[var(--r-chrome)] px-3 pb-3 pt-3 sm:px-4">
+      <div className="shrink-0 border-t border-[var(--r-border)] bg-[var(--r-chrome)] px-3 pb-2.5 pt-3 sm:px-4">
         {error && (
-          <div className="mb-2 flex items-center gap-2 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] px-3 py-2">
+          <div className="mb-2 flex items-start gap-2 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] px-3 py-2.5">
+            <AlertCircle size={14} className="mt-px shrink-0 text-[var(--r-accent)]" aria-hidden="true" />
             <p className="min-w-0 flex-1 text-[11.5px] leading-snug text-[var(--r-muted)]" role="alert">
               {error}
             </p>
             {lastQuestion && (
-              <button
-                type="button"
-                onClick={() => void send(lastQuestion, false)}
-                className="r-ibtn !h-7 !min-w-7 shrink-0 !px-1.5 font-mono text-[9.5px] uppercase tracking-wide"
-                aria-label="Retry the last question"
-              >
-                <RotateCcw size={13} aria-hidden="true" /> Retry
-              </button>
-            )}
-            {lastQuestion && (
-              <button
-                type="button"
-                onClick={() => setModelOpen(true)}
-                className="r-ibtn !h-7 shrink-0 !px-2 text-[10px]"
-                aria-label="Switch the answering model"
-                title="Pick another model in the selector"
-              >
-                <Cpu size={13} aria-hidden="true" /> Model
-              </button>
-            )}
-            {lastQuestion && (
-              <button
-                type="button"
-                onClick={() => void sendLocal(lastQuestion, false)}
-                disabled={localBusy}
-                className="r-ibtn !h-7 shrink-0 !px-2 text-[10px]"
-                aria-label="Try the on-device model"
-                title="Requires WebGPU and about 1.4 GB of available GPU memory. The model unloads when the assistant pane closes; downloaded files stay cached."
-              >
-                On-device
-              </button>
+              <span className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => void send(lastQuestion, false)}
+                  className="r-ibtn !h-7 shrink-0 !px-2 text-[10px] font-semibold"
+                  aria-label="Retry the last question"
+                  title="Retry"
+                >
+                  <RotateCcw size={12} aria-hidden="true" /> Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModelOpen(true)}
+                  className="r-ibtn !h-7 shrink-0 !px-2 text-[10px] font-semibold"
+                  aria-label="Switch the answering model"
+                  title="Pick another model in the selector"
+                >
+                  <Cpu size={12} aria-hidden="true" /> Model
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void sendLocal(lastQuestion, false)}
+                  disabled={localBusy}
+                  className="r-ibtn !h-7 shrink-0 !px-2 text-[10px] font-semibold"
+                  aria-label="Try the on-device model"
+                  title="Requires WebGPU and about 1.4 GB of available GPU memory. The model unloads when the assistant pane closes; downloaded files stay cached."
+                >
+                  On-device
+                </button>
+              </span>
             )}
           </div>
         )}
@@ -1068,11 +1137,11 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             <button
               type="button"
               onClick={stop}
-              className="r-ibtn mb-0.5 grid !h-8 !w-8 shrink-0 place-items-center !min-w-8 !px-0"
+              className="r-ibtn mb-0.5 grid !h-[34px] !w-[34px] shrink-0 place-items-center !min-w-[34px] !px-0"
               aria-label="Stop the answer"
               title="Stop"
             >
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-current" aria-hidden="true" />
+              <Square size={10} fill="currentColor" strokeWidth={0} aria-hidden="true" />
             </button>
           ) : (
             <button
@@ -1083,25 +1152,33 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
               aria-label="Send the question"
               title="Send (Enter)"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 19V5m0 0-6 6m6-6 6 6" />
-              </svg>
+              <ArrowUp size={15} strokeWidth={2.4} aria-hidden="true" />
             </button>
           )}
         </div>
+        <p className="hidden select-none pt-1.5 text-center text-[9px] tracking-wide text-[var(--r-faint)] sm:block">
+          Enter to send · Shift + Enter for a new line
+        </p>
       </div>
 
       {/* the library — the chat history. A quiet overlay over the pane:
-          every saved conversation, any paper, newest first. Opening one
-          either swaps it into this pane or switches the reader to its
-          paper; deleting removes it for good. */}
+          every saved conversation, any paper, newest first, searchable.
+          Opening one either swaps it into this pane or switches the reader
+          to its paper; deleting removes it for good. */}
       {libraryOpen && (
         <div className="absolute inset-0 z-30 flex flex-col bg-[var(--r-chrome)] text-[var(--r-text)]" role="dialog" aria-label="Chat history">
-          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-4">
-            <Library size={15} className="shrink-0 text-[var(--r-accent)]" aria-hidden="true" />
-            <p className="min-w-0 flex-1 truncate font-display text-[13px] font-semibold tracking-tight">Chat history</p>
+          <div className="flex h-[52px] shrink-0 items-center gap-2 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-4">
+            <span
+              className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] bg-[color-mix(in_srgb,var(--r-accent)_14%,transparent)] text-[var(--r-accent)]"
+              aria-hidden="true"
+            >
+              <Library size={14} />
+            </span>
+            <p className="min-w-0 flex-1 truncate font-display text-[13px] font-bold tracking-tight">Chat history</p>
             {libraryRows.length > 0 && (
-              <span className="shrink-0 text-[10.5px] tabular-nums text-[var(--r-faint)]">{libraryRows.length}</span>
+              <span className="shrink-0 rounded-full border border-[var(--r-border)] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--r-faint)]">
+                {libraryRows.length}
+              </span>
             )}
             <button
               type="button"
@@ -1110,49 +1187,94 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
               aria-label="Close the chat history"
               title="Close"
             >
-              <X size={15} aria-hidden="true" />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
+          {libraryRows.length > 0 && (
+            <div className="px-3 pt-3 sm:px-4">
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] px-2.5 py-1.5 transition-colors focus-within:border-[color-mix(in_srgb,var(--r-accent)_52%,var(--r-border))]">
+                <Search size={13} className="shrink-0 text-[var(--r-faint)]" aria-hidden="true" />
+                <input
+                  type="text"
+                  value={libraryQuery}
+                  onChange={(e) => setLibraryQuery(e.target.value)}
+                  placeholder="Search by paper, session or title…"
+                  aria-label="Search the chat history"
+                  className="min-w-0 flex-1 bg-transparent text-[11.5px] text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
+                />
+                {libraryQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setLibraryQuery('')}
+                    className="r-ibtn !h-5 !min-w-5 !px-0 shrink-0"
+                    aria-label="Clear the search"
+                  >
+                    <X size={11} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
           <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4">
             {libraryRows.length === 0 ? (
               <div className="flex min-h-full flex-col items-center justify-center gap-3 px-2 text-center">
-                <span className="grid h-9 w-9 place-items-center rounded-full border border-[var(--r-border)] bg-[var(--r-panel)] text-[var(--r-faint)]">
-                  <MessageSquare size={15} aria-hidden="true" />
+                <span className="grid h-10 w-10 place-items-center rounded-2xl border border-dashed border-[var(--r-border-hi)] text-[var(--r-faint)]">
+                  <MessageSquareDashed size={16} aria-hidden="true" />
                 </span>
-                <p className="text-[11.5px] leading-relaxed text-[var(--r-faint)]">
+                <p className="max-w-[220px] text-[11.5px] leading-relaxed text-[var(--r-faint)]">
                   No saved conversations yet — ask something about a paper and it will be kept here.
                 </p>
               </div>
+            ) : visibleRows.length === 0 ? (
+              <div className="flex min-h-full flex-col items-center justify-center gap-3 px-2 text-center">
+                <span className="grid h-10 w-10 place-items-center rounded-2xl border border-dashed border-[var(--r-border-hi)] text-[var(--r-faint)]">
+                  <Search size={15} aria-hidden="true" />
+                </span>
+                <p className="text-[11.5px] leading-relaxed text-[var(--r-faint)]">
+                  Nothing matches “{libraryQuery.trim()}”.
+                </p>
+              </div>
             ) : (
-              <ul className="flex flex-col gap-1.5">
-                {libraryRows.map((convo) => {
+              <ul className="flex flex-col gap-1.5 pt-0.5">
+                {visibleRows.map((convo) => {
                   const isHere = convo.paperHref === paper.href
                   const isActive = isHere && convo.id === activeConvoId
                   return (
-                    <li key={convo.id} className="flex items-stretch gap-1.5">
+                    <li key={convo.id} className="group flex items-stretch gap-1.5">
                       <button
                         type="button"
                         onClick={() => openFromLibrary(convo)}
-                        className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                        className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-left transition-all ${
                           isActive
-                            ? 'border-[var(--r-accent)] bg-[var(--r-panel-hi)]'
+                            ? 'border-[var(--r-accent)] bg-[var(--r-panel-hi)] shadow-[0_0_0_1px_var(--r-accent)]'
                             : 'border-[var(--r-border)] bg-[var(--r-panel)] hover:border-[var(--r-border-hi)] hover:bg-[var(--r-panel-hi)]'
                         }`}
                         aria-current={isActive ? 'true' : undefined}
                       >
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--r-faint)]">
-                          {convo.code}{convo.session ? <> · {convo.session}</> : null}
-                          {isHere ? <> · <span className="text-[var(--r-accent)]">open paper</span></> : null}
+                        <p className="flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-[var(--r-faint)]">
+                          <span
+                            className={`rounded-md border px-1.5 py-px ${
+                              isActive
+                                ? 'border-[color-mix(in_srgb,var(--r-accent)_40%,transparent)] text-[var(--r-accent)]'
+                                : 'border-[var(--r-border)]'
+                            }`}
+                          >
+                            {convo.code}
+                          </span>
+                          <span className="min-w-0 truncate normal-case tracking-normal">
+                            {convo.session}
+                            {isHere ? <> · <span className="font-semibold text-[var(--r-accent)]">open paper</span></> : null}
+                          </span>
                         </p>
-                        <p className="mt-0.5 truncate text-[12.5px] font-medium text-[var(--r-text)]">{convo.title}</p>
-                        <p className="mt-0.5 text-[10.5px] text-[var(--r-faint)]">
+                        <p className="mt-1.5 truncate text-[12.5px] font-semibold text-[var(--r-text)]">{convo.title}</p>
+                        <p className="mt-0.5 text-[10px] text-[var(--r-faint)]">
                           {convo.turns.length} message{convo.turns.length === 1 ? '' : 's'} · {timeAgo(convo.updatedAt)}
                         </p>
                       </button>
                       <button
                         type="button"
                         onClick={() => removeFromLibrary(convo)}
-                        className="r-ibtn !h-9 !w-9 !min-w-9 !px-0 shrink-0 self-center text-[var(--r-faint)] opacity-70 transition-opacity hover:opacity-100"
+                        className="r-ibtn !h-9 !w-9 !min-w-9 !px-0 shrink-0 self-center text-[var(--r-faint)] opacity-40 transition-opacity hover:!text-[var(--r-text)] hover:opacity-100 max-md:opacity-70"
                         aria-label={`Delete “${convo.title}”`}
                         title="Delete this conversation"
                       >
