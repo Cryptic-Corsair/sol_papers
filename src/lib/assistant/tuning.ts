@@ -39,5 +39,5 @@ export function modelSystemAddendum(model: AssistantModelDef): string {
     'Keep the layout compact: group related transformations in one aligned display block, one operation per row. Do not turn every equation line into a separate large display block.',
     'Use ordinary bold prose for the final answer, with its unit. Do not put the answer in a decorative mathematical frame. Never output raw LaTeX delimiters other than $...$ and $$...$$.',
     'Use only the supplied paper and mark scheme for claims about that paper. Quote official marking points exactly when available; otherwise state that the wording is unavailable and label any suggested points as a prediction.',
-  ].join('\\n')
+  ].join('\n')
 }
