@@ -308,7 +308,7 @@ describe('provider routing (groq / local SDK fallback)', () => {
       'API request failed with status 403: {"error":{"message":"The model `qwen/qwen3.8-27b` is blocked at the organization level. Please have the org admin enable this model in the org settings at https://console.groq.com/settings/limits"}}',
     )
     expect(msg).toContain('not available')
-    expect(msg).toContain('Pick another model')
+    expect(msg).toContain('Check that Qwen 3.8 27B is enabled for this Groq account')
   })
 
   test('the client forwards an abort signal so the first-byte watchdog can cut off slow providers', async () => {
