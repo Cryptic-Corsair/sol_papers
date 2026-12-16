@@ -868,16 +868,16 @@ describe('system prompt grounding', () => {
     expect(system).toContain('--- REFERENCE MATERIAL (always available) ---')
     expect(system).toContain('g = 9.81')
     expect(system).toContain('How to read an Edexcel mark scheme')
-    // The teaching side: state the question as it is, the what-we-know
-    // inventory, every equation built from scratch, define every symbol —
-    // the reasons the student asks despite holding a solved paper.
+    // The teaching side: knowns first, visible derivation, explicit
+    // arithmetic and exact mark-scheme grounding.
     expect(flat).toContain('unpacked')
     expect(flat).toContain('State the question as it is')
     expect(flat).toContain('What we know')
     expect(flat).toContain('one operation per row')
     expect(flat).toContain('quote the official mark-scheme lines exactly')
     expect(flat).toContain('aligned display block')
-    expect(flat).toContain('$h = \\frac{1}{2}gt^2    // The conversation side: instructions followed, repetition refused.
+    expect(flat).toContain('$h = \\frac{1}{2}gt^2$')
+    // The conversation side: instructions followed, repetition refused.
     expect(flat).toContain('The latest instruction wins')
     expect(flat).toContain('Never repeat yourself')
     // Two kinds of material, and the fence between their claims.
