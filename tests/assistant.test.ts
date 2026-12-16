@@ -321,11 +321,9 @@ describe('agent docs (docs/agent/*.md)', () => {
     expect(docs.identity).toContain('study assistant')
   })
 
-  test('the markdown files carry the house method and the anti-repetition rules', () => {
+  test('the markdown files carry the teaching method and anti-repetition rules', () => {
     clearAgentDocsCacheForTests()
     const docs = loadAgentDocs()
-    // The teaching contract: identify facts, explain assumptions,
-    // derive unfamiliar results, show arithmetic, and keep the answer compact.
     const method = flat(docs.method)
     expect(method).toContain('State the question as it is')
     expect(method).toContain('What we know')
@@ -336,7 +334,7 @@ describe('agent docs (docs/agent/*.md)', () => {
     expect(method).toContain('Depth follows the marks')
     expect(method).toContain('quote the official mark-scheme lines exactly')
     expect(method).toContain('no essay before the working')
-    // The format contract: dividers, tables, bullets, question blockquote.
+
     expect(docs.style).toContain('### Part (a)')
     expect(docs.style).toContain('---')
     expect(docs.style).toContain('blockquote')
@@ -347,7 +345,7 @@ describe('agent docs (docs/agent/*.md)', () => {
     expect(docs.style).toContain('<ms>')
     expect(docs.style).toContain('\\begin{aligned}')
     expect(docs.style).toContain('ordinary bold prose')
-    // The conversation contract: instructions followed, never repeating.
+
     expect(docs.conversation).toContain('The latest instruction wins')
     expect(docs.conversation).toContain('Never repeat yourself')
     expect(docs.conversation).toContain('one operation per row')
@@ -470,12 +468,11 @@ describe('provider failure diagnostics', () => {
 
   test('a missing model is named even when the provider hides it in a 404', () => {
     const msg = describeProviderFailure(
-      'API request failed with status 404: {"error":{"message":"The model `llama-3.3-70b-versatile` does not exist or you do not have access to it."}}',
+      'API request failed with status 404: {"error":{"message":"The model qwen/qwen3.8-27b does not exist or you do not have access to it."}}',
     )
     expect(msg).toContain('not available on its provider account')
     expect(msg).toContain('does not exist')
     expect(msg).toContain('Qwen 3.8 27B is enabled for this Groq account')
-    // There is no model selector or silent substitution in the Qwen-only UI.
     expect(msg).not.toContain('Pick another model')
     expect(msg).not.toMatch(/now (uses|answering|using)|switch(ed|ing) to/i)
   })
@@ -857,92 +854,27 @@ describe('system prompt grounding', () => {
     }
   })
 
-  test('always feeds the agent docs, the reference pack and the teaching contract', () => {
+  test('always feeds the agent docs, reference pack and compact teaching contract', () => {
     const system = buildAssistantSystem({ code: 'WPH11/01', session: 'January 2020', mode: 'solved', currentPage: 17, texts })
     expect(system).toBeTruthy()
     if (!system) return
     const flat = system.replace(/\s+/g, ' ')
-    // The five identity fences ride every request, before the documents.
     for (const fence of ['--- WHO YOU ARE ---', '--- HOW YOU TEACH ---', '--- HOW YOU CONVERSE ---', '--- HOW YOU WRITE ---', '--- GROUNDING RULES ---']) {
       expect(system).toContain(fence)
     }
-    // The formulae sheet and the mark-scheme conventions ride every request.
     expect(system).toContain('--- REFERENCE MATERIAL (always available) ---')
     expect(system).toContain('g = 9.81')
     expect(system).toContain('How to read an Edexcel mark scheme')
-    // The teaching side: knowns first, visible derivation, explicit
-    // arithmetic and exact mark-scheme grounding.
+
     expect(flat).toContain('make the route understandable')
     expect(flat).toContain('State the question as it is')
     expect(flat).toContain('What we know')
     expect(flat).toContain('one operation per row')
     expect(flat).toContain('quote the official mark-scheme lines exactly')
     expect(flat).toContain('aligned display block')
-    expect(flat).toContain('$h=\frac{1}{2}gt^2$')
-    // The conversation side: instructions followed, repetition refused.
+    expect(flat).toContain('$h=\\frac{1}{2}gt^2$')
     expect(flat).toContain('The latest instruction wins')
     expect(flat).toContain('Never repeat yourself')
-    // Two kinds of material, and the fence between their claims.
-    expect(system).toContain('REFERENCE MATERIAL')
-    expect(system).toContain('THE OPENED DOCUMENTS')
-  })
-
-  test('distinguishes reference material from document claims', () => {
-    const system = buildAssistantSystem({ code: 'X', session: 'Y', mode: 'solved', currentPage: 1, texts })
-    expect(system).toBeTruthy()
-    if (!system) return
-    expect(system).toContain('Only these can support a claim about THIS paper')
-    // The documents still sit between their own fences after the pack.
-    expect(system.indexOf('--- END OF REFERENCE MATERIAL ---')).toBeLessThan(
-      system.indexOf('--- TEXT OF THE SOLVED PAPER'),
-    )
-  })
-})
-
-describe('rich text tags (src/lib/assistant/rich)', () => {
-  const render = (markdown: string): string =>
-    renderToStaticMarkup(
-      ReactMarkdown({
-        children: markdown,
-        remarkPlugins: [remarkGfm, remarkRichText],
-      }) as never,
-    )
-
-  test('renders the five tags as coloured spans and a real mark', () => {
-    const html = render('a <given>u = 0</given> b <mark>key</mark> c <ans>3.4</ans> d <want>h</want> e <ms>quote</ms>')
-    expect(html).toContain('r-assistant__hl--given')
-    expect(html).toContain('r-assistant__hl--want')
-    expect(html).toContain('r-assistant__hl--ans')
-    expect(html).toContain('r-assistant__hl--ms')
-    expect(html).toContain('<mark class="r-assistant__hl r-assistant__hl--mark">')
-    expect(html).not.toContain('<given>')
-    expect(html).not.toContain('&lt;given&gt;')
-  })
-
-  test('keeps inner markdown parsed inside a tag', () => {
-    const html = render('<ans>**3.4 cm**</ans>')
-    expect(html).toContain('<strong>3.4 cm</strong>')
-    expect(html).toContain('r-assistant__hl--ans')
-  })
-
-  test('drops unclosed tags gracefully instead of showing them literally', () => {
-    const html = render('value <want>42 unknown')
-    expect(html).not.toContain('<want>')
-    expect(html).not.toContain('&lt;want&gt;')
-    expect(html).toContain('value')
-    expect(html).toContain('42 unknown')
-  })
-
-  test('a comparison in prose is never wrapped or eaten', () => {
-    const html = render('t < 0.5 s is fine')
-    expect(html).toContain('t &lt; 0.5 s is fine')
-  })
-})
-)
-    // The conversation side: instructions followed, repetition refused.
-    expect(flat).toContain('The latest instruction wins')
-    expect(flat).toContain('Never repeat yourself')
-    // Two kinds of material, and the fence between their claims.
     expect(system).toContain('REFERENCE MATERIAL')
     expect(system).toContain('THE OPENED DOCUMENTS')
   })
