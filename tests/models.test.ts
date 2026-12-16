@@ -9,7 +9,7 @@
  * is not allowed to send, the persisted preference surviving reloads with
  * retired ids falling back to the default, the provider routing (Groq via
  * ZAI_*, the SDK file fallback locally) never leaking credentials or
- * forwarding Z.ai-only fields, and the per-model tuning (generation
+ * forwarding Z.ai-only fields, and the Qwen tuning (generation
  * fields + teaching checklist) every request carries. External API calls
  * are mocked — no test here touches a real provider or consumes quota.
  */
@@ -79,7 +79,7 @@ describe('assistant model registry', () => {
 
   test('uses the API model ids the providers currently document', () => {
     expect(getModel('qwen-3.8-27b').apiModel).toBe('qwen/qwen3.8-27b')
-    expect(getModel('qwen-3.8-27b').apiModel).toBe('qwen/qwen3.8-27b')
+    expect(ASSISTANT_MODELS[0].apiModel).toBe('qwen/qwen3.8-27b')
     // Groq's org-prefixed names never leak into the client contract.
     expect(ASSISTANT_MODELS.every((m) => !m.id.includes('/'))).toBe(true)
   })
@@ -90,7 +90,7 @@ describe('assistant model registry', () => {
       expect(m.providerLabel).toBe('Groq')
       expect(m.description.length).toBeGreaterThan(15)
     }
-    // Exactly one default; both remain independently selectable.
+    // Exactly one model is offered and it is the default.
     expect(ASSISTANT_MODELS.filter((m) => m.default)).toHaveLength(1)
     expect(new Set(ASSISTANT_MODELS.map((m) => m.id)).size).toBe(1)
   })
