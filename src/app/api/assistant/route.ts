@@ -274,8 +274,8 @@ export async function POST(request: Request) {
             // The client strips the Z.ai-only `thinking` field for Groq.
             ...modelRequestFields(model),
             stream: true,
-            // Low but not frozen: grounded enough to stay honest, loose enough to
-            // rephrase instead of repeating when the student asks for a clearer pass.
+            // Qwen thinking-mode sampling values are defined by its model
+            // guidance; keep temperature aligned with that documented mode.
             temperature: 1.0,
           },
           { signal: abort.signal },
