@@ -336,8 +336,8 @@ export async function POST(request: Request) {
     return jsonError(502, 'The assistant could not be reached — try again')
   }
   if (!upstream && lastError) {
-    // Every budget rung failed with a size rejection. Name the model and
-    // Never offer a selector or silently swap to another model.
+    // Every budget rung failed with a size rejection. Name the model; never
+    // offer a selector or silently swap to another model.
     clearTimeout(firstByteTimer)
     const providerMessage = lastError instanceof Error ? lastError.message : String(lastError)
     const failure = describeProviderFailure(providerMessage)
