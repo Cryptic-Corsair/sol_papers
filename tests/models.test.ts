@@ -342,12 +342,7 @@ describe('Qwen tutor tuning', () => {
     expect(addendum).toContain('actual multiplication')
     expect(addendum).toContain('aligned display block')
     expect(addendum).toContain('decorative mathematical frame')
-    expect(addendum).toContain('$...
-    expect(addendum).toContain('<ms>')
-  })
-})
-)
-)
+    expect(addendum).toContain('$...$')
     expect(addendum).toContain('<ms>')
   })
 })
