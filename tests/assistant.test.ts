@@ -345,7 +345,7 @@ describe('agent docs (docs/agent/*.md)', () => {
     expect(docs.style).toContain('<want>')
     expect(docs.style).toContain('<ans>')
     expect(docs.style).toContain('<ms>')
-    expect(docs.style).toContain('aligned display block')
+    expect(docs.style).toContain('\\begin{aligned}')
     expect(docs.style).toContain('ordinary bold prose')
     // The conversation contract: instructions followed, never repeating.
     expect(docs.conversation).toContain('The latest instruction wins')
