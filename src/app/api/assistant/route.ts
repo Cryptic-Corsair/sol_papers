@@ -121,7 +121,8 @@ function localSystemPrompt(args: {
     'Paper: ' + args.code + ' · ' + args.session + '. View: ' + view + '. PDF page: ' + args.currentPage + '.',
     '--- SOURCE PAGE ---',
     args.pageText,
-    '--- END SOURCE PAGE ---',  ].join('\n\n')
+    '--- END SOURCE PAGE ---',
+  ].join('\n\n')
 }
 
 /* -------------------------------------------------------------- SSE parse */
