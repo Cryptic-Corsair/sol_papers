@@ -314,22 +314,22 @@ export async function POST(request: Request) {
     // streamed token inside the window. Honest, actionable — never a raw
     // platform timeout.
     if (err instanceof Error && (err.name === 'AbortError' || /aborted/i.test(err.message))) {
-      return jsonError(504, model.label + ' took too long to start answering — its provider is thinking slowly or under load right now. Try again, or pick a faster model in the selector.')
+      return jsonError(504, model.label + ' took too long to start answering — its provider is thinking slowly or under load right now. Try again in a few seconds; Qwen remains selected.')
     }
     if (err instanceof AssistantNotConfiguredError) {
       console.error('[assistant] no AI credentials: set ZAI_BASE_URL and ZAI_API_KEY (or ZAI_CONFIG) in the environment')
-      return jsonError(502, 'The assistant is not configured on this deployment — add ZAI_BASE_URL and ZAI_API_KEY to the environment settings (a free Groq key from console.groq.com works), or pick another model in the selector.')
+      return jsonError(502, 'The Qwen tutor is not configured on this deployment. Add ZAI_BASE_URL and ZAI_API_KEY to the environment settings (a free Groq key from console.groq.com works), then redeploy.')
     }
     const providerMessage = err instanceof Error ? err.message : String(err)
     console.error('[assistant] model request failed', err)
     if (/status 429|insufficient balance|no resource package/i.test(providerMessage)) {
-      return jsonError(503, model.label + ' just hit its provider\'s short-term limit (a few questions per minute). Wait a few seconds and ask again — switch models in the selector, or use the on-device fallback below, which runs in this browser without a provider API account.')
+      return jsonError(503, model.label + ' just hit its provider\'s short-term limit. Wait a few seconds and ask again, or use the separate on-device fallback below while the provider limit resets.')
     }
     // A provider rejection must say WHICH variable is wrong — a bare "try
     // again" turns every mis-set environment variable into silent breakage.
     if (isModelUnavailable(providerMessage)) {
       const failure = describeProviderFailure(providerMessage)
-      return jsonError(502, failure ?? 'The selected model is not available right now — pick another model in the selector.')
+      return jsonError(502, failure ?? 'Qwen 3.8 27B is not available on the configured Groq account. Check model access and retry.')
     }
     const failure = describeProviderFailure(providerMessage)
     if (failure) return jsonError(502, failure)
@@ -337,12 +337,12 @@ export async function POST(request: Request) {
   }
   if (!upstream && lastError) {
     // Every budget rung failed with a size rejection. Name the model and
-    // offer the selector — never a silent swap to another model.
+    // Never offer a selector or silently swap to another model.
     clearTimeout(firstByteTimer)
     const providerMessage = lastError instanceof Error ? lastError.message : String(lastError)
     const failure = describeProviderFailure(providerMessage)
     const detail = failure ?? 'the request was refused as too large'
-    return jsonError(502, model.label + ' could not carry this paper\'s context on its provider tier — ' + detail + ' Pick another model in the selector, or ask again later.')
+    return jsonError(502, model.label + ' could not carry this paper\'s context on its provider tier — ' + detail + ' Try again later with a narrower question.')
   }
 
   const decoder = new TextDecoder()
