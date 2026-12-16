@@ -39,6 +39,8 @@ import {
   ArrowUp,
   Atom,
   BookOpen,
+  BookOpenCheck,
+  ChevronDown,
   Check,
   Copy,
   Library,
@@ -49,7 +51,6 @@ import {
   RotateCcw,
   ScrollText,
   Search,
-  MessageSquareText,
   Sigma,
   Square,
   SquarePen,
@@ -78,7 +79,7 @@ import {
 import { safeReveal, splitStableTail } from '@/lib/assistant/reveal'
 import { normalizeMath } from '@/lib/assistant/math'
 import { remarkRichText } from '@/lib/assistant/rich'
-import { DEFAULT_MODEL_ID } from '@/lib/assistant/models'
+import { DEFAULT_MODEL_ID, getModel } from '@/lib/assistant/models'
 import {
   loadAssistantPrefs,
   saveAssistantPrefs,
@@ -337,6 +338,8 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   // The deployed tutor is fixed to Qwen. The local development preview
   // is labelled separately because it can use the sandbox gateway.
   const modelId = DEFAULT_MODEL_ID
+  const [modelOpen, setModelOpen] = useState(false)
+  const modelWrapRef = useRef<HTMLDivElement>(null)
   const [providerMode, setProviderMode] = useState<'checking' | 'qwen' | 'local'>('checking')
 
   useEffect(() => {
@@ -355,6 +358,23 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       alive = false
     }
   }, [open])
+
+  // Keep the model menu dismissible without stealing focus from the reader.
+  useEffect(() => {
+    if (!modelOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (modelWrapRef.current && !modelWrapRef.current.contains(event.target as Node)) setModelOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setModelOpen(false)
+    }
+    window.addEventListener('pointerdown', onPointerDown, true)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [modelOpen])
 
   const refreshLibrary = useCallback(() => setLibraryRows(listConversations()), [])
   // While the library panel is open, new turns reorder its rows live.
@@ -849,21 +869,64 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
 
   const body = (
     <>
-      {/* header — the tutor identity, history, new conversation and close. */}
+      {/* header — tutor identity, model selector, history, new conversation and close. */}
       <div className="flex h-[52px] shrink-0 items-center gap-1 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-3.5">
         <span
           className="mr-1.5 grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] bg-[var(--r-panel-hi)] text-[var(--r-accent)]"
           aria-hidden="true"
         >
-          <MessageSquareText size={14} strokeWidth={1.8} />
+          <BookOpenCheck size={15} strokeWidth={1.7} />
         </span>
-        <span
-          className="flex min-w-0 shrink items-center gap-1.5 text-[11px] font-semibold tracking-tight text-[var(--r-muted)]"
-          title={providerMode === 'local' ? 'Local development preview gateway' : 'Qwen 3.8 27B'}
-        >
-          <span className="r-assistant__dot shrink-0" aria-hidden="true" />
-          <span className="truncate">{providerMode === 'local' ? 'Local preview' : 'Qwen 3.8 27B'}</span>
-        </span>
+        <div ref={modelWrapRef} className="relative min-w-0 shrink">
+          <button
+            type="button"
+            onClick={() => setModelOpen((value) => !value)}
+            aria-haspopup="listbox"
+            aria-expanded={modelOpen}
+            aria-label="Choose the answering model"
+            title="Answering model"
+            className="r-ibtn flex !h-8 !max-w-[168px] items-center gap-1.5 !px-2 text-[11px] font-semibold tracking-tight"
+          >
+            <span className="r-assistant__dot shrink-0" aria-hidden="true" />
+            <span className="min-w-0 truncate">{getModel(modelId).label}</span>
+            <ChevronDown size={12} className={`shrink-0 opacity-60 transition-transform ${modelOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+          {modelOpen && (
+            <div
+              role="listbox"
+              aria-label="Answering model"
+              className="absolute left-0 top-[calc(100%+8px)] z-40 w-[276px] overflow-hidden rounded-xl border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_16px_42px_rgba(0,0,0,.22),0_2px_8px_rgba(0,0,0,.1)]"
+            >
+              <p className="border-b border-[var(--r-border)] px-3.5 py-2.5 text-[9px] font-bold uppercase tracking-[0.09em] text-[var(--r-faint)]">
+                Answering model
+              </p>
+              <div className="p-1.5">
+                <div
+                  role="option"
+                  aria-selected="true"
+                  className="flex w-full items-start gap-2.5 rounded-lg bg-[var(--r-panel-hi)] px-2.5 py-2.5 text-left"
+                >
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[var(--r-panel)] text-[var(--r-accent)]">
+                    <BookOpenCheck size={14} strokeWidth={1.7} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <span className="text-[11.5px] font-semibold text-[var(--r-text)]">{getModel(modelId).label}</span>
+                      <span className="rounded-full border border-[var(--r-border)] px-1.5 py-px text-[8px] font-semibold uppercase tracking-wide text-[var(--r-faint)]">Groq</span>
+                    </span>
+                    <span className="mt-0.5 block text-[10px] leading-snug text-[var(--r-muted)]">{getModel(modelId).description}</span>
+                  </span>
+                  <Check size={13} className="mt-1 shrink-0 text-[var(--r-accent)]" aria-hidden="true" />
+                </div>
+              </div>
+              <p className="border-t border-[var(--r-border)] px-3.5 py-2 text-[9px] leading-snug text-[var(--r-faint)]">
+                {providerMode === 'local'
+                  ? 'Preview requests use the local development gateway. The deployed tutor uses Qwen through Groq.'
+                  : 'Qwen is the selected cloud model for every tutor response.'}
+              </p>
+            </div>
+          )}
+        </div>
         <div className="min-w-0 flex-1" aria-hidden="true" />
         <button
           type="button"
@@ -908,7 +971,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
               className="grid h-11 w-11 place-items-center rounded-2xl bg-[linear-gradient(135deg,color-mix(in_srgb,var(--r-accent)_86%,#ffffff),var(--r-accent))] text-[var(--r-accent-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_18px_-6px_color-mix(in_srgb,var(--r-accent)_55%,transparent)]"
               aria-hidden="true"
             >
-              <MessageSquareText size={19} strokeWidth={1.7} />
+              <BookOpenCheck size={20} strokeWidth={1.65} />
             </span>
             <div className="space-y-1.5">
               <p className="font-display text-[15px] font-bold tracking-tight">Ask anything about this paper</p>
