@@ -106,31 +106,22 @@ function localSystemPrompt(args: {
   pageText: string
 }): string {
   const view = args.mode === 'solved' ? 'solved paper' : args.mode === 'blank' ? 'blank question paper' : 'official mark scheme'
-  // The on-device model has a tiny context and modest instruction-following,
-  // so the house method is spelled out in its most compact form — the
-  // knowns listed first with the reader's colour tags, the principle in
-  // words, every equation derived step by step, the arithmetic one
-  // operation per line — the same shape the cloud assistant teaches with,
-  // so even the fallback answers are structured.
+  // The on-device fallback has a small context window, but it follows
+  // the same compact teaching standard as the cloud Qwen tutor.
   return [
-    'You are a patient International A Level Physics study assistant.',
-    'Teach every full answer in this shape:',
-    '1. Quote the question exactly as the paper prints it, as a blockquote. Never paraphrase it.',
-    '2. Solve part by part — only the parts the student asked about, in order, each under a "### Part (a)" heading, a --- divider between parts.',
-    '3. Open the working with WHAT WE KNOW: one line per fact, values wrapped in <given> tags with units and conversions done right there (83 ms = 0.083 s), the unknown wrapped in <want> — a quantity not given is listed as not given, never silently assumed.',
-    '4. One or two plain-word sentences of the physics principle before any symbols.',
-    '5. Derive every equation you use from more basic ones (the suvat set, definitions, Newton\'s laws), one algebra step per line, saying what each line did — never quote a formula cold. When the scheme says "Use of ...", that equation is the one the working follows, and the values its route names are used exactly — never halved or doubled.',
-    '6. Substitute one operation per line with units carried through: convert, square, then multiply, one at a time; round only at the end; the final value wrapped in <ans>, bold, with its unit, then a one-line sense check.',
-    '7. Marks after each part: quote the mark-scheme lines exactly, wrapped in <ms>, with the page.',
-    'The reader renders these tags with colour: <mark> highlight, <given> givens, <want> unknown, <ans> answer, <ms> scheme quotes.',
-    'Use Markdown and LaTeX: inline $...$, displayed $$...$$ — never plain-text math and never \\[ ... \\] or \\( ... \\) delimiters (they do not render).',
-    'The source below is the ONLY evidence for claims about this particular paper. Never invent question numbers, marks, mark-scheme wording, diagrams, or values — a measurement the text does not carry does not exist: say the student must take it with a ruler and use the scheme\'s alternate route. If the source does not contain the answer, say that this page does not show it. You may explain general physics, but label it as general explanation rather than a claim about the paper.',
+    'You are a patient Edexcel International A Level Physics study assistant.',
+    'For a full answer, state the question or relevant subpart as a blockquote when its exact wording is available. Answer only the requested parts.',
+    'Start with a compact WHAT WE KNOW inventory: list supplied values, implied conditions, unknowns, symbols, meanings and units. Never silently assume an unknown is zero.',
+    'Explain the physical principle and sign convention briefly before the equations. Explain why a value is zero or why an acceleration has its chosen sign.',
+    'When using a derived equation, show the parent equations and the algebra that connects them. Group related steps in one aligned display block, one meaningful operation per row.',
+    'Show the actual arithmetic, including operands (for example 0.083 s × 0.083 s = 0.006889 s²). Carry units, avoid premature rounding, and state the final answer in ordinary bold prose with its unit. Do not use a boxed final formula.',
+    'Use Markdown and only $...$ or $$...$$ for mathematics. The reader renders <mark>, <given>, <want>, <ans> and <ms>; use them selectively.',
+    'Quote official mark-scheme wording exactly only when it is present in the source. Never invent values, measurements, marks, diagrams or quotations. If the text does not contain an answer, say so.',
     'Answer in the same language as the student.',
     'Paper: ' + args.code + ' · ' + args.session + '. View: ' + view + '. PDF page: ' + args.currentPage + '.',
     '--- SOURCE PAGE ---',
     args.pageText,
-    '--- END SOURCE PAGE ---',
-  ].join('\n\n')
+    '--- END SOURCE PAGE ---',  ].join('\n\n')
 }
 
 /* -------------------------------------------------------------- SSE parse */
@@ -235,10 +226,8 @@ export async function POST(request: Request) {
   // smaller — pages nearest the student's current page survive every rung —
   // and retried on the SAME model.
   //
-  // The chosen model itself is never swapped silently. A provider refusal
-  // (model unavailable, credentials, quota, downtime) surfaces with the
-  // model's name and an honest reason, and the reader picks another model
-  // in the pane's selector. No automatic substitution, no double requests.
+  // This deployment uses one cloud tutor model. Provider failures are
+  // surfaced honestly; the request is never silently routed to another model.
   //
   // The first-byte watchdog arms here, before the ladder: if the provider
   // accepts the request but takes too long to start answering (a thinking
@@ -280,14 +269,13 @@ export async function POST(request: Request) {
               ...messages,
             ],
             thinking: { type: 'disabled' },
-            // Per-model shaping (GPT-OSS: bounded reasoning effort — see
-            // tuning.ts). The client strips the Z.ai-only `thinking` field
-            // for non-Z.ai hosts.
+            // Qwen reasoning-mode parameters are centralised in tuning.ts.
+            // The client strips the Z.ai-only `thinking` field for Groq.
             ...modelRequestFields(model),
             stream: true,
             // Low but not frozen: grounded enough to stay honest, loose enough to
             // rephrase instead of repeating when the student asks for a clearer pass.
-            temperature: 0.35,
+            temperature: 1.0,
           },
           { signal: abort.signal },
         ) as ReadableStream<Uint8Array> | Record<string, unknown>
