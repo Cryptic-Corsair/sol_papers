@@ -878,7 +878,67 @@ describe('system prompt grounding', () => {
     expect(flat).toContain('one operation per row')
     expect(flat).toContain('quote the official mark-scheme lines exactly')
     expect(flat).toContain('aligned display block')
-    expect(flat).toContain('$h = \\frac{1}{2}gt^2$')
+    expect(flat).toContain('$h=\\frac{1}{2}gt^2
+    // The conversation side: instructions followed, repetition refused.
+    expect(flat).toContain('The latest instruction wins')
+    expect(flat).toContain('Never repeat yourself')
+    // Two kinds of material, and the fence between their claims.
+    expect(system).toContain('REFERENCE MATERIAL')
+    expect(system).toContain('THE OPENED DOCUMENTS')
+  })
+
+  test('distinguishes reference material from document claims', () => {
+    const system = buildAssistantSystem({ code: 'X', session: 'Y', mode: 'solved', currentPage: 1, texts })
+    expect(system).toBeTruthy()
+    if (!system) return
+    expect(system).toContain('Only these can support a claim about THIS paper')
+    // The documents still sit between their own fences after the pack.
+    expect(system.indexOf('--- END OF REFERENCE MATERIAL ---')).toBeLessThan(
+      system.indexOf('--- TEXT OF THE SOLVED PAPER'),
+    )
+  })
+})
+
+describe('rich text tags (src/lib/assistant/rich)', () => {
+  const render = (markdown: string): string =>
+    renderToStaticMarkup(
+      ReactMarkdown({
+        children: markdown,
+        remarkPlugins: [remarkGfm, remarkRichText],
+      }) as never,
+    )
+
+  test('renders the five tags as coloured spans and a real mark', () => {
+    const html = render('a <given>u = 0</given> b <mark>key</mark> c <ans>3.4</ans> d <want>h</want> e <ms>quote</ms>')
+    expect(html).toContain('r-assistant__hl--given')
+    expect(html).toContain('r-assistant__hl--want')
+    expect(html).toContain('r-assistant__hl--ans')
+    expect(html).toContain('r-assistant__hl--ms')
+    expect(html).toContain('<mark class="r-assistant__hl r-assistant__hl--mark">')
+    expect(html).not.toContain('<given>')
+    expect(html).not.toContain('&lt;given&gt;')
+  })
+
+  test('keeps inner markdown parsed inside a tag', () => {
+    const html = render('<ans>**3.4 cm**</ans>')
+    expect(html).toContain('<strong>3.4 cm</strong>')
+    expect(html).toContain('r-assistant__hl--ans')
+  })
+
+  test('drops unclosed tags gracefully instead of showing them literally', () => {
+    const html = render('value <want>42 unknown')
+    expect(html).not.toContain('<want>')
+    expect(html).not.toContain('&lt;want&gt;')
+    expect(html).toContain('value')
+    expect(html).toContain('42 unknown')
+  })
+
+  test('a comparison in prose is never wrapped or eaten', () => {
+    const html = render('t < 0.5 s is fine')
+    expect(html).toContain('t &lt; 0.5 s is fine')
+  })
+})
+)
     // The conversation side: instructions followed, repetition refused.
     expect(flat).toContain('The latest instruction wins')
     expect(flat).toContain('Never repeat yourself')
