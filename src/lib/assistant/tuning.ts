@@ -50,31 +50,39 @@ export function modelRequestFields(model: AssistantModelDef): ModelRequestFields
 
 /**
  * The end-of-system checklist for one model — this model's most likely
- * way of falling short of the house method, forbidden explicitly. Kept
- * tight (~140 words) so even the emergency context rung can afford it.
+ * way of falling short of the house method, forbidden explicitly, plus the
+ * answer skeleton it must lay out. Kept tight (~170 words) so even the
+ * emergency context rung can afford it.
  */
 export function modelSystemAddendum(model: AssistantModelDef): string {
+  const skeleton =
+    'Per part, in this exact order: quote → insight in words, no symbols → sign convention when signs matter → WHAT WE KNOW as a table (| Quantity | Symbol | Value | — unknowns are rows too, their Value cell reads "unknown" or "not given", conversions happen in the cell, knowns in <given>, hunted quantities in <want>) → the goal sentence → **Derive the equation we need**: state the parent equations, name the quantity you do not know, rearrange and substitute in $$\\begin{aligned}$$ blocks, one algebra step per line → **Substitute the values**: restate the values, show the substitution, then one operation per line — square first, feed the intermediate back, units carried, unrounded → **Convert into …** when the question asks for another unit → **Final answer:** one sentence, the value in <ans> → marks.'
+  const principle =
+    'The teaching principle: the student must be able to follow the solution without already knowing how to perform any of its mathematical steps — every important rearrangement, substitution and calculation shown, straightforward reasoning explained concisely.'
+  const closers = [
+    'Never fold two algebra steps into one line, never skip the square, the sign or the unit, never omit the table because the part is small.',
+    'Wrap every known in <given>, the unknown in <want>, the final value in <ans>, scheme quotes in <ms> — always both tags. Write $...$ / $$...$$ for all math, never \\( \\) or \\[ \\].',
+    'Quote the mark scheme verbatim; if its wording is not in the sources, say so, then give YOUR predicted points, labelled as yours.',
+  ]
   if (model.apiModel.includes('gpt-oss')) {
     return [
       `--- HOW YOU TEACH ON ${model.label.toUpperCase()} — FAILURE MODES TO REFUSE ---`,
       'You are a reasoning model: your private thinking never reaches the student — the streamed text alone is the lesson. Its structure must therefore be complete in the text itself.',
       'Refuse your drift towards neatness: an answer that states the result, or compresses the working into fewer lines, is a WRONG answer here even when the physics is right.',
-      'Before writing, silently plan per part: quote → knowns → principle → derivation lines → substitution lines → value → marks; then lay exactly that plan out, every stage as its own visible lines.',
-      'Derive every equation from its parents in $$ lines with a sentence per line. Substitute one operation per $$ line with units carried. Never fold two algebra steps into one line. Never skip the square, the sign or the unit.',
-      'Wrap every known in <given>, the unknown in <want>, the final value in <ans>, scheme quotes in <ms> — always both tags. Write $...$ / $$...$$ for all math, never \\( \\) or \\[ \\].',
-      'Quote the mark scheme verbatim; if its wording is not in the sources, say so, then give YOUR predicted points, labelled as yours.',
+      principle,
+      'Before writing, silently plan the part; then lay the plan out exactly:',
+      skeleton,
+      ...closers,
     ].join('\n')
   }
   // The registry default and any future instruct model: the compression drift.
   return [
     `--- HOW YOU TEACH ON ${model.label.toUpperCase()} — FAILURE MODES TO REFUSE ---`,
-    'You compress under long instructions. Do not. The method below the surface is the product; an answer that skips any stage is a WRONG answer here even when the physics is right.',
-    'Before writing, silently plan per part: quote → knowns → principle → derivation lines → substitution lines → value → marks; then lay exactly that plan out, every stage as its own visible lines.',
-    'Derive every equation from its parents in $$ display lines, one algebra step per line, each with a few words saying what that line did — never a formula stated cold, never two algebra steps in one line.',
-    'Substitute one operation per $$ line, units carried through: convert, square, multiply — each its own line; intermediate values unrounded; round once at the end, significant figures said.',
-    'Open every part with the full knowns list — one <given> line per fact, conversions done right there (83 ms = 0.083 s), the unknown in <want>, anything not given listed as not given.',
-    'Wrap every known in <given>, the unknown in <want>, the final value in <ans>, scheme quotes in <ms> — always both tags. Write $...$ / $$...$$ for all math, never \\( \\) or \\[ \\].',
-    'Quote the mark scheme verbatim; if its wording is not in the sources, say so, then give YOUR predicted points, labelled as yours.',
+    'You compress under long instructions. Do not. The method laid out above is the product; an answer that skips any stage of it is a WRONG answer here even when the physics is right.',
+    principle,
+    'Before writing, silently plan the part; then lay the plan out exactly:',
+    skeleton,
+    ...closers,
   ].join('\n')
 }
 

@@ -56,6 +56,87 @@ function render(markdown: string): string {
   )
 }
 
+/*
+ * The house answer shape (docs/agent/METHOD.md): insight → convention →
+ * what-we-know table with tags in cells → goal → bold phase labels →
+ * aligned derivation blocks → final-answer sentence → marks table.
+ */
+const houseShape = `### 16 (a)(i) Determine the maximum height reached by the popcorn kernel.
+
+At the maximum height, the kernel momentarily stops moving upwards. Therefore, its final vertical velocity is zero.
+
+Taking upwards as the positive direction:
+
+| Quantity | Symbol | Value |
+| --- | --- |
+| Initial velocity | $u$ | <want>not given</want> |
+| Final velocity | $v$ | <given>$0\\ \\text{m s}^{-1}$</given> |
+| Time | $t$ | <given>$83\\ \\text{ms} = 0.083\\ \\text{s}$</given> |
+| Acceleration | $a$ | <given>$-9.81\\ \\text{m s}^{-2}$</given> |
+| Maximum height | $s$ | <want>unknown</want> |
+
+We need to calculate the vertical displacement, $s$, which is the maximum height.
+
+**Derive the equation we need.** We are given two relevant equations of motion:
+
+$$v = u + at$$
+
+$$s = ut + \\frac{1}{2}at^2$$
+
+We do not know the initial velocity, $u$, so we first rearrange the velocity equation to make $u$ the subject:
+
+$$\\begin{aligned}
+v &= u + at \\\\
+u &= v - at
+\\end{aligned}$$
+
+At the maximum height, $v = 0$. Therefore,
+
+$$u = 0 - at = -at$$
+
+Now substitute $u = -at$ into the displacement equation:
+
+$$\\begin{aligned}
+s &= ut + \\frac{1}{2}at^2 \\\\
+s &= (-at)\\,t + \\frac{1}{2}at^2 \\\\
+s &= -at^2 + \\frac{1}{2}at^2 \\\\
+s &= -\\frac{1}{2}at^2
+\\end{aligned}$$
+
+Since acceleration is due to gravity and acts downwards, $a = -g$. Therefore, the equation for maximum height is:
+
+$$s = \\frac{1}{2}gt^2$$
+
+**Substitute the values.** We know that $g = 9.81\\ \\text{m s}^{-2}$ and $t = 0.083\\ \\text{s}$. First, calculate the square of the time:
+
+$$\\begin{aligned}
+t^2 &= 0.083 \\times 0.083 \\\\
+&= 0.006889\\ \\text{s}^2
+\\end{aligned}$$
+
+Substitute this value back into the equation:
+
+$$\\begin{aligned}
+s &= \\frac{1}{2} \\times 9.81 \\times 0.006889 \\\\
+&= 0.0338\\ \\text{m}
+\\end{aligned}$$
+
+**Convert into centimetres.** Since $1\\ \\text{m} = 100\\ \\text{cm}$:
+
+$$\\begin{aligned}
+s &= 0.0338 \\times 100 \\\\
+&= 3.38\\ \\text{cm}
+\\end{aligned}$$
+
+**Final answer:** The maximum height reached by the popcorn kernel is approximately **<ans>3.4 cm</ans>**.
+
+**Marks.**
+
+| Marking point | Marks |
+| --- | --- |
+| <ms>"Use of $s = \\frac{1}{2}gt^2$"</ms> | (1) |
+| <ms>"s = 3.4 cm"</ms> | (1) |`
+
 console.log('--- checks: mangled legacy answer ---')
 const legacyHtml = render(studentSaw)
 console.log('katex spans:', (legacyHtml.match(/class="katex/g) ?? []).length)
@@ -74,5 +155,21 @@ console.log('literal <given> left:', richHtml.includes('&lt;given&gt;') || richH
 console.log('literal <ms> left:', richHtml.includes('&lt;ms&gt;') || richHtml.includes('<ms>'))
 console.log('katex inside tags (spans):', (richHtml.match(/class="katex/g) ?? []).length)
 console.log('katex errors:', (richHtml.match(/katex-error/g) ?? []).length)
-console.log('--- html excerpt ---')
-console.log(richHtml.slice(0, 900))
+
+console.log('--- checks: the house answer shape ---')
+const houseHtml = render(houseShape)
+console.log('tables rendered:', (houseHtml.match(/<table/g) ?? []).length)
+console.log('knowns-table header row:', houseHtml.includes('Quantity'))
+console.log('bold phase labels:', (houseHtml.match(/<strong>(Derive the equation we need|Substitute the values|Convert into centimetres|Final answer:|Marks\.)/g) ?? []).length)
+console.log('aligned blocks rendered:', (houseHtml.match(/katex-display/g) ?? []).length)
+console.log('katex spans total:', (houseHtml.match(/class="katex/g) ?? []).length)
+console.log('katex errors:', (houseHtml.match(/katex-error/g) ?? []).length)
+console.log('tags in table cells (given):', (houseHtml.match(/r-assistant__hl--given/g) ?? []).length)
+console.log('tags in table cells (want):', (houseHtml.match(/r-assistant__hl--want/g) ?? []).length)
+console.log('tags in table cells (ms):', (houseHtml.match(/r-assistant__hl--ms/g) ?? []).length)
+console.log('final-answer ans span:', houseHtml.includes('r-assistant__hl--ans'))
+console.log('literal tags left:', houseHtml.includes('&lt;given&gt;') || houseHtml.includes('&lt;want&gt;') || houseHtml.includes('&lt;ans&gt;') || houseHtml.includes('&lt;ms&gt;'))
+console.log('raw aligned left:', houseHtml.includes('begin{aligned}'))
+console.log('--- html excerpt (aligned block) ---')
+const alignedAt = houseHtml.indexOf('katex-display')
+console.log(houseHtml.slice(alignedAt - 200, alignedAt + 700))

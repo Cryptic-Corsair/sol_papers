@@ -346,6 +346,16 @@ describe('per-model tuning (the finetune layer)', () => {
       // The method's hardest rules ride for every model.
       expect(addendum).toMatch(/one (algebra |)step|one operation/)
       expect(addendum).toMatch(/never/i)
+      // The answer skeleton rides for every model: the knowns table with
+      // its unknowns, the phase labels, the final-answer line, the
+      // teaching principle.
+      expect(addendum).toContain('Quantity | Symbol | Value')
+      expect(addendum).toContain('WHAT WE KNOW')
+      expect(addendum).toContain('Derive the equation we need')
+      expect(addendum).toContain('Substitute the values')
+      expect(addendum).toContain('Final answer:')
+      expect(addendum).toContain('begin{aligned}')
+      expect(addendum).toContain('without already knowing')
     }
   })
 

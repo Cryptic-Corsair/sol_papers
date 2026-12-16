@@ -324,12 +324,13 @@ describe('agent docs (docs/agent/*.md)', () => {
   test('the markdown files carry the house method and the anti-repetition rules', () => {
     clearAgentDocsCacheForTests()
     const docs = loadAgentDocs()
-    // The house shape: question first, the what-we-know inventory, every
-    // equation built from scratch, one operation per line, marks per part
-    // — and no context dumps. The old "Step 1 — Given" labels stay gone.
+    // The house shape: question first, the insight, the knowns table, every
+    // equation built from scratch under phase labels, one operation per
+    // line, the final-answer sentence, marks per part — and no context
+    // dumps. The old "Step 1 — Given" labels stay gone.
     const method = flat(docs.method)
     expect(method).toContain('State the question as it is')
-    expect(method).toContain('### Part (a)')
+    expect(method).toContain('### 3 (b)(ii)')
     expect(method).toContain('What we know')
     expect(method).toContain('never quote it cold')
     expect(method).toContain('one operation per line')
@@ -337,13 +338,24 @@ describe('agent docs (docs/agent/*.md)', () => {
     expect(method).toContain('quote the official mark-scheme lines exactly')
     expect(method).toContain('no essay before it')
     expect(method).toContain('never silently')
+    // The teaching principle, stated as the drafting north star.
+    expect(method).toContain('without already knowing')
+    expect(method).toContain('straightforward reasoning should be explained concisely')
+    // The structure contract: knowns table with unknowns, phase labels,
+    // the final-answer label, aligned blocks for rearrangements.
+    expect(method).toContain('Quantity | Symbol | Value')
+    expect(method).toContain('Derive the equation we need')
+    expect(method).toContain('Substitute the values')
+    expect(method).toContain('Convert into centimetres')
+    expect(method).toContain('Final answer:')
+    expect(method).toContain('begin{aligned}')
     // The colour contract: givens, unknowns, answers, scheme quotes.
     expect(method).toContain('<given>')
     expect(method).toContain('<want>')
     expect(method).toContain('<ans>')
     expect(method).toContain('<ms>')
     // The format contract: dividers, tables, bullets, question blockquote.
-    expect(docs.style).toContain('### Part (a)')
+    expect(docs.style).toContain('### 3 (b)(ii)')
     expect(docs.style).toContain('---')
     expect(docs.style).toContain('blockquote')
     expect(docs.style).toContain('<mark>')
@@ -360,6 +372,14 @@ describe('agent docs (docs/agent/*.md)', () => {
     }
     expect(flat(FALLBACK_AGENT_DOCS.guardrails)).toContain('not in the text I have for this paper')
     expect(flat(FALLBACK_AGENT_DOCS.conversation)).toContain('Never repeat yourself')
+    // The fallback keeps the structure contract too: the knowns table,
+    // the phase labels, the final-answer label.
+    const method = flat(FALLBACK_AGENT_DOCS.method)
+    expect(method).toContain('Quantity | Symbol | Value')
+    expect(method).toContain('Derive the equation we need')
+    expect(method).toContain('Substitute the values')
+    expect(method).toContain('Final answer:')
+    expect(method).toContain('without already knowing')
   })
 
   test('the builder accepts injected docs (and prefers them over disk)', () => {
