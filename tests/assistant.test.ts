@@ -875,7 +875,7 @@ describe('system prompt grounding', () => {
     expect(flat).toContain('State the question as it is')
     expect(flat).toContain('What we know')
     expect(flat).toContain('one operation per row')
-    expect(flat).toContain('how the marks are actually awarded')
+    expect(flat).toContain('quote the official mark-scheme lines exactly')
     expect(flat).toContain('aligned display block')
     expect(flat).toContain('$h = \\frac{1}{2}gt^2
     // The conversation side: instructions followed, repetition refused.
