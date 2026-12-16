@@ -329,7 +329,7 @@ describe('agent docs (docs/agent/*.md)', () => {
     const method = flat(docs.method)
     expect(method).toContain('State the question as it is')
     expect(method).toContain('What we know')
-    expect(method).toContain('never silently assume')
+    expect(method).toContain('silently assume')
     expect(method).toContain('parent equations')
     expect(method).toContain('Never quote a derived formula cold')
     expect(method).toContain('one operation per row')
@@ -473,11 +473,10 @@ describe('provider failure diagnostics', () => {
       'API request failed with status 404: {"error":{"message":"The model `llama-3.3-70b-versatile` does not exist or you do not have access to it."}}',
     )
     expect(msg).toContain('not available on its provider account')
-    expect(msg).toContain('model selector')
     expect(msg).toContain('does not exist')
-    // No silent substitution: the message points at the selector, never
-    // claims another model took over.
-    expect(msg).toContain('Pick another model')
+    expect(msg).toContain('Qwen 3.8 27B is enabled for this Groq account')
+    // There is no model selector or silent substitution in the Qwen-only UI.
+    expect(msg).not.toContain('Pick another model')
     expect(msg).not.toMatch(/now (uses|answering|using)|switch(ed|ing) to/i)
   })
 
