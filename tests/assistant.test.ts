@@ -873,7 +873,7 @@ describe('system prompt grounding', () => {
     expect(system).toContain('How to read an Edexcel mark scheme')
     // The teaching side: knowns first, visible derivation, explicit
     // arithmetic and exact mark-scheme grounding.
-    expect(flat).toContain('unpacked')
+    expect(flat).toContain('make the route understandable')
     expect(flat).toContain('State the question as it is')
     expect(flat).toContain('What we know')
     expect(flat).toContain('one operation per row')
