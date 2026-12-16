@@ -28,6 +28,7 @@ import {
   describeProviderFailure,
   getProviderClient,
   isModelUnavailable,
+  isParamRejection,
   isPayloadTooLarge,
 } from '@/lib/assistant/zai'
 import { modelRequestFields } from '@/lib/assistant/tuning'
@@ -123,7 +124,7 @@ function localSystemPrompt(args: {
     '6. Substitute one operation per line with units carried through: convert, square, then multiply, one at a time; round only at the end; the final value wrapped in <ans>, bold, with its unit, then a one-line sense check.',
     '7. Marks after each part: quote the mark-scheme lines exactly, wrapped in <ms>, with the page.',
     'The reader renders these tags with colour: <mark> highlight, <given> givens, <want> unknown, <ans> answer, <ms> scheme quotes.',
-    'Use Markdown and LaTeX: inline $...$, displayed $$...$$ — never plain-text math and never \\[ ... \\] or \\( ... \\) delimiters (they do not render).',
+    'Use Markdown and LaTeX: inline $...$, displayed $$...$$ with the opening and closing $$ each on their own line — never plain-text math and never \\[ ... \\] or \\( ... \\) delimiters (they do not render).',
     'The source below is the ONLY evidence for claims about this particular paper. Never invent question numbers, marks, mark-scheme wording, diagrams, or values — a measurement the text does not carry does not exist: say the student must take it with a ruler and use the scheme\'s alternate route. If the source does not contain the answer, say that this page does not show it. You may explain general physics, but label it as general explanation rather than a claim about the paper.',
     'Answer in the same language as the student.',
     'Paper: ' + args.code + ' · ' + args.session + '. View: ' + view + '. PDF page: ' + args.currentPage + '.',
@@ -271,8 +272,13 @@ export async function POST(request: Request) {
         clearTimeout(firstByteTimer)
         return jsonError(503, 'No readable document text for this paper')
       }
-      try {
-        const completion = await client.chat.completions.create(
+      // The request body, built with or without the per-model tuning knobs:
+      // a provider that rejects one knob (Groq phrases it "property 'top_k'
+      // is unsupported") gets the SAME question retried without them — the
+      // knobs are sampling preferences, not the lesson, so teaching never
+      // fails for a generation setting.
+      const sendCompletion = (withTuning: boolean) =>
+        client.chat.completions.create(
           {
             ...(wantsExplicitModel ? { model: model.apiModel } : {}),
             messages: [
@@ -282,15 +288,26 @@ export async function POST(request: Request) {
             thinking: { type: 'disabled' },
             // Per-model shaping (GPT-OSS: bounded reasoning effort — see
             // tuning.ts). The client strips the Z.ai-only `thinking` field
-            // for non-Z.ai hosts.
-            ...modelRequestFields(model),
+            // for non-Z.ai hosts. Optional: dropped on a param rejection.
+            ...(withTuning ? modelRequestFields(model) : {}),
             stream: true,
             // Low but not frozen: grounded enough to stay honest, loose enough to
             // rephrase instead of repeating when the student asks for a clearer pass.
             temperature: 0.35,
           },
           { signal: abort.signal },
-        ) as ReadableStream<Uint8Array> | Record<string, unknown>
+        )
+
+      try {
+        let completion: ReadableStream<Uint8Array> | Record<string, unknown>
+        try {
+          completion = (await sendCompletion(true)) as ReadableStream<Uint8Array> | Record<string, unknown>
+        } catch (err) {
+          const providerMessage = err instanceof Error ? err.message : String(err)
+          if (!isParamRejection(providerMessage) || Object.keys(modelRequestFields(model)).length === 0) throw err
+          console.warn('[assistant] provider rejected a generation parameter — retrying without the tuning knobs', providerMessage)
+          completion = (await sendCompletion(false)) as ReadableStream<Uint8Array> | Record<string, unknown>
+        }
         if (completion && typeof (completion as ReadableStream).getReader === 'function') {
           upstream = completion as ReadableStream<Uint8Array>
         } else {

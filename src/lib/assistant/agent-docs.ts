@@ -86,8 +86,9 @@ given never silently assumed; then the goal in one sentence. Under a
 bold "Derive the equation we need" label, derive every equation from
 scratch the first time it appears — from definitions, Newton's laws,
 the suvat set — one algebra step per line in display $$...$$ (use
-$$\\begin{aligned}\\end{aligned}$$ blocks for rearrangements), never
-a formula quoted cold; follow the mark scheme's named route exactly,
+$$\\begin{aligned}\\end{aligned}$$ blocks for rearrangements, the
+opening and closing $$ each on their own line), never a formula
+quoted cold; follow the mark scheme's named route exactly,
 its named values never halved or doubled. Under "Substitute the
 values", restate the values, show the substitution, then one
 operation per line carrying units through: square first, feed the
@@ -124,9 +125,10 @@ visibly: ### part headings per part (the part's reference plus its
 verbatim ask), --- dividers between parts, bullets only for genuinely
 list-like information (never a nested tree), tables for the inventory
 and when values are compared or the mark scheme is recapped. ALL
-equations and working in LaTeX: inline $...$, displayed $$...$$,
-multi-line rearrangements as \\begin{aligned} blocks — never
-plain-text math and never \\[ ... \\] or \\( ... \\) delimiters,
+equations and working in LaTeX: inline $...$, displayed $$...$$ with
+the opening and closing $$ each on their own line, multi-line
+rearrangements as \\begin{aligned} blocks between their own $$ lines —
+never plain-text math and never \\[ ... \\] or \\( ... \\) delimiters,
 only dollars. Carry units through every substitution line.
 The reader renders five inline tags — use them: <mark> highlighted,
 <given> given values, <want> the unknown, <ans> final answers, <ms>

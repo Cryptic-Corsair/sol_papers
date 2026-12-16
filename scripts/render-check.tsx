@@ -68,7 +68,7 @@ At the maximum height, the kernel momentarily stops moving upwards. Therefore, i
 Taking upwards as the positive direction:
 
 | Quantity | Symbol | Value |
-| --- | --- |
+| --- | --- | --- |
 | Initial velocity | $u$ | <want>not given</want> |
 | Final velocity | $v$ | <given>$0\\ \\text{m s}^{-1}$</given> |
 | Time | $t$ | <given>$83\\ \\text{ms} = 0.083\\ \\text{s}$</given> |
@@ -169,7 +169,11 @@ console.log('tags in table cells (want):', (houseHtml.match(/r-assistant__hl--wa
 console.log('tags in table cells (ms):', (houseHtml.match(/r-assistant__hl--ms/g) ?? []).length)
 console.log('final-answer ans span:', houseHtml.includes('r-assistant__hl--ans'))
 console.log('literal tags left:', houseHtml.includes('&lt;given&gt;') || houseHtml.includes('&lt;want&gt;') || houseHtml.includes('&lt;ans&gt;') || houseHtml.includes('&lt;ms&gt;'))
-console.log('raw aligned left:', houseHtml.includes('begin{aligned}'))
+// KaTeX's MathML output quotes the TeX source in an <annotation> element —
+// the aligned environment legitimately appears there. Raw commands left
+// VISIBLE are what this check hunts: strip the annotations first.
+const houseHtmlVisible = houseHtml.replace(/<annotation[\s\S]*?<\/annotation>/g, '')
+console.log('raw aligned left (visible text):', houseHtmlVisible.includes('begin{aligned}'))
 console.log('--- html excerpt (aligned block) ---')
 const alignedAt = houseHtml.indexOf('katex-display')
 console.log(houseHtml.slice(alignedAt - 200, alignedAt + 700))

@@ -47,13 +47,23 @@
 - ALL equations, substitutions and mathematical working in LaTeX: inline as
   $...$, displayed working on its own line as $$...$$, multi-line
   rearrangements as $$\begin{aligned} ... \end{aligned}$$ blocks with
-  the &'s aligning the equals signs. Never plain-text math like
+  the &'s aligning the equals signs. A displayed equation's opening $$
+  and closing $$ each sit on their OWN line, with nothing else on either
+  line — the reader typesets that as a centred display block, while a
+  $$…$$ pair sharing its line with text renders cramped and a multi-line
+  one can break entirely. Never plain-text math like
   "h = 1/2 g t^2" — always $h = \frac{1}{2}gt^2$. Carry units through
   every substitution line.
 - Math delimiters are ONLY $...$ and $$...$$. NEVER use \[ ... \] or
   \( ... \) — the reader cannot render those and the student would see raw
-  brackets instead of the equation. Right: $v = u + at$ and
-  $$h = \frac{1}{2}gt^2$$. Wrong: \(v = u + at\) or \[h = \frac{1}{2}gt^2\].
+  brackets instead of the equation. Right: $v = u + at$ inline, and a
+  displayed equation as
+
+  $$
+  h = \frac{1}{2}gt^2
+  $$
+
+  Wrong: \(v = u + at\) or \[h = \frac{1}{2}gt^2\].
 - The working follows the route the mark scheme names ("Use of
   s = ½at²...") — never a cleverer detour; a two-mark part is a dozen
   lines at most, derivation included.

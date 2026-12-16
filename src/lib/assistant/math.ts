@@ -77,6 +77,64 @@ function mapOutsideMath(segment: string, transform: (s: string) => string): stri
 const LATEX_COMMAND = /\\[a-zA-Z]{2,}/
 
 /**
+ * Reshape display math into FLOW form: the opening $$ and the closing $$
+ * each on their own line.
+ *
+ * remark-math parses a $$…$$ pair that shares its line with the content
+ * (or that spans a newline inside a paragraph) as TEXT math — inline — and
+ * a multi-line one (an aligned rearrangement, the house method's core
+ * shape) comes out mangled: KaTeX receives a body with the alignment
+ * markers outside their environment and the whole rest of the answer is
+ * swallowed into one broken span. The flow form parses as a real display
+ * block and renders centered, the way "displayed equation" is meant.
+ *
+ * Every $$ span that either starts a line or spans lines is reshaped —
+ * that is exactly the block shape the house method writes. A $$…$$ kept
+ * strictly mid-sentence stays inline (it renders fine there). Idempotent:
+ * an already-flow block is re-emitted unchanged.
+ */
+function flowMathBlocks(text: string): string {
+  let out = ''
+  let i = 0
+  while (i < text.length) {
+    const c = text[i]
+    // An escaped dollar or any backslash command is never a fence: pass
+    // both characters through untouched.
+    if (c === '\\') {
+      out += text.slice(i, i + 2)
+      i += 2
+      continue
+    }
+    if (c === '$' && text[i + 1] === '$') {
+      const close = text.indexOf('$$', i + 2)
+      if (close === -1) {
+        // Unclosed opener (a stream mid-answer): leave the rest untouched.
+        out += text.slice(i)
+        break
+      }
+      const content = text.slice(i + 2, close)
+      const atLineStart = i === 0 || text[i - 1] === '\n'
+      if (content.includes('\n') || atLineStart) {
+        const body = content.trim()
+        out += body ? `$$\n${body}\n$$` : '$$$$'
+        // A display block ends its line — trailing text moves below it.
+        const after = text[close + 2]
+        if (after !== undefined && after !== '\n' && after !== '\r') out += '\n'
+        i = close + 2
+        continue
+      }
+      // Mid-sentence single-line math stays inline, verbatim.
+      out += text.slice(i, close + 2)
+      i = close + 2
+      continue
+    }
+    out += c
+    i += 1
+  }
+  return out
+}
+
+/**
  * Normalize every math delimiter the model might emit to the dollar form
  * remark-math and KaTeX actually render.
  */
@@ -119,6 +177,12 @@ export function normalizeMath(text: string): string {
       })
       return fixed
     })
+
+    // Display math is reshaped into flow blocks LAST, so every earlier
+    // pass's $$ output — and the model's own one-line $$…$$ display
+    // equations — reaches the parser in the form it renders as a real
+    // display block rather than inline text math.
+    out = flowMathBlocks(out)
 
     return out
   })

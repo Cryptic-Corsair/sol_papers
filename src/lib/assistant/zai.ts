@@ -93,6 +93,20 @@ export function isModelUnavailable(errMessage: string): boolean {
 }
 
 /**
+ * True when the provider rejected one of the optional generation knobs —
+ * Groq refuses the whole request with "property 'top_k' is unsupported"
+ * rather than ignoring the unknown field, so one stale tuning knob can
+ * break every answer on a live deployment. The knobs are tuning, not
+ * teaching: on this rejection the route retries the SAME request without
+ * them instead of failing the question.
+ */
+export function isParamRejection(errMessage: string): boolean {
+  return /property\s+'[^']+'\s+is unsupported|unsupported (property|parameter)|is not supported( by)? (this|the) model/i.test(
+    errMessage,
+  )
+}
+
+/**
  * True when the provider rejected the request purely for its size. The
  * route responds by rebuilding the context with the next smaller budget
  * and retrying the SAME model — pages nearest the student survive every rung.
@@ -132,7 +146,7 @@ export function describeProviderFailure(errMessage: string): string | null {
     return 'The AI endpoint was not found (HTTP 404). Check ZAI_BASE_URL — for Groq it is exactly https://api.groq.com/openai/v1 — then redeploy.' + providerSaid
   }
   if (status === 400) {
-    return 'The AI provider rejected the request (HTTP 400). Check ZAI_BASE_URL in Vercel → Settings → Environment Variables, then redeploy.' + providerSaid
+    return 'The AI provider rejected the request parameters (HTTP 400). The provider response below identifies the rejected field or setting — this is a request-compatibility problem, not a ZAI_BASE_URL problem. If it persists across models, the deployment’s code and the provider’s API have drifted and the request needs updating.' + providerSaid
   }
   if (status === 429) return null // quota — the route already has a dedicated message
   if (status >= 500) {

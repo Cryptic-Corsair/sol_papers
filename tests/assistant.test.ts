@@ -37,6 +37,7 @@ import { clearAgentDocsCacheForTests, FALLBACK_AGENT_DOCS, loadAgentDocs } from 
 import {
   assistantConfigStatus,
   describeProviderFailure,
+  isParamRejection,
   isPayloadTooLarge,
   openAICompatibleClient,
 } from '../src/lib/assistant/zai'
@@ -512,6 +513,19 @@ describe('provider failure diagnostics', () => {
     expect(isPayloadTooLarge('API request failed with status 400: bad request')).toBe(false)
   })
 
+  test('a rejected generation parameter is detected for the tuning-knob retry', () => {
+    // Groq's exact phrasing for an unsupported sampling knob (HTTP 400).
+    expect(isParamRejection('API request failed with status 400: {"error":{"message":"property \'top_k\' is unsupported"}}')).toBe(true)
+    expect(isParamRejection('API request failed with status 400: {"error":{"message":"property \'min_p\' is unsupported"}}')).toBe(true)
+    // Common provider variants.
+    expect(isParamRejection('API request failed with status 400: unsupported parameter reasoning_effort')).toBe(true)
+    expect(isParamRejection('API request failed with status 400: temperature is not supported by this model')).toBe(true)
+    // Non-parameter 400s must NOT trigger the retry.
+    expect(isParamRejection('API request failed with status 400: bad request')).toBe(false)
+    expect(isParamRejection('API request failed with status 400: {"error":{"message":"context_length_exceeded"}}')).toBe(false)
+    expect(isParamRejection('API request failed with status 403: Forbidden')).toBe(false)
+  })
+
   test('unparsable errors fall through to null (generic message stays)', () => {
     expect(describeProviderFailure('fetch failed')).toBeNull()
   })
@@ -792,9 +806,37 @@ describe('math delimiter normalisation (src/lib/assistant/math)', () => {
 
   test('parentheses inside real math spans are never touched', () => {
     const display = '$$s = (0\\ \\text{m s}^{-1})(0.25\\ \\text{s}) + \\frac{1}{2}(9.81\\ \\text{m s}^{-2})(0.25\\ \\text{s})^2$$'
-    expect(normalizeMath(display)).toBe(display)
+    // The span is reshaped into a flow block, and every parenthesis inside
+    // it survives untouched — the repair never reaches into a math span.
+    expect(normalizeMath(display)).toBe(
+      '$$\ns = (0\\ \\text{m s}^{-1})(0.25\\ \\text{s}) + \\frac{1}{2}(9.81\\ \\text{m s}^{-2})(0.25\\ \\text{s})^2\n$$',
+    )
     const inline = 'value $(0.25\\ \\text{s})^2$ here'
     expect(normalizeMath(inline)).toBe(inline)
+  })
+
+  test('a display equation written on one line becomes a flow block', () => {
+    expect(normalizeMath('$$v = u + at$$')).toBe('$$\nv = u + at\n$$')
+  })
+
+  test('a multi-line aligned rearrangement becomes a flow block the parser can display', () => {
+    const aligned = '$$\\begin{aligned}\nv &= u + at \\\\\nu &= v - at\n\\end{aligned}$$'
+    expect(normalizeMath(aligned)).toBe(
+      '$$\n\\begin{aligned}\nv &= u + at \\\\\nu &= v - at\n\\end{aligned}\n$$',
+    )
+  })
+
+  test('mid-sentence $$…$$ stays inline', () => {
+    expect(normalizeMath('the energy $$E = mc^2$$ is famous')).toBe('the energy $$E = mc^2$$ is famous')
+    // A $$…$$ inside a table cell is mid-line too — the table must survive.
+    expect(normalizeMath('| $x$ | $$y$$ |')).toBe('| $x$ | $$y$$ |')
+  })
+
+  test('flow $$ blocks are idempotent', () => {
+    const flow = '$$\nv = u + at\n$$'
+    expect(normalizeMath(flow)).toBe(flow)
+    // An unclosed opener (a stream mid-answer) is left alone.
+    expect(normalizeMath('working\n\n$$\ns = vt')).toBe('working\n\n$$\ns = vt')
   })
 
   test('prose brackets, links, currency and code fences are left alone', () => {

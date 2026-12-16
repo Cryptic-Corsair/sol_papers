@@ -80,9 +80,9 @@ essay before it, no summary after it.
    - say which quantity in the chosen equation you do not know ("We do
      not know the initial velocity, $u$, so we first rearrange the
      velocity equation to make $u$ the subject:");
-   - rearrange it — one algebra step per line, inside a display
-     $$\begin{aligned} … \end{aligned}$$ block, each line saying in
-     words what that line did;
+   - rearrange it — one algebra step per line, inside an aligned display
+     block whose opening $$ and closing $$ each sit on their own line,
+     each line saying in words what that line did;
    - apply the part's condition ("At the maximum height, $v = 0$.
      Therefore, $u = 0 - at = -at$.");
    - substitute the expression into the second equation and simplify,
@@ -113,10 +113,12 @@ essay before it, no summary after it.
    show the full substitution line, then compute every intermediate on
    its own lines — the square first:
 
-   $$\begin{aligned}
+   $$
+   \begin{aligned}
    t^2 &= 0.083 \times 0.083 \\
    &= 0.006889\ \text{s}^2
-   \end{aligned}$$
+   \end{aligned}
+   $$
 
    then feed it back ("Substitute this value back into the equation:")
    and complete the arithmetic in an aligned block. Each line carries
@@ -218,65 +220,85 @@ height risen.
 **Derive the equation we need.** We are given two relevant equations
 of motion:
 
-$$v = u + at$$
+$$
+v = u + at
+$$
 
-$$s = ut + \frac{1}{2}at^2$$
+$$
+s = ut + \frac{1}{2}at^2
+$$
 
 where $s$ is displacement (m), $u$ initial velocity (m s⁻¹), $v$ final
 velocity (m s⁻¹), $a$ acceleration (m s⁻²) and $t$ time (s). We do not
 know the initial velocity $u$, so we first rearrange the velocity
 equation to make $u$ the subject:
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 v &= u + at \\
 u &= v - at
-\end{aligned}$$
+\end{aligned}
+$$
 
 At the highest point, $v = 0$. Therefore:
 
-$$u = 0 - at = -at$$
+$$
+u = 0 - at = -at
+$$
 
 Now substitute $u = -at$ into the displacement equation:
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 s &= ut + \frac{1}{2}at^2 \\
 s &= (-at)\,t + \frac{1}{2}at^2 \\
 s &= -at^2 + \frac{1}{2}at^2 \\
 s &= -\frac{1}{2}at^2
-\end{aligned}$$
+\end{aligned}
+$$
 
 Since the acceleration is due to gravity and acts downwards, $a = -g$.
 Substituting this gives $s = -\frac{1}{2}(-g)t^2$. Therefore, the
 equation for the height risen is:
 
-$$h = \frac{1}{2}gt^2$$
+$$
+h = \frac{1}{2}gt^2
+$$
 
 **Substitute the values.** We know that $g = 9.81\ \text{m s}^{-2}$ and
 $t = 0.25\ \text{s}$. Substituting:
 
-$$h = \frac{1}{2} \times 9.81 \times (0.25)^2$$
+$$
+h = \frac{1}{2} \times 9.81 \times (0.25)^2
+$$
 
 First, calculate the square of the time:
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 t^2 &= 0.25 \times 0.25 \\
 &= 0.0625\ \text{s}^2
-\end{aligned}$$
+\end{aligned}
+$$
 
 Substitute this value back into the equation:
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 h &= \frac{1}{2} \times 9.81 \times 0.0625 \\
 &= 0.3066\ \text{m}
-\end{aligned}$$
+\end{aligned}
+$$
 
 **Convert into centimetres.** The height is easier to picture in
 centimetres. Since $1\ \text{m} = 100\ \text{cm}$:
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 h &= 0.3066 \times 100 \\
 &= 30.66\ \text{cm}
-\end{aligned}$$
+\end{aligned}
+$$
 
 **Final answer:** The height the ball rises to is approximately
 **<ans>0.31 m</ans>** (about 31 cm, to 2 s.f. — plausible for a firm
