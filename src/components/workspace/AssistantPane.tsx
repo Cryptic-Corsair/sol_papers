@@ -11,8 +11,8 @@
  * desktops.
  *
  * The surface follows the discipline of the best chat apps: almost nothing
- * on screen. A slim header — one brand mark, the model, three quiet
- * controls — the conversation, one rounded composer. Paper identity and
+ * on screen. A slim header — one tutor mark, a fixed Qwen identity and
+ * quiet controls — the conversation, one rounded composer. Paper identity and
  * grounding live in the empty state; per-turn view/page lives in a small
  * caption under each question.
  *
