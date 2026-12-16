@@ -3,7 +3,7 @@
  * (bun test).
  *
  * These pin the mechanics the multi-model system stands on: exactly the
- * two supported models with Qwen 3.8 27B as the default, the model →
+ * sole supported Qwen model, the model →
  * provider → API-model mapping (verified against the providers' current
  * documentation), the server-side allowlist refusing anything the browser
  * is not allowed to send, the persisted preference surviving reloads with
@@ -45,11 +45,8 @@ function validBody(extra: Record<string, unknown> = {}): Record<string, unknown>
 }
 
 describe('assistant model registry', () => {
-  test('exposes exactly the two supported models in priority order', () => {
-    expect(ASSISTANT_MODELS.map((m) => m.id)).toEqual([
-      'qwen-3.8-27b',
-      'gpt-oss-120b',
-    ])
+  test('exposes Qwen 3.8 27B as the only supported model', () => {
+    expect(ASSISTANT_MODELS.map((m) => m.id)).toEqual(['qwen-3.8-27b'])
   })
 
   test('the retired Gemini pair stays retired', () => {
@@ -57,7 +54,9 @@ describe('assistant model registry', () => {
     // invocation timeout and their answers ignored the house method.
     expect(isAssistantModelId('gemini-3.8-flash')).toBe(false)
     expect(isAssistantModelId('gemini-4-hydrogen')).toBe(false)
-    // And the Google plumbing is gone with them.
+    expect(isAssistantModelId('gpt-oss-120b')).toBe(false)
+    expect(resolveModelSelection('gpt-oss-120b').ok).toBe(false)
+    // And the retired provider/model options are not exposed.
     expect(resolveModelSelection('gemini-3.8-flash').ok).toBe(false)
     expect(resolveModelSelection('gemini-4-hydrogen').ok).toBe(false)
   })
@@ -75,12 +74,12 @@ describe('assistant model registry', () => {
 
   test('maps each model to its declared provider', () => {
     expect(getModel('qwen-3.8-27b').provider).toBe('groq')
-    expect(getModel('gpt-oss-120b').provider).toBe('groq')
+    expect(ASSISTANT_MODELS[0].provider).toBe('groq')
   })
 
   test('uses the API model ids the providers currently document', () => {
     expect(getModel('qwen-3.8-27b').apiModel).toBe('qwen/qwen3.8-27b')
-    expect(getModel('gpt-oss-120b').apiModel).toBe('openai/gpt-oss-120b')
+    expect(getModel('qwen-3.8-27b').apiModel).toBe('qwen/qwen3.8-27b')
     // Groq's org-prefixed names never leak into the client contract.
     expect(ASSISTANT_MODELS.every((m) => !m.id.includes('/'))).toBe(true)
   })
@@ -93,7 +92,7 @@ describe('assistant model registry', () => {
     }
     // Exactly one default; both remain independently selectable.
     expect(ASSISTANT_MODELS.filter((m) => m.default)).toHaveLength(1)
-    expect(new Set(ASSISTANT_MODELS.map((m) => m.id)).size).toBe(2)
+    expect(new Set(ASSISTANT_MODELS.map((m) => m.id)).size).toBe(1)
   })
 
   test('unknown or retired ids are refused, never guessed or substituted', () => {
@@ -140,7 +139,7 @@ describe('model selection in the request contract', () => {
   test('conversation history rides along unchanged with any model choice', () => {
     const parsed = parseAssistantRequest(
       validBody({
-        model: 'gpt-oss-120b',
+        model: 'qwen-3.8-27b',
         messages: [
           { role: 'assistant', content: 'Earlier answer.' },
           { role: 'user', content: 'Go on about question 5.' },
@@ -183,14 +182,11 @@ describe('assistant prefs (persisted model choice)', () => {
     expect(loadAssistantPrefs()).toEqual({ width: 400, model: 'qwen-3.8-27b' })
   })
 
-  test('a chosen model is saved and restored', () => {
+  test('pane width persists while the sole model remains Qwen', () => {
     const store = withFakeWindow()
-    saveAssistantPrefs({ model: 'gpt-oss-120b' })
-    expect(loadAssistantPrefs().model).toBe('gpt-oss-120b')
-    expect(loadAssistantPrefs().width).toBe(400)
     saveAssistantPrefs({ width: 620 })
-    expect(loadAssistantPrefs()).toEqual({ width: 620, model: 'gpt-oss-120b' })
-    expect(JSON.parse(store.get(PREFS_KEY)!)).toEqual({ width: 620, model: 'gpt-oss-120b' })
+    expect(loadAssistantPrefs()).toEqual({ width: 620, model: 'qwen-3.8-27b' })
+    expect(JSON.parse(store.get(PREFS_KEY)!)).toEqual({ width: 620, model: 'qwen-3.8-27b' })
   })
 
   test('a record from the previous build (width only) still loads', () => {
@@ -208,7 +204,7 @@ describe('assistant prefs (persisted model choice)', () => {
     const store = withFakeWindow()
     store.set(PREFS_KEY, JSON.stringify({ width: 500, model: 'gemini-3.8-flash' }))
     expect(loadAssistantPrefs()).toEqual({ width: 500, model: 'qwen-3.8-27b' })
-    store.set(PREFS_KEY, JSON.stringify({ width: 500, model: 'llama-3.3-70b-versatile' }))
+    store.set(PREFS_KEY, JSON.stringify({ width: 500, model: 'gpt-oss-120b' }))
     expect(loadAssistantPrefs()).toEqual({ width: 500, model: 'qwen-3.8-27b' })
     store.set(PREFS_KEY, JSON.stringify({ model: 'gpt-4' }))
     expect(loadAssistantPrefs()).toEqual({ width: 400, model: 'qwen-3.8-27b' })
@@ -249,11 +245,11 @@ describe('provider routing (groq / local SDK fallback)', () => {
     stubFetch(seen)
     const { client, wantsExplicitModel } = await getProviderClient('groq')
     expect(wantsExplicitModel).toBe(true)
-    await client.chat.completions.create({ model: getModel('gpt-oss-120b').apiModel, messages: [] })
+    await client.chat.completions.create({ model: getModel('qwen-3.8-27b').apiModel, messages: [] })
     expect(seen).toHaveLength(1)
     expect(seen[0].url).toBe('https://api.groq.com/openai/v1/chat/completions')
     expect(new Headers(seen[0].init.headers).get('Authorization')).toBe('Bearer gsk_test')
-    expect(JSON.parse(seen[0].init.body as string).model).toBe('openai/gpt-oss-120b')
+    expect(JSON.parse(seen[0].init.body as string).model).toBe('qwen/qwen3.8-27b')
   })
 
   test('mistyped base URLs are normalized before the wire', async () => {
@@ -322,40 +318,32 @@ describe('provider routing (groq / local SDK fallback)', () => {
     stubFetch(seen)
     const { client } = await getProviderClient()
     const signal = new AbortController().signal
-    await client.chat.completions.create({ model: 'openai/gpt-oss-120b', messages: [] }, { signal })
+    await client.chat.completions.create({ model: 'qwen/qwen3.8-27b', messages: [] }, { signal })
     expect(seen).toHaveLength(1)
     expect(seen[0].init.signal).toBe(signal)
   })
 })
 
-describe('per-model tuning (the finetune layer)', () => {
-  test('the reasoning model is bounded; the instruct model is not', () => {
-    // GPT-OSS left at its default effort can spend longer thinking than a
-    // serverless function allows before the first streamed token.
-    expect(modelRequestFields(getModel('gpt-oss-120b'))).toEqual({ reasoning_effort: 'medium', top_p: 0.95 })
-    expect(modelRequestFields(getModel('qwen-3.8-27b'))).toEqual({ top_p: 0.95 })
+describe('Qwen tutor tuning', () => {
+  test('Qwen receives bounded reasoning-mode parameters', () => {
+    expect(modelRequestFields(getModel('qwen-3.8-27b'))).toEqual({
+      reasoning_effort: 'medium',
+      top_p: 0.95,
+      top_k: 20,
+      min_p: 0,
+    })
   })
 
-  test('every model carries a checklist addendum that names its failure mode', () => {
-    for (const m of ASSISTANT_MODELS) {
-      const addendum = modelSystemAddendum(m)
-      expect(addendum).toContain(m.label.toUpperCase())
-      expect(addendum).toContain('<given>')
-      expect(addendum).toContain('<ms>')
-      expect(addendum).toContain('$$')
-      // The method's hardest rules ride for every model.
-      expect(addendum).toMatch(/one (algebra |)step|one operation/)
-      expect(addendum).toMatch(/never/i)
-    }
-  })
-
-  test('the two addenda are distinct and tuned to each model', () => {
-    const qwen = modelSystemAddendum(getModel('qwen-3.8-27b'))
-    const oss = modelSystemAddendum(getModel('gpt-oss-120b'))
-    expect(qwen).not.toBe(oss)
-    // Qwen's known drift is compression under long instructions.
-    expect(qwen).toMatch(/compress/i)
-    // GPT-OSS's is neatness plus the hidden reasoning register.
-    expect(oss).toMatch(/reasoning model/i)
+  test('the sole model carries the complete teaching checklist', () => {
+    const addendum = modelSystemAddendum(getModel('qwen-3.8-27b'))
+    expect(addendum).toContain('QWEN 3.8 27B')
+    expect(addendum).toContain('known quantities')
+    expect(addendum).toContain('parent equations')
+    expect(addendum).toContain('actual multiplication')
+    expect(addendum).toContain('aligned display block')
+    expect(addendum).toContain('decorative mathematical frame')
+    expect(addendum).toContain('$...
+)
+    expect(addendum).toContain('<ms>')
   })
 })
