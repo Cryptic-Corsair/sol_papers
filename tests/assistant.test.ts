@@ -347,7 +347,7 @@ describe('agent docs (docs/agent/*.md)', () => {
     // The conversation contract: instructions followed, never repeating.
     expect(docs.conversation).toContain('The latest instruction wins')
     expect(docs.conversation).toContain('Never repeat yourself')
-    expect(docs.conversation).toContain('one operation per line')
+    expect(docs.conversation).toContain('one operation per row')
   })
 
   test('the fallback docs keep the hard rules when the files cannot be read', () => {
