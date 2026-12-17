@@ -426,6 +426,8 @@ describe('the lean context rungs (free-tier per-request token caps)', () => {
       budget: DOC_BUDGETS[3],
       model: getModel(DEFAULT_MODEL_ID),
     })
+    expect(system).toBeTruthy()
+    if (!system) return
     // The lean method defers to the checklist; the full method is gone.
     expect(system).toContain('follow the checklist at the END of')
     expect(system).not.toContain('State the question as it is')
@@ -452,6 +454,8 @@ describe('the lean context rungs (free-tier per-request token caps)', () => {
       budget: DOC_BUDGETS[4],
       model: getModel(DEFAULT_MODEL_ID),
     })
+    expect(system).toBeTruthy()
+    if (!system) return
     // ~3.5k tokens ceiling: chars / 3.9 measured on the deployed papers.
     expect(system.length).toBeLessThan(14_000)
   })

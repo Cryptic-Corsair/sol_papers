@@ -88,7 +88,11 @@ scratch the first time it appears — from definitions, Newton's laws,
 the suvat set — one algebra step per line in display $$...$$ (use
 $$\\begin{aligned}\\end{aligned}$$ blocks for rearrangements, the
 opening and closing $$ each on their own line), never a formula
-quoted cold; follow the mark scheme's named route exactly,
+quoted cold, and never a chained equality — the relation gets its
+own line (F = ma) and the numbers the next line repeating the subject
+(F = 2 × 5 = 10 N), never F = ma = 2 × 5 = 10 N on one line; only the
+line that lands a result may run the arithmetic chain; follow the mark
+scheme's named route exactly,
 its named values never halved or doubled. Under "Substitute the
 values", restate the values, show the substitution, then one
 operation per line carrying units through: square first, feed the

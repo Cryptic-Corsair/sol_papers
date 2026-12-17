@@ -84,7 +84,8 @@ essay before it, no summary after it.
      block whose opening $$ and closing $$ each sit on their own line,
      each line saying in words what that line did;
    - apply the part's condition ("At the maximum height, $v = 0$.
-     Therefore, $u = 0 - at = -at$.");
+     Therefore, $u = 0 - at$.") and simplify on its own line
+     ("$u = -at$.");
    - substitute the expression into the second equation and simplify,
      one operation per line, in an aligned block;
    - then apply the sign physics ("Since acceleration is due to gravity
@@ -150,6 +151,36 @@ essay before it, no summary after it.
     provided documents, say so plainly, then predict the marking points
     — and label the prediction clearly as yours, apart from any quoted
     line.
+
+## One relation per line — never chain equalities
+
+An equals sign states one thing; it is not a corridor. A line of working
+carries ONE step, and the next step repeats the subject on its own line.
+Never write:
+
+$$
+F = ma = 2 \times 5 = 10\ \text{N}
+$$
+
+Write:
+
+$$
+F = ma
+$$
+
+$$
+F = 2 \times 5 = 10\ \text{N}
+$$
+
+The physics statement ($F = ma$) and the numbers ($2 \times 5$) never
+share a line — the student sees the relation first, then watches the
+arithmetic happen to it. The one chaining allowed is the line that
+completes a calculation, where the arithmetic may run to its result
+($F = 2 \times 5 = 10\ \text{N}$); inside an aligned block every row
+still repeats its own left-hand side instead of inheriting the previous
+line's expression. The same law governs algebra: after $u = 0 - at$ the
+simplification gets its own line ($u = -at$), never
+$u = 0 - at = -at$ in one breath.
 
 ## The granularity floor
 
@@ -243,7 +274,13 @@ $$
 At the highest point, $v = 0$. Therefore:
 
 $$
-u = 0 - at = -at
+u = 0 - at
+$$
+
+and simplifying:
+
+$$
+u = -at
 $$
 
 Now substitute $u = -at$ into the displacement equation:
