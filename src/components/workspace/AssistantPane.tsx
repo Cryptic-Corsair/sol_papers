@@ -37,21 +37,17 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   ArrowUp,
-  Atom,
   BookOpen,
   Check,
   ChevronDown,
   Copy,
   Cpu,
   Library,
-  ListChecks,
   LoaderCircle,
   MessageSquareDashed,
   PanelRightClose,
   RotateCcw,
-  ScrollText,
   Search,
-  Sigma,
   Square,
   SquarePen,
   Trash2,
@@ -121,14 +117,6 @@ const MODE_LABEL: Record<ViewerMode, string> = {
   blank: 'blank paper',
   ms: 'mark scheme',
 }
-
-/** The empty state's starter questions — each with the icon of its ask. */
-const SUGGESTIONS: Array<{ icon: typeof ListChecks; text: string }> = [
-  { icon: ListChecks, text: 'Solve question 3 part by part, step by step' },
-  { icon: Sigma, text: 'Break down every formula from scratch' },
-  { icon: ScrollText, text: 'How does the mark scheme award the marks here?' },
-  { icon: Atom, text: 'Explain the physics this page is testing' },
-]
 
 /** Pane width, remembered between uses (see src/lib/assistant/prefs.ts).
  *  The same record now carries the chosen answering model. */
@@ -911,18 +899,18 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       {/* header — one quiet row: the assistant's brand mark, the model
           selector, then the library (the chat history), new-conversation
           and close. No name — the pane IS the reader's assistant. */}
-      <div className="flex h-[52px] shrink-0 items-center gap-1 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-3.5">
-        <span className="r-assistant__brand mr-1.5 grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[10px]" aria-hidden="true">
+      <div className="r-assistant__header flex h-[58px] shrink-0 items-center gap-2 px-3 sm:px-4">
+        <span className="r-assistant__header-mark grid h-[32px] w-[32px] shrink-0 place-items-center rounded-[11px]" aria-hidden="true">
           <SolMark size={17} />
         </span>
-        <span className="mr-1 hidden shrink-0 font-display text-[12px] font-bold tracking-[-0.04em] text-[var(--r-text)] sm:inline">Sol</span>
+        <span className="r-assistant__wordmark mr-1 hidden shrink-0 sm:inline">Sol<span>STUDY</span></span>
         <div ref={modelWrapRef} className="relative min-w-0 shrink">
           <button
             type="button"
             onClick={() => setModelOpen((v) => !v)}
             aria-haspopup="listbox"
             aria-expanded={modelOpen}
-            className="r-ibtn flex !h-8 !max-w-[168px] items-center gap-1.5 !px-2 text-[11px] font-semibold tracking-tight"
+            className="r-assistant__model-trigger flex !h-8 !max-w-[176px] items-center gap-1.5"
             aria-label="Choose the answering model"
             title="Answering model"
           >
@@ -934,7 +922,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             <div
               role="listbox"
               aria-label="Answering model"
-              className="absolute left-0 top-[calc(100%+8px)] z-40 w-[284px] overflow-hidden rounded-2xl border border-[var(--r-border-hi)] bg-[var(--r-chrome)] shadow-[0_18px_50px_rgba(0,0,0,.28),0_2px_8px_rgba(0,0,0,.12)]"
+              className="r-assistant__model-popover absolute left-0 top-[calc(100%+8px)] z-40 w-[284px] overflow-hidden rounded-2xl border border-[var(--r-border-hi)] shadow-[0_18px_50px_rgba(0,0,0,.24),0_2px_8px_rgba(0,0,0,.1)]"
             >
               <p className="border-b border-[var(--r-border)] px-3.5 pb-2.5 pt-3 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--r-faint)]">
                 Answering model
@@ -1000,7 +988,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             setLibraryOpen((v) => !v)
             refreshLibrary()
           }}
-          className="r-ibtn !h-8 !min-w-8 !px-0 shrink-0"
+          className="r-assistant__header-action shrink-0"
           aria-label="Open the chat history library"
           aria-pressed={libraryOpen}
           title="Chat history"
@@ -1011,7 +999,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           <button
             type="button"
             onClick={clear}
-            className="r-ibtn !h-8 !min-w-8 !px-0 shrink-0"
+            className="r-assistant__header-action shrink-0"
             aria-label="Start a new conversation"
             title="New conversation — the current one stays in the library"
           >
@@ -1021,7 +1009,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         <button
           type="button"
           onClick={onClose}
-          className="r-ibtn !h-8 !min-w-8 !px-0 shrink-0"
+          className="r-assistant__header-action shrink-0"
           aria-label="Close the assistant pane"
           title="Close"
         >
@@ -1032,29 +1020,15 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       {/* conversation */}
       <div ref={scrollRef} onScroll={onScroll} className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
         {messages.length === 0 ? (
-          <div className="flex min-h-full flex-col items-center justify-center gap-5 px-2 py-6 text-center">
-            <span className="r-assistant__brand r-assistant__brand--hero grid h-[54px] w-[54px] place-items-center rounded-[18px]" aria-hidden="true">
-              <SolMark size={29} />
+          <div className="r-assistant__empty flex min-h-full flex-col items-center justify-center gap-4 px-3 py-8 text-center">
+            <span className="r-assistant__empty-mark grid h-[48px] w-[48px] place-items-center rounded-[15px]" aria-hidden="true">
+              <SolMark size={25} />
             </span>
-            <div className="space-y-1.5">
-              <p className="font-display text-[15px] font-bold tracking-tight">Ask anything about this paper</p>
-              <p className="mx-auto max-w-[240px] text-[11.5px] leading-relaxed text-[var(--r-faint)]">
-                Grounded in {paper.code} · {paper.session}, its official mark scheme and this unit&rsquo;s formulae
-                sheet.
+            <div className="space-y-2">
+              <p className="font-display text-[15px] font-semibold tracking-[-0.025em]">Ask about this paper</p>
+              <p className="mx-auto max-w-[248px] text-[11.5px] leading-[1.75] text-[var(--r-faint)]">
+                {paper.code} · {paper.session}, the official mark scheme and this unit&rsquo;s formulae sheet are in context.
               </p>
-            </div>
-            <div className="grid w-full max-w-[310px] grid-cols-1 gap-1.5 max-[380px]:grid-cols-1 sm:grid-cols-2" role="group" aria-label="Suggested questions">
-              {SUGGESTIONS.map(({ icon: Icon, text: s }) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => void send(s)}
-                  className="flex items-start gap-2 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] px-2.5 py-2 text-left text-[11.5px] leading-snug text-[var(--r-muted)] transition-all hover:-translate-y-px hover:border-[var(--r-border-hi)] hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)] hover:shadow-[0_4px_12px_-6px_rgba(0,0,0,0.25)]"
-                >
-                  <Icon size={13} className="mt-px shrink-0 text-[var(--r-accent)]" aria-hidden="true" />
-                  <span className="min-w-0">{s}</span>
-                </button>
-              ))}
             </div>
           </div>
         ) : (
@@ -1196,7 +1170,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             <button
               type="button"
               onClick={() => setLibraryOpen(false)}
-              className="r-ibtn !h-8 !min-w-8 !px-0 shrink-0"
+              className="r-assistant__header-action shrink-0"
               aria-label="Close the chat history"
               title="Close"
             >

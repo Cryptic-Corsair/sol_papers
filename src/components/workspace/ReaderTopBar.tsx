@@ -12,9 +12,22 @@
  * voice of this reader.
  */
 
-import { Library, Maximize2, Minimize2, Search, Settings, Sparkles, X } from 'lucide-react'
+import { Library, Maximize2, Minimize2, Search, Settings, X } from 'lucide-react'
 import type { Paper } from '@/lib/papers'
 import type { RefObject } from 'react'
+
+/** A restrained compass-star glyph for the paper's AI assistant. */
+function StudyStar({ size = 19 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 1.7 14.15 9.85 22.3 12 14.15 14.15 12 22.3 9.85 14.15 1.7 12 9.85 9.85 12 1.7Z"
+        fill="currentColor"
+      />
+      <circle cx="12" cy="12" r="1.05" fill="var(--r-chrome)" />
+    </svg>
+  )
+}
 
 /** "WPH11/01" → 1, so the title can read `WPH11/01 · October 2023 · Paper 1`. */
 function paperNumber(code: string): number | null {
@@ -104,10 +117,10 @@ export function ReaderTopBar({
           aria-haspopup="dialog"
           aria-label="Ask the AI tutor about this paper"
           title="Ask the AI tutor about this paper"
-          className="r-cbtn shrink-0"
+          className="r-cbtn r-cbtn--assistant shrink-0"
           data-active={assistantOpen ? 'true' : 'false'}
         >
-          <Sparkles size={18} aria-hidden="true" />
+          <StudyStar size={20} />
         </button>
         <button
           ref={settingsButtonRef}
