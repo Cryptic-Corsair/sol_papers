@@ -21,10 +21,10 @@ function StudyStar({ size = 19 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
-        d="M12 1.7 14.15 9.85 22.3 12 14.15 14.15 12 22.3 9.85 14.15 1.7 12 9.85 9.85 12 1.7Z"
+        d="M12 1.7 14.15 9.85 22.3 12 14.15 14.15 12 22.3 9.85 14.15 1.7 12 9.85 9.85 12 1.7Z M12 10.9a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0-2.2Z"
         fill="currentColor"
+        fillRule="evenodd"
       />
-      <circle cx="12" cy="12" r="1.05" fill="var(--r-chrome)" />
     </svg>
   )
 }
