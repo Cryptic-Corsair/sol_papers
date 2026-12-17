@@ -52,7 +52,6 @@ import {
   ScrollText,
   Search,
   Sigma,
-  Sparkles,
   Square,
   SquarePen,
   Trash2,
@@ -103,6 +102,18 @@ interface AssistantPaneProps {
    *  switching the reader to it. Comes from the reader's own paper
    *  switcher, so the pane follows the paper it is reading. */
   onSwitchPaper?: (paper: Paper) => void
+}
+
+/** A compact, ownable Sol mark: three orbiting points around a cut-out core. */
+function SolMark({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 2.8c2.5 0 4.6 2.1 4.6 4.6S14.5 12 12 12 7.4 9.9 7.4 7.4 9.5 2.8 12 2.8Z" fill="currentColor" />
+      <path d="M21.2 14.3c-1.2 2.2-4 3-6.2 1.8s-3-4-1.8-6.2 4-3 6.2-1.8 3 4 1.8 6.2Z" fill="currentColor" opacity=".78" />
+      <path d="M9 21.1c-2.5 0-4.5-2-4.5-4.5S6.5 12 9 12s4.5 2 4.5 4.6S11.5 21.1 9 21.1Z" fill="currentColor" opacity=".58" />
+      <circle cx="12" cy="12" r="2.35" fill="var(--r-accent-ink)" />
+    </svg>
+  )
 }
 
 const MODE_LABEL: Record<ViewerMode, string> = {
@@ -275,8 +286,15 @@ const AssistantMessage = memo(function AssistantMessage({
     }
   }
   return (
-    <div className={`r-assistant__msg group relative mb-5 ${animate ? 'r-assistant__enter' : ''}`}>
-      {streaming ? <LiveMarkdown text={content} /> : <MarkdownBody content={content} />}
+    <div className={`r-assistant__msg group relative mb-6 ${animate ? 'r-assistant__enter' : ''}`}>
+      <div className="flex items-start gap-2.5">
+        <span className="r-assistant__reply-mark mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px]" aria-hidden="true">
+          <SolMark size={13} />
+        </span>
+        <div className="min-w-0 flex-1 pt-px">
+          {streaming ? <LiveMarkdown text={content} /> : <MarkdownBody content={content} />}
+        </div>
+      </div>
       {canCopy && (
         <button
           type="button"
@@ -300,7 +318,7 @@ const UserBubble = memo(function UserBubble({ turn, animate }: { turn: ChatTurn;
     : undefined
   return (
     <div className={`mb-4 flex flex-col items-end ${animate ? 'r-assistant__enter' : ''}`}>
-      <div className="max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-br-md bg-[var(--r-accent)] px-3.5 py-2 text-[12.5px] leading-relaxed text-[var(--r-accent-ink)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]">
+      <div className="r-assistant__user-bubble max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-br-md px-3.5 py-2.5 text-[12.5px] leading-[1.65]">
         {turn.content}
       </div>
       {context && (
@@ -894,12 +912,10 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           selector, then the library (the chat history), new-conversation
           and close. No name — the pane IS the reader's assistant. */}
       <div className="flex h-[52px] shrink-0 items-center gap-1 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-3.5">
-        <span
-          className="mr-1.5 grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--r-accent)_86%,#ffffff),var(--r-accent))] text-[var(--r-accent-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_1px_3px_rgba(0,0,0,0.18)]"
-          aria-hidden="true"
-        >
-          <Sparkles size={13} />
+        <span className="r-assistant__brand mr-1.5 grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[10px]" aria-hidden="true">
+          <SolMark size={17} />
         </span>
+        <span className="mr-1 hidden shrink-0 font-display text-[12px] font-bold tracking-[-0.04em] text-[var(--r-text)] sm:inline">Sol</span>
         <div ref={modelWrapRef} className="relative min-w-0 shrink">
           <button
             type="button"
@@ -1017,11 +1033,8 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       <div ref={scrollRef} onScroll={onScroll} className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
         {messages.length === 0 ? (
           <div className="flex min-h-full flex-col items-center justify-center gap-5 px-2 py-6 text-center">
-            <span
-              className="grid h-11 w-11 place-items-center rounded-2xl bg-[linear-gradient(135deg,color-mix(in_srgb,var(--r-accent)_86%,#ffffff),var(--r-accent))] text-[var(--r-accent-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_18px_-6px_color-mix(in_srgb,var(--r-accent)_55%,transparent)]"
-              aria-hidden="true"
-            >
-              <Sparkles size={19} />
+            <span className="r-assistant__brand r-assistant__brand--hero grid h-[54px] w-[54px] place-items-center rounded-[18px]" aria-hidden="true">
+              <SolMark size={29} />
             </span>
             <div className="space-y-1.5">
               <p className="font-display text-[15px] font-bold tracking-tight">Ask anything about this paper</p>
