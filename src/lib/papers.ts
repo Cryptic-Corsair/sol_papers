@@ -57,7 +57,7 @@ export const UNITS: Unit[] = [
           { code: 'WPH11/01', session: 'June 2023', href: '/papers/wph11-2023-june-solved.pdf', qp: '/qp/wph11-2023-june-qp.pdf', ms: '/ms/wph11-2023-june-ms.pdf', pages: 28, marks: 80 },
           { code: 'WPH11/01', session: 'January 2022', href: '/papers/wph11-2022-jan-solved.pdf', qp: '/qp/wph11-2022-jan-qp.pdf', ms: '/ms/wph11-2022-jan-ms.pdf', pages: 28, marks: 80 },
           { code: 'WPH11/01', session: 'June 2020', href: '/papers/wph11-2020-june-solved.pdf', qp: '/qp/wph11-2020-june-qp.pdf', ms: '/ms/wph11-2020-june-ms.pdf', pages: 28, marks: 80 },
-          { code: 'WPH11/01', session: 'January 2020', href: '/papers/wph11-2020-jan-solved.pdf', qp: '/qp/wph11-2020-jan-qp.pdf', ms: '/ms/wph11-2020-jan-ms.pdf', pages: 26, marks: 80 },
+          { code: 'WPH11/01', session: 'January 2020', href: '/papers/wph11-2020-jan-solved.pdf', qp: '/qp/wph11-2020-jan-qp.pdf', ms: '/ms/wph11-2020-jan-ms.pdf', pages: 24, marks: 80 },
         ],
       },
       {

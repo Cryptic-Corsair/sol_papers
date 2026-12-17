@@ -50,8 +50,9 @@ def lint_pdf(path):
         for b in page.get_text('dict')['blocks']:
             for l in b.get('lines', []):
                 for sp in l['spans']:
-                    # only ink layer spans (LXGW WenKai); printed QP text is allowed
-                    if 'wk' not in sp['font'].lower() and 'wenkai' not in sp['font'].lower():
+                    # only ink layer spans (LXGW WenKai, Caveat); printed QP text is allowed
+                    _fn = sp['font'].lower()
+                    if 'wk' not in _fn and 'wenkai' not in _fn and 'cav' not in _fn:
                         continue
                     # ALL ink must be the ONE dark blue colour
                     if sp['color'] != EXPECTED_INK:
