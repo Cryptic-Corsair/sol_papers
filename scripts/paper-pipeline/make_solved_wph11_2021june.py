@@ -76,7 +76,11 @@ v11 = (p11 - 7.15e4 * 4.50) / 5.35e4
 ek11i = 0.5 * 7.15e4 * 4.50 ** 2 + 0.5 * 5.35e4 * v11 ** 2  # unrounded v
 ek11f = 0.5 * 12.5e4 * 3.62 ** 2
 assert round(p11 / 1e5, 2) == 4.53 and round(p11 / 1e5, 1) == 4.5
-assert round(v11, 2) == 2.44
+assert round(v11, 2) == 2.44 and round(v11, 3) == 2.444
+# printed Q11(c) substitution keeps the extra digit of v: with 2.44 the
+# initial Ek would round to 8.83 x 10^5 J, with 2.444 it rounds to 8.84
+ek11i_printed = 0.5 * 7.15e4 * 4.50 ** 2 + 0.5 * 5.35e4 * 2.444 ** 2
+assert round(ek11i_printed / 1e5, 2) == 8.84
 assert round(ek11i / 1e5, 2) == 8.84 and round(ek11f / 1e5, 2) == 8.19
 assert round((ek11f - ek11i) / 1e4, 1) == -6.5
 # Q12
@@ -96,6 +100,8 @@ assert round(u13 / 1e7, 2) == 5.89 and round(u13 / 1e7, 1) == 5.9
 assert round(m13 / 1e6, 2) == 6.00
 assert round(u13b / 1e7, 2) == 5.78
 assert round(dm13 / 1e5, 2) == 1.17 and round(dm13 / 1e5) == 1
+# printed Q13(b)(ii) route: mass out is fall in density times volume
+assert abs((1.03e3 - 1.01e3) * 5.83e3 - dm13) < 1e-6
 # Q14
 vh14 = 25 * math.cos(math.radians(10))
 vv14 = 25 * math.sin(math.radians(10))
@@ -447,7 +453,7 @@ MCQ = [
      'So P is F s divided by t and B gives F.'),
     (4, 65.1, [494.5, 518.5, 542.5, 566.5], 1, 300, 612,
      'Both fall with acceleration g and gain the same kinetic energy. '
-     'Their final velocities differ in direction so B is not the same.'),
+     'Their final velocities differ in direction so B is correct.'),
     (5, 60.6, [470.5, 494.5, 518.5, 542.5], 2, 300, 580,
      'Drag grows with speed so the resultant force and acceleration fall. '
      'Acceleration reaches zero at constant speed so C is correct.'),
@@ -477,7 +483,8 @@ print('mcq boxes verified, letters', {c[0]: c[2] for c in CROSSES})
 p = 8
 R = HARD_ROWS[p]
 ink_line(p, R[0], [t_('p = mv')], tag='Q11a1')
-ink_line(p, R[1], [t_('The carriages join so their total mass is 12.5 × 10'),
+ink_line(p, R[1], [t_('Total mass = 7.15 × 10'), sup('4'),
+                   t_(' + 5.35 × 10'), sup('4'), t_(' = 12.5 × 10'),
                    sup('4'), t_(' kg.')], tag='Q11a2')
 ink_line(p, R[2], [t_('p = 12.5 × 10'), sup('4'), t_(' × 3.62')], tag='Q11a3')
 ink_line(p, R[3], [t_('p = 4.53 × 10'), sup('5'), t_(' kg m s'), sup('−1'),
@@ -488,20 +495,29 @@ ink_line(p, R[4], [t_('Total momentum before the collision equals the total afte
 ink_line(p, R[5], [t_('7.15 × 10'), sup('4'), t_(' × 4.50 + 5.35 × 10'),
                    sup('4'), t_('v = 4.53 × 10'), sup('5')], tag='Q11b2')
 ink_line(p, R[6], [t_('5.35 × 10'), sup('4'), t_('v = 4.53 × 10'), sup('5'),
-                   t_(' − 3.22 × 10'), sup('5')], tag='Q11b3')
+                   t_(' − 3.22 × 10'), sup('5'), t_(' = 1.31 × 10'), sup('5')],
+         tag='Q11b3')
 ink_line(p, R[7], [t_('v = '),
                    fr([t_('1.31 × 10'), sup('5')], [t_('5.35 × 10'), sup('4')]),
                    t_(' = 2.44 m s'), sup('−1')], tag='Q11b4')
 tail_write(p, 542.11, [t_('2.44 m s'), sup('−1')], tag='Q11b-tail')
-ink_line(p, R[9], [t_('E'), sub('k'), t_(' = '), HALF, t_('mv'), sup('2')],
-         tag='Q11c1')
+# bridging: show both substitutions, the MS states only the two Ek values.
+# Initial Ek is the sum for the two carriages before they join and the
+# speed 2.444 keeps an extra digit so the printed route rounds to 8.84.
+ink_line(p, R[9], [t_('Initial E'), sub('k'), t_(' = '), HALF,
+                   t_(' × 7.15 × 10'), sup('4'), t_(' × 4.50'), sup('2'),
+                   t_(' + '), HALF, t_(' × 5.35 × 10'), sup('4'),
+                   t_(' × 2.444'), sup('2')], tag='Q11c1')
 ink_line(p, R[10], [t_('Initial E'), sub('k'),
-                    t_(' = 8.84 × 10'), sup('5'), t_(' J')], tag='Q11c2')
-ink_line(p, R[11], [t_('Final E'), sub('k'),
+                    t_(' = 8.84 × 10'), sup('5'),
+                    t_(' J for the two carriages.')], tag='Q11c2')
+ink_line(p, R[11], [t_('Final E'), sub('k'), t_(' = '), HALF,
+                    t_(' × 12.5 × 10'), sup('4'), t_(' × 3.62'), sup('2'),
                     t_(' = 8.19 × 10'), sup('5'), t_(' J')], tag='Q11c3')
 ink_line(p, R[12], [t_('Change = 8.19 × 10'), sup('5'),
                     t_(' − 8.84 × 10'), sup('5'),
-                    t_(' = −6.5 × 10'), sup('4'), t_(' J')], tag='Q11c4')
+                    t_(' = −6.5 × 10'), sup('4'), t_(' J so E'), sub('k'),
+                    t_(' decreases.')], tag='Q11c4')
 tail_write(p, 720.96, [t_('−6.5 × 10'), sup('4'), t_(' J')], x=445.0,
            tag='Q11c-tail')
 
@@ -520,7 +536,8 @@ ink_line(p, R[5], [t_('Distance AB is found from Pythagoras.')], tag='Q12b1')
 ink_line(p, R[6], [t_('AB = '), rt('2.0² + 0.50²'), t_(' = 2.06 m')],
          tag='Q12b2')
 ink_line(p, R[7], [t_('s = '), HALF, t_('(u + v)t')], tag='Q12b3')
-ink_line(p, R[8], [t_('2.06 = '), HALF, t_(' × 3.13 × t'), sub('AB')],
+ink_line(p, R[8], [t_('u = 0 so 2.06 = '), HALF,
+                   t_(' × (0 + 3.13) × t'), sub('AB')],
          tag='Q12b4')
 ink_line(p, R[9], [t_('t'), sub('AB'), t_(' = '),
                    fr([t_('2 × 2.06')], [t_('3.13')]), t_(' = 1.32 s')],
@@ -566,11 +583,12 @@ ink_line(p, R[4], [t_('New upthrust = 1.01 × 10'), sup('3'),
                    t_(' × 5.83 × 10'), sup('3'), t_(' × 9.81')], tag='Q13bii1')
 ink_line(p, R[5], [t_('New upthrust = 5.78 × 10'), sup('7'), t_(' N')],
          tag='Q13bii2')
-ink_line(p, R[6], [t_('Weight must fall by 5.89 × 10'), sup('7'),
-                   t_(' − 5.78 × 10'), sup('7'), t_(' N.')], tag='Q13bii3')
-ink_line(p, R[7], [t_('Mass pumped out = '),
-                   fr([t_('1.14 × 10'), sup('6'), t_(' N')],
-                      [t_('9.81 N kg'), sup('−1')]),
+# bridging: mass out is the fall in density times the volume displaced,
+# so no unexplained 1.14 x 10^6 N appears
+ink_line(p, R[6], [t_('Weight must fall so mass out is fall in density times volume.')],
+         tag='Q13bii3')
+ink_line(p, R[7], [t_('Mass pumped out = (1.03 − 1.01) × 10'), sup('3'),
+                   t_(' × 5.83 × 10'), sup('3'),
                    t_(' = 1.17 × 10'), sup('5'), t_(' kg')], tag='Q13bii4')
 tail_write(p, 466.18, [t_('1 × 10'), sup('5'), t_(' kg out')], x=445.0,
            tag='Q13bii-tail')
@@ -595,7 +613,7 @@ ink_line(p, R[7], [t_('s = ut + '), HALF, t_('at'), sup('2')], tag='Q14a8')
 ink_line(p, R[8], [t_('s = 4.34 × 1.22 − '), HALF,
                    t_(' × 9.81 × 1.22'), sup('2'), t_(' = −1.99 m')],
          tag='Q14a9')
-ink_line(p, R[9], [t_('Height = 2.9 − 1.99 = 0.91 m so she reaches the flat surface.')],
+ink_line(p, R[9], [t_('Height = 2.9 − 1.99 = 0.91 m above it so she reaches the flat surface.')],
          tag='Q14a10')
 p = 14
 R = HARD_ROWS[p]
@@ -656,14 +674,16 @@ ink_line(p, R[2], [t_('Taking moments about the rear axle gives R'), sub('1'),
                    t_(' at 6.00 m.')], tag='Q16a3')
 ink_line(p, R[3], [t_('R'), sub('1'), t_(' × 6.00 = 1.23 × 10'), sup('4'),
                    t_(' × 1.80')], tag='Q16a4')
-ink_line(p, R[4], [t_('R'), sub('1'), t_(' = 3.69 × 10'), sup('3'), t_(' N')],
-         tag='Q16a5')
+ink_line(p, R[4], [t_('R'), sub('1'), t_(' = '),
+                   fr([t_('1.23 × 10'), sup('4'), t_(' × 1.80')], [t_('6.00')]),
+                   t_(' = 3.69 × 10'), sup('3'), t_(' N')], tag='Q16a5')
 ink_line(p, R[5], [t_('Taking moments about the front axle gives R'), sub('2'),
                    t_(' at 6.00 m.')], tag='Q16a6')
 ink_line(p, R[6], [t_('R'), sub('2'), t_(' × 6.00 = 1.23 × 10'), sup('4'),
                    t_(' × 4.20')], tag='Q16a7')
-ink_line(p, R[7], [t_('R'), sub('2'), t_(' = 8.61 × 10'), sup('3'), t_(' N')],
-         tag='Q16a8')
+ink_line(p, R[7], [t_('R'), sub('2'), t_(' = '),
+                   fr([t_('1.23 × 10'), sup('4'), t_(' × 4.20')], [t_('6.00')]),
+                   t_(' = 8.61 × 10'), sup('3'), t_(' N')], tag='Q16a8')
 tail_write(p, 645.54, [t_('3.7 kN')], x=445.0, tag='Q16a-R1-tail')
 tail_write(p, 673.72, [t_('8.6 kN')], x=445.0, tag='Q16a-R2-tail')
 p = 18
