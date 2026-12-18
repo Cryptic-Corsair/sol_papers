@@ -41,14 +41,12 @@ import {
   Check,
   ChevronDown,
   Copy,
-  Cpu,
   LoaderCircle,
   MessageSquareDashed,
   PanelRightClose,
   RotateCcw,
   Search,
   Share2,
-  Sparkles,
   Square,
   SquarePen,
   Trash2,
@@ -285,6 +283,16 @@ const AssistantMessage = memo(function AssistantMessage({
 })
 
 const UserBubble = memo(function UserBubble({ turn, animate }: { turn: ChatTurn; animate: boolean }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(turn.content)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1400)
+    } catch {
+      /* Clipboard access may be unavailable. */
+    }
+  }
   // The context every question was asked from, as a quiet caption — the
   // conversation stays legible when the reader has moved on to other pages.
   const context = turn.mode
@@ -292,8 +300,19 @@ const UserBubble = memo(function UserBubble({ turn, animate }: { turn: ChatTurn;
     : undefined
   return (
     <div className={`mb-4 flex flex-col items-end ${animate ? 'r-assistant__enter' : ''}`}>
-      <div className="r-assistant__user-bubble max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-br-md px-3.5 py-2.5 text-[12.5px] leading-[1.65]">
-        {turn.content}
+      <div className="group relative max-w-[85%]">
+        <div className="r-assistant__user-bubble whitespace-pre-wrap rounded-[18px] rounded-br-md px-3.5 py-2.5 pr-9 text-[12.5px] leading-[1.65]">
+          {turn.content}
+        </div>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          className="r-ibtn absolute bottom-1 right-1 !h-7 !min-w-7 !px-0 text-[var(--r-faint)] opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-40"
+          aria-label="Copy your message"
+          title="Copy"
+        >
+          {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+        </button>
       </div>
       {context && (
         <p className="mt-1 flex items-center gap-1 pr-1 text-[9.5px] uppercase tracking-wide text-[var(--r-faint)]">
@@ -461,7 +480,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     abortRef.current = null
     setLive(null)
     if (s?.error) {
-      setError(s.error)
+      setError('I couldn’t complete that response. Please try again.')
     } else {
       const finalText = (s?.target ?? '').trim()
       if (finalText) {
@@ -590,7 +609,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           let message = 'The assistant could not be reached — please try again.'
           try {
             const data = (await response.json()) as { error?: string }
-            if (data?.error) message = data.error
+            // Provider details are intentionally kept out of the conversation UI.
           } catch {
             /* non-JSON error body */
           }
@@ -611,7 +630,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         // A stop or a pane close is not an error to show; the reveal drains
         // what arrived. Real failures are surfaced when the stream drains.
         if ((err as Error)?.name !== 'AbortError' && streamRef.current) {
-          streamRef.current.error = err instanceof Error ? err.message : 'Something went wrong — please try again.'
+          streamRef.current.error = 'I couldn’t complete that response. Please try again.'
         }
       } finally {
         if (streamRef.current) streamRef.current.finished = true
@@ -700,7 +719,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         startPump()
       } catch (err) {
         if (localRunRef.current === runId) {
-          setError(err instanceof Error ? err.message : 'The on-device model could not start.')
+          setError('I couldn’t complete that response. Please try again.')
         }
       } finally {
         if (localRunRef.current === runId) {
@@ -891,10 +910,10 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             refreshLibrary()
           }}
           className="r-assistant__workspace-title flex min-w-0 items-center gap-2"
-          aria-label="Open Sol Papers chat library"
+          aria-label="Open conversation library"
           aria-expanded={libraryOpen}
         >
-          <span className="truncate">Sol Papers</span>
+          <span className="truncate">Study desk</span>
           <ChevronDown size={16} className={`shrink-0 transition-transform ${libraryOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
         <div ref={modelWrapRef} className="relative min-w-0 shrink">
@@ -952,16 +971,16 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           aria-label="Start a new conversation"
           title="New chat"
         >
-          <Sparkles size={16} aria-hidden="true" />
+          <SquarePen size={15} aria-hidden="true" />
           <span className="hidden sm:inline">New chat</span>
         </button>
         <button
           type="button"
           onClick={() => {
-            const transcript = messages.map((m) => `${m.role === 'user' ? 'You' : 'Sol'}: ${m.content}`).join('\\n\\n')
+            const transcript = messages.map((m) => `${m.role === 'user' ? 'You' : 'Assistant'}: ${m.content}`).join('\\n\\n')
             if (!transcript) return
             if (navigator.share) {
-              void navigator.share({ title: 'Sol Papers conversation', text: transcript }).catch(() => {})
+              void navigator.share({ title: 'Study desk conversation', text: transcript }).catch(() => {})
             } else {
               void navigator.clipboard?.writeText(transcript)
             }
@@ -1046,25 +1065,6 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                   title="Retry"
                 >
                   <RotateCcw size={12} aria-hidden="true" /> Retry
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModelOpen(true)}
-                  className="r-ibtn !h-7 shrink-0 !px-2 text-[10px] font-semibold"
-                  aria-label="Switch the answering model"
-                  title="Pick another model in the selector"
-                >
-                  <Cpu size={12} aria-hidden="true" /> Model
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void sendLocal(lastQuestion, false)}
-                  disabled={localBusy}
-                  className="r-ibtn !h-7 shrink-0 !px-2 text-[10px] font-semibold"
-                  aria-label="Try the on-device model"
-                  title="Requires WebGPU and about 1.4 GB of available GPU memory. The model unloads when the assistant pane closes; downloaded files stay cached."
-                >
-                  On-device
                 </button>
               </span>
             )}
