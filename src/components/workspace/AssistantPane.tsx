@@ -100,24 +100,14 @@ interface AssistantPaneProps {
   onSwitchPaper?: (paper: Paper) => void
 }
 
-/** A small, friendly sun character for the Sol Study identity. */
-function SolMascot({ size = 24 }: { size?: number }) {
+/** A compact, ownable Sol mark: three orbiting points around a cut-out core. */
+function SolMark({ size = 16 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
-      <path
-        d="M24 4.5v4.1M24 39.4v4.1M4.5 24h4.1M39.4 24h4.1M10.2 10.2l2.9 2.9M34.9 34.9l2.9 2.9M37.8 10.2l-2.9 2.9M13.1 34.9l-2.9 2.9"
-        stroke="currentColor"
-        strokeWidth="2.15"
-        strokeLinecap="round"
-        opacity=".72"
-      />
-      <circle cx="24" cy="24" r="14.5" fill="color-mix(in srgb, var(--r-accent) 17%, var(--r-panel))" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="19.1" cy="22.5" r="1.55" fill="currentColor" />
-      <circle cx="28.9" cy="22.5" r="1.55" fill="currentColor" />
-      <path d="M19.8 28.1c1.15 1.55 2.55 2.3 4.2 2.3s3.05-.75 4.2-2.3" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
-      <ellipse cx="15.8" cy="26.3" rx="2.1" ry="1.15" fill="currentColor" opacity=".13" />
-      <ellipse cx="32.2" cy="26.3" rx="2.1" ry="1.15" fill="currentColor" opacity=".13" />
-      <path d="M35.2 13.3l.75 1.65 1.65.75-1.65.75-.75 1.65-.75-1.65-1.65-.75 1.65-.75.75-1.65Z" fill="currentColor" opacity=".65" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 2.8c2.5 0 4.6 2.1 4.6 4.6S14.5 12 12 12 7.4 9.9 7.4 7.4 9.5 2.8 12 2.8Z" fill="currentColor" />
+      <path d="M21.2 14.3c-1.2 2.2-4 3-6.2 1.8s-3-4-1.8-6.2 4-3 6.2-1.8 3 4 1.8 6.2Z" fill="currentColor" opacity=".78" />
+      <path d="M9 21.1c-2.5 0-4.5-2-4.5-4.5S6.5 12 9 12s4.5 2 4.5 4.6S11.5 21.1 9 21.1Z" fill="currentColor" opacity=".58" />
+      <circle cx="12" cy="12" r="2.35" fill="var(--r-accent-ink)" />
     </svg>
   )
 }
@@ -287,7 +277,7 @@ const AssistantMessage = memo(function AssistantMessage({
     <div className={`r-assistant__msg group relative mb-6 ${animate ? 'r-assistant__enter' : ''}`}>
       <div className="flex items-start gap-2.5">
         <span className="r-assistant__reply-mark mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px]" aria-hidden="true">
-          <SolMascot size={13} />
+          <SolMark size={13} />
         </span>
         <div className="min-w-0 flex-1 pt-px">
           {streaming ? <LiveMarkdown text={content} /> : <MarkdownBody content={content} />}
@@ -922,7 +912,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           <Library size={16} aria-hidden="true" />
         </button>
         <span className="r-assistant__header-mark grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[11px]" aria-hidden="true">
-          <SolMascot size={25} />
+          <SolMark size={25} />
         </span>
         <span className="r-assistant__wordmark shrink-0">Sol<span>STUDY</span></span>
         <span className="r-assistant__header-divider hidden sm:block" aria-hidden="true" />
@@ -1027,7 +1017,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         {messages.length === 0 ? (
           <div className="r-assistant__empty flex min-h-full flex-col items-center justify-center gap-4 px-3 py-8 text-center">
             <span className="r-assistant__empty-mark grid h-[54px] w-[54px] place-items-center rounded-[17px]" aria-hidden="true">
-              <SolMascot size={37} />
+              <SolMark size={37} />
             </span>
             <div className="space-y-2">
               <p className="r-assistant__empty-title">Ask about this paper</p>
