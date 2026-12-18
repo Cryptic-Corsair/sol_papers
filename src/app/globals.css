@@ -3439,7 +3439,9 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  background: var(--r-chrome);
+  background: color-mix(in srgb, var(--r-chrome) 76%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
+  backdrop-filter: blur(16px) saturate(1.08);
   box-shadow: none;
   border: 0 !important;
 }
