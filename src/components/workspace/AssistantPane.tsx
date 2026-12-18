@@ -885,7 +885,10 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const messages: ChatTurn[] = live === null ? turns : [...turns, { role: 'assistant', content: live, at: 0 }]
   const seen = seenRef.current
 
-  const activeConvoId = getActiveConversation(paper.href)?.id ?? null
+  const activeConversation = getActiveConversation(paper.href)
+  const activeConvoId = activeConversation?.id ?? null
+  const firstUserMessage = turns.find((turn) => turn.role === 'user')?.content.trim()
+  const headerTitle = firstUserMessage ? (activeConversation?.title || firstUserMessage) : 'New chat'
 
   // The library's rows, filtered by the search query (paper code, session,
   // title — the three things a student remembers about a conversation).
@@ -913,8 +916,8 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           aria-label="Open conversation library"
           aria-expanded={libraryOpen}
         >
-          <span className="truncate">Study desk</span>
-          <ChevronDown size={16} className={`shrink-0 transition-transform ${libraryOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          <span className="truncate">{headerTitle}</span>
+          <ChevronDown size={14} className={`shrink-0 transition-transform ${libraryOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
         <div ref={modelWrapRef} className="relative min-w-0 shrink">
           <button
@@ -972,7 +975,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           title="New chat"
         >
           <SquarePen size={15} aria-hidden="true" />
-          <span className="hidden sm:inline">New chat</span>
+          <span className="sr-only">New chat</span>
         </button>
         <button
           type="button"
