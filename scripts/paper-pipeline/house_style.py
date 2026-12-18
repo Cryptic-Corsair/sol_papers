@@ -1,9 +1,13 @@
 """THE HOUSE STYLE - the single source of truth for solved-paper ink.
 
-The benchmark of record is WPH11/01 January 2020 (P60480A), generator
-``scripts/paper-pipeline/make_solved_wph11_2020jan_v4.py``, approved by the
-user on 2026-12-18 ("Now that's perfect.  Set January 2020 solved paper as
-the standard, the benchmark.").  Every NEW solved-paper generator imports
+The layout benchmark of record is WPH11/01 January 2020 (P60480A), approved
+by the user on 2026-12-18 ("Now that's perfect.  Set January 2020 solved
+paper as the standard, the benchmark.").  Its wording is not a source to
+copy: answers are written fresh from the mark scheme under the rubric in
+docs/SOLVED-PAPERS-PLAYBOOK.md section 5.3 (linked plain language, minimal
+commas, stacked fractions, staged six-mark explain answers; worked example
+on local branch feat/wph11-2020jan-linked).  This module governs
+presentation constants only.  Every NEW solved-paper generator imports
 its presentation constants from this module - never redefines them, never
 invents a variant - and every new solved PDF must pass
 
@@ -44,10 +48,18 @@ WHAT THE BENCHMARK LOOKS LIKE
   * surplus dotted rows are used: answers are wrapped one idea per printed
     row, and a page with spare rows gives them to its question instead of
     cramming two statements onto one row (where a page has no spare row
-    the wording gives up a word or two, never the physics);
-  * nothing self-invented: the official Pearson mark scheme is the only
-    source of answers, every number is computed and asserted in code
-    before it is written, and the build fails on any positioning problem.
+    the wording gives up a word or two, never the physics).  Right-edge
+    breathing room is kept; full width only when space is tight, white
+    space below the question only when rows run out.  Six-mark explain
+    answers are staged paragraphs with a blank row between stages;
+  * fractions are proper stacked fractions (FRAC_SIZE numerator/denominator
+    over a rule), never inline a/b or a division sign in main ink;
+  * commas minimal, only sometimes, never before "so" (audited in QA, not
+    by this module);
+  * nothing self-invented and nothing copied from an existing solved paper:
+    the official Pearson mark scheme is the only source of answers, every
+    number is computed and asserted in code before it is written, and the
+    build fails on any positioning problem.
 """
 import os
 
@@ -111,9 +123,11 @@ RIGHT_DEFAULT = 551.0
 # allowed / banned characters in ink
 # ---------------------------------------------------------------------
 BANNED_CHARS = ('\u2014', '\u2013', ':', ';')   # em dash, en dash, colon, semicolon
-# minus U+2212, multiplication x U+00d7, division U+00f7, degree, Greek and
-# the punctuation the ink DOES use (apostrophe ' U+2019, comma, period,
-# parentheses, slash) are all fine.
+# minus U+2212, multiplication x U+00d7, degree, Greek and the punctuation
+# the ink DOES use (apostrophe ' U+2019, period, parentheses) are fine.
+# Commas are allowed by the charset but minimal by rubric (playbook 5.3.4).
+# Division sign U+00f7 and slash fractions are not banned here mechanically,
+# but the rubric bans inline division in main ink; QA asserts it per paper.
 
 # the word-spacing gate: measured median gap between neighbouring ink
 # words, in em of the span size, must sit within this window of the

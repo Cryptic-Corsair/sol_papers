@@ -1,0 +1,162 @@
+# Coworker Handover
+
+For GLM, Muse, and any human or agent picking up this project. The user
+develops this site with more than one AI coworker in more than one
+environment. This file is how we avoid confusing each other: who did what,
+what state everything is in, what was decided and why, and how to continue.
+
+Read this first in a new session. Then read
+`docs/SOLVED-PAPERS-PLAYBOOK.md` for method and the answer-writing rubric.
+`docs/agent/*.md` are the site assistant's tutor prompts, not developer
+documentation. Do not repurpose them.
+
+Last updated: 2026-12-19, by Muse, on local branch
+`docs/methodology-rubric-2026-12`. Nothing in this update has been pushed.
+
+## The one rule about pushing
+
+Never push anything to `main` without the user asking. Development happens
+on local branches. Finished papers are shown to the user with gate evidence
+first. Promotion into `public/papers/`, lock updates, branch pushes and pull
+requests all wait for the user's explicit word.
+
+## Who did what
+
+- **The user** owns the project and every decision recorded below. Their
+  quality bar is non-negotiable: meticulous, mark-scheme-faithful, no
+  invented answers, no slips. They set the sequence and name the next task.
+- **GLM** built the site and the original solved-paper pipeline with the user
+  in the `/home/z/my-project` sandbox: Next.js reader, annotation tools,
+  paper assistant, 33 shipped solved papers, the playbook, the house style,
+  and the January 2020 benchmark paper. GLM is also the local-development
+  fallback model for the site assistant (`z-ai-web-dev-sdk`); production
+  uses Groq via environment variables. See `README.md`.
+- **Muse** joined on 2026-12-18 in a separate clone
+  (`~/workspace/sol-papers-work/repo`). Muse removed the tracked `.env`
+  via PR #9 (merged, commit `7197cf1`, the current `main`), then recreated
+  WPH11 June 2020 and January 2020 through several style experiments to the
+  settled rubric. All of that paper work is local and unpushed (below).
+  Muse also wrote this handover and the 2026-12-19 playbook rubric update.
+
+## Branch map (Muse's clone, 2026-12-19)
+
+`main` is `7197cf1` (merge of PR #9, `.env` untracked). Everything else is
+local to Muse's clone and has NOT been pushed. If you are GLM reading this
+after a push, the branch names and commits below are how to recognise the
+work; if the branches are absent in your environment, the deliverable PDFs
+and scripts need to come across with the push, not just this document.
+
+| Branch | Commit | Contains | Status |
+| --- | --- | --- | --- |
+| `docs/methodology-rubric-2026-12` | this commit | Playbook rubric, this handover, README pointers, house_style comments | Docs only. No PDFs, no scripts. |
+| `feat/wph11-2020jan-linked` | `f85812f` | Jan 2020 generator + QA scripts; PDF in `download/` | **Current standard worked example.** Awaiting promotion decision. |
+| `feat/wph11-2020june-final` | `d15cbd5` | June 2020 generator + QA scripts; PDF in `download/` | Awaiting promotion decision. Predates comma rule (46 commas outside Q14). |
+| `feat/wph11-2020jan-rewrite` | `dc17489` | Jan 2020 fresh-from-MS, zero commas, unlinked points | Superseded by `-linked`. Evidence only. |
+| `feat/wph11-2020jan-final` | `25e81d5` | Jan 2020 copied benchmark wording, patched | Superseded. Do not build on it. |
+| `feat/wph11-2020june-v2` | `f1fd3ea` | June 2020 first recreation | Superseded by `-final`. |
+| `feat/wph11-2020june-v3-fullwidth` | `c906dcf` | Full-width wrapping experiment | Rejected. Evidence only. |
+| `feat/wph11-2020june-v4-hybrid` | `fac818b` | Hybrid staged experiment | Rejected as layout standard; staging kept for 6-markers. |
+| `feat/wph11-2020june-v5-adaptive` | `79f4d21` | Adaptive wrap width experiment | Rejected. Evidence only. |
+
+Deliverable PDFs (gitignored working files, not in any commit):
+`download/wph11-2020-jan-solved-linked.pdf` and
+`download/wph11-2020-june-solved-final.pdf`. Neither is in
+`public/papers/`; no lock has been updated for either.
+
+## Decisions log
+
+- **2026-12-18, benchmark.** January 2020 set as layout standard: clause per
+  row, surplus rows spread, Patrick Hand 17.5/13/11 pt, +0.12 em word
+  spacing, one ink `#142985`, one relation per line, MCQ cross plus margin
+  note. Constants in `scripts/paper-pipeline/house_style.py`.
+- **2026-12-18, programme.** Update all Unit 1 solved papers to the
+  standard, starting with June 2020. Later: more IAL subjects and IGCSE.
+  Launch is far off; development first, business model later. Do not push
+  launch planning.
+- **2026-12-18, fractions.** Proper stacked fractions always. Never inline
+  `a/b` or a division sign in main ink. Notes use words. Units superscript.
+- **2026-12-18, layout experiments rejected.** Full-width, hybrid and
+  adaptive wrapping (June 2020 v3 to v5) were tried and rejected. Final:
+  benchmark layout everywhere, staged paragraphs for six-mark explain
+  answers only, right breathing room, full width only when tight, white
+  space below the question allowed if rows run out.
+- **2026-12-18, never copy.** Answers are written fresh from the official
+  mark scheme plus examiner report. Existing solved papers are mostly
+  correct but not mark-scheme-faithful; copying inherits slips. Existing
+  generators are reused for geometry and machinery only.
+- **2026-12-18/19, commas.** Minimal, only sometimes. Never before "so".
+  Short declarative sentences, conjunctions for linkage. Audit and justify
+  survivors. January 2020 linked revision: 2 commas in the whole paper.
+- **2026-12-19, linked plain language.** Structure and link mark scheme
+  points; never quote them in sequence. State implied steps inside points
+  and end with the explicit conclusion. No fancy terminology unless in the
+  QP, mark scheme or specification ("the two graphs are the same line",
+  never "coincide"). A solved paper makes the same credited physics clearer
+  than the mark scheme. Full rubric: playbook section 5.3.
+- **Standing.** One benchmark-grade paper per session comfortably. Never
+  push `main` without asking. Site footer Unit 02 label stays as is. Do not
+  push IAL planner or exam-series questions; the user brings topics.
+
+## How to pick up the next paper
+
+1. Wait for the user to name the paper. Do not start one unasked and do not
+   reopen settled style.
+2. Read this file and the playbook. Check `git status` and branch first;
+   confirm what is local, what is pushed, and what awaits promotion.
+3. Phase A: identity-verified QP, official MS and examiner report for the
+   exact sitting. Stamp-scan everything.
+4. Phase B: survey that paper's geometry fresh. Never copy row tables.
+5. Build the mark map and mark-by-mark ledger from the MS. Verify the MCQ
+   key from the MS, never from an existing solved paper.
+6. Write the generator: machinery from a current generator, answer text
+   fresh per playbook section 5.3. Assert every number with printed
+   rounding. MCQ double lock.
+7. Run all nine QA gates (playbook section 6), including comma and
+   fancy-word audits and a visual read of every page.
+8. Deliver the PDF to the user with evidence: gates, comma count, judgement
+   calls, anything uncertain. Flag older papers that predate a rule instead
+   of silently applying it.
+9. Promote, lock, push or open a PR only when the user says so.
+
+## How we communicate changes
+
+- Any rule change updates the playbook and this handover in the same commit
+  as the work that introduced it. A rule that lives only in chat will be
+  lost or contradicted.
+- Commit messages say what changed and why, in the existing style:
+  `Recreate WPH11 June 2020 solved paper to Jan 2020 benchmark with stacked
+  fractions`, `Docs: codify answer-writing rubric and coworker handover`.
+- Experiment branches are kept as evidence and named for the experiment.
+  Superseded work is labelled superseded here, never deleted silently and
+  never built on.
+- If your environment cannot see a branch named here, say so plainly
+  instead of recreating the work or assuming it was pushed.
+- Flag factual inconsistencies you find in docs instead of quietly
+  rewriting history. Historical build notes in the playbook stay as record.
+
+## Environment differences
+
+| | GLM sandbox | Muse clone |
+| --- | --- | --- |
+| Root | `/home/z/my-project` | `~/workspace/sol-papers-work/repo`, with `/home/z/my-project` symlinked to it |
+| Python | System PyMuPDF, WenKai in `/usr/share/fonts` | Venv outside repo (PyMuPDF), WenKai fonts symlinked into system path |
+| Site preview | Dev server in sandbox | `127.0.0.1:3000` in Muse workspace, not user-reachable |
+| Production build | Platform build (`.zscripts/`) | Fails only on Google Fonts fetch through sandbox proxy; lint and tests pass |
+| Assistant model | Local GLM fallback via `z-ai-web-dev-sdk` | Same code; production Groq via `ZAI_*` env vars |
+
+Scripts hardcode `/home/z/my-project` paths. That is intentional and works
+in both environments via the symlink. Do not "fix" the paths in one
+environment in a way that breaks the other without updating this file.
+
+## Open questions awaiting the user
+
+1. Promote January 2020 linked and June 2020 final into the archive, and
+   by what route (deploy key plus PR, or files handed over)?
+2. Apply the comma rule pass to June 2020 final (46 commas outside Q14
+   predate the rule), or leave it until its next recreation?
+3. Which Unit 1 paper is next, and in what order should the remaining
+   Unit 1 papers be recreated?
+4. Add comma, fancy-word and stacked-fraction checks to
+   `check_house_style.py` so the wording rubric is mechanically gated?
+5. README model selector description versus live Study/Focus UI: which is
+   intended? (Noticed 2026-12-18, undecided, untouched by this update.)
