@@ -959,7 +959,11 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           onClick={() => {
             const transcript = messages.map((m) => `${m.role === 'user' ? 'You' : 'Sol'}: ${m.content}`).join('\\n\\n')
             if (!transcript) return
-            void navigator.clipboard?.writeText(transcript)
+            if (navigator.share) {
+              void navigator.share({ title: 'Sol Papers conversation', text: transcript }).catch(() => {})
+            } else {
+              void navigator.clipboard?.writeText(transcript)
+            }
           }}
           className="r-assistant__header-action shrink-0"
           aria-label="Copy conversation"
