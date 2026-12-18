@@ -3464,18 +3464,20 @@
   display: flex;
   align-items: flex-end;
   gap: 7px;
-  border: 1px solid var(--r-border);
+  border: 1px solid color-mix(in srgb, var(--r-border) 34%, transparent);
   border-radius: 26px;
-  background: var(--r-panel);
+  background: color-mix(in srgb, var(--r-panel) 72%, transparent);
   padding: 5px 6px 5px 12px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .045), 0 10px 24px -18px rgba(0, 0, 0, .26);
-  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+  -webkit-backdrop-filter: blur(14px) saturate(1.08);
+  backdrop-filter: blur(14px) saturate(1.08);
+  box-shadow: 0 8px 24px -20px rgba(0, 0, 0, .22), inset 0 1px 0 color-mix(in srgb, white 12%, transparent);
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
 }
 
 .r-assistant__composer:focus-within {
-  border-color: color-mix(in srgb, var(--r-accent) 52%, var(--r-border));
-  background: var(--r-panel-hi);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--r-accent) 11%, transparent), 0 12px 26px -18px rgba(0, 0, 0, .28);
+  border-color: color-mix(in srgb, var(--r-accent) 24%, transparent);
+  background: color-mix(in srgb, var(--r-panel-hi) 78%, transparent);
+  box-shadow: 0 8px 26px -20px rgba(0, 0, 0, .24), inset 0 1px 0 color-mix(in srgb, white 14%, transparent);
 }
 
 .r-assistant__send {
