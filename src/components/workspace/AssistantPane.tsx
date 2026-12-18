@@ -100,14 +100,24 @@ interface AssistantPaneProps {
   onSwitchPaper?: (paper: Paper) => void
 }
 
-/** A compact, ownable Sol mark: three orbiting points around a cut-out core. */
-function SolMark({ size = 16 }: { size?: number }) {
+/** A small, friendly sun character for the Sol Study identity. */
+function SolMascot({ size = 24 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 2.8c2.5 0 4.6 2.1 4.6 4.6S14.5 12 12 12 7.4 9.9 7.4 7.4 9.5 2.8 12 2.8Z" fill="currentColor" />
-      <path d="M21.2 14.3c-1.2 2.2-4 3-6.2 1.8s-3-4-1.8-6.2 4-3 6.2-1.8 3 4 1.8 6.2Z" fill="currentColor" opacity=".78" />
-      <path d="M9 21.1c-2.5 0-4.5-2-4.5-4.5S6.5 12 9 12s4.5 2 4.5 4.6S11.5 21.1 9 21.1Z" fill="currentColor" opacity=".58" />
-      <circle cx="12" cy="12" r="2.35" fill="var(--r-accent-ink)" />
+    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path
+        d="M24 4.5v4.1M24 39.4v4.1M4.5 24h4.1M39.4 24h4.1M10.2 10.2l2.9 2.9M34.9 34.9l2.9 2.9M37.8 10.2l-2.9 2.9M13.1 34.9l-2.9 2.9"
+        stroke="currentColor"
+        strokeWidth="2.15"
+        strokeLinecap="round"
+        opacity=".72"
+      />
+      <circle cx="24" cy="24" r="14.5" fill="color-mix(in srgb, var(--r-accent) 17%, var(--r-panel))" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="19.1" cy="22.5" r="1.55" fill="currentColor" />
+      <circle cx="28.9" cy="22.5" r="1.55" fill="currentColor" />
+      <path d="M19.8 28.1c1.15 1.55 2.55 2.3 4.2 2.3s3.05-.75 4.2-2.3" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
+      <ellipse cx="15.8" cy="26.3" rx="2.1" ry="1.15" fill="currentColor" opacity=".13" />
+      <ellipse cx="32.2" cy="26.3" rx="2.1" ry="1.15" fill="currentColor" opacity=".13" />
+      <path d="M35.2 13.3l.75 1.65 1.65.75-1.65.75-.75 1.65-.75-1.65-1.65-.75 1.65-.75.75-1.65Z" fill="currentColor" opacity=".65" />
     </svg>
   )
 }
@@ -277,7 +287,7 @@ const AssistantMessage = memo(function AssistantMessage({
     <div className={`r-assistant__msg group relative mb-6 ${animate ? 'r-assistant__enter' : ''}`}>
       <div className="flex items-start gap-2.5">
         <span className="r-assistant__reply-mark mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px]" aria-hidden="true">
-          <SolMark size={13} />
+          <SolMascot size={13} />
         </span>
         <div className="min-w-0 flex-1 pt-px">
           {streaming ? <LiveMarkdown text={content} /> : <MarkdownBody content={content} />}
@@ -896,14 +906,26 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
 
   const body = (
     <>
-      {/* header — one quiet row: the assistant's brand mark, the model
-          selector, then the library (the chat history), new-conversation
-          and close. No name — the pane IS the reader's assistant. */}
-      <div className="r-assistant__header flex h-[58px] shrink-0 items-center gap-2 px-3 sm:px-4">
-        <span className="r-assistant__header-mark grid h-[32px] w-[32px] shrink-0 place-items-center rounded-[11px]" aria-hidden="true">
-          <SolMark size={17} />
+      {/* ChatGPT-inspired toolbar: library, identity, model, and focused actions. */}
+      <div className="r-assistant__header flex h-[58px] shrink-0 items-center gap-2 px-3 sm:gap-2.5 sm:px-4">
+        <button
+          type="button"
+          onClick={() => {
+            setLibraryOpen((v) => !v)
+            refreshLibrary()
+          }}
+          className="r-assistant__header-action r-assistant__library-toggle shrink-0"
+          aria-label="Open the chat library"
+          aria-pressed={libraryOpen}
+          title="Library"
+        >
+          <Library size={16} aria-hidden="true" />
+        </button>
+        <span className="r-assistant__header-mark grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[11px]" aria-hidden="true">
+          <SolMascot size={25} />
         </span>
-        <span className="r-assistant__wordmark mr-1 hidden shrink-0 sm:inline">Sol<span>STUDY</span></span>
+        <span className="r-assistant__wordmark shrink-0">Sol<span>STUDY</span></span>
+        <span className="r-assistant__header-divider hidden sm:block" aria-hidden="true" />
         <div ref={modelWrapRef} className="relative min-w-0 shrink">
           <button
             type="button"
@@ -941,16 +963,10 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                         changeModel(m.id)
                         setModelOpen(false)
                       }}
-                      className={`group/model flex w-full flex-col gap-1 rounded-xl px-2.5 py-2.5 text-left transition-colors ${
-                        active ? 'bg-[var(--r-panel-hi)]' : 'hover:bg-[var(--r-panel-hi)]'
-                      }`}
+                      className={`group/model flex w-full flex-col gap-1 rounded-xl px-2.5 py-2.5 text-left transition-colors ${active ? 'bg-[var(--r-panel-hi)]' : 'hover:bg-[var(--r-panel-hi)]'}`}
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          className={`min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-tight ${
-                            active ? 'text-[var(--r-accent)]' : 'text-[var(--r-text)]'
-                          }`}
-                        >
+                        <span className={`min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-tight ${active ? 'text-[var(--r-accent)]' : 'text-[var(--r-text)]'}`}>
                           {m.label}
                         </span>
                         {m.default && (
@@ -985,27 +1001,16 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         <button
           type="button"
           onClick={() => {
-            setLibraryOpen((v) => !v)
-            refreshLibrary()
+            clear()
+            setLibraryOpen(false)
           }}
-          className="r-assistant__header-action shrink-0"
-          aria-label="Open the chat history library"
-          aria-pressed={libraryOpen}
-          title="Chat history"
+          className="r-assistant__header-action r-assistant__new-chat shrink-0"
+          aria-label="Start a new conversation"
+          title="New chat"
         >
-          <Library size={16} aria-hidden="true" />
+          <SquarePen size={15} aria-hidden="true" />
+          <span className="hidden sm:inline">New chat</span>
         </button>
-        {turns.length > 0 && (
-          <button
-            type="button"
-            onClick={clear}
-            className="r-assistant__header-action shrink-0"
-            aria-label="Start a new conversation"
-            title="New conversation — the current one stays in the library"
-          >
-            <SquarePen size={15} aria-hidden="true" />
-          </button>
-        )}
         <button
           type="button"
           onClick={onClose}
@@ -1020,44 +1025,15 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       {/* conversation */}
       <div ref={scrollRef} onScroll={onScroll} className="r-assistant__conversation scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5">
         {messages.length === 0 ? (
-          <div className="r-assistant__empty flex min-h-full flex-col items-center justify-center gap-5 px-3 py-8 text-center">
-            <span className="r-assistant__empty-mark grid h-[42px] w-[42px] place-items-center rounded-[13px]" aria-hidden="true">
-              <SolMark size={22} />
+          <div className="r-assistant__empty flex min-h-full flex-col items-center justify-center gap-4 px-3 py-8 text-center">
+            <span className="r-assistant__empty-mark grid h-[54px] w-[54px] place-items-center rounded-[17px]" aria-hidden="true">
+              <SolMascot size={37} />
             </span>
-            <div className="r-assistant__empty-copy space-y-2">
-              <p className="r-assistant__eyebrow">CURRENT PAPER · {paper.code}</p>
-              <p className="r-assistant__empty-title">What would you like to work through?</p>
+            <div className="space-y-2">
+              <p className="r-assistant__empty-title">Ask about this paper</p>
               <p className="mx-auto max-w-[270px] text-[12px] leading-[1.75] text-[var(--r-muted)]">
-                Ask about the question, unpack the official mark scheme or clarify the physics behind a step.
+                {paper.code} · {paper.session}, the official mark scheme and this unit&rsquo;s formulae sheet are in context.
               </p>
-            </div>
-            <div className="r-assistant__suggestions">
-              <p className="r-assistant__suggestions-label">TRY ASKING</p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {[
-                  'Explain this page step by step',
-                  'How does the mark scheme award marks?',
-                  'Which physics concept should I revise here?',
-                ].map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    className="r-assistant__suggestion"
-                    onClick={() => {
-                      setInput(prompt)
-                      requestAnimationFrame(() => {
-                        const field = inputRef.current
-                        if (!field) return
-                        field.style.height = 'auto'
-                        field.style.height = `${Math.min(field.scrollHeight, 148)}px`
-                        field.focus({ preventScroll: true })
-                      })
-                    }}
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
             </div>
           </div>
         ) : (
@@ -1135,10 +1111,6 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             )}
           </div>
         )}
-        <p className="r-assistant__context-line">
-          <span className="r-assistant__context-dot" aria-hidden="true" />
-          <span>{paper.code} <span aria-hidden="true">·</span> {MODE_LABEL[mode]} <span aria-hidden="true">·</span> page {currentPage}</span>
-        </p>
         <div className="r-assistant__composer">
           <textarea
             ref={inputRef}
@@ -1181,132 +1153,122 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         </p>
       </div>
 
-      {/* the library — the chat history. A quiet overlay over the pane:
-          every saved conversation, any paper, newest first, searchable.
-          Opening one either swaps it into this pane or switches the reader
-          to its paper; deleting removes it for good. */}
+      {/* A compact history sidebar, anchored to the left like a chat workspace. */}
       {libraryOpen && (
-        <div className="absolute inset-0 z-30 flex flex-col bg-[var(--r-chrome)] text-[var(--r-text)]" role="dialog" aria-label="Chat history">
-          <div className="flex h-[52px] shrink-0 items-center gap-2 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-4">
-            <span
-              className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] bg-[color-mix(in_srgb,var(--r-accent)_14%,transparent)] text-[var(--r-accent)]"
-              aria-hidden="true"
-            >
-              <Library size={14} />
-            </span>
-            <p className="min-w-0 flex-1 truncate font-display text-[13px] font-bold tracking-tight">Chat history</p>
-            {libraryRows.length > 0 && (
-              <span className="shrink-0 rounded-full border border-[var(--r-border)] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--r-faint)]">
-                {libraryRows.length}
-              </span>
-            )}
+        <aside className="r-assistant__library absolute inset-y-0 left-0 z-30 flex flex-col text-[var(--r-text)]" role="dialog" aria-label="Chat library">
+          <div className="r-assistant__library-heading flex shrink-0 items-center justify-between gap-3 px-4">
+            <div className="min-w-0">
+              <p className="r-assistant__library-title">Your library</p>
+              <p className="r-assistant__library-subtitle">
+                {libraryRows.length} conversation{libraryRows.length === 1 ? '' : 's'}
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => setLibraryOpen(false)}
               className="r-assistant__header-action shrink-0"
-              aria-label="Close the chat history"
-              title="Close"
+              aria-label="Close the chat library"
+              title="Close library"
             >
-              <X size={16} aria-hidden="true" />
+              <X size={15} aria-hidden="true" />
             </button>
           </div>
-          {libraryRows.length > 0 && (
-            <div className="px-3 pt-3 sm:px-4">
-              <div className="flex items-center gap-2 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] px-2.5 py-1.5 transition-colors focus-within:border-[color-mix(in_srgb,var(--r-accent)_52%,var(--r-border))]">
-                <Search size={13} className="shrink-0 text-[var(--r-faint)]" aria-hidden="true" />
-                <input
-                  type="text"
-                  value={libraryQuery}
-                  onChange={(e) => setLibraryQuery(e.target.value)}
-                  placeholder="Search by paper, session or title…"
-                  aria-label="Search the chat history"
-                  className="min-w-0 flex-1 bg-transparent text-[11.5px] text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
-                />
-                {libraryQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setLibraryQuery('')}
-                    className="r-ibtn !h-5 !min-w-5 !px-0 shrink-0"
-                    aria-label="Clear the search"
-                  >
-                    <X size={11} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+
+          <div className="shrink-0 px-3 pt-3">
+            <button
+              type="button"
+              onClick={() => {
+                clear()
+                setLibraryOpen(false)
+              }}
+              className="r-assistant__library-new flex w-full items-center gap-2 px-3 text-left"
+            >
+              <SquarePen size={14} aria-hidden="true" />
+              <span>New chat</span>
+            </button>
+          </div>
+
+          <div className="shrink-0 px-3 pb-3 pt-3">
+            <div className="r-assistant__library-search flex items-center gap-2 px-2.5">
+              <Search size={13} className="shrink-0" aria-hidden="true" />
+              <input
+                type="text"
+                value={libraryQuery}
+                onChange={(e) => setLibraryQuery(e.target.value)}
+                placeholder="Search conversations"
+                aria-label="Search the chat library"
+                className="min-w-0 flex-1 bg-transparent text-[11.5px] text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
+              />
+              {libraryQuery && (
+                <button
+                  type="button"
+                  onClick={() => setLibraryQuery('')}
+                  className="r-ibtn !h-5 !min-w-5 !px-0 shrink-0"
+                  aria-label="Clear the search"
+                >
+                  <X size={11} aria-hidden="true" />
+                </button>
+              )}
             </div>
-          )}
-          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4">
+          </div>
+
+          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4">
             {libraryRows.length === 0 ? (
-              <div className="flex min-h-full flex-col items-center justify-center gap-3 px-2 text-center">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl border border-dashed border-[var(--r-border-hi)] text-[var(--r-faint)]">
-                  <MessageSquareDashed size={16} aria-hidden="true" />
-                </span>
-                <p className="max-w-[220px] text-[11.5px] leading-relaxed text-[var(--r-faint)]">
-                  No saved conversations yet — ask something about a paper and it will be kept here.
+              <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 px-4 text-center">
+                <MessageSquareDashed size={18} className="text-[var(--r-faint)]" aria-hidden="true" />
+                <p className="max-w-[210px] text-[11px] leading-relaxed text-[var(--r-faint)]">
+                  Your paper conversations will appear here.
                 </p>
               </div>
             ) : visibleRows.length === 0 ? (
-              <div className="flex min-h-full flex-col items-center justify-center gap-3 px-2 text-center">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl border border-dashed border-[var(--r-border-hi)] text-[var(--r-faint)]">
-                  <Search size={15} aria-hidden="true" />
-                </span>
-                <p className="text-[11.5px] leading-relaxed text-[var(--r-faint)]">
+              <div className="flex min-h-[150px] items-center justify-center px-4 text-center">
+                <p className="text-[11px] leading-relaxed text-[var(--r-faint)]">
                   Nothing matches “{libraryQuery.trim()}”.
                 </p>
               </div>
             ) : (
-              <ul className="flex flex-col gap-1.5 pt-0.5">
-                {visibleRows.map((convo) => {
-                  const isHere = convo.paperHref === paper.href
-                  const isActive = isHere && convo.id === activeConvoId
-                  return (
-                    <li key={convo.id} className="group flex items-stretch gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openFromLibrary(convo)}
-                        className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-left transition-all ${
-                          isActive
-                            ? 'border-[var(--r-accent)] bg-[var(--r-panel-hi)] shadow-[0_0_0_1px_var(--r-accent)]'
-                            : 'border-[var(--r-border)] bg-[var(--r-panel)] hover:border-[var(--r-border-hi)] hover:bg-[var(--r-panel-hi)]'
-                        }`}
-                        aria-current={isActive ? 'true' : undefined}
-                      >
-                        <p className="flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-[var(--r-faint)]">
-                          <span
-                            className={`rounded-md border px-1.5 py-px ${
-                              isActive
-                                ? 'border-[color-mix(in_srgb,var(--r-accent)_40%,transparent)] text-[var(--r-accent)]'
-                                : 'border-[var(--r-border)]'
-                            }`}
-                          >
-                            {convo.code}
+              <>
+                <p className="r-assistant__library-section px-2 pb-1.5 pt-1">Recent</p>
+                <ul className="flex flex-col gap-0.5">
+                  {visibleRows.map((convo) => {
+                    const isHere = convo.paperHref === paper.href
+                    const isActive = isHere && convo.id === activeConvoId
+                    return (
+                      <li key={convo.id} className="group relative">
+                        <button
+                          type="button"
+                          onClick={() => openFromLibrary(convo)}
+                          className={`r-assistant__library-row w-full pr-9 text-left ${isActive ? 'is-active' : ''}`}
+                          aria-current={isActive ? 'true' : undefined}
+                        >
+                          <span className="mb-1 flex min-w-0 items-center gap-1.5">
+                            <span className="r-assistant__library-code">{convo.code}</span>
+                            <span className="min-w-0 truncate text-[10px] text-[var(--r-faint)]">
+                              {convo.session}{isHere ? ' · open paper' : ''}
+                            </span>
                           </span>
-                          <span className="min-w-0 truncate normal-case tracking-normal">
-                            {convo.session}
-                            {isHere ? <> · <span className="font-semibold text-[var(--r-accent)]">open paper</span></> : null}
+                          <span className="block truncate text-[11.5px] font-semibold leading-snug text-[var(--r-text)]">{convo.title}</span>
+                          <span className="mt-1 block text-[9.5px] text-[var(--r-faint)]">
+                            {convo.turns.length} message{convo.turns.length === 1 ? '' : 's'} · {timeAgo(convo.updatedAt)}
                           </span>
-                        </p>
-                        <p className="mt-1.5 truncate text-[12.5px] font-semibold text-[var(--r-text)]">{convo.title}</p>
-                        <p className="mt-0.5 text-[10px] text-[var(--r-faint)]">
-                          {convo.turns.length} message{convo.turns.length === 1 ? '' : 's'} · {timeAgo(convo.updatedAt)}
-                        </p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeFromLibrary(convo)}
-                        className="r-ibtn !h-9 !w-9 !min-w-9 !px-0 shrink-0 self-center text-[var(--r-faint)] opacity-40 transition-opacity hover:!text-[var(--r-text)] hover:opacity-100 max-md:opacity-70"
-                        aria-label={`Delete “${convo.title}”`}
-                        title="Delete this conversation"
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeFromLibrary(convo)}
+                          className="r-assistant__library-delete"
+                          aria-label={`Delete “${convo.title}”`}
+                          title="Delete this conversation"
+                        >
+                          <Trash2 size={13} aria-hidden="true" />
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
             )}
           </div>
-        </div>
+        </aside>
       )}
     </>
   )
