@@ -3451,8 +3451,6 @@
   box-shadow: none;
 }
 
-.r-assistant__mascot { color: var(--r-accent); }
-
 .r-assistant__wordmark {
   display: inline-flex;
   align-items: baseline;
