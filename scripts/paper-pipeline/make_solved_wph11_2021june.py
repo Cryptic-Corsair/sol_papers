@@ -132,7 +132,7 @@ assert w17 == 7500 and e17 < 0.01 * w17
 vol18 = 4 / 3 * math.pi * 0.0175 ** 3
 u18 = 2.24e-5 * 1.43e3 * 9.81  # printed route uses rounded volume, as MS
 w18 = 2.24e-5 * 2.52e3 * 9.81
-k18 = 7.2e-3 / 12.0e-4
+k18 = 6.0e-3 / 10.0e-4  # triangle corner sits on printed line/data point
 eta18 = (2.52 - 1.43) * 1e3 * 9.81 / (18 * k18)
 assert round(vol18 / 1e-5, 2) == 2.24
 assert round(u18, 3) == 0.314 and round(w18, 3) == 0.554
@@ -583,12 +583,14 @@ ink_line(p, R[4], [t_('New upthrust = 1.01 × 10'), sup('3'),
                    t_(' × 5.83 × 10'), sup('3'), t_(' × 9.81')], tag='Q13bii1')
 ink_line(p, R[5], [t_('New upthrust = 5.78 × 10'), sup('7'), t_(' N')],
          tag='Q13bii2')
-# bridging: mass out is the fall in density times the volume displaced,
-# so no unexplained 1.14 x 10^6 N appears
-ink_line(p, R[6], [t_('Weight must fall so mass out is fall in density times volume.')],
+# weight must fall by the fall in upthrust; use density difference for
+# that fall so rounded upthrusts are not subtracted from each other
+ink_line(p, R[6], [t_('Fall in upthrust = (1.03 − 1.01) × 10'), sup('3'),
+                   t_(' × 5.83 × 10'), sup('3'), t_(' × 9.81 = 1.14 × 10'), sup('6'), t_(' N')],
          tag='Q13bii3')
-ink_line(p, R[7], [t_('Mass pumped out = (1.03 − 1.01) × 10'), sup('3'),
-                   t_(' × 5.83 × 10'), sup('3'),
+ink_line(p, R[7], [t_('Mass out = '),
+                   fr([t_('1.14 × 10'), sup('6'), t_(' N')],
+                      [t_('9.81 N kg'), sup('−1')]),
                    t_(' = 1.17 × 10'), sup('5'), t_(' kg')], tag='Q13bii4')
 tail_write(p, 466.18, [t_('1 × 10'), sup('5'), t_(' kg out')], x=445.0,
            tag='Q13bii-tail')
@@ -598,22 +600,22 @@ p = 13
 R = HARD_ROWS[p]
 ink_line(p, R[0], [t_('Horizontal component of velocity is 25 cos 10°.')],
          tag='Q14a1')
-ink_line(p, R[1], [t_('v'), sub('H'), t_(' = 24.6 m s'), sup('−1')],
+ink_line(p, R[1], [t_('v'), sub('H'), t_(' = 24.62 m s'), sup('−1')],
          tag='Q14a2')
 ink_line(p, R[2], [t_('Vertical component of velocity is 25 sin 10°.')],
          tag='Q14a3')
-ink_line(p, R[3], [t_('v'), sub('V'), t_(' = 4.34 m s'), sup('−1')],
+ink_line(p, R[3], [t_('v'), sub('V'), t_(' = 4.341 m s'), sup('−1')],
          tag='Q14a4')
 ink_line(p, R[4], [t_('s = vt')], tag='Q14a5')
 ink_line(p, R[5], [t_('t = '),
-                   fr([t_('30 m')], [t_('24.6 m s'), sup('−1')]),
-                   t_(' = 1.22 s')], tag='Q14a6')
+                   fr([t_('30 m')], [t_('24.62 m s'), sup('−1')]),
+                   t_(' = 1.2185 s')], tag='Q14a6')
 ink_line(p, R[6], [t_('Take upwards as positive so a = −g.')], tag='Q14a7')
 ink_line(p, R[7], [t_('s = ut + '), HALF, t_('at'), sup('2')], tag='Q14a8')
-ink_line(p, R[8], [t_('s = 4.34 × 1.22 − '), HALF,
-                   t_(' × 9.81 × 1.22'), sup('2'), t_(' = −1.99 m')],
+ink_line(p, R[8], [t_('s = 4.341 × 1.2185 − '), HALF,
+                   t_(' × 9.81 × 1.2185'), sup('2'), t_(' = −1.99 m')],
          tag='Q14a9')
-ink_line(p, R[9], [t_('Height = 2.9 − 1.99 = 0.91 m above it so she reaches the flat surface.')],
+ink_line(p, R[9], [t_('Height above flat surface = 2.9 − 1.99 = 0.91 m so she reaches it.')],
          tag='Q14a10')
 p = 14
 R = HARD_ROWS[p]
@@ -635,15 +637,15 @@ tail_write(p, 372.02, [t_('388 N')], x=445.0, tag='Q14b-tail')
 # ---- p17 / Q15 (6, starred): spacecraft stages, staged ----
 p = 16
 STAGES15 = [
-    'Stage 1. The astronaut accelerates with the spacecraft. The seat pushes '
+    'At first the astronaut accelerates with the spacecraft. The seat pushes '
     'the astronaut forwards and by Newton’s third law the astronaut pushes '
     'back on the seat so the seat back is compressed.',
-    'Stage 2. Fuel is used up so mass decreases. The rocket force is constant '
-    'so acceleration increases and the seat force grows. The seat is then '
-    'compressed further and further.',
-    'Stage 3. The stage shuts down so the rocket force becomes zero. The '
-    'seat decompresses and pushes the astronaut forwards. The safety strap '
-    'then holds the astronaut in place.',
+    'Fuel is used up so mass decreases but rocket force is constant. '
+    'Acceleration increases so the seat must push harder and is compressed '
+    'further and further.',
+    'At shut-down the rocket force becomes zero. The seat decompresses and '
+    'pushes the astronaut forwards. The safety strap then holds the '
+    'astronaut in place.',
 ]
 _rows15 = HARD_ROWS[p]
 _i15 = 0
@@ -689,17 +691,17 @@ tail_write(p, 673.72, [t_('8.6 kN')], x=445.0, tag='Q16a-R2-tail')
 p = 18
 R = HARD_ROWS[p]
 ink_line(p, R[0], [t_('ΣF = ma')], tag='Q16b1')
-ink_line(p, R[1], [t_('Mass is weight divided by g.')], tag='Q16b2')
+ink_line(p, R[1], [t_('Mass is weight divided by g and drag is zero at the start.')], tag='Q16b2')
 ink_line(p, R[2], [t_('ΣF = '),
                    fr([t_('1.23 × 10'), sup('4'), t_(' N')], [t_('g')]),
                    t_(' × 5.50g')], tag='Q16b3')
 ink_line(p, R[3], [t_('ΣF = 6.77 × 10'), sup('4'),
-                   t_(' N and g cancels out.')], tag='Q16b4')
+                   t_(' N so this is the driving force.')], tag='Q16b4')
 tail_write(p, 263.53, [t_('6.77 × 10'), sup('4'), t_(' N')], x=445.0,
            tag='Q16b-tail')
 ink_line(p, R[4], [t_('P = '), fr([t_('W')], [t_('t')]),
                    t_(' and ΔW = FΔs')], tag='Q16c1')
-ink_line(p, R[5], [t_('So power can also be written as P = Fv.')], tag='Q16c2')
+ink_line(p, R[5], [t_('Δs divided by t is v so power is P = Fv.')], tag='Q16c2')
 ink_line(p, R[6], [t_('Power is constant and velocity increases as the car accelerates.')],
          tag='Q16c3')
 ink_line(p, R[7], [t_('So the force from the engine decreases.')], tag='Q16c4')
@@ -759,19 +761,20 @@ ink_line(p, R[13], [t_('Therefore, stretching has no significant effect on effic
 # ---- p22-24 / Q18 (15): viscosity ----
 p = 21
 # gradient triangle guides on the printed graph: origin (123.7, 395.4),
-# 28.35 pt per unit on both axes, large triangle to d2 = 12.0, v = 7.2
-dash(doc[p], 463.9, 191.3, 463.9, 395.4, width=0.9)
-dash(doc[p], 123.7, 191.3, 463.9, 191.3, width=0.9)
-note_at(p, 300.37, 182, '(large triangle for gradient)')
+# 28.35 pt per unit on both axes. Corner at d2 = 10.0, v = 6.0 sits on
+# the printed line and a data point; 7.2 at 12.0 would miss the line.
+dash(doc[p], 407.2, 225.3, 407.2, 395.4, width=0.9)
+dash(doc[p], 123.7, 225.3, 407.2, 225.3, width=0.9)
+note_at(p, 250.37, 216, '(large triangle for gradient)')
 R = HARD_ROWS[p]
-ink_line(p, R[0], [t_('Terminal velocity is the constant maximum velocity reached.')],
+ink_line(p, R[0], [t_('Terminal velocity is the constant maximum velocity through liquid.')],
          tag='Q18a1')
 ink_line(p, R[1], [t_('It is reached when the resultant force is zero.')],
          tag='Q18a2')
 ink_line(p, R[2], [t_('So drag plus upthrust equals the weight.')], tag='Q18a3')
 p = 22
 R = HARD_ROWS[p]
-ink_line(p, R[0], [t_('V = '), fr([t_('4')], [t_('3')]), t_('πr'), sup('3')],
+ink_line(p, R[0], [t_('r is half of 35 mm so r = 0.0175 m and V = '), fr([t_('4')], [t_('3')]), t_('πr'), sup('3')],
          tag='Q18b1')
 ink_line(p, R[1], [t_('V = '), fr([t_('4')], [t_('3')]),
                    t_(' × π × 0.0175'), sup('3'),
@@ -806,8 +809,8 @@ ink_line(p, R[2], [t_('gradient = '),
                    fr([t_('Δv')], [t_('Δ(d'), sup('2'), t_(')')])],
          tag='Q18cii3')
 ink_line(p, R[3], [t_('gradient = '),
-                   fr([t_('7.2 × 10'), sup('−3'), t_(' m s'), sup('−1')],
-                      [t_('12.0 × 10'), sup('−4'), t_(' m'), sup('2')])],
+                   fr([t_('6.0 × 10'), sup('−3'), t_(' m s'), sup('−1')],
+                      [t_('10.0 × 10'), sup('−4'), t_(' m'), sup('2')])],
          tag='Q18cii4')
 ink_line(p, R[4], [t_('k = 6.0 m'), sup('−1'), t_(' s'), sup('−1')],
          tag='Q18cii5')
