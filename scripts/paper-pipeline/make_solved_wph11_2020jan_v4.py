@@ -32,6 +32,20 @@ What changed from v3 (user instruction, 2026-12-18):
     reaches the final answer may chain the arithmetic.  The MCQ notes are
     untouched (user: the MCQs are done exactly as before).
 
+Guardrail hardening (same day, user made this paper THE standard):
+  * every presentation constant now comes from house_style.py - the single
+    source of truth; this generator defines none of them locally
+  * the width/glyph gate now FAILS the build (it used to only print)
+  * a one-relation-per-line lint runs inside the build on the main ink
+    (the same check scripts/audit/check_house_style.py applies to the
+    shipped bytes) - and it caught exactly one slip in the approved v4:
+    Q19(b)(ii) read 'm = rho V = 2000 x 1.5 x 10^-4 = 0.30 kg', fusing the
+    formula into the numbers.  The answer is re-wrapped: 'm = rho V' on
+    its own row, then 'm = 2000 x 1.5 x 10^-4 = 0.30 kg' - the four mark
+    scheme points (150 g displaced, V = m/rho with rho = 1000, m = rho V
+    with rho = 2000, 0.30 kg) all survive, and the upthrust link the old
+    wording carried stays in the prose row.
+
 Spacing rule (unchanged from v1): every answer line baseline sits 2.2 pt
 above the printed dotted row origin.
 
@@ -48,25 +62,25 @@ Methodology (house standard, unchanged):
   * no em dashes, no colons, anywhere in the ink
 """
 import math
+import sys
+
 import fitz
+
+sys.path.insert(0, '/home/z/my-project/scripts/paper-pipeline')
+import house_style as HS
+from house_style import (BASELINE_UP, MAIN, MCQ_CENTRE_OFF, MCQ_CROSS_HALF,
+                         MCQ_CROSS_WIDTH, NOTE, NOTE_BASELINE_UP, NOTE_GAP,
+                         NWS_EM, PATRICK_HAND_TTF as PAT, SSZ, SUB_DN,
+                         SUP_UP, TAIL_BASELINE_UP,
+                         WENKAI_MEDIUM_TTF as WKMED, WS_EM,
+                         chaining_violation)
 
 SRC = '/home/z/my-project/work/sources/wph11-2020-jan-qp.pdf'
 MSF = '/home/z/my-project/work/sources/wph11-2020-jan-ms.pdf'
 OUT = '/home/z/my-project/download/wph11-2020-jan-solved.pdf'
-PAT = '/home/z/my-project/scripts/paper-pipeline/fonts/PatrickHand-Regular.ttf'
-WKMED = '/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Medium.ttf'
 
-INK = (0.078, 0.161, 0.522)      # #142985 dark pen blue, one colour for all ink
-RIGHT = 551.0                    # printed dotted rows end at 550.1
-
-MAIN = 17.5                      # main answer ink (Patrick Hand, tall x-height)
-NOTE = 13.0                      # notes and sketch labels
-NOTE_GAP = 17.0
-SSZ = 11.0                       # super/subscripts
-SUP_UP = 6.6                     # superscript raise
-SUB_DN = 5.2                     # subscript drop
-WS_EM = 0.12                     # extra word spacing, fraction of font size
-NWS_EM = 0.10                    # the same for notes
+INK = HS.INK_RGB                 # #142985 dark pen blue, one colour for all ink
+RIGHT = 551.0                    # printed dotted rows end at 550.1 (surveyed)
 
 doc = fitz.open(SRC)
 ms_doc = fitz.open(MSF)
@@ -244,9 +258,9 @@ def draw_seg(page, x, base, seg, size, color):
     return x
 
 def ink_line(pno, row_y, segs, size=MAIN, x=45, tag=''):
-    """Answer line anchored to a printed dotted row baseline (2.2 pt above)."""
+    """Answer line anchored to a printed dotted row baseline (BASELINE_UP above)."""
     check_width((str(pno + 1), 'y%.0f %s' % (row_y, tag)), W(segs, size) + x)
-    draw_seg(doc[pno], x, row_y - 2.2, segs, size, INK)
+    draw_seg(doc[pno], x, row_y - BASELINE_UP, segs, size, INK)
 
 def ink_at(pno, x, y, segs, size=MAIN, tag=''):
     check_width((str(pno + 1), 'at %s' % tag), W(segs, size) + x)
@@ -271,7 +285,7 @@ def wrap_note(pno, x, y, text, size, gap, xmax=RIGHT):
     return y
 
 def note_line(pno, row_y, text, x=45, size=NOTE):
-    wrap_note(pno, x, row_y - 1.8, text, size, NOTE_GAP)
+    wrap_note(pno, x, row_y - NOTE_BASELINE_UP, text, size, NOTE_GAP)
 
 def note_at(pno, x, y, text, size=NOTE, xmax=RIGHT):
     wrap_note(pno, x, y, text, size, NOTE_GAP, xmax)
@@ -288,14 +302,14 @@ def clear_baseline(pno, x, want_y, size):
 def tail_write(pno, tail_y, segs, x=389.0, tag=''):
     """Final value written on the printed dotted tail after the prompt."""
     check_width((str(pno + 1), 'tail %s' % tag), W(segs, MAIN) + x)
-    draw_seg(doc[pno], x, tail_y - 1.8, segs, MAIN, INK)
+    draw_seg(doc[pno], x, tail_y - TAIL_BASELINE_UP, segs, MAIN, INK)
 
 def mcq_mark(pno, cx, cy):
     """Bold cross centred in the printed option box."""
     page = doc[pno]
-    a = 2.6
-    page.draw_line((cx - a, cy - a), (cx + a, cy + a), color=INK, width=1.45)
-    page.draw_line((cx - a, cy + a), (cx + a, cy - a), color=INK, width=1.45)
+    a = MCQ_CROSS_HALF
+    page.draw_line((cx - a, cy - a), (cx + a, cy + a), color=INK, width=MCQ_CROSS_WIDTH)
+    page.draw_line((cx - a, cy + a), (cx + a, cy - a), color=INK, width=MCQ_CROSS_WIDTH)
 
 def arrow(page, x0, y0, x1, y1, head=7.0, width=1.5):
     L = math.hypot(x1 - x0, y1 - y0)
@@ -428,7 +442,7 @@ for _i, (pno, bx, tops, idx, note) in enumerate(MCQ, start=1):
     for ty in tops:
         assert any(abs(bx - b[0]) < 0.8 and abs(ty - b[1]) < 0.8 for b in boxes), \
             'box %.1f/%.1f missing on page %d' % (bx, ty, pno + 1)
-    cx, cy = bx + 4.4, tops[idx] + 4.4
+    cx, cy = bx + MCQ_CENTRE_OFF, tops[idx] + MCQ_CENTRE_OFF
     mcq_mark(pno, cx, cy)
     letter = 'ABCD'[idx]
     CROSSES.append((_i, pno + 1, letter, round(cx, 1), round(cy, 1)))
@@ -694,16 +708,15 @@ ink_line(p, 178.69, [t_('By Newton\u2019s third law the sphere exerts an equal d
 ink_line(p, 206.69, [t_('on the water, and this extra downward force increases the reading')],
          tag='Q19bi4')
 ink_line(p, 234.69, [t_('on the balance from 315 g to 465 g.')], tag='Q19bi5')
-ink_line(p, 361.68, [t_('The balance reading rises by 465 \u2212 315 = 150 g, which is the')],
+ink_line(p, 361.68, [t_('The balance reading rises by 465 \u2212 315 = 150 g, the mass of')],
          tag='Q19bii1')
-ink_line(p, 389.68, [t_('mass of water displaced, because the sphere displaces its own')],
+ink_line(p, 389.68, [t_('water displaced (the upthrust pushes down on the water).')],
          tag='Q19bii2')
-ink_line(p, 417.69, [t_('volume of water while pushing down on the water with the upthrust.')],
-         tag='Q19bii3')
-ink_line(p, 445.69, [t_('V = m \u00f7 \u03c1')], tag='Q19bii4')
-ink_line(p, 473.69, [t_('V = 0.150 kg \u00f7 1000 kg m'), sup('\u22123'), t_(' = 1.5 \u00d7 10'), sup('\u22124'),
-                     t_(' m'), sup('3')], tag='Q19bii5')
-ink_line(p, 501.69, [t_('m = \u03c1V = 2000 \u00d7 1.5 \u00d7 10'), sup('\u22124'), t_(' = 0.30 kg.')], tag='Q19bii6')
+ink_line(p, 417.69, [t_('V = m \u00f7 \u03c1')], tag='Q19bii3')
+ink_line(p, 445.69, [t_('V = 0.150 kg \u00f7 1000 kg m'), sup('\u22123'), t_(' = 1.5 \u00d7 10'), sup('\u22124'),
+                     t_(' m'), sup('3')], tag='Q19bii4')
+ink_line(p, 473.69, [t_('m = \u03c1V')], tag='Q19bii5')
+ink_line(p, 501.69, [t_('m = 2000 \u00d7 1.5 \u00d7 10'), sup('\u22124'), t_(' = 0.30 kg.')], tag='Q19bii6')
 tail_write(p, 529.68, [t_('0.30 kg')], tag='Q19bii-tail')
 ink_line(p, 628.68, [t_('The oil is less dense than water, so the upthrust is smaller.')],
          tag='Q19biii1')
@@ -761,6 +774,32 @@ for _pg in doc:
 assert not _bad, 'banned characters in ink %s' % _bad
 
 # =====================================================================
+# one-relation-per-line lint on the main ink (house standard, same
+# check scripts/audit/check_house_style.py applies to the shipped bytes)
+# =====================================================================
+_chain_lines = {}
+for _pg in doc:
+    for _blk in _pg.get_text('dict')['blocks']:
+        for _ln in _blk.get('lines', []):
+            for _sp in _ln['spans']:
+                _c = _sp['color']
+                _r, _g, _b = (_c >> 16) & 255, (_c >> 8) & 255, _c & 255
+                if _b - _r > 40 and _b - _g > 25 and abs(_sp['size'] - MAIN) < 0.05 \
+                        and _sp['text'].strip():
+                    _key = (_pg.number, round(_sp['origin'][1], 1))
+                    _chain_lines.setdefault(_key, []).append(_sp)
+_chained = []
+for (_pno, _y), _sps in sorted(_chain_lines.items()):
+    _txt = ' '.join(s['text'] for s in sorted(_sps, key=lambda s: s['bbox'][0]))
+    _bad_line = chaining_violation(_txt)
+    if _bad_line:
+        _chained.append((_pno + 1, _bad_line))
+assert not _chained, ('one-relation-per-line violation in main ink %s - write the '
+                      'relation on its own line, then repeat the subject for the '
+                      'substitution' % _chained)
+print('chaining lint passed - no formula fused into numbers')
+
+# =====================================================================
 # save
 # =====================================================================
 doc.subset_fonts()
@@ -770,8 +809,8 @@ print('saved', OUT)
 print('size =', os.path.getsize(OUT))
 print('pages =', len(doc))
 if PROBLEMS:
-    print('POSITIONING PROBLEMS')
+    print('POSITIONING PROBLEMS - build is invalid')
     for pr in PROBLEMS:
         print('  ', pr)
-else:
-    print('width checks passed - every ink line fits the right boundary')
+    raise SystemExit('width/glyph gate failed - %d positioning problems' % len(PROBLEMS))
+print('width checks passed - every ink line fits the right boundary')

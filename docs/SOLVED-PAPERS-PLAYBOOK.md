@@ -5,16 +5,27 @@ repository. Written so that a person with no memory of the original chats, or a
 fresh AI session, can reproduce the same quality for any Edexcel IAL Physics unit
 (or any other subject that follows the same paper format).
 
-Everything below was verified against the repository on 2026-11-28. File names,
+Everything below was verified against the repository on 2026-12-18. File names,
 constants and commands are real, not remembered.
 
+**THE STANDARD: WPH11/01 January 2020 (P60480A).** On 2026-12-18 the user set
+the January 2020 solved paper as the benchmark for every future paper - its
+presentation constants live in `scripts/paper-pipeline/house_style.py` (the
+single source of truth), its generator
+`scripts/paper-pipeline/make_solved_wph11_2020jan_v4.py` is the reference
+implementation, and the gate `scripts/audit/check_house_style.py` enforces the
+style mechanically. Every NEW paper must be benchmark grade. The older shipped
+papers keep their bytes (frozen archive, non-negotiable 7); they are
+grandfathered on presentation, never on the archive gates.
+
 If you are an AI reading this in a new session: read this whole file before
-touching anything, then open the most recent generator
-`scripts/paper-pipeline/make_solved_wph02_2017june.py` and its QA scripts as the worked example.
+touching anything, then open `scripts/paper-pipeline/house_style.py`,
+`scripts/paper-pipeline/make_solved_wph11_2020jan_v4.py` and its QA scripts as
+the worked example.
 
 ---
 
-## 0. The seven non-negotiables
+## 0. The eight non-negotiables
 
 1. **The official Pearson mark scheme is the only source of answers.** Never
    answer from memory, never "improve" an answer, never add a fact the mark
@@ -26,9 +37,12 @@ touching anything, then open the most recent generator
 3. **The printed question paper layer is never altered.** The solved PDF must
    contain the original QP text word for word, page for page. Only an ink layer
    is added. This is proven by a word diff, not by eye.
-4. **One ink colour, one house style.** Dark pen blue `#142985`, LXGW WenKai
-   font. No em dashes, no en dashes used as punctuation, no colons, no
-   semicolons in the ink. Minus signs (`U+2212`) and number ranges are fine.
+4. **One ink colour, one house style - the January 2020 benchmark.** Dark pen
+   blue `#142985`, Patrick Hand ink with WenKai Medium fallback, 17.5 pt main
+   ink, 13 pt notes, 11 pt super/subscripts, word spacing +0.12 em (notes
+   +0.10 em) - every constant comes from `scripts/paper-pipeline/house_style.py`
+   and none may be redefined locally. No em dashes, no en dashes, no colons,
+   no semicolons in the ink. Minus signs (`U+2212`) and number ranges are fine.
 5. **The answer space is the printed dotted rows, nothing else.** No extra
    pages, no loose sheets, no appended answer booklet. If an answer does not
    fit, the wording is condensed, never the page count grown.
@@ -38,6 +52,13 @@ touching anything, then open the most recent generator
 7. **`public/papers/` is a frozen archive.** A shipped PDF is never edited in
    place by hand. A fix means: regenerate from the script, re-run the full QA
    chain, update `papers.lock.json`, commit with an explanation.
+8. **One relation per line - never chain equalities.** `F = ma = 2 x 5 = 10`
+   is banned everywhere (paper ink and tutor chat alike). The relation gets
+   its own line and the substitution line repeats the subject: `F = ma`, then
+   `F = 2 x 5 = 10 N` - only the line that lands a result may chain the
+   arithmetic. Enforced in the build (lint on the main ink), on the shipped
+   bytes (`check_house_style.py --pdf`) and in the tutor prompts
+   (`docs/agent/METHOD.md`, section "One relation per line").
 
 ---
 
@@ -45,10 +66,12 @@ touching anything, then open the most recent generator
 
 | Path | What lives there |
 | --- | --- |
-| `public/papers/*.pdf` | The 23 shipped solved papers. Served at `/papers/<file>` by Next.js. |
+| `public/papers/*.pdf` | The shipped solved papers (33 as of 2026-12-18). Served at `/papers/<file>` by Next.js. |
 | `papers.lock.json` | sha256 + byte size of every shipped PDF. `"protected": true`. |
 | `scripts/verify-papers.mjs` | Proves `public/papers` matches the lock byte for byte. CI runs this. |
-| `scripts/update-papers-lock.mjs` | Rewrites the lock from disk. Use only when a new paper joins the archive. |
+| `scripts/update-papers-lock.mjs` | Rewrites the lock from disk. Use only when a new paper joins the archive or a rebuilt paper replaces a shipped file after a full QA pass. |
+| `scripts/paper-pipeline/house_style.py` | THE HOUSE STYLE - the single source of truth for every presentation constant (ink, fonts, sizes, spacing, MCQ treatment) and the one-relation-per-line lint. Generators import from it; nothing redefines the constants. |
+| `scripts/audit/check_house_style.py` | THE HOUSE-STYLE GATE - audits a solved PDF (colour, fonts, sizes, word spacing, one-relation-per-line, banned chars) and a generator source (required guard markers, no drifted constants) against the benchmark. A new paper that fails does not ship. |
 | `src/lib/papers.ts` | The site registry: unit, variant, paper list, page count, marks. |
 | `src/app/page.tsx`, `src/components/workspace/*` | UI. Reads `UNITS` from `src/lib/papers.ts`. No other data source. |
 | `work/sources/` | Raw question papers and mark schemes used by generators (`*-qp.pdf`, `*-ms.pdf`, `*-er.pdf`). |
@@ -68,43 +91,54 @@ touching anything, then open the most recent generator
 | `clean_<unit>_archive.py` | Remove stamps from raw QPs, word-diff proof, write manifest | `clean_wph02_archive.py` |
 | `final_verify_<unit>.py` | Final archive audit + contact sheet | `final_verify_wph02.py` |
 | `survey_<unit>_<session>.py` | Extract geometry: dotted rows, MCQ boxes, labels, draw offset | `survey_wph02_2017june.py` |
-| `make_solved_<unit>_<session>.py` | The generator. Contains the answers. Writes the solved PDF. | `make_solved_wph02_2017june.py` |
-| `qa_<unit>_<session>.py` | Content QA on the output: ink present, forbidden chars, expected phrases, row plan | `qa_wph02_2017june.py` |
-| `verify_<unit>_<session>_qp_layer.py` | Word-for-word diff of the printed layer against the QP | `verify_wph02_2017june_qp_layer.py` |
-| `pixel_audit_<unit>_<session>.py` | Raster checks: ink sits on the dots, crosses present, drawn graphics present, montage | `pixel_audit_wph02_2017june.py` |
+| `make_solved_<unit>_<session>.py` | The generator. Contains the answers. Writes the solved PDF. | `make_solved_wph11_2020jan_v4.py` (THE reference) |
+| `qa_<unit>_<session>.py` | Content QA on the output: ink present, forbidden chars, expected phrases, row plan | `qa_wph11_2020jan_v4.py` |
+| `verify_<unit>_<session>_qp_layer.py` | Word-for-word diff of the printed layer against the QP | `verify_wph11_2020jan_v4_qp_layer.py` |
+| `pixel_audit_<unit>_<session>.py` | Raster checks: ink sits on the dots, crosses present, drawn graphics present, montage | `pixel_audit_wph11_2020jan_v4.py` |
 | `lint_answer_style.py` | Banned punctuation + single ink colour, on source or `--pdf` | `lint_answer_style.py` |
+| `check_house_style.py` | The benchmark gate, on a solved PDF (`--pdf`) or a generator source (`--generator`) | `scripts/audit/check_house_style.py` |
 | `scan_watermark_remnants.py` | Exhaustive stamp scan (text, images, line art) on one PDF | takes a path argument |
 | `audit_library_stamps.py` | The same scan across every PDF in `public/papers/` | no arguments |
 | `remove_pmt_stamp.py`, `fix_wph02_2016june_stamp.py` | Surgical stamp removal on already-built files (repair tools) | |
 
 Older generators exist for WPH01, WPH11, WPH12, 6PH01 and 2020 to 2023
-sessions. They follow the same method but predate some of the later guards.
-The WPH02 June 2017 generator is the most complete reference.
+sessions. They follow the same method but predate the house-style gate and
+some of the later guards; their shipped PDFs stay frozen in the archive.
+The WPH11 January 2020 generator (`make_solved_wph11_2020jan_v4.py`) is the
+reference implementation of the standard.
 
 ---
 
 ## 2. Environment
 
 - Python 3 with PyMuPDF 1.26.x (`import fitz`), numpy, Pillow, requests.
-- Handwriting font: `/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Medium.ttf`
-  and `LXGWWenKai-Regular.ttf`. Ink text uses Medium (`wkM`), small notes use
-  Regular (`wkR`).
+- House ink fonts: Patrick Hand at
+  `scripts/paper-pipeline/fonts/PatrickHand-Regular.ttf` (committed to the
+  repo, the benchmark ink) and LXGW WenKai Medium at
+  `/usr/share/fonts/truetype/lxgw-wenkai/LXGWWenKai-Medium.ttf` (system,
+  per-character fallback for the glyphs Patrick Hand lacks). Ink text uses
+  Patrick Hand; Greek letters, superscript minus and prop-to fall back to
+  WenKai Medium. Check `house_style.py` for the paths - generators import
+  them, never hardcode them.
 - Node 20+ and bun for the site. `soffice` and `pdftoppm` only if you need to
   render outside PyMuPDF.
 - All scripts use absolute paths under `/home/z/my-project/` and are run from
   the project root (`cd /home/z/my-project && python3 scripts/<area>/<name>.py`).
   Layout: `scripts/` root holds app/deploy infra and the shared `qa_common.py`;
-  `scripts/paper-pipeline/` holds per-paper production scripts; `scripts/audit/`
-  holds library-wide gates; `scripts/archive/` holds one-off exploration
-  scripts kept for provenance. See `scripts/README.md`.
+  `scripts/paper-pipeline/` holds per-paper production scripts and
+  `house_style.py`; `scripts/audit/` holds library-wide gates;
+  `scripts/archive/` holds one-off exploration scripts kept for provenance.
+  See `scripts/README.md`.
 
 Check quickly:
 
 ```bash
 cd /home/z/my-project
 python3 -c "import fitz, numpy, PIL, requests; print(fitz.VersionBind)"
+ls scripts/paper-pipeline/fonts/          # PatrickHand-Regular.ttf must be here
 ls /usr/share/fonts/truetype/lxgw-wenkai/
-node scripts/verify-papers.mjs      # must print OK for all 23 papers
+node scripts/verify-papers.mjs             # must print OK for every paper
+python3 scripts/audit/check_house_style.py --pdf public/papers/wph11-2020-jan-solved.pdf
 ```
 
 ---
@@ -216,10 +250,30 @@ diagram, check the mark scheme first (see 5.3): if the MS contains the drawing,
 the crop from the MS wins over hand drawing. Record axis
 calibration for graphs as `X0, XS, Y0, YS` in page points.
 
-Typical WPH02 values (verify, do not assume): row pitch about 28.17 pt, body
-ink size 11.5 pt, superscript 8.3 pt, right margin limit `RIGHT = 551.0`,
-MCQ cross half-length 2.6 pt at line width 1.45, ink colour
-`(0.078, 0.161, 0.522)`.
+The PRESENTATION constants (ink colour, fonts, sizes, spacing, baselines, MCQ
+cross geometry) are NOT per-paper findings - they come from
+`scripts/paper-pipeline/house_style.py` and a generator imports them:
+
+```python
+import house_style as HS
+from house_style import (BASELINE_UP, MAIN, MCQ_CENTRE_OFF, MCQ_CROSS_HALF,
+                         MCQ_CROSS_WIDTH, NOTE, NOTE_BASELINE_UP, NOTE_GAP,
+                         NWS_EM, PATRICK_HAND_TTF as PAT, SSZ, SUB_DN,
+                         SUP_UP, TAIL_BASELINE_UP,
+                         WENKAI_MEDIUM_TTF as WKMED, WS_EM,
+                         chaining_violation)
+```
+
+What IS per-paper and must always be surveyed fresh: the dotted-row origins,
+the tail rows, the MCQ box rects, the right margin (`RIGHT`, 551.0 on the
+benchmark), the draw-space offset. Never copy a `ROWS` table from another
+paper (see the lessons in section 10).
+
+Typical benchmark values (reference only, always import them):
+row pitch about 28.2 pt, main ink 17.5 pt, notes 13.0 pt with 17.0 pt leading,
+super/subscripts 11.0 pt, baseline 2.2 pt above the row origin, word spacing
++0.12 em (+0.10 em notes), MCQ cross half-length 2.6 pt at line width 1.45,
+ink colour `(0.078, 0.161, 0.522)` = `#142985`.
 
 ---
 
@@ -255,18 +309,34 @@ generator).
 ### 5.3 Prose rules for the ink
 
 - One printed dotted row equals one line of ink. Start at `x = 45`, baseline at
-  `row_y - 2.2`. Never write the same row twice (`ink_line` asserts this).
+  `row_y - BASELINE_UP` (2.2 pt). Never write the same row twice (`ink_line`
+  asserts this).
+- **One idea per row.** A row carries one statement or one equation - never
+  two statements squeezed together. When a page has spare dotted rows, give
+  them to the question: re-wrap so the argument spreads out and the maths
+  breathes. Where a page has no spare row, the wording gives up a word or
+  two - never the physics (this is the rule that makes the answers read like
+  neat handwriting on an exam paper, approved 2026-12-18).
 - Each line is a complete clause that ends where the row ends. Do not break a
   sentence mid-row and continue on the next row with a dangling word.
+- **One relation per line (non-negotiable 8).** A formula and its numbers
+  never share an equals sign. `F = ma = 2 x 5 = 10` is banned; write `F = ma`
+  on one row and `F = 2 x 5 = 10 N` on the next, repeating the subject. Only
+  the line that lands a result may chain the arithmetic. The build lints the
+  main ink (`chaining_violation`) and the shipped bytes are linted again by
+  `check_house_style.py --pdf`. The MCQ margin notes keep the older free
+  treatment - the user explicitly kept MCQs as they were.
 - Link mark scheme points with `because`, `so`, `and`, `which`. This is what
   makes a 3-mark answer read as one argument instead of three bullets.
 - Use the mark scheme's own vocabulary. If the MS says "ions in the lattice
   vibrate with greater amplitude", write that, not a paraphrase that drifts.
-- Show working for calculations: substitution with units, then the result.
-- State the final answer in the tail box (`tail_write`, `x = 415` for WPH02)
-  and also as the last row, rounded as the MS asks ("to 2 s.f.").
+- Show working for calculations: the relation row, then the substitution row
+  with units, then the result.
+- State the final answer in the tail box (`tail_write`, `x = 389` on the
+  benchmark) and also as the last working row, rounded as the MS asks
+  ("to 2 s.f.").
 - MCQ: a cross in the box (double locked, see 5.4) plus a 2 to 3 sentence note
-  in the right-hand margin (`note_at`, 9.5 pt, 13 pt leading) explaining why
+  in the right-hand margin (`note_at`, 13 pt, 17 pt leading) explaining why
   the key is right and why the nearest wrong option fails.
 - **Drawing answers (owner instruction, binding from January 2018 Unit 2
   onward): when a question asks the candidate to draw or complete a diagram,
@@ -278,9 +348,9 @@ generator).
   drawing for that part do you draw it yourself with `draw_line` /
   `draw_circle`.** Every crop placement is asserted to sit inside the answer
   area and never to overlap printed text, boxes or other ink.
-- Answer length: aim for roughly one row per mark, two for 4 to 5 mark
-  "explain" questions. Leave unused rows blank. Never fill a row just because
-  it exists.
+- Answer length: roughly one row per mark, two for 4 to 5 mark "explain"
+  questions - then spread into surplus rows per the one-idea-per-row rule.
+  Leave unused rows blank. Never fill a row just because it exists.
 - Diagram answers are drawn with `draw_line` / `draw_circle` in the same ink
   colour, white-filled circles for meters, and every drawn rectangle is
   registered in `INKRECTS` so later text cannot collide with it.
@@ -296,17 +366,29 @@ generator).
 ### 5.5 Guard rails inside the generator
 
 - `_guard_text` rejects `U+2014`, `U+2013`, `:` and `;` in any ink string.
-- Every character is checked for a glyph in the LXGW font; a missing glyph is
-  collected in `PROBLEMS`.
-- `check_width` flags any line whose right end passes `RIGHT`.
-- `_hits` checks every note rectangle against printed text spans, MCQ boxes and
-  previously drawn ink. A collision is collected in `PROBLEMS`.
+- Every character is checked for a glyph in Patrick Hand first, then WenKai
+  Medium (the per-character fallback); a missing glyph in BOTH is collected in
+  `PROBLEMS`.
+- `check_width` flags any line whose right end passes `RIGHT` - collected in
+  `PROBLEMS`, and `PROBLEMS` now FAILS the build (`SystemExit`) before the
+  file can be saved as valid.
+- The collision gate compares every ink span's VISIBLE rect (0.82 em above
+  the baseline to 0.32 em below - the font bbox carries generous leading)
+  against the printed text spans snapshotted BEFORE any ink was drawn, and
+  FAILS the build on any overlap.
+- The one-relation-per-line lint (`house_style.chaining_violation`) runs on
+  every main-size ink line inside the build and fails it on a chained
+  equation.
+- `live_rows` / `HARD_ROWS` verify every dotted row the ink anchors to exists
+  in the live PDF; `live_boxes` + the MS letters verify every MCQ box.
 - `ROWS_USED` refuses to write a row twice.
-- Before saving: `assert not PROBLEMS`.
+- After saving: the QA chain runs (section 6), including
+  `check_house_style.py --pdf` on the shipped bytes.
 
 Superscripts and subscripts are separate segments (`sup('8')`, `sub('k')`),
-drawn at 8.3 pt, raised 3.6 pt or lowered 3.0 pt. Square roots are drawn as the
-`U+221A` glyph plus a drawn vinculum line.
+drawn at 11.0 pt, raised 6.6 pt or lowered 5.2 pt. Square roots are drawn as
+the `U+221A` glyph plus a drawn vinculum line; fractions are drawn as two
+12.5 pt segments with a rule between them.
 
 ---
 
@@ -316,18 +398,19 @@ Run from `/home/z/my-project`. Substitute the paper's script names.
 
 | # | Gate | Command | What it proves |
 | --- | --- | --- | --- |
-| 1 | Generator asserts | `python3 scripts/paper-pipeline/make_solved_<unit>_<session>.py` | identity of QP and MS, mark totals, every number, every row exists, no collisions, no forbidden characters |
+| 1 | Generator asserts | `python3 scripts/paper-pipeline/make_solved_<unit>_<session>.py` | identity of QP and MS, mark totals, every number, every row exists, no collisions (failing gate), no chained equations (failing gate), no positioning problems (failing gate), no forbidden characters |
 | 2 | Content QA | `python3 scripts/paper-pipeline/qa_<unit>_<session>.py` | enough ink spans, no banned punctuation, every expected answer phrase present, row usage equals the plan, MCQ note blocks count |
 | 3 | Printed layer identity | `python3 scripts/paper-pipeline/verify_<unit>_<session>_qp_layer.py` | the QP words on every page are identical to the original, ink excluded |
-| 4 | Style lint | `python3 scripts/audit/lint_answer_style.py --pdf download/<file>-solved.pdf` | every ink span is exactly `#142985`, no banned punctuation |
-| 5 | Stamp scan | `python3 scripts/audit/scan_watermark_remnants.py download/<file>-solved.pdf` and `python3 scripts/audit/audit_library_stamps.py` | zero text, image and line-art stamp findings; the whole library stays clean |
-| 5b | Vector stamp scan | `python3 scripts/audit/scan_vector_stamps.py` | zero vector-outline stamp findings in the library and the QP archive. Text and image scans cannot see this class (found the hard way on 2026-11-29, see section 8). Never skip it. |
-| 5c | PDFium word gate | `python3 scripts/audit/pdfium_word_gate.py /home/z/my-project/public/papers` | every MuPDF word that paints ink also paints in PDFium (the Chrome/Edge/Android engine the reader's browser actually uses). MuPDF and poppler can both render a page that PDFium refuses to paint. See section 8, second incident. Accepted baseline flags: `wph02-2017-june` 5 en dashes on p13, `wph02-2018-oct` 2 `ground` labels, `wph02-2019-june` 10 multiplication signs, all inherent in the raw Pearson sources (verify against `work/qp-archive/wph02/raw/` before accepting). |
-| 6 | Pixel audit | `python3 scripts/paper-pipeline/pixel_audit_<unit>_<session>.py` | ink bottom sits within -1.5 to 3.0 pt of the dots on every sampled row, all MCQ crosses present in blue, all drawn graphics present, writes a montage |
-| 7 | Metadata | `python3 scripts/paper-pipeline/sweep_page1_and_meta.py` | no site name in PDF metadata or XMP, page 1 corner is clean |
-| 8 | Visual check | render every page at low resolution and look | no overlap, no text running off the row, no missing glyph boxes, diagrams land on the right wires or axes |
+| 4 | House-style gate | `python3 scripts/audit/check_house_style.py --pdf download/<file>-solved.pdf` and `--generator scripts/paper-pipeline/make_solved_<...>.py` | the shipped bytes AND the generator match the January 2020 benchmark: one ink colour, house fonts only, house sizes, word spacing intact, no chained equations, banned characters absent, guard markers present |
+| 5 | Style lint | `python3 scripts/audit/lint_answer_style.py --pdf download/<file>-solved.pdf` | every ink span is exactly `#142985`, no banned punctuation |
+| 6 | Stamp scan | `python3 scripts/audit/scan_watermark_remnants.py download/<file>-solved.pdf` and `python3 scripts/audit/audit_library_stamps.py` | zero text, image and line-art stamp findings; the whole library stays clean |
+| 6b | Vector stamp scan | `python3 scripts/audit/scan_vector_stamps.py` | zero vector-outline stamp findings in the library and the QP archive. Text and image scans cannot see this class (found the hard way on 2026-11-29, see section 8). Never skip it. |
+| 6c | PDFium word gate | `python3 scripts/audit/pdfium_word_gate.py /home/z/my-project/public/papers` | every MuPDF word that paints ink also paints in PDFium (the Chrome/Edge/Android engine the reader's browser actually uses). MuPDF and poppler can both render a page that PDFium refuses to paint. See section 8, second incident. Accepted baseline flags: `wph02-2017-june` 5 en dashes on p13, `wph02-2018-oct` 2 `ground` labels, `wph02-2019-june` 10 multiplication signs, all inherent in the raw Pearson sources (verify against `work/qp-archive/wph02/raw/` before accepting). |
+| 7 | Pixel audit | `python3 scripts/paper-pipeline/pixel_audit_<unit>_<session>.py` | ink bottom sits within -1.5 to 3.0 pt of the dots on every sampled row, all MCQ crosses present in blue, all drawn graphics present, writes a montage |
+| 8 | Metadata | `python3 scripts/paper-pipeline/sweep_page1_and_meta.py` | no site name in PDF metadata or XMP, page 1 corner is clean |
+| 9 | Visual check | render every page at low resolution and look | no overlap, no text running off the row, no missing glyph boxes, diagrams land on the right wires or axes |
 
-Gate 8 is mandatory and cannot be automated away. Read the montage first, then
+Gate 9 is mandatory and cannot be automated away. Read the montage first, then
 each page. Look specifically at: the MCQ pages (notes must not touch boxes or
 question text), every diagram you drew on, the last page (dangling text), and
 the boxed final answers.
@@ -427,7 +510,7 @@ The archive is frozen, but a real error must still be corrected. Procedure:
 1. Back up the current file to `work/<paper>-backup.pdf`.
 2. Fix the generator (or write a surgical repair script for stamp issues, as in
    `fix_wph02_2016june_stamp.py`), never the PDF by hand in an editor.
-3. Re-run the entire QA chain, gates 1 to 8.
+3. Re-run the entire QA chain, gates 1 to 9.
 4. `node scripts/update-papers-lock.mjs`, then `verify-papers.mjs`.
 5. Commit the PDF, the lock, the generator and the QA scripts together, with a
    message that says what was wrong and how it was found.
@@ -449,7 +532,7 @@ Known incidents so far:
   papers, 8 archive QPs and their download mirrors) with word stream, pixel
   bounding box and signature proofs per file. Lock updated, incident noted
   in the archive manifest. Raw originals are untouched. Lesson: a render
-  and a look at page corners is part of the visual gate, and gate 5b is not
+  and a look at page corners is part of the visual gate, and gate 6b is not
   optional.
 - 2026-11-29, the erased front page. The redaction used in the vector stamp
   removal rewrites every touched page content stream. The rewritten streams
@@ -468,7 +551,7 @@ Known incidents so far:
   base stream of `wph02-2018-june-solved.pdf` from the repaired QP with the
   ink streams kept and renamed xobjects re-aliased
   (`scripts/audit/fix_pdfium_restore_streams.py`). Lock and manifests recomputed.
-  New permanent gates: 5c `scripts/audit/pdfium_word_gate.py` (every MuPDF word
+  New permanent gates: 6c `scripts/audit/pdfium_word_gate.py` (every MuPDF word
   must paint in PDFium; the ink-ratio sweep `scripts/audit/pdfium_health_sweep.py`
   alone is not sufficient, it hid the partial text loss). The stamp surgery
   cross-validates span count against `get_drawings` cluster count per page,
@@ -499,16 +582,18 @@ PDFium at all. All three reproduce identically in the untouched raw files.
 3. **Fetch one MS** with `fetch_ms_<unit>_<session>.py` adapted to the unit.
 4. **Survey** the QP with a copied `survey_` script. Read the output and the
    diagram crops.
-5. **Write the generator** by copying `make_solved_wph02_2017june.py`. Replace:
+5. **Write the generator** by copying `make_solved_wph11_2020jan_v4.py` - the
+   benchmark. Replace:
    `SRC`, `MSF`, `OUT`, the identity asserts, `MARKS`, `MS_MCQ`, every numeric
    block, `ROWS`, `TAIL_ROWS`, `MCQ`, the graph and diagram blocks, and every
-   `ink_line` / `tail_write` / `note_at` call. Keep the helper functions,
-   the guards and the save block unchanged.
+   `ink_line` / `tail_write` / `note_at` call. Keep the house_style import,
+   the helper functions, the guards (collision gate, chaining lint, failing
+   width gate) and the save block unchanged.
 6. **Write the QA scripts** by copying `qa_`, `verify_*_qp_layer` and
    `pixel_audit_`. Replace the `must_have` phrase list with phrases from your
    new ink, the `plan` row counts, `SAMPLE_ROWS`, `TAILS`, `MCQ_BOXES` and
    `GRAPHICS`.
-7. **Run gates 1 to 8.** Do not skip gate 8.
+7. **Run gates 1 to 9.** Do not skip gate 9.
 8. **Publish** per section 7.
 
 What carries over unchanged: the seven non-negotiables, the helper functions,
@@ -545,7 +630,7 @@ every number, every phrase.
   fallback, not the default.
 - Never trust a render from the library that produced the PDF. MuPDF wrote
   the streams, MuPDF reads them happily, and the reader's Chrome showed an
-  erased cover. Gate 5c renders every shipped paper with PDFium and compares
+  erased cover. Gate 6c renders every shipped paper with PDFium and compares
   word by word against MuPDF. Run it after every PDF mutation, including
   builds that only append ink streams: the save step rewrites more than you
   think.
@@ -558,6 +643,15 @@ every number, every phrase.
   clusters per page. The first pass of the 2026-11-29 surgery matched one
   syntax (state ops `10 w 10 M` before the grey stroke) and silently left 96
   stamps on pages that spelled the same stamp differently.
+- A rule the user approved by eye is not a rule enforced in code. The
+  one-relation-per-line rule was believed to hold across the whole approved
+  January 2020 paper until the chaining lint ran on it (2026-12-18): one line
+  out of the whole paper read `m = rho V = 2000 x 1.5 x 10^-4 = 0.30 kg`,
+  fusing the formula into the numbers - exactly the pattern the user had
+  banned. The lint caught it, the line was re-wrapped (`m = rho V`, then
+  `m = 2000 x 1.5 x 10^-4 = 0.30 kg`), and the paper was rebuilt through the
+  full gate chain. Lesson: every style rule becomes a failing gate, not a
+  memory, the moment it is decided.
 
 ### Known discrepancies (resolved 2026-11-28)
 
@@ -593,10 +687,22 @@ not a stamp, nothing is rendered, leave the file alone.
 
 ---
 
-## 11. Current state (2026-11-30)
+## 11. Current state (2026-12-18)
 
-- 26 solved papers in `public/papers/`, all matching `papers.lock.json`.
-  - WPH11 (new spec): Oct 2023, Jun 2023, Jun 2020, Jan 2020
+- 33 solved papers in `public/papers/`, all matching `papers.lock.json`.
+- **THE BENCHMARK: WPH11 January 2020 (P60480A), 24 pages** - the user set it
+  as the standard on 2026-12-18 ("Now that's perfect. Set January 2020 solved
+  paper as the standard, the benchmark."). Patrick Hand ink 17.5 pt, notes
+  13 pt, word spacing +0.12 em, one idea per printed row, one relation per
+  line, MCQ crosses + margin notes unchanged. Generator
+  `make_solved_wph11_2020jan_v4.py` imports every presentation constant from
+  `house_style.py`; its width gate, collision gate and chaining lint all FAIL
+  the build. Rebuilt once on 2026-12-18 (guardrail hardening): the chaining
+  lint caught one fused line in Q19(b)(ii), the answer was re-wrapped
+  (`m = rho V` / `m = 2000 x 1.5 x 10^-4 = 0.30 kg`), all nine gates re-run,
+  lock updated. Every NEW paper must be built to this standard and pass
+  `check_house_style.py` (--pdf and --generator).
+  - WPH11 (new spec): Oct 2023, Jun 2023, Jun 2020, Jan 2020 (benchmark)
   - WPH01 (old spec): Jan 2014 to Jun 2019, 14 papers
   - 6PH01 (GCE): Jun 2016
   - WPH12 (new spec Unit 2): Jan 2020
@@ -748,15 +854,24 @@ not a stamp, nothing is rendered, leave the file alone.
 Paste this to a fresh AI or a new colleague:
 
 > You are continuing the Edexcel IAL Physics solved papers project in
-> `/home/z/my-project`. Read `docs/SOLVED-PAPERS-PLAYBOOK.md` in full first,
-> then read `scripts/paper-pipeline/make_solved_wph02_2017june.py`,
-> `scripts/paper-pipeline/qa_wph02_2017june.py`, `scripts/paper-pipeline/pixel_audit_wph02_2017june.py` and
-> `scripts/paper-pipeline/verify_wph02_2017june_qp_layer.py` as the reference implementation.
-> Run `node scripts/verify-papers.mjs` before doing anything. The official
-> Pearson mark scheme is the only source of answers. Never edit a file in
-> `public/papers/` directly. Every gate in section 6 must pass before a paper
-> is locked and registered in `src/lib/papers.ts`. Do not use em dashes,
-> en dashes as punctuation, colons or semicolons in any ink text.
+> `/home/z/my-project`. Read `docs/SOLVED-PAPERS-PLAYBOOK.md` in full first.
+> The standard of record is the WPH11 January 2020 solved paper: read
+> `scripts/paper-pipeline/house_style.py` (the single source of truth for the
+> presentation constants and the one-relation-per-line lint),
+> `scripts/paper-pipeline/make_solved_wph11_2020jan_v4.py` and its QA scripts
+> (`qa_wph11_2020jan_v4.py`, `pixel_audit_wph11_2020jan_v4.py`,
+> `verify_wph11_2020jan_v4_qp_layer.py`) as the reference implementation, and
+> `scripts/audit/check_house_style.py` - the gate every new paper must pass
+> (`--pdf` on the shipped bytes, `--generator` on the source) before it may be
+> locked and registered in `src/lib/papers.ts`. Import the house constants;
+> never redefine them. Run `node scripts/verify-papers.mjs` before doing
+> anything. The official Pearson mark scheme is the only source of answers.
+> Never edit a file in `public/papers/` directly. Every gate in section 6 must
+> pass before a paper is locked. Do not use em dashes, en dashes, colons or
+> semicolons in any ink text. Never chain equalities: `F = ma` on one line,
+> then `F = 2 x 5 = 10 N`; only the line that lands a result may chain the
+> arithmetic. One idea per printed row, and a page with spare dotted rows
+> gives them to its question.
 - Reader UX polish (2026-11-29): the dialog header no longer carries the
   "solved paper · pages · marks · press S to swap" caption (removed in both
   modes; the toolbar pills and button titles carry the mode instead). New
