@@ -32,6 +32,7 @@ import {
   isPayloadTooLarge,
 } from '@/lib/assistant/zai'
 import { modelRequestFields } from '@/lib/assistant/tuning'
+import { TailHoldback, stripForeignTail } from '@/lib/assistant/language'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -141,7 +142,7 @@ function localSystemPrompt(args: {
     'The reader renders these tags with colour: <mark> highlight, <given> givens, <want> unknown, <ans> answer, <ms> scheme quotes.',
     'Use Markdown and LaTeX: inline $...$, displayed $$...$$ with the opening and closing $$ each on their own line — never plain-text math and never \\[ ... \\] or \\( ... \\) delimiters (they do not render).',
     'The source below is the ONLY evidence for claims about this particular paper. Never invent question numbers, marks, mark-scheme wording, diagrams, or values — a measurement the text does not carry does not exist: say the student must take it with a ruler and use the scheme\'s alternate route. If the source does not contain the answer, say that this page does not show it. You may explain general physics, but label it as general explanation rather than a claim about the paper.',
-    'Answer in the same language as the student.',
+    'Answer in the same language as the student, ONE language from the first word to the last — never drift into another language mid-answer and never close in one.',
     'Paper: ' + args.code + ' · ' + args.session + '. View: ' + view + '. PDF page: ' + args.currentPage + '.',
     '--- SOURCE PAGE ---',
     args.pageText,
@@ -156,27 +157,29 @@ function localSystemPrompt(args: {
  * null for keep-alives and anything that carries no text. Tolerant by
  * design: a malformed chunk is skipped, never fatal.
  */
-function deltaFromChunk(buffer: string, final: boolean): { text: string; rest: string } {
+function deltaFromChunk(buffer: string, final: boolean): { text: string; rest: string; finish: string | null } {
   const sep = buffer.indexOf('\n\n')
   const rawEvent = sep === -1 ? (final ? buffer : null) : buffer.slice(0, sep)
   const rest = sep === -1 ? '' : buffer.slice(sep + 2)
-  if (rawEvent === null) return { text: '', rest: buffer }
+  if (rawEvent === null) return { text: '', rest: buffer, finish: null }
   let text = ''
+  let finish: string | null = null
   for (const line of rawEvent.split('\n')) {
     if (!line.startsWith('data:')) continue
     const payload = line.slice(5).trim()
     if (!payload || payload === '[DONE]') continue
     try {
       const parsed = JSON.parse(payload) as {
-        choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }>
+        choices?: Array<{ delta?: { content?: string }; message?: { content?: string }; finish_reason?: string | null }>
       }
       const choice = parsed.choices?.[0]
       text += choice?.delta?.content ?? choice?.message?.content ?? ''
+      if (choice?.finish_reason) finish = choice.finish_reason
     } catch {
       /* skip malformed chunk */
     }
   }
-  return { text, rest }
+  return { text, rest, finish }
 }
 
 /* ------------------------------------------------------------------ GET */
@@ -332,7 +335,7 @@ export async function POST(request: Request) {
           clearTimeout(firstByteTimer)
           const content =
             (completion as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? ''
-          return new Response(content || '', {
+          return new Response(stripForeignTail(content) || '', {
             status: 200,
             headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
           })
@@ -405,7 +408,24 @@ export async function POST(request: Request) {
       const reader = upstream!.getReader()
       let buffer = ''
       let sent = 0
+      let overflowed = false
+      let finishReason: string | null = null
       let firstByte = true
+      // The one-language guard: the last TAIL_GUARD_HOLDBACK characters stay
+      // unemitted until the stream ends, so a drifted foreign tail ("Espero
+      // que esto ayude…") is stripped BEFORE the reader ever sees it. The
+      // stream stays live — only the final characters wait (see language.ts).
+      const guard = new TailHoldback((chunk) => {
+        const room = Math.max(0, MAX_ANSWER_CHARS - sent)
+        if (room === 0) {
+          overflowed = true
+          return
+        }
+        const piece = chunk.length <= room ? chunk : chunk.slice(0, room)
+        sent += piece.length
+        controller.enqueue(encoder.encode(piece))
+        if (piece.length < chunk.length) overflowed = true
+      })
       try {
         for (;;) {
           const { done, value } = await reader.read()
@@ -417,29 +437,52 @@ export async function POST(request: Request) {
           if (request.signal.aborted) break
           buffer += decoder.decode(value, { stream: true })
           for (;;) {
-            const { text, rest } = deltaFromChunk(buffer, false)
+            const { text, rest, finish } = deltaFromChunk(buffer, false)
             if (!text && rest === buffer) break
             buffer = rest
+            if (finish) finishReason = finish
             if (text) {
-              sent += text.length
-              if (sent <= MAX_ANSWER_CHARS) controller.enqueue(encoder.encode(text))
-              else break
+              guard.push(text)
+              if (overflowed) break
             }
           }
-          if (sent > MAX_ANSWER_CHARS) {
-            controller.enqueue(encoder.encode('\n\n[… answer stopped: length limit …]'))
-            break
-          }
+          if (overflowed) break
         }
-        // Flush any trailing event that lacks its separator.
-        const { text } = deltaFromChunk(buffer, true)
-        if (text && sent <= MAX_ANSWER_CHARS) controller.enqueue(encoder.encode(text))
-        if (sent === 0) {
+        if (!overflowed) {
+          // Flush any trailing event that lacks its separator.
+          const { text, finish } = deltaFromChunk(buffer, true)
+          if (finish) finishReason = finish
+          if (text) guard.push(text)
+          // Land the cleaned tail, then any honest end marker.
+          const tail = guard.end()
+          if (tail && sent < MAX_ANSWER_CHARS) {
+            const room = MAX_ANSWER_CHARS - sent
+            const piece = tail.length <= room ? tail : tail.slice(0, room)
+            sent += piece.length
+            controller.enqueue(encoder.encode(piece))
+          }
+          // A provider-side cut (finish_reason "length") must never read as
+          // a shaky ending — name it and offer the continuation.
+          if (finishReason === 'length') {
+            controller.enqueue(
+              encoder.encode(
+                '\n\n[… the provider stopped this answer at its length limit — say "continue" and it will pick up where this stopped …]',
+              ),
+            )
+          }
+        } else {
+          guard.drop()
+          controller.enqueue(encoder.encode('\n\n[… answer stopped: length limit …]'))
+        }
+        if (sent === 0 && !overflowed) {
           controller.enqueue(encoder.encode('The assistant returned an empty answer — please try again.'))
         }
       } catch {
-        // Upstream died mid-answer: say so instead of ending silently.
+        // Upstream died mid-answer: land the cleaned tail, then say so
+        // instead of ending silently.
         if (sent > 0) {
+          const tail = guard.end()
+          if (tail) controller.enqueue(encoder.encode(tail))
           controller.enqueue(encoder.encode('\n\n[… the answer was interrupted — please ask again …]'))
         } else {
           controller.enqueue(encoder.encode('The assistant could not be reached — please try again.'))

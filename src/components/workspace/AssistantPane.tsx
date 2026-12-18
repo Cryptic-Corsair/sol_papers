@@ -72,6 +72,7 @@ import {
   type Conversation,
 } from '@/lib/assistant/session'
 import { safeReveal, splitStableTail } from '@/lib/assistant/reveal'
+import { stripForeignTail } from '@/lib/assistant/language'
 import { normalizeMath } from '@/lib/assistant/math'
 import { remarkRichText } from '@/lib/assistant/rich'
 import { ASSISTANT_MODELS, getModel, type AssistantModelId } from '@/lib/assistant/models'
@@ -704,11 +705,14 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           ...recentMessages,
         ])
         if (localRunRef.current !== runId) return
-        if (!answer.trim()) throw new Error('The on-device model returned an empty answer.')
+        // The one-language guard runs on the on-device answer too: the
+        // browser model drifts exactly like the cloud ones do.
+        const cleaned = stripForeignTail(answer)
+        if (!cleaned.trim()) throw new Error('The on-device model returned an empty answer.')
 
         pendingBaseRef.current = base
         streamRef.current = {
-          target: answer,
+          target: cleaned,
           revealed: 0,
           finished: true,
           error: null,
