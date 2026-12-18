@@ -1048,7 +1048,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       </div>
 
       {/* composer — one rounded field, send inside */}
-      <div className="shrink-0 border-t border-[var(--r-border)] bg-[var(--r-chrome)] px-3 pb-2.5 pt-3 sm:px-4">
+      <div className="shrink-0 bg-[var(--r-chrome)] px-3 pb-2.5 pt-3 sm:px-4">
         {error && (
           <div className="mb-2 flex items-start gap-2 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] px-3 py-2.5">
             <AlertCircle size={14} className="mt-px shrink-0 text-[var(--r-accent)]" aria-hidden="true" />
