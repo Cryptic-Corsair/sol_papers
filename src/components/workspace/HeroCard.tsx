@@ -49,9 +49,9 @@ const HeroCard = memo(function HeroCard({ onBrowse }: { onBrowse: () => void }) 
           <button
             type="button"
             onClick={onBrowse}
-            className="ml-auto inline-flex items-center gap-2 rounded-full border border-ink/15 bg-card px-5 py-2.5 font-display text-sm font-semibold text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_26px_-14px_rgba(61,43,31,0.45)] active:translate-y-0"
+            className="group ml-auto inline-flex items-center gap-2 rounded-full border border-ink/15 bg-card px-5 py-2.5 font-display text-sm font-semibold text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_26px_-14px_rgba(61,43,31,0.45)] active:translate-y-0"
           >
-            <ArrowUp className="h-4 w-4 rotate-45" aria-hidden="true" />
+            <ArrowUp className="h-4 w-4 rotate-45 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
             Browse the archive
           </button>
         </div>
