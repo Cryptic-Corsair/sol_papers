@@ -20,6 +20,7 @@ import remarkGfm from 'remark-gfm'
 import {
   buildAssistantSystem,
   DOC_BUDGETS,
+  historyForRung,
   isAllowedDocPath,
   MAX_DOC_CHARS,
   MAX_TURNS,
@@ -181,7 +182,7 @@ describe('page-windowed selection (context budgeting)', () => {
       return `[page ${i + 1}]\n${'m'.repeat(900)}${anchor}`
     }).join('\n\n')
     // 14 pages x ~930 chars ≈ 13k chars; cap forces selection at 3k.
-    const out = msWindowText(pages, [13], 3_000)
+    const out = msWindowText(pages, [13], [], 3_000)
     expect(out).toContain('Total for Question 13')
     expect(out).toContain('[page 13]')
     // The anchor page and the page before it (the answer rows) survive.
@@ -195,7 +196,7 @@ describe('page-windowed selection (context budgeting)', () => {
 
   test('mark-scheme windowing falls back to head truncation without anchors', () => {
     const pages = Array.from({ length: 10 }, (_, i) => `[page ${i + 1}]\n${'x'.repeat(800)}`).join('\n\n')
-    const out = msWindowText(pages, [7], 2_000)
+    const out = msWindowText(pages, [7], [], 2_000)
     expect(out).toContain('[page 1]')
     expect(out).toContain('this document was truncated')
   })
@@ -301,6 +302,36 @@ describe('request validation', () => {
     expect(capped).toContain('16 (a)(i) Determine the maximum height')
     expect(capped).toContain('<ans>3.4 cm</ans>')
     expect(capped).toContain('<ms>"h = ½gt²"</ms>')
+  })
+
+  test('the history shaper fits a rung budget, question first, tails intact', () => {
+    const answer = 'opening working '.repeat(400) + '\n\nFinal: <ans>3.4 cm</ans> and the marks.'
+    const turns = [
+      { role: 'user' as const, content: 'solve 16 a i' },
+      { role: 'assistant' as const, content: answer },
+      { role: 'user' as const, content: 'still don\u2019t understand 16 a i' },
+    ]
+    const budget = DOC_BUDGETS[0] // history: 3_500
+    expect(turns.reduce((s, m) => s + m.content.length, 0)).toBeGreaterThan(budget.history ?? 0)
+    const shaped = historyForRung(turns, budget)
+    // The question rides whole; the thread fits the rung's budget.
+    expect(shaped[shaped.length - 1].content).toBe('still don\u2019t understand 16 a i')
+    const total = shaped.reduce((s, m) => s + m.content.length, 0)
+    expect(total).toBeLessThanOrEqual((budget.history ?? 0) + 200) // capTurn's omission marker allowance
+    // The clipped answer keeps its conclusion — the part a follow-up needs.
+    const clipped = shaped.find((m) => m.role === 'assistant')
+    expect(clipped).toBeTruthy()
+    expect(clipped?.content).toContain('<ans>3.4 cm</ans>')
+    expect(clipped?.content).toContain('left out to save the context')
+  })
+
+  test('a thread that already fits a rung rides verbatim', () => {
+    const turns = [
+      { role: 'user' as const, content: 'solve 16 a i' },
+      { role: 'assistant' as const, content: 'The height is <ans>3.4 cm</ans>.' },
+      { role: 'user' as const, content: 'why 3.4?' },
+    ]
+    expect(historyForRung(turns, DOC_BUDGETS[0])).toBe(turns)
   })
 
   test('rejects pages outside a sane range', () => {

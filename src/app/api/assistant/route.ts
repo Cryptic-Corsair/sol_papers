@@ -18,6 +18,7 @@
 import {
   buildAssistantSystem,
   DOC_BUDGETS,
+  historyForRung,
   parseAssistantRequest,
   type AssistantMode,
 } from '@/lib/assistant/context'
@@ -265,9 +266,24 @@ export async function POST(request: Request) {
   // and the reader gets an honest "took too long" error instead of the
   // serverless platform's raw invocation timeout.
   const abort = new AbortController()
-  const firstByteTimer = setTimeout(() => abort.abort(), FIRST_BYTE_TIMEOUT_MS)
+  /** The first-byte watchdog, re-armable: a provider-mandated pause
+   *  disarms it while the route waits and re-arms it for the retry. */
+  let firstByteTimer: ReturnType<typeof setTimeout> | undefined
+  const armFirstByteWatch = () => {
+    disarmFirstByteWatch()
+    firstByteTimer = setTimeout(() => abort.abort(), FIRST_BYTE_TIMEOUT_MS)
+  }
+  const disarmFirstByteWatch = () => {
+    if (firstByteTimer !== undefined) {
+      clearTimeout(firstByteTimer)
+      firstByteTimer = undefined
+    }
+  }
+  armFirstByteWatch()
   let upstream: ReadableStream<Uint8Array> | null = null
   let lastError: unknown = null
+  /** Rungs whose per-minute window the route has already waited out once. */
+  const retriedRungs = new Set<number>()
   try {
     // The registry's provider decides where the request goes: Groq rides
     // the existing ZAI_* credentials (or the local SDK fallback, which
@@ -278,6 +294,11 @@ export async function POST(request: Request) {
     const startAt = Date.now() - startRungAt < START_RUNG_TTL_MS ? Math.min(startRung, DOC_BUDGETS.length - 1) : 0
     for (let index = startAt; index < DOC_BUDGETS.length; index++) {
       const budget = DOC_BUDGETS[index]
+      // This rung's slice of the conversation: the provider's per-minute
+      // token window must carry the prompt AND the answer, so the history
+      // is shaped to the rung's budget — newest message first, the thread
+      // clipped backwards, the tails (final answers and marks) surviving.
+      const rungMessages = historyForRung(messages, budget)
       const system = buildAssistantSystem({
         code,
         session,
@@ -285,28 +306,29 @@ export async function POST(request: Request) {
         currentPage,
         texts,
         budget,
-        latestQuestion: messages[messages.length - 1]?.content,
+        latestQuestion: rungMessages[rungMessages.length - 1]?.content,
         model,
       })
       if (!system) {
-        clearTimeout(firstByteTimer)
+        disarmFirstByteWatch()
         return jsonError(503, 'No readable document text for this paper')
       }
-      // The request body. The shared temperature is the house default for
-      // instruct models; the per-model tuning fields (spread after it) may
-      // override it — GPT-OSS runs at the 1.0 its family needs (see
-      // tuning.ts). The completion budget rides separately from the tuning
-      // knobs so a knob rejection cannot silently strip it: without the
-      // cap the provider's ~1,024-token default cuts every long answer
+      // The exact prompt size this request sends; the completion budget is
+      // clamped so prompt + answer stay inside the provider's per-minute
+      // token window (see tuning.ts). The cap rides separately from the
+      // tuning knobs so a knob rejection cannot silently strip it: without
+      // the cap the provider's ~1,024-token default cuts every long answer
       // short. A provider that rejects the CAP itself gets one retry
       // without it (an honest degraded answer beats a failed question).
+      const promptChars = system.length + rungMessages.reduce((sum, m) => sum + m.content.length, 0)
+      const capFields = completionBudgetFields(wantsExplicitModel, promptChars)
       const sendCompletion = (withTuning: boolean, withCap: boolean) =>
         client.chat.completions.create(
           {
             ...(wantsExplicitModel ? { model: model.apiModel } : {}),
             messages: [
               { role: 'system', content: system },
-              ...messages,
+              ...rungMessages,
             ],
             thinking: { type: 'disabled' },
             // Low but not frozen: grounded enough to stay honest, loose enough to
@@ -317,7 +339,7 @@ export async function POST(request: Request) {
             // `thinking` field for non-Z.ai hosts. Optional: dropped on a
             // param rejection.
             ...(withTuning ? modelRequestFields(model) : {}),
-            ...(withCap ? completionBudgetFields(wantsExplicitModel) : {}),
+            ...(withCap ? capFields : {}),
             stream: true,
           },
           { signal: abort.signal },
@@ -344,7 +366,7 @@ export async function POST(request: Request) {
           upstream = completion as ReadableStream<Uint8Array>
         } else {
           // A non-streaming shape came back: emit the whole answer at once.
-          clearTimeout(firstByteTimer)
+          disarmFirstByteWatch()
           const content =
             (completion as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? ''
           return new Response(stripForeignTail(content) || '', {
@@ -359,6 +381,21 @@ export async function POST(request: Request) {
       } catch (err) {
         lastError = err
         const providerMessage = err instanceof Error ? err.message : String(err)
+        // The free tier's per-minute token window refuses with its own
+        // waiting time ("… try again in 7.31s"). A short wait is spent
+        // ONCE per rung: the question pauses instead of failing, and the
+        // ladder neither loses its rung nor burns another request.
+        const retrySeconds = providerMessage.match(/try again in\s*([\d.]+)\s*s/i)
+        if (retrySeconds && Number(retrySeconds[1]) <= 20 && !retriedRungs.has(index)) {
+          retriedRungs.add(index)
+          const waitMs = Math.ceil(Number(retrySeconds[1]) * 1000) + 750
+          console.warn('[assistant] provider minute window is full — waiting', waitMs + 'ms before retrying rung', index)
+          disarmFirstByteWatch()
+          await new Promise((resolve) => setTimeout(resolve, waitMs))
+          armFirstByteWatch()
+          index--
+          continue
+        }
         if (isPayloadTooLarge(providerMessage)) {
           // This rung (and every larger one) cannot fit the tier: next
           // question starts below it.
@@ -376,7 +413,7 @@ export async function POST(request: Request) {
       }
     }
   } catch (err) {
-    clearTimeout(firstByteTimer)
+    disarmFirstByteWatch()
     // The watchdog fired: the provider accepted the request but produced no
     // streamed token inside the window. Honest, actionable — never a raw
     // platform timeout.
@@ -390,6 +427,16 @@ export async function POST(request: Request) {
     const providerMessage = err instanceof Error ? err.message : String(err)
     console.error('[assistant] model request failed', err)
     if (/status 429|insufficient balance|no resource package/i.test(providerMessage)) {
+      // The provider names its own reset time ("try again in 8.2s" — or in
+      // hours, when the FREE TIER's daily request allowance is spent). A
+      // "wait a few seconds" message for a quota that resets tomorrow is a
+      // lie; tell the reader honestly which one it is.
+      const retryMatch = providerMessage.match(/try again in\s*([\d.]+)\s*s/i)
+      const seconds = retryMatch ? Number(retryMatch[1]) : null
+      if (seconds && seconds > 600) {
+        const reset = seconds >= 3600 ? `about ${(seconds / 3600).toFixed(1)} hours` : `about ${Math.round(seconds / 60)} minutes`
+        return jsonError(503, model.label + ' has used up its provider\'s free daily allowance for this model — it resets in ' + reset + '. Until then, use the on-device fallback below (it runs in this browser without any provider account) or switch models in the selector.')
+      }
       return jsonError(503, model.label + ' just hit its provider\'s short-term limit (a few questions per minute). Wait a few seconds and ask again — switch models in the selector, or use the on-device fallback below, which runs in this browser without a provider API account.')
     }
     // A provider rejection must say WHICH variable is wrong — a bare "try
@@ -404,12 +451,15 @@ export async function POST(request: Request) {
   }
   if (!upstream && lastError) {
     // Every budget rung failed with a size rejection. Name the model and
-    // offer the selector — never a silent swap to another model.
-    clearTimeout(firstByteTimer)
+    // offer the selector — never a silent swap to another model. The
+    // provider's own wording rides along (sanitized excerpt, no key) so a
+    // mis-sized request is diagnosable from the reader instead of only
+    // from the server logs.
+    disarmFirstByteWatch()
     const providerMessage = lastError instanceof Error ? lastError.message : String(lastError)
-    const failure = describeProviderFailure(providerMessage)
-    const detail = failure ?? 'the request was refused as too large'
-    return jsonError(502, model.label + ' could not carry this paper\'s context on its provider tier — ' + detail + ' Pick another model in the selector, or ask again later.')
+    const quoted = providerMessage.match(/"message"\s*:\s*"([^"]{1,240})"/)
+    const excerpt = quoted ? ' The provider said: “' + quoted[1].trim() + '”.' : ''
+    return jsonError(502, model.label + ' could not carry this paper\'s context on its provider tier — every context size was refused.' + excerpt + ' Pick another model in the selector, or ask again in a minute.')
   }
 
   const decoder = new TextDecoder()
@@ -444,7 +494,7 @@ export async function POST(request: Request) {
           if (done) break
           if (firstByte) {
             firstByte = false
-            clearTimeout(firstByteTimer)
+            disarmFirstByteWatch()
           }
           if (request.signal.aborted) break
           buffer += decoder.decode(value, { stream: true })
@@ -500,7 +550,7 @@ export async function POST(request: Request) {
           controller.enqueue(encoder.encode('The assistant could not be reached — please try again.'))
         }
       } finally {
-        clearTimeout(firstByteTimer)
+        disarmFirstByteWatch()
         try {
           await reader.cancel()
         } catch {
@@ -510,7 +560,7 @@ export async function POST(request: Request) {
       }
     },
     cancel() {
-      clearTimeout(firstByteTimer)
+      disarmFirstByteWatch()
       void upstream?.cancel()
     },
   })

@@ -66,12 +66,36 @@ export function modelRequestFields(model: AssistantModelDef): ModelRequestFields
 export const MAX_COMPLETION_TOKENS = 8_000
 
 /**
+ * The provider's per-minute token window for the free tier that serves the
+ * deployment (Groq, both models: 8,000 TPM). The window counts the request's
+ * prompt AND the tokens the answer generates — the same minute's earlier
+ * questions count too. The cap for one request is therefore the window
+ * minus what the prompt itself already spends, minus a safety margin: a
+ * completion budget that ignores the prompt re-refuses rich contexts as
+ * "request too large" before a single token is written.
+ */
+const TPM_TOKEN_WINDOW = 8_000
+/** Safety margin (tokens) kept between prompt + budget and the window. */
+const TPM_SAFETY_MARGIN = 400
+/** A floor under the clamp: below this the house method cannot finish a part. */
+const MIN_COMPLETION_TOKENS = 1_024
+
+/**
  * The completion-budget fields for one request: only the explicit-model
  * path (the deployment's provider) receives the cap; the local preview's
- * gateway sets its own.
+ * gateway sets its own. `promptChars` is the exact size of the system
+ * message plus history this request sends — the budget shrinks to keep
+ * prompt + completion inside the provider's per-minute token window. Rich
+ * contexts (small windows left) still get at least MIN_COMPLETION_TOKENS,
+ * because an answer that cannot finish is worse than one that stops early
+ * with an honest continuation note.
  */
-export function completionBudgetFields(wantsExplicitModel: boolean): ModelRequestFields {
-  return wantsExplicitModel ? { max_completion_tokens: MAX_COMPLETION_TOKENS } : {}
+export function completionBudgetFields(wantsExplicitModel: boolean, promptChars?: number): ModelRequestFields {
+  if (!wantsExplicitModel) return {}
+  if (typeof promptChars !== 'number') return { max_completion_tokens: MAX_COMPLETION_TOKENS }
+  const promptTokens = Math.ceil(promptChars / 3.9)
+  const budget = Math.min(MAX_COMPLETION_TOKENS, TPM_TOKEN_WINDOW - promptTokens - TPM_SAFETY_MARGIN)
+  return { max_completion_tokens: Math.max(MIN_COMPLETION_TOKENS, budget) }
 }
 
 /**

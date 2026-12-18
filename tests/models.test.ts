@@ -351,6 +351,20 @@ describe('per-model tuning (the finetune layer)', () => {
     expect(MAX_COMPLETION_TOKENS).toBeGreaterThanOrEqual(8_000)
   })
 
+  test('the completion budget shrinks with the prompt so prompt + answer fit the free-tier minute', () => {
+    // Groq's free tier: 8,000 tokens per minute, prompt AND generated
+    // tokens alike. A fat constant budget re-refuses rich contexts as
+    // "request too large" — the follow-up killer. The budget clamps to
+    // what the window has left (measured ≈3.9 chars/token).
+    const small = completionBudgetFields(true, 12_000) // ≈3.1k tokens prompt
+    expect(small.max_completion_tokens).toBeGreaterThan(1_024)
+    expect(small.max_completion_tokens).toBe(8_000 - Math.ceil(12_000 / 3.9) - 400)
+    // A huge prompt clamps at the floor, never zero or negative: an answer
+    // that cannot finish a part is worse than one that stops honestly.
+    const huge = completionBudgetFields(true, 60_000)
+    expect(huge.max_completion_tokens).toBe(1_024)
+  })
+
   test('every model carries a checklist addendum that names its failure mode', () => {
     for (const m of ASSISTANT_MODELS) {
       const addendum = modelSystemAddendum(m)

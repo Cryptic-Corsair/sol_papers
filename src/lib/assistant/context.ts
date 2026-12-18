@@ -80,13 +80,17 @@ const TURN_TAIL_CHARS = 1_400
 const TURN_OMITTED = '\n\n[… the middle of this earlier answer was left out to save the context …]\n\n'
 
 /**
- * Cap one conversation turn to MAX_TURN_CHARS without losing its
- * conclusion: head, an explicit omission marker, tail. Cuts land on a
- * newline when one is nearby, so a working line or a LaTeX block is not
- * shredded mid-symbol.
+ * Cap one conversation turn without losing its conclusion: head, an
+ * explicit omission marker, tail. Cuts land on a newline when one is
+ * nearby, so a working line or a LaTeX block is not shredded mid-symbol.
+ * The default cap is MAX_TURN_CHARS; the history shaper calls it again
+ * with a smaller budget for rungs whose whole request must fit the
+ * provider's per-minute token window.
  */
-function capTurnContent(content: string): string {
-  if (content.length <= MAX_TURN_CHARS) return content
+function capTurnContent(content: string, maxChars: number = MAX_TURN_CHARS): string {
+  if (content.length <= maxChars) return content
+  const headChars = Math.max(200, Math.round(maxChars * (TURN_HEAD_CHARS / MAX_TURN_CHARS)))
+  const tailChars = Math.max(120, maxChars - headChars - TURN_OMITTED.length)
   const cut = (from: string, size: number, fromEnd: boolean): string => {
     const raw = fromEnd ? from.slice(from.length - size) : from.slice(0, size)
     // Prefer a newline just inside the cut (search back/forward 300 chars).
@@ -103,28 +107,48 @@ function capTurnContent(content: string): string {
     }
     return raw
   }
-  const head = cut(content, TURN_HEAD_CHARS, false)
-  const tail = cut(content, TURN_TAIL_CHARS, true)
+  const head = cut(content, headChars, false)
+  const tail = cut(content, tailChars, true)
   return head + TURN_OMITTED + tail
 }
 
 /**
- * Per-attempt context budgets for the documents. Some providers cap the
- * request payload well below what three full papers need, and reject it
- * with HTTP 413 — so the route retries with a smaller budget instead of
- * failing. Page-windowing (below) keeps the chosen budget useful: the
- * pages around the student's current page survive every rung.
- *
- * What the rungs are sized against: free provider tiers cap TOKENS PER
- * MINUTE per model (Groq's free tier: 8,000 for both served models), and
- * a single request larger than that cap is refused as "request too large"
- * — so the ladder must reach a rung whose WHOLE request fits, prompt and
- * completion alike. Measured on the deployed papers (o200k tokenizer):
- * the full doc set (frozen docs + pack, ~26k chars ≈ 6.7k tokens) rides
- * EVERY rung, so the top rungs are for paid tiers and other providers,
- * while the two bottom rungs swap the doc set for the LEAN one
- * (agent-docs.ts) — the fixed overhead drops to ~10k chars ≈ 2.6k tokens
- * and the request fits with room for the streamed answer.
+ * Shape the conversation for one ladder rung: keep the newest message (the
+ * question) and fill the rung's history budget newest-backwards, clipping
+ * older turns to what remains. The tail of a clipped turn survives — the
+ * final answers and marks are what a follow-up most needs to see. Returns
+ * the messages verbatim when the thread already fits.
+ */
+export function historyForRung(
+  messages: AssistantRequestShape['messages'],
+  budget: DocBudget,
+): AssistantRequestShape['messages'] {
+  const cap = budget.history ?? MAX_TURNS * MAX_TURN_CHARS
+  const used = messages.reduce((sum, m) => sum + m.content.length, 0)
+  if (used <= cap) return messages
+  const shaped: AssistantRequestShape['messages'] = []
+  let taken = 0
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const room = cap - taken
+    const message = messages[i]
+    if (message.content.length <= room) {
+      shaped.unshift(message)
+      taken += message.content.length
+      continue
+    }
+    // The turn does not fit the remaining room: clip it (newest message
+    // included — the question itself must always ride) and stop.
+    shaped.unshift({ role: message.role, content: capTurnContent(message.content, Math.max(160, room)) })
+    break
+  }
+  return shaped
+}
+
+/**
+ * Per-attempt context budgets for the documents. Providers cap requests by
+ * size or by token rate; the route retries with a smaller budget instead of
+ * failing. Page-windowing (below) keeps the chosen budget useful: the pages
+ * around the student's current page survive every rung.
  */
 export interface DocBudget {
   /** Character cap for the solved paper (page-windowed). */
@@ -137,19 +161,44 @@ export interface DocBudget {
   slim?: boolean
   /** Lean rung: also swap the agent docs for the lean set (agent-docs.ts). */
   lean?: boolean
+  /**
+   * Total conversation-history characters this rung may send. The route
+   * shapes the turns down to this budget (newest first, the question
+   * always rides) — on the deployment's free tier the WHOLE request must
+   * fit the provider's per-minute token window, and history is the part
+   * that grows without bound: an uncapped thread re-refuses every rung
+   * until the question dies with "request too large".
+   */
+  history?: number
 }
 
+/**
+ * Every rung below is sized against the deployment's actual constraint,
+ * Groq's free tier (both served models): 8,000 tokens per MINUTE, enforced
+ * on the WHOLE request — a single request above the cap is refused, and
+ * the same minute's earlier requests count against it too. Measured
+ * overheads on the deployed papers (o200k tokenizer, ≈3.9 chars/token):
+ * the full agent-doc set + reference pack alone is ~33k chars ≈ 8.5k
+ * tokens — MORE than the whole minute — so the full set can never ride a
+ * free-tier request and the rich rungs that carried it only burned
+ * requests-per-minute walking down. Every rung therefore rides the LEAN
+ * doc set; the top rungs keep the full reference pack (the specification
+ * map is cheap and teaches), the lower ones go slim.
+ *
+ * Fixed overhead ≈ 2.9k tokens (lean docs + slim pack + per-model
+ * checklist), leaving roughly 3.5k tokens of paper windows and history on
+ * the top rung — measured, with headroom for the streamed answer inside
+ * the same minute. Rungs 0-1 keep the full pack; 2-4 go slim as the
+ * windows shrink. Each rung's `history` cap keeps the request inside the
+ * window even mid-conversation, where the old uncapped thread (12 turns ×
+ * 5,000 chars) re-refused every rung and killed the follow-up.
+ */
 export const DOC_BUDGETS: ReadonlyArray<DocBudget> = [
-  { solved: 24_000, qp: 6_000, ms: 24_000 },
-  { solved: 12_000, qp: 3_000, ms: 12_000 },
-  { solved: 5_000, qp: 1_500, ms: 6_000 },
-  // The lean rungs. The doc set is swapped for the lean set (fixed
-  // overhead ~2.6k tokens), so these fit a free tier's 8k TPM ceiling
-  // with room for the answer: rung 4 keeps a useful page window, rung 5
-  // is the emergency — the mark-scheme pages for the question asked and
-  // almost nothing else.
-  { solved: 3_200, qp: 1_000, ms: 4_000, slim: true, lean: true },
-  { solved: 1_200, qp: 400, ms: 1_800, slim: true, lean: true },
+  { solved: 5_000, qp: 800, ms: 3_000, history: 3_500, lean: true },
+  { solved: 4_000, qp: 500, ms: 3_000, history: 3_000, slim: true, lean: true },
+  { solved: 2_500, qp: 400, ms: 2_000, history: 2_000, slim: true, lean: true },
+  { solved: 1_200, qp: 250, ms: 1_200, history: 1_200, slim: true, lean: true },
+  { solved: 500, qp: 150, ms: 700, history: 500, slim: true, lean: true },
 ]
 
 /**
@@ -220,33 +269,52 @@ export function questionRefs(text: string): number[] {
  *
  * Edexcel mark schemes announce the end of each written question with
  * "Total for Question N", so the page carrying that anchor (and the page
- * before it) holds that question's answer rows. Selection keeps the pages
- * nearest any referenced question's anchor, filling outward until the cap
- * is reached, then restores page order. With no references (or no anchors
- * — multiple-choice answers sit in a compact grid with no totals) the
- * document is head-truncated, which on the normal budget rung keeps the
- * whole mark scheme anyway.
+ * before it) holds that question's answer rows. The pages the STUDENT
+ * ASKED about ride first — `asked` holds the question numbers parsed from
+ * their message, and at a tight cap nothing else can evict them — then
+ * the fill continues with the pages nearest any referenced anchor
+ * (`nearby`: the anchors inside the solved-paper window the student is
+ * reading). With no references (or no anchors — multiple-choice answers
+ * sit in a compact grid with no totals) the document is head-truncated,
+ * which on the generous rungs keeps the whole mark scheme anyway.
  */
-export function msWindowText(text: string, refs: ReadonlyArray<number>, cap: number): string {
-  if (text.length <= cap || refs.length === 0) return truncateDoc(text, cap)
+export function msWindowText(
+  text: string,
+  asked: ReadonlyArray<number>,
+  nearby: ReadonlyArray<number>,
+  cap: number,
+): string {
+  if (text.length <= cap || (asked.length === 0 && nearby.length === 0)) return truncateDoc(text, cap)
   const markers = [...text.matchAll(/\[page (\d+)\]/g)]
   if (markers.length === 0) return truncateDoc(text, cap)
   const slices = markers.map((marker, index) => ({
     num: Number(marker[1]),
     text: text.slice(marker.index ?? 0, index + 1 < markers.length ? markers[index + 1].index ?? undefined : undefined),
   }))
-  const anchors: number[] = []
-  for (const ref of refs) {
-    const anchor = slices.find((slice) =>
-      new RegExp(`total for question\\s*${ref}(?!\\d)`, 'i').test(slice.text),
-    )
-    if (anchor && !anchors.includes(anchor.num)) anchors.push(anchor.num)
+  const anchorFor = (ref: number) =>
+    slices.find((slice) => new RegExp(`total for question\\s*${ref}(?!\\d)`, 'i').test(slice.text))?.num ?? null
+  // The asked questions' pages, in the order asked; the fill anchors after them.
+  const askedAnchors: number[] = []
+  for (const ref of asked) {
+    const num = anchorFor(ref)
+    if (num !== null && !askedAnchors.includes(num)) askedAnchors.push(num)
   }
-  if (anchors.length === 0) return truncateDoc(text, cap)
-  const distance = (num: number) => Math.min(...anchors.map((a) => Math.abs(a - num)))
-  const candidates = [...slices].sort(
-    (a, b) => distance(a.num) - distance(b.num) || a.num - b.num,
-  )
+  const fillAnchors: number[] = []
+  for (const ref of nearby) {
+    const num = anchorFor(ref)
+    if (num !== null && !askedAnchors.includes(num) && !fillAnchors.includes(num)) fillAnchors.push(num)
+  }
+  if (askedAnchors.length === 0 && fillAnchors.length === 0) return truncateDoc(text, cap)
+  const allAnchors = [...askedAnchors, ...fillAnchors]
+  const distance = (num: number) => Math.min(...allAnchors.map((a) => Math.abs(a - num)))
+  // Asked pages first (they must ride whatever the cap), then every other
+  // page by distance to the nearest anchor, then by page number.
+  const candidates = [
+    ...askedAnchors.map((num) => slices.find((s) => s.num === num)!),
+    ...[...slices]
+      .filter((s) => !askedAnchors.includes(s.num))
+      .sort((a, b) => distance(a.num) - distance(b.num) || a.num - b.num),
+  ]
   const kept: typeof slices = []
   let used = 0
   for (const slice of candidates) {
@@ -391,15 +459,17 @@ export function buildAssistantSystem(args: {
   const solvedText = texts.solved ? pageWindowText(texts.solved, currentPage, budget.solved) : ''
   const qpText = texts.qp ? truncateDoc(texts.qp, texts.solved ? budget.qp : budget.solved) : ''
 
-  // The questions the mark-scheme pages must answer: what the student
-  // asked about, plus the questions whose "Total for Question" anchors sit
-  // inside the solved-paper window the student is reading.
-  const refs = new Set(questionRefs(args.latestQuestion ?? ''))
+  // The questions the mark-scheme pages must answer: the ones the STUDENT
+  // ASKED about ride first (their pages cannot be evicted at a tight cap),
+  // then the questions whose "Total for Question" anchors sit inside the
+  // solved-paper window the student is reading fill the rest.
+  const askedRefs = questionRefs(args.latestQuestion ?? '')
+  const nearbyRefs = new Set<number>()
   for (const match of solvedText.matchAll(/total for question\s*(\d{1,2})/gi)) {
-    refs.add(Number(match[1]))
+    nearbyRefs.add(Number(match[1]))
   }
   const msText = texts.ms
-    ? msWindowText(texts.ms, [...refs], texts.solved ? budget.ms : budget.solved)
+    ? msWindowText(texts.ms, askedRefs, [...nearbyRefs], texts.solved ? budget.ms : budget.solved)
     : ''
 
   const blocks: string[] = []
