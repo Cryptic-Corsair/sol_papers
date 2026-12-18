@@ -41,13 +41,12 @@ import {
   Check,
   ChevronDown,
   Copy,
-  Cpu,
-  Library,
   LoaderCircle,
   MessageSquareDashed,
   PanelRightClose,
   RotateCcw,
   Search,
+  Share2,
   Square,
   SquarePen,
   Trash2,
@@ -98,18 +97,6 @@ interface AssistantPaneProps {
    *  switching the reader to it. Comes from the reader's own paper
    *  switcher, so the pane follows the paper it is reading. */
   onSwitchPaper?: (paper: Paper) => void
-}
-
-/** A compact, ownable Sol mark: three orbiting points around a cut-out core. */
-function SolMark({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 2.8c2.5 0 4.6 2.1 4.6 4.6S14.5 12 12 12 7.4 9.9 7.4 7.4 9.5 2.8 12 2.8Z" fill="currentColor" />
-      <path d="M21.2 14.3c-1.2 2.2-4 3-6.2 1.8s-3-4-1.8-6.2 4-3 6.2-1.8 3 4 1.8 6.2Z" fill="currentColor" opacity=".78" />
-      <path d="M9 21.1c-2.5 0-4.5-2-4.5-4.5S6.5 12 9 12s4.5 2 4.5 4.6S11.5 21.1 9 21.1Z" fill="currentColor" opacity=".58" />
-      <circle cx="12" cy="12" r="2.35" fill="var(--r-accent-ink)" />
-    </svg>
-  )
 }
 
 const MODE_LABEL: Record<ViewerMode, string> = {
@@ -276,9 +263,6 @@ const AssistantMessage = memo(function AssistantMessage({
   return (
     <div className={`r-assistant__msg group relative mb-6 ${animate ? 'r-assistant__enter' : ''}`}>
       <div className="flex items-start gap-2.5">
-        <span className="r-assistant__reply-mark mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px]" aria-hidden="true">
-          <SolMark size={13} />
-        </span>
         <div className="min-w-0 flex-1 pt-px">
           {streaming ? <LiveMarkdown text={content} /> : <MarkdownBody content={content} />}
         </div>
@@ -299,6 +283,16 @@ const AssistantMessage = memo(function AssistantMessage({
 })
 
 const UserBubble = memo(function UserBubble({ turn, animate }: { turn: ChatTurn; animate: boolean }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(turn.content)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1400)
+    } catch {
+      /* Clipboard access may be unavailable. */
+    }
+  }
   // The context every question was asked from, as a quiet caption — the
   // conversation stays legible when the reader has moved on to other pages.
   const context = turn.mode
@@ -306,8 +300,19 @@ const UserBubble = memo(function UserBubble({ turn, animate }: { turn: ChatTurn;
     : undefined
   return (
     <div className={`mb-4 flex flex-col items-end ${animate ? 'r-assistant__enter' : ''}`}>
-      <div className="r-assistant__user-bubble max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-br-md px-3.5 py-2.5 text-[12.5px] leading-[1.65]">
-        {turn.content}
+      <div className="group relative max-w-[85%]">
+        <div className="r-assistant__user-bubble whitespace-pre-wrap rounded-[18px] rounded-br-md px-3.5 py-2.5 pr-9 text-[12.5px] leading-[1.65]">
+          {turn.content}
+        </div>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          className="r-ibtn absolute bottom-1 right-1 !h-7 !min-w-7 !px-0 text-[var(--r-faint)] opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-40"
+          aria-label="Copy your message"
+          title="Copy"
+        >
+          {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+        </button>
       </div>
       {context && (
         <p className="mt-1 flex items-center gap-1 pr-1 text-[9.5px] uppercase tracking-wide text-[var(--r-faint)]">
@@ -475,7 +480,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     abortRef.current = null
     setLive(null)
     if (s?.error) {
-      setError(s.error)
+      setError('I couldn’t complete that response. Please try again.')
     } else {
       const finalText = (s?.target ?? '').trim()
       if (finalText) {
@@ -604,7 +609,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           let message = 'The assistant could not be reached — please try again.'
           try {
             const data = (await response.json()) as { error?: string }
-            if (data?.error) message = data.error
+            // Provider details are intentionally kept out of the conversation UI.
           } catch {
             /* non-JSON error body */
           }
@@ -625,7 +630,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         // A stop or a pane close is not an error to show; the reveal drains
         // what arrived. Real failures are surfaced when the stream drains.
         if ((err as Error)?.name !== 'AbortError' && streamRef.current) {
-          streamRef.current.error = err instanceof Error ? err.message : 'Something went wrong — please try again.'
+          streamRef.current.error = 'I couldn’t complete that response. Please try again.'
         }
       } finally {
         if (streamRef.current) streamRef.current.finished = true
@@ -714,7 +719,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         startPump()
       } catch (err) {
         if (localRunRef.current === runId) {
-          setError(err instanceof Error ? err.message : 'The on-device model could not start.')
+          setError('I couldn’t complete that response. Please try again.')
         }
       } finally {
         if (localRunRef.current === runId) {
@@ -880,7 +885,10 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   const messages: ChatTurn[] = live === null ? turns : [...turns, { role: 'assistant', content: live, at: 0 }]
   const seen = seenRef.current
 
-  const activeConvoId = getActiveConversation(paper.href)?.id ?? null
+  const activeConversation = getActiveConversation(paper.href)
+  const activeConvoId = activeConversation?.id ?? null
+  const firstUserMessage = turns.find((turn) => turn.role === 'user')?.content.trim()
+  const headerTitle = firstUserMessage ? (activeConversation?.title || firstUserMessage) : 'New chat'
 
   // The library's rows, filtered by the search query (paper code, session,
   // title — the three things a student remembers about a conversation).
@@ -896,26 +904,32 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
 
   const body = (
     <>
-      {/* header — one quiet row: the assistant's brand mark, the model
-          selector, then the library (the chat history), new-conversation
-          and close. No name — the pane IS the reader's assistant. */}
-      <div className="r-assistant__header flex h-[58px] shrink-0 items-center gap-2 px-3 sm:px-4">
-        <span className="r-assistant__header-mark grid h-[32px] w-[32px] shrink-0 place-items-center rounded-[11px]" aria-hidden="true">
-          <SolMark size={17} />
-        </span>
-        <span className="r-assistant__wordmark mr-1 hidden shrink-0 sm:inline">Sol<span>STUDY</span></span>
+      {/* Minimal chat-app header. */}
+      <div className="r-assistant__header flex h-[58px] shrink-0 items-center gap-2 px-3 sm:gap-2.5 sm:px-4">
+        <button
+          type="button"
+          onClick={() => {
+            setLibraryOpen((v) => !v)
+            refreshLibrary()
+          }}
+          className="r-assistant__workspace-title flex min-w-0 items-center gap-2"
+          aria-label="Open conversation library"
+          aria-expanded={libraryOpen}
+        >
+          <span className="truncate">{headerTitle}</span>
+          <ChevronDown size={14} className={`shrink-0 transition-transform ${libraryOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
         <div ref={modelWrapRef} className="relative min-w-0 shrink">
           <button
             type="button"
             onClick={() => setModelOpen((v) => !v)}
             aria-haspopup="listbox"
             aria-expanded={modelOpen}
-            className="r-assistant__model-trigger flex !h-8 !max-w-[176px] items-center gap-1.5"
-            aria-label="Choose the answering model"
-            title="Answering model"
+            className="r-assistant__model-trigger flex !h-8 !max-w-[140px] items-center gap-1.5"
+            aria-label="Choose assistant mode"
+            title="Assistant mode"
           >
-            <span className="r-assistant__dot shrink-0" aria-hidden="true" />
-            <span className="min-w-0 truncate">{getModel(modelId).label}</span>
+            <span className="min-w-0 truncate">{modelId === 'qwen-3.8-27b' ? 'Study' : 'Focus'}</span>
             <ChevronDown size={12} className={`shrink-0 opacity-60 transition-transform ${modelOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {modelOpen && (
@@ -924,13 +938,10 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
               aria-label="Answering model"
               className="r-assistant__model-popover absolute left-0 top-[calc(100%+8px)] z-40 w-[284px] overflow-hidden rounded-2xl border border-[var(--r-border-hi)] shadow-[0_18px_50px_rgba(0,0,0,.24),0_2px_8px_rgba(0,0,0,.1)]"
             >
-              <p className="border-b border-[var(--r-border)] px-3.5 pb-2.5 pt-3 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--r-faint)]">
-                Answering model
-              </p>
-              <div className="flex flex-col p-1.5">
+              <div className="flex flex-col gap-0.5 p-1.5">
                 {ASSISTANT_MODELS.map((m) => {
                   const active = m.id === modelId
-                  const configured = groqReady === null || groqReady || localFallback
+                  const alias = m.id === 'qwen-3.8-27b' ? 'Study' : 'Focus'
                   return (
                     <button
                       key={m.id}
@@ -941,43 +952,14 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                         changeModel(m.id)
                         setModelOpen(false)
                       }}
-                      className={`group/model flex w-full flex-col gap-1 rounded-xl px-2.5 py-2.5 text-left transition-colors ${
-                        active ? 'bg-[var(--r-panel-hi)]' : 'hover:bg-[var(--r-panel-hi)]'
-                      }`}
+                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] font-medium transition-colors ${active ? 'bg-[var(--r-panel-hi)] text-[var(--r-text)]' : 'text-[var(--r-muted)] hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)]'}`}
                     >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          className={`min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-tight ${
-                            active ? 'text-[var(--r-accent)]' : 'text-[var(--r-text)]'
-                          }`}
-                        >
-                          {m.label}
-                        </span>
-                        {m.default && (
-                          <span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--r-accent)_16%,transparent)] px-1.5 py-px text-[8.5px] font-bold uppercase tracking-[0.06em] text-[var(--r-accent)]">
-                            default
-                          </span>
-                        )}
-                        <span className="shrink-0 rounded-full border border-[var(--r-border)] px-1.5 py-px text-[8.5px] font-semibold uppercase tracking-[0.06em] text-[var(--r-faint)]">
-                          {m.providerLabel}
-                        </span>
-                        {active && <Check size={13} className="shrink-0 text-[var(--r-accent)]" aria-hidden="true" />}
-                      </span>
-                      <span className="text-[10.5px] leading-snug text-[var(--r-muted)]">{m.description}</span>
-                      {!configured && (
-                        <span className="text-[9.5px] leading-snug text-[var(--r-faint)]">
-                          Needs the Groq credentials (ZAI_API_KEY) on this deployment — errors until they are set
-                        </span>
-                      )}
+                      <span className="flex-1">{alias}</span>
+                      {active && <Check size={13} className="text-[var(--r-accent)]" aria-hidden="true" />}
                     </button>
                   )
                 })}
               </div>
-              <p className="border-t border-[var(--r-border)] px-3.5 py-2.5 text-[9.5px] leading-snug text-[var(--r-faint)]">
-                {localFallback
-                  ? 'Local preview — the sandbox’s GLM gateway answers; your model choice applies on the deployment.'
-                  : 'Your choice is remembered and stays put — a failing model is never swapped silently.'}
-              </p>
             </div>
           )}
         </div>
@@ -985,27 +967,34 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         <button
           type="button"
           onClick={() => {
-            setLibraryOpen((v) => !v)
-            refreshLibrary()
+            clear()
+            setLibraryOpen(false)
+          }}
+          className="r-assistant__header-action r-assistant__new-chat shrink-0"
+          aria-label="Start a new conversation"
+          title="New chat"
+        >
+          <SquarePen size={15} aria-hidden="true" />
+          <span className="sr-only">New chat</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const transcript = messages.map((m) => `${m.role === 'user' ? 'You' : 'Assistant'}: ${m.content}`).join('\\n\\n')
+            if (!transcript) return
+            if (navigator.share) {
+              void navigator.share({ title: 'Study desk conversation', text: transcript }).catch(() => {})
+            } else {
+              void navigator.clipboard?.writeText(transcript)
+            }
           }}
           className="r-assistant__header-action shrink-0"
-          aria-label="Open the chat history library"
-          aria-pressed={libraryOpen}
-          title="Chat history"
+          aria-label="Copy conversation"
+          title="Copy conversation"
+          disabled={messages.length === 0}
         >
-          <Library size={16} aria-hidden="true" />
+          <Share2 size={16} aria-hidden="true" />
         </button>
-        {turns.length > 0 && (
-          <button
-            type="button"
-            onClick={clear}
-            className="r-assistant__header-action shrink-0"
-            aria-label="Start a new conversation"
-            title="New conversation — the current one stays in the library"
-          >
-            <SquarePen size={15} aria-hidden="true" />
-          </button>
-        )}
         <button
           type="button"
           onClick={onClose}
@@ -1018,15 +1007,12 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       </div>
 
       {/* conversation */}
-      <div ref={scrollRef} onScroll={onScroll} className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+      <div ref={scrollRef} onScroll={onScroll} className="r-assistant__conversation scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5">
         {messages.length === 0 ? (
           <div className="r-assistant__empty flex min-h-full flex-col items-center justify-center gap-4 px-3 py-8 text-center">
-            <span className="r-assistant__empty-mark grid h-[48px] w-[48px] place-items-center rounded-[15px]" aria-hidden="true">
-              <SolMark size={25} />
-            </span>
             <div className="space-y-2">
-              <p className="font-display text-[15px] font-semibold tracking-[-0.025em]">Ask about this paper</p>
-              <p className="mx-auto max-w-[248px] text-[11.5px] leading-[1.75] text-[var(--r-faint)]">
+              <p className="r-assistant__empty-title">Ask about this paper</p>
+              <p className="mx-auto max-w-[270px] text-[12px] leading-[1.75] text-[var(--r-muted)]">
                 {paper.code} · {paper.session}, the official mark scheme and this unit&rsquo;s formulae sheet are in context.
               </p>
             </div>
@@ -1065,7 +1051,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       </div>
 
       {/* composer — one rounded field, send inside */}
-      <div className="shrink-0 border-t border-[var(--r-border)] bg-[var(--r-chrome)] px-3 pb-2.5 pt-3 sm:px-4">
+      <div className="shrink-0 bg-[var(--r-chrome)] px-3 pb-2.5 pt-3 sm:px-4">
         {error && (
           <div className="mb-2 flex items-start gap-2 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] px-3 py-2.5">
             <AlertCircle size={14} className="mt-px shrink-0 text-[var(--r-accent)]" aria-hidden="true" />
@@ -1085,20 +1071,11 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                 </button>
                 <button
                   type="button"
-                  onClick={() => setModelOpen(true)}
-                  className="r-ibtn !h-7 shrink-0 !px-2 text-[10px] font-semibold"
-                  aria-label="Switch the answering model"
-                  title="Pick another model in the selector"
-                >
-                  <Cpu size={12} aria-hidden="true" /> Model
-                </button>
-                <button
-                  type="button"
                   onClick={() => void sendLocal(lastQuestion, false)}
                   disabled={localBusy}
                   className="r-ibtn !h-7 shrink-0 !px-2 text-[10px] font-semibold"
-                  aria-label="Try the on-device model"
-                  title="Requires WebGPU and about 1.4 GB of available GPU memory. The model unloads when the assistant pane closes; downloaded files stay cached."
+                  aria-label="Try on this device"
+                  title="On-device"
                 >
                   On-device
                 </button>
@@ -1148,132 +1125,122 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         </p>
       </div>
 
-      {/* the library — the chat history. A quiet overlay over the pane:
-          every saved conversation, any paper, newest first, searchable.
-          Opening one either swaps it into this pane or switches the reader
-          to its paper; deleting removes it for good. */}
+      {/* A compact history sidebar, anchored to the left like a chat workspace. */}
       {libraryOpen && (
-        <div className="absolute inset-0 z-30 flex flex-col bg-[var(--r-chrome)] text-[var(--r-text)]" role="dialog" aria-label="Chat history">
-          <div className="flex h-[52px] shrink-0 items-center gap-2 border-b border-[var(--r-border)] bg-[var(--r-chrome)] px-3 sm:px-4">
-            <span
-              className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] bg-[color-mix(in_srgb,var(--r-accent)_14%,transparent)] text-[var(--r-accent)]"
-              aria-hidden="true"
-            >
-              <Library size={14} />
-            </span>
-            <p className="min-w-0 flex-1 truncate font-display text-[13px] font-bold tracking-tight">Chat history</p>
-            {libraryRows.length > 0 && (
-              <span className="shrink-0 rounded-full border border-[var(--r-border)] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--r-faint)]">
-                {libraryRows.length}
-              </span>
-            )}
+        <aside className="r-assistant__library absolute inset-y-0 left-0 z-30 flex flex-col text-[var(--r-text)]" role="dialog" aria-label="Chat library">
+          <div className="r-assistant__library-heading flex shrink-0 items-center justify-between gap-3 px-4">
+            <div className="min-w-0">
+              <p className="r-assistant__library-title">Your library</p>
+              <p className="r-assistant__library-subtitle">
+                {libraryRows.length} conversation{libraryRows.length === 1 ? '' : 's'}
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => setLibraryOpen(false)}
               className="r-assistant__header-action shrink-0"
-              aria-label="Close the chat history"
-              title="Close"
+              aria-label="Close the chat library"
+              title="Close library"
             >
-              <X size={16} aria-hidden="true" />
+              <X size={15} aria-hidden="true" />
             </button>
           </div>
-          {libraryRows.length > 0 && (
-            <div className="px-3 pt-3 sm:px-4">
-              <div className="flex items-center gap-2 rounded-xl border border-[var(--r-border)] bg-[var(--r-panel)] px-2.5 py-1.5 transition-colors focus-within:border-[color-mix(in_srgb,var(--r-accent)_52%,var(--r-border))]">
-                <Search size={13} className="shrink-0 text-[var(--r-faint)]" aria-hidden="true" />
-                <input
-                  type="text"
-                  value={libraryQuery}
-                  onChange={(e) => setLibraryQuery(e.target.value)}
-                  placeholder="Search by paper, session or title…"
-                  aria-label="Search the chat history"
-                  className="min-w-0 flex-1 bg-transparent text-[11.5px] text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
-                />
-                {libraryQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setLibraryQuery('')}
-                    className="r-ibtn !h-5 !min-w-5 !px-0 shrink-0"
-                    aria-label="Clear the search"
-                  >
-                    <X size={11} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+
+          <div className="shrink-0 px-3 pt-3">
+            <button
+              type="button"
+              onClick={() => {
+                clear()
+                setLibraryOpen(false)
+              }}
+              className="r-assistant__library-new flex w-full items-center gap-2 px-3 text-left"
+            >
+              <SquarePen size={14} aria-hidden="true" />
+              <span>New chat</span>
+            </button>
+          </div>
+
+          <div className="shrink-0 px-3 pb-3 pt-3">
+            <div className="r-assistant__library-search flex items-center gap-2 px-2.5">
+              <Search size={13} className="shrink-0" aria-hidden="true" />
+              <input
+                type="text"
+                value={libraryQuery}
+                onChange={(e) => setLibraryQuery(e.target.value)}
+                placeholder="Search conversations"
+                aria-label="Search the chat library"
+                className="min-w-0 flex-1 bg-transparent text-[11.5px] text-[var(--r-text)] placeholder-[var(--r-faint)] focus:outline-none"
+              />
+              {libraryQuery && (
+                <button
+                  type="button"
+                  onClick={() => setLibraryQuery('')}
+                  className="r-ibtn !h-5 !min-w-5 !px-0 shrink-0"
+                  aria-label="Clear the search"
+                >
+                  <X size={11} aria-hidden="true" />
+                </button>
+              )}
             </div>
-          )}
-          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4">
+          </div>
+
+          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4">
             {libraryRows.length === 0 ? (
-              <div className="flex min-h-full flex-col items-center justify-center gap-3 px-2 text-center">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl border border-dashed border-[var(--r-border-hi)] text-[var(--r-faint)]">
-                  <MessageSquareDashed size={16} aria-hidden="true" />
-                </span>
-                <p className="max-w-[220px] text-[11.5px] leading-relaxed text-[var(--r-faint)]">
-                  No saved conversations yet — ask something about a paper and it will be kept here.
+              <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 px-4 text-center">
+                <MessageSquareDashed size={18} className="text-[var(--r-faint)]" aria-hidden="true" />
+                <p className="max-w-[210px] text-[11px] leading-relaxed text-[var(--r-faint)]">
+                  Your paper conversations will appear here.
                 </p>
               </div>
             ) : visibleRows.length === 0 ? (
-              <div className="flex min-h-full flex-col items-center justify-center gap-3 px-2 text-center">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl border border-dashed border-[var(--r-border-hi)] text-[var(--r-faint)]">
-                  <Search size={15} aria-hidden="true" />
-                </span>
-                <p className="text-[11.5px] leading-relaxed text-[var(--r-faint)]">
+              <div className="flex min-h-[150px] items-center justify-center px-4 text-center">
+                <p className="text-[11px] leading-relaxed text-[var(--r-faint)]">
                   Nothing matches “{libraryQuery.trim()}”.
                 </p>
               </div>
             ) : (
-              <ul className="flex flex-col gap-1.5 pt-0.5">
-                {visibleRows.map((convo) => {
-                  const isHere = convo.paperHref === paper.href
-                  const isActive = isHere && convo.id === activeConvoId
-                  return (
-                    <li key={convo.id} className="group flex items-stretch gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openFromLibrary(convo)}
-                        className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-left transition-all ${
-                          isActive
-                            ? 'border-[var(--r-accent)] bg-[var(--r-panel-hi)] shadow-[0_0_0_1px_var(--r-accent)]'
-                            : 'border-[var(--r-border)] bg-[var(--r-panel)] hover:border-[var(--r-border-hi)] hover:bg-[var(--r-panel-hi)]'
-                        }`}
-                        aria-current={isActive ? 'true' : undefined}
-                      >
-                        <p className="flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-[var(--r-faint)]">
-                          <span
-                            className={`rounded-md border px-1.5 py-px ${
-                              isActive
-                                ? 'border-[color-mix(in_srgb,var(--r-accent)_40%,transparent)] text-[var(--r-accent)]'
-                                : 'border-[var(--r-border)]'
-                            }`}
-                          >
-                            {convo.code}
+              <>
+                <p className="r-assistant__library-section px-2 pb-1.5 pt-1">Recent</p>
+                <ul className="flex flex-col gap-0.5">
+                  {visibleRows.map((convo) => {
+                    const isHere = convo.paperHref === paper.href
+                    const isActive = isHere && convo.id === activeConvoId
+                    return (
+                      <li key={convo.id} className="group relative">
+                        <button
+                          type="button"
+                          onClick={() => openFromLibrary(convo)}
+                          className={`r-assistant__library-row w-full pr-9 text-left ${isActive ? 'is-active' : ''}`}
+                          aria-current={isActive ? 'true' : undefined}
+                        >
+                          <span className="mb-1 flex min-w-0 items-center gap-1.5">
+                            <span className="r-assistant__library-code">{convo.code}</span>
+                            <span className="min-w-0 truncate text-[10px] text-[var(--r-faint)]">
+                              {convo.session}{isHere ? ' · open paper' : ''}
+                            </span>
                           </span>
-                          <span className="min-w-0 truncate normal-case tracking-normal">
-                            {convo.session}
-                            {isHere ? <> · <span className="font-semibold text-[var(--r-accent)]">open paper</span></> : null}
+                          <span className="block truncate text-[11.5px] font-semibold leading-snug text-[var(--r-text)]">{convo.title}</span>
+                          <span className="mt-1 block text-[9.5px] text-[var(--r-faint)]">
+                            {convo.turns.length} message{convo.turns.length === 1 ? '' : 's'} · {timeAgo(convo.updatedAt)}
                           </span>
-                        </p>
-                        <p className="mt-1.5 truncate text-[12.5px] font-semibold text-[var(--r-text)]">{convo.title}</p>
-                        <p className="mt-0.5 text-[10px] text-[var(--r-faint)]">
-                          {convo.turns.length} message{convo.turns.length === 1 ? '' : 's'} · {timeAgo(convo.updatedAt)}
-                        </p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeFromLibrary(convo)}
-                        className="r-ibtn !h-9 !w-9 !min-w-9 !px-0 shrink-0 self-center text-[var(--r-faint)] opacity-40 transition-opacity hover:!text-[var(--r-text)] hover:opacity-100 max-md:opacity-70"
-                        aria-label={`Delete “${convo.title}”`}
-                        title="Delete this conversation"
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeFromLibrary(convo)}
+                          className="r-assistant__library-delete"
+                          aria-label={`Delete “${convo.title}”`}
+                          title="Delete this conversation"
+                        >
+                          <Trash2 size={13} aria-hidden="true" />
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
             )}
           </div>
-        </div>
+        </aside>
       )}
     </>
   )
@@ -1283,7 +1250,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   if (isMobile) {
     return (
       <div
-        className="fixed inset-x-0 bottom-0 z-[160] flex h-[78dvh] flex-col overflow-hidden rounded-t-2xl border-t border-[var(--r-border-hi)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-[0_-18px_60px_rgba(0,0,0,.35)]"
+        className="fixed inset-x-0 bottom-0 z-[160] flex h-[78dvh] flex-col overflow-hidden rounded-t-[20px] border-t border-[var(--r-border-hi)] bg-[var(--r-chrome)] pb-[env(safe-area-inset-bottom)] text-[var(--r-text)] shadow-[0_-18px_48px_rgba(0,0,0,.28)]"
         role="complementary"
         aria-label="Ask about this paper"
       >
