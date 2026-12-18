@@ -15,7 +15,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import type { TextItem } from 'pdfjs-dist/types/src/display/api'
+import { joinPageText } from './pdftext'
 
 /**
  * pdf.js in Node runs its worker on the main thread ("fake worker") and
@@ -102,12 +102,12 @@ async function extract(href: string): Promise<string> {
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n)
       const content = await page.getTextContent()
-      const text = content.items
-        .map((item) => (item as TextItem).str ?? '')
-        .join(' ')
-        .replace(/[ \t]+/g, ' ')
-        .replace(/ ?\n ?/g, '\n')
-        .trim()
+      // Geometry-aware joining (see pdftext.ts): rebuilds visual lines,
+      // powers, stacked fractions and letter-spaced working instead of
+      // gluing every item with a space — and collapses the ruled answer
+      // lines' dot leaders to ellipses, which more than halves the
+      // character cost of a solved paper while keeping the content.
+      const text = joinPageText(content.items).trim()
       pages.push(`[page ${n}]\n${text}`)
     }
   } finally {

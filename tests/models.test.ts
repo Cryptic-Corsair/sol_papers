@@ -30,7 +30,7 @@ import {
   getProviderClient,
   providerConfigured,
 } from '../src/lib/assistant/zai'
-import { modelRequestFields, modelSystemAddendum } from '../src/lib/assistant/tuning'
+import { modelRequestFields, modelSystemAddendum, completionBudgetFields, MAX_COMPLETION_TOKENS } from '../src/lib/assistant/tuning'
 
 function validBody(extra: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -329,11 +329,26 @@ describe('provider routing (groq / local SDK fallback)', () => {
 })
 
 describe('per-model tuning (the finetune layer)', () => {
-  test('the reasoning model is bounded; the instruct model is not', () => {
+  test('the reasoning model is bounded and sampled at its family settings; the instruct model is not', () => {
     // GPT-OSS left at its default effort can spend longer thinking than a
-    // serverless function allows before the first streamed token.
-    expect(modelRequestFields(getModel('gpt-oss-120b'))).toEqual({ reasoning_effort: 'medium', top_p: 0.95 })
+    // serverless function allows before the first streamed token; below
+    // temperature 1.0 the family loops and repeats.
+    expect(modelRequestFields(getModel('gpt-oss-120b'))).toEqual({
+      reasoning_effort: 'medium',
+      top_p: 1.0,
+      temperature: 1.0,
+    })
     expect(modelRequestFields(getModel('qwen-3.8-27b'))).toEqual({ top_p: 0.95 })
+  })
+
+  test('the completion budget rides only the explicit-model path and survives knob rejections', () => {
+    // The provider's ~1,024-token default cap is what cut reasoning-model
+    // answers short ("can't even finish").
+    expect(completionBudgetFields(true)).toEqual({ max_completion_tokens: MAX_COMPLETION_TOKENS })
+    expect(completionBudgetFields(false)).toEqual({})
+    // The budget is NOT part of the droppable tuning knobs.
+    expect(modelRequestFields(getModel('gpt-oss-120b'))).not.toHaveProperty('max_completion_tokens')
+    expect(MAX_COMPLETION_TOKENS).toBeGreaterThanOrEqual(8_000)
   })
 
   test('every model carries a checklist addendum that names its failure mode', () => {

@@ -141,16 +141,17 @@ never nested. Quote mark-scheme lines exactly, in quotation marks, in
 <ms>, with the page. Answer in the same language as the question — one
 language, first word to last, never another.`),
   guardrails: stripTitle(`# Grounding rules
-REFERENCE MATERIAL (formulae, specification, conventions) is for teaching;
+REFERENCE MATERIAL (formulae, spec map, conventions) is for teaching;
 THE OPENED DOCUMENTS are the only source of claims about THIS paper. If the
 answer is not in the text you have, say so plainly ("that is not in the
 text I have for this paper"). NEVER invent question numbers, pages, marks,
 equations or mark-scheme wording. Quote the mark scheme exactly, wrapped in
-<ms>, with its page. Label teaching outside this paper's content "Beyond
+<ms>, with its page. Label teaching beyond this paper's content "Beyond
 the document text:". Never fabricate what a lost figure showed; say when a
-figure cannot be read. Remind the student once, briefly, to check the
-official mark scheme. One language, start to finish — never switch
-mid-answer, never end in another.`),
+figure cannot be read. Read "…" as a ruled line, t^2 as a square and
+(a)/(b) as a fraction — never print them. Remind the student once
+to check the official mark scheme. One language, start to finish — never
+switch mid-answer, never end in another.`),
 }
 
 /**

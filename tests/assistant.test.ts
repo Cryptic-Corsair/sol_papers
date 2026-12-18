@@ -277,6 +277,32 @@ describe('request validation', () => {
     }
   })
 
+  test('a capped turn keeps its conclusion, not just its opening', () => {
+    // A follow-up ("still don't understand 16 a i") rides on the previous
+    // answer's tail — the final value and the marks. A blunt slice hides
+    // the conclusion; the head+tail cap keeps it and says what it dropped.
+    const opening = '### 16 (a)(i) Determine the maximum height after popping.\n\n' + 'working '.repeat(800)
+    const conclusion = '\n\n**Final answer:** the height is <ans>3.4 cm</ans>.\n\n<ms>"h = ½gt²"</ms>'
+    const longAnswer = opening + conclusion
+    expect(longAnswer.length).toBeGreaterThan(MAX_TURN_CHARS)
+    const parsed = parseAssistantRequest({
+      ...base,
+      messages: [
+        { role: 'user', content: 'explain 16 a i' },
+        { role: 'assistant', content: longAnswer },
+        { role: 'user', content: 'still don\u2019t understand 16 a i' },
+      ],
+    })
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    const capped = parsed.value.messages[1].content
+    expect(capped.length).toBeLessThanOrEqual(MAX_TURN_CHARS)
+    expect(capped).toContain('left out to save the context')
+    expect(capped).toContain('16 (a)(i) Determine the maximum height')
+    expect(capped).toContain('<ans>3.4 cm</ans>')
+    expect(capped).toContain('<ms>"h = ½gt²"</ms>')
+  })
+
   test('rejects pages outside a sane range', () => {
     expect(parseAssistantRequest({ ...base, currentPage: 0 }).ok).toBe(false)
     expect(parseAssistantRequest({ ...base, currentPage: 9999 }).ok).toBe(false)

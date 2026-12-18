@@ -39,13 +39,39 @@ export interface ModelRequestFields {
  * left at its default effort it can spend longer thinking than a
  * serverless function allows before its FIRST streamed token — 'medium'
  * bounds the thinking while keeping enough depth to plan the working
- * before writing it. Qwen is a plain instruct model: it streams
- * immediately, and only a top_p nudge keeps its sampling disciplined for
- * technical writing.
+ * before writing it. Its sampling follows OpenAI's own recommendation for
+ * the gpt-oss family (temperature 1.0, top_p 1.0): reasoning models driven
+ * below that are known to loop and repeat — the "struggles and fumbles"
+ * a student sees. Qwen is a plain instruct model: it streams immediately,
+ * keeps the house temperature, and only a top_p nudge keeps its sampling
+ * disciplined for technical writing.
  */
 export function modelRequestFields(model: AssistantModelDef): ModelRequestFields {
-  if (model.apiModel.includes('gpt-oss')) return { reasoning_effort: 'medium', top_p: 0.95 }
+  if (model.apiModel.includes('gpt-oss')) return { reasoning_effort: 'medium', top_p: 1.0, temperature: 1.0 }
   return { top_p: 0.95 }
+}
+
+/**
+ * The completion budget, in tokens, for requests to the deployment's
+ * OpenAI-compatible provider (Groq). The API's undocumented default is
+ * 1,024 completion tokens — a reasoning model spends most of that on its
+ * private thinking and then writes only a sentence or two of answer
+ * ("struggles and fumbles … can't even finish"), and even a plain model's
+ * full house-method working overruns it. 8,000 carries the longest
+ * multi-part answer plus gpt-oss's reasoning inside the 60-second
+ * serverless window (Groq serves gpt-oss-120b at ~500 tok/s); it sits far
+ * below the models' 65k+ output ceilings. Not sent to the local SDK
+ * fallback, whose gateway manages its own budget.
+ */
+export const MAX_COMPLETION_TOKENS = 8_000
+
+/**
+ * The completion-budget fields for one request: only the explicit-model
+ * path (the deployment's provider) receives the cap; the local preview's
+ * gateway sets its own.
+ */
+export function completionBudgetFields(wantsExplicitModel: boolean): ModelRequestFields {
+  return wantsExplicitModel ? { max_completion_tokens: MAX_COMPLETION_TOKENS } : {}
 }
 
 /**

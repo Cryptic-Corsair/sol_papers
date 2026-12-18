@@ -31,7 +31,7 @@ import {
   isParamRejection,
   isPayloadTooLarge,
 } from '@/lib/assistant/zai'
-import { modelRequestFields } from '@/lib/assistant/tuning'
+import { modelRequestFields, completionBudgetFields } from '@/lib/assistant/tuning'
 import { TailHoldback, stripForeignTail } from '@/lib/assistant/language'
 
 export const runtime = 'nodejs'
@@ -292,12 +292,15 @@ export async function POST(request: Request) {
         clearTimeout(firstByteTimer)
         return jsonError(503, 'No readable document text for this paper')
       }
-      // The request body, built with or without the per-model tuning knobs:
-      // a provider that rejects one knob (Groq phrases it "property 'top_k'
-      // is unsupported") gets the SAME question retried without them — the
-      // knobs are sampling preferences, not the lesson, so teaching never
-      // fails for a generation setting.
-      const sendCompletion = (withTuning: boolean) =>
+      // The request body. The shared temperature is the house default for
+      // instruct models; the per-model tuning fields (spread after it) may
+      // override it — GPT-OSS runs at the 1.0 its family needs (see
+      // tuning.ts). The completion budget rides separately from the tuning
+      // knobs so a knob rejection cannot silently strip it: without the
+      // cap the provider's ~1,024-token default cuts every long answer
+      // short. A provider that rejects the CAP itself gets one retry
+      // without it (an honest degraded answer beats a failed question).
+      const sendCompletion = (withTuning: boolean, withCap: boolean) =>
         client.chat.completions.create(
           {
             ...(wantsExplicitModel ? { model: model.apiModel } : {}),
@@ -306,14 +309,16 @@ export async function POST(request: Request) {
               ...messages,
             ],
             thinking: { type: 'disabled' },
-            // Per-model shaping (GPT-OSS: bounded reasoning effort — see
-            // tuning.ts). The client strips the Z.ai-only `thinking` field
-            // for non-Z.ai hosts. Optional: dropped on a param rejection.
-            ...(withTuning ? modelRequestFields(model) : {}),
-            stream: true,
             // Low but not frozen: grounded enough to stay honest, loose enough to
             // rephrase instead of repeating when the student asks for a clearer pass.
             temperature: 0.35,
+            // Per-model shaping (GPT-OSS: bounded reasoning effort, its own
+            // sampling; see tuning.ts). The client strips the Z.ai-only
+            // `thinking` field for non-Z.ai hosts. Optional: dropped on a
+            // param rejection.
+            ...(withTuning ? modelRequestFields(model) : {}),
+            ...(withCap ? completionBudgetFields(wantsExplicitModel) : {}),
+            stream: true,
           },
           { signal: abort.signal },
         )
@@ -321,12 +326,19 @@ export async function POST(request: Request) {
       try {
         let completion: ReadableStream<Uint8Array> | Record<string, unknown>
         try {
-          completion = (await sendCompletion(true)) as ReadableStream<Uint8Array> | Record<string, unknown>
+          completion = (await sendCompletion(true, true)) as ReadableStream<Uint8Array> | Record<string, unknown>
         } catch (err) {
           const providerMessage = err instanceof Error ? err.message : String(err)
           if (!isParamRejection(providerMessage) || Object.keys(modelRequestFields(model)).length === 0) throw err
           console.warn('[assistant] provider rejected a generation parameter — retrying without the tuning knobs', providerMessage)
-          completion = (await sendCompletion(false)) as ReadableStream<Uint8Array> | Record<string, unknown>
+          try {
+            completion = (await sendCompletion(false, true)) as ReadableStream<Uint8Array> | Record<string, unknown>
+          } catch (err2) {
+            const message2 = err2 instanceof Error ? err2.message : String(err2)
+            if (!isParamRejection(message2) || !/max_completion_tokens/i.test(message2)) throw err2
+            console.warn('[assistant] provider rejected the completion budget — retrying without it', message2)
+            completion = (await sendCompletion(false, false)) as ReadableStream<Uint8Array> | Record<string, unknown>
+          }
         }
         if (completion && typeof (completion as ReadableStream).getReader === 'function') {
           upstream = completion as ReadableStream<Uint8Array>

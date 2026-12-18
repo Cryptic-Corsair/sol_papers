@@ -68,6 +68,47 @@ export const MAX_TURNS = 12
 export const MAX_TURN_CHARS = 5_000
 
 /**
+ * Head and tail sizes for capping an over-long turn. The head keeps the
+ * question restatement and the opening working; the tail keeps the final
+ * answers and the marks — the part a follow-up ("still don't understand
+ * 16 a i") most needs to see. A blunt slice at 5,000 keeps only the head
+ * and hides the conclusion from the model, which reads as an answer that
+ * never finished.
+ */
+const TURN_HEAD_CHARS = 3_400
+const TURN_TAIL_CHARS = 1_400
+const TURN_OMITTED = '\n\n[… the middle of this earlier answer was left out to save the context …]\n\n'
+
+/**
+ * Cap one conversation turn to MAX_TURN_CHARS without losing its
+ * conclusion: head, an explicit omission marker, tail. Cuts land on a
+ * newline when one is nearby, so a working line or a LaTeX block is not
+ * shredded mid-symbol.
+ */
+function capTurnContent(content: string): string {
+  if (content.length <= MAX_TURN_CHARS) return content
+  const cut = (from: string, size: number, fromEnd: boolean): string => {
+    const raw = fromEnd ? from.slice(from.length - size) : from.slice(0, size)
+    // Prefer a newline just inside the cut (search back/forward 300 chars).
+    for (let i = 0; i < 300; i++) {
+      if (fromEnd) {
+        const idx = raw.length - 1 + i
+        if (idx >= from.length) break
+        if (from[idx] === '\n') return from.slice(idx + 1)
+      } else {
+        const idx = size - 1 - i
+        if (idx < 0) break
+        if (from[idx] === '\n') return from.slice(0, idx)
+      }
+    }
+    return raw
+  }
+  const head = cut(content, TURN_HEAD_CHARS, false)
+  const tail = cut(content, TURN_TAIL_CHARS, true)
+  return head + TURN_OMITTED + tail
+}
+
+/**
  * Per-attempt context budgets for the documents. Some providers cap the
  * request payload well below what three full papers need, and reject it
  * with HTTP 413 — so the route retries with a smaller budget instead of
@@ -283,7 +324,7 @@ export function parseAssistantRequest(body: unknown): Parsed<AssistantRequestSha
     if ((msg.role !== 'user' && msg.role !== 'assistant') || typeof msg.content !== 'string') {
       return { ok: false, error: 'Malformed conversation turn' }
     }
-    messages.push({ role: msg.role, content: msg.content.slice(0, MAX_TURN_CHARS) })
+    messages.push({ role: msg.role, content: capTurnContent(msg.content) })
   }
   // Older saved answers may carry LaTeX's \[ … \] delimiters. They are
   // normalised to dollars before the model sees them, so it never imitates
