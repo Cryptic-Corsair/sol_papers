@@ -41,6 +41,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Cpu,
   LoaderCircle,
   MessageSquareDashed,
   PanelRightClose,
