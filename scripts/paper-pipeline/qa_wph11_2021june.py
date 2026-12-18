@@ -40,7 +40,7 @@ for pno, n in EXPECT_ROWS.items():
                         % (pno + 1, len(spans), n))
 
 MUST_HAVE = [
-    'Total mass = 7.15', '2.44 m', 'for the two carriages',
+    'Total mass = 7.15', '2.44 m', 'for each carriage',
     'Fall in upthrust', 'mass cancels', '1.64 s',
     'weight of seawater displaced', 'begins to sink', 'Mass out',
     'above flat surface', '388 N', 'At first', 'At shut-down', 'push harder',

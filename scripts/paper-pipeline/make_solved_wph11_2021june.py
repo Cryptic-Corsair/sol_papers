@@ -458,7 +458,8 @@ MCQ = [
      'Drag grows with speed so the resultant force and acceleration fall. '
      'Acceleration reaches zero at constant speed so C is correct.'),
     (6, 65.1, [374.5, 398.5, 422.5, 446.5], 3, 300, 492,
-     'Point X is the yield point so D is correct.'),
+     'Past X strain grows fast while stress even dips. '
+     'That is yielding so D is correct.'),
     (7, 60.6, [230.5, 302.5, 374.5, 446.5], 2, 360, 250,
      'Tip to tail forces give R closing the triangle in C.'),
 ]
@@ -492,33 +493,37 @@ ink_line(p, R[3], [t_('p = 4.53 × 10'), sup('5'), t_(' kg m s'), sup('−1'),
                    sup('−1'), t_('.')], tag='Q11a4')
 ink_line(p, R[4], [t_('Total momentum before the collision equals the total after it.')],
          tag='Q11b1')
-ink_line(p, R[5], [t_('7.15 × 10'), sup('4'), t_(' × 4.50 + 5.35 × 10'),
-                   sup('4'), t_('v = 4.53 × 10'), sup('5')], tag='Q11b2')
-ink_line(p, R[6], [t_('5.35 × 10'), sup('4'), t_('v = 4.53 × 10'), sup('5'),
+# symbolic equation before substitution (user rule, 2026-12-19)
+ink_line(p, R[5], [t_('m'), sub('1'), t_('u'), sub('1'), t_(' + m'), sub('2'),
+                   t_('u'), sub('2'), t_(' = (m'), sub('1'), t_(' + m'),
+                   sub('2'), t_(')V')], tag='Q11b2')
+ink_line(p, R[6], [t_('7.15 × 10'), sup('4'), t_(' × 4.50 + 5.35 × 10'),
+                   sup('4'), t_('v = 4.53 × 10'), sup('5')], tag='Q11b3')
+ink_line(p, R[7], [t_('5.35 × 10'), sup('4'), t_('v = 4.53 × 10'), sup('5'),
                    t_(' − 3.22 × 10'), sup('5'), t_(' = 1.31 × 10'), sup('5')],
-         tag='Q11b3')
-ink_line(p, R[7], [t_('v = '),
+         tag='Q11b4')
+ink_line(p, R[8], [t_('v = '),
                    fr([t_('1.31 × 10'), sup('5')], [t_('5.35 × 10'), sup('4')]),
-                   t_(' = 2.44 m s'), sup('−1')], tag='Q11b4')
+                   t_(' = 2.44 m s'), sup('−1')], tag='Q11b5')
 tail_write(p, 542.11, [t_('2.44 m s'), sup('−1')], tag='Q11b-tail')
 # bridging: show both substitutions, the MS states only the two Ek values.
 # Initial Ek is the sum for the two carriages before they join and the
 # speed 2.444 keeps an extra digit so the printed route rounds to 8.84.
-ink_line(p, R[9], [t_('Initial E'), sub('k'), t_(' = '), HALF,
-                   t_(' × 7.15 × 10'), sup('4'), t_(' × 4.50'), sup('2'),
-                   t_(' + '), HALF, t_(' × 5.35 × 10'), sup('4'),
-                   t_(' × 2.444'), sup('2')], tag='Q11c1')
-ink_line(p, R[10], [t_('Initial E'), sub('k'),
-                    t_(' = 8.84 × 10'), sup('5'),
-                    t_(' J for the two carriages.')], tag='Q11c2')
+ink_line(p, R[9], [t_('E'), sub('k'), t_(' = '), HALF, t_('mv'), sup('2'),
+                   t_(' for each carriage.')], tag='Q11c1')
+ink_line(p, R[10], [t_('Initial E'), sub('k'), t_(' = '), HALF,
+                    t_(' (7.15 × 10'), sup('4'), t_(' × 4.50'), sup('2'),
+                    t_(' + 5.35 × 10'), sup('4'), t_(' × 2.444'), sup('2'),
+                    t_(') = 8.84 × 10'), sup('5'), t_(' J')], tag='Q11c2')
 ink_line(p, R[11], [t_('Final E'), sub('k'), t_(' = '), HALF,
                     t_(' × 12.5 × 10'), sup('4'), t_(' × 3.62'), sup('2'),
                     t_(' = 8.19 × 10'), sup('5'), t_(' J')], tag='Q11c3')
-ink_line(p, R[12], [t_('Change = 8.19 × 10'), sup('5'),
-                    t_(' − 8.84 × 10'), sup('5'),
-                    t_(' = −6.5 × 10'), sup('4'), t_(' J so E'), sub('k'),
-                    t_(' decreases.')], tag='Q11c4')
-tail_write(p, 720.96, [t_('−6.5 × 10'), sup('4'), t_(' J')], x=445.0,
+# MS gives the magnitude of the loss with no minus sign; never sign an
+# answer the MS leaves unsigned (user rule, 2026-12-19). Direction in words.
+ink_line(p, R[12], [t_('Loss of E'), sub('k'), t_(' = 8.84 × 10'), sup('5'),
+                    t_(' − 8.19 × 10'), sup('5'),
+                    t_(' = 6.5 × 10'), sup('4'), t_(' J.')], tag='Q11c4')
+tail_write(p, 720.96, [t_('6.5 × 10'), sup('4'), t_(' J')], x=445.0,
            tag='Q11c-tail')
 
 # ---- p10 / Q12 (7): trolley down track ----
@@ -532,8 +537,9 @@ ink_line(p, R[2], [t_('The mass cancels so '), HALF, t_('v'), sup('2'),
 ink_line(p, R[3], [t_('v = '), rt('2 × 9.81 × 0.50')], tag='Q12a4')
 ink_line(p, R[4], [t_('v = 3.13 m s'), sup('−1'),
                    t_(' so about 3 m s'), sup('−1'), t_('.')], tag='Q12a5')
-ink_line(p, R[5], [t_('Distance AB is found from Pythagoras.')], tag='Q12b1')
-ink_line(p, R[6], [t_('AB = '), rt('2.0² + 0.50²'), t_(' = 2.06 m')],
+ink_line(p, R[5], [t_('AB'), sup('2'), t_(' = 2.0'), sup('2'),
+                   t_(' + 0.50'), sup('2'), t_(' by Pythagoras.')], tag='Q12b1')
+ink_line(p, R[6], [t_('AB = '), rt('4.25'), t_(' = 2.06 m')],
          tag='Q12b2')
 ink_line(p, R[7], [t_('s = '), HALF, t_('(u + v)t')], tag='Q12b3')
 ink_line(p, R[8], [t_('u = 0 so 2.06 = '), HALF,
@@ -579,9 +585,10 @@ ink_line(p, R[1], [t_('So the upthrust becomes less than the weight.')],
          tag='Q13bi2')
 ink_line(p, R[2], [t_('There is a resultant force downwards.')], tag='Q13bi3')
 ink_line(p, R[3], [t_('So the submarine begins to sink.')], tag='Q13bi4')
-ink_line(p, R[4], [t_('New upthrust = 1.01 × 10'), sup('3'),
-                   t_(' × 5.83 × 10'), sup('3'), t_(' × 9.81')], tag='Q13bii1')
-ink_line(p, R[5], [t_('New upthrust = 5.78 × 10'), sup('7'), t_(' N')],
+ink_line(p, R[4], [t_('U = ρVg with the lower density.')], tag='Q13bii1')
+ink_line(p, R[5], [t_('New upthrust = 1.01 × 10'), sup('3'),
+                   t_(' × 5.83 × 10'), sup('3'),
+                   t_(' × 9.81 = 5.78 × 10'), sup('7'), t_(' N')],
          tag='Q13bii2')
 # weight must fall by the fall in upthrust; use density difference for
 # that fall so rounded upthrusts are not subtracted from each other
@@ -672,15 +679,15 @@ R = HARD_ROWS[p]
 ink_line(p, R[0], [t_('moment = F x')], tag='Q16a1')
 ink_line(p, R[1], [t_('The dragster is stationary so moments balance.')],
          tag='Q16a2')
-ink_line(p, R[2], [t_('Taking moments about the rear axle gives R'), sub('1'),
-                   t_(' at 6.00 m.')], tag='Q16a3')
+ink_line(p, R[2], [t_('Moments about rear axle balance so R'), sub('1'),
+                   t_(' × 6.00 = W × 1.80.')], tag='Q16a3')
 ink_line(p, R[3], [t_('R'), sub('1'), t_(' × 6.00 = 1.23 × 10'), sup('4'),
                    t_(' × 1.80')], tag='Q16a4')
 ink_line(p, R[4], [t_('R'), sub('1'), t_(' = '),
                    fr([t_('1.23 × 10'), sup('4'), t_(' × 1.80')], [t_('6.00')]),
                    t_(' = 3.69 × 10'), sup('3'), t_(' N')], tag='Q16a5')
-ink_line(p, R[5], [t_('Taking moments about the front axle gives R'), sub('2'),
-                   t_(' at 6.00 m.')], tag='Q16a6')
+ink_line(p, R[5], [t_('Moments about front axle balance so R'), sub('2'),
+                   t_(' × 6.00 = W × 4.20.')], tag='Q16a6')
 ink_line(p, R[6], [t_('R'), sub('2'), t_(' × 6.00 = 1.23 × 10'), sup('4'),
                    t_(' × 4.20')], tag='Q16a7')
 ink_line(p, R[7], [t_('R'), sub('2'), t_(' = '),
