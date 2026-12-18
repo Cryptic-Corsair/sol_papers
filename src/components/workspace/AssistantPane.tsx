@@ -1066,6 +1066,16 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                 >
                   <RotateCcw size={12} aria-hidden="true" /> Retry
                 </button>
+                <button
+                  type="button"
+                  onClick={() => void sendLocal(lastQuestion, false)}
+                  disabled={localBusy}
+                  className="r-ibtn !h-7 shrink-0 !px-2 text-[10px] font-semibold"
+                  aria-label="Try on this device"
+                  title="On-device"
+                >
+                  On-device
+                </button>
               </span>
             )}
           </div>
