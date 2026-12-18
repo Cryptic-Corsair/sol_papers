@@ -31,6 +31,7 @@ import {
   isModelUnavailable,
   isParamRejection,
   isPayloadTooLarge,
+  parseProviderRetrySeconds,
 } from '@/lib/assistant/zai'
 import { modelRequestFields, completionBudgetFields } from '@/lib/assistant/tuning'
 import { TailHoldback, stripForeignTail } from '@/lib/assistant/language'
@@ -385,10 +386,10 @@ export async function POST(request: Request) {
         // waiting time ("… try again in 7.31s"). A short wait is spent
         // ONCE per rung: the question pauses instead of failing, and the
         // ladder neither loses its rung nor burns another request.
-        const retrySeconds = providerMessage.match(/try again in\s*([\d.]+)\s*s/i)
-        if (retrySeconds && Number(retrySeconds[1]) <= 20 && !retriedRungs.has(index)) {
+        const retrySeconds = parseProviderRetrySeconds(providerMessage)
+        if (retrySeconds !== null && retrySeconds <= 20 && !retriedRungs.has(index)) {
           retriedRungs.add(index)
-          const waitMs = Math.ceil(Number(retrySeconds[1]) * 1000) + 750
+          const waitMs = Math.ceil(retrySeconds * 1000) + 750
           console.warn('[assistant] provider minute window is full — waiting', waitMs + 'ms before retrying rung', index)
           disarmFirstByteWatch()
           await new Promise((resolve) => setTimeout(resolve, waitMs))
@@ -431,11 +432,15 @@ export async function POST(request: Request) {
       // hours, when the FREE TIER's daily request allowance is spent). A
       // "wait a few seconds" message for a quota that resets tomorrow is a
       // lie; tell the reader honestly which one it is.
-      const retryMatch = providerMessage.match(/try again in\s*([\d.]+)\s*s/i)
-      const seconds = retryMatch ? Number(retryMatch[1]) : null
-      if (seconds && seconds > 600) {
-        const reset = seconds >= 3600 ? `about ${(seconds / 3600).toFixed(1)} hours` : `about ${Math.round(seconds / 60)} minutes`
-        return jsonError(503, model.label + ' has used up its provider\'s free daily allowance for this model — it resets in ' + reset + '. Until then, use the on-device fallback below (it runs in this browser without any provider account) or switch models in the selector.')
+      const retrySeconds = parseProviderRetrySeconds(providerMessage)
+      const daily = /requests per day|\bRPD\b|daily/i.test(providerMessage) || (retrySeconds !== null && retrySeconds > 600)
+      if (daily) {
+        const reset = retrySeconds
+          ? retrySeconds >= 3600
+            ? `about ${(retrySeconds / 3600).toFixed(1)} hours`
+            : `about ${Math.round(retrySeconds / 60)} minutes`
+          : 'when the provider\'s daily quota resets'
+        return jsonError(503, model.label + ' has used up its provider\'s free daily allowance for this model — it resets ' + reset + '. Until then, use the on-device fallback below (it runs in this browser without any provider account) or switch models in the selector.')
       }
       return jsonError(503, model.label + ' just hit its provider\'s short-term limit (a few questions per minute). Wait a few seconds and ask again — switch models in the selector, or use the on-device fallback below, which runs in this browser without a provider API account.')
     }

@@ -42,6 +42,7 @@ import {
   isParamRejection,
   isPayloadTooLarge,
   openAICompatibleClient,
+  parseProviderRetrySeconds,
 } from '../src/lib/assistant/zai'
 import {
   clearChat,
@@ -639,6 +640,16 @@ describe('provider failure diagnostics', () => {
 
   test('quota stays with the route\'s dedicated 503 message', () => {
     expect(describeProviderFailure('API request failed with status 429: rate limit')).toBeNull()
+  })
+
+  test('the provider\u2019s reset time parses seconds, minutes and compound hours', () => {
+    // Groq's free tier names its own waiting time; a spent DAILY allowance
+    // writes compound durations ("5h11m22s") that a naive seconds-only
+    // regex misreads as 22 seconds.
+    expect(parseProviderRetrySeconds('Please try again in 7.31s.')).toBe(7.31)
+    expect(parseProviderRetrySeconds('Please try again in 12m30s.Visit …')).toBe(750)
+    expect(parseProviderRetrySeconds('Rate limit reached … Please try again in 5h11m22s.')).toBe(5 * 3600 + 11 * 60 + 22)
+    expect(parseProviderRetrySeconds('no timing here')).toBeNull()
   })
 
   test('payload-too-large detection covers status code and provider wording', () => {

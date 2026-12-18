@@ -116,6 +116,29 @@ export function isPayloadTooLarge(errMessage: string): boolean {
 }
 
 /**
+ * The provider's own reset time for a refused request, in seconds: rate-limit
+ * bodies name it ("Please try again in 7.31s" — or "5h11m22s" when the free
+ * tier's DAILY allowance is spent). Compound h/m/s durations parse whole, so
+ * an hours-long daily reset is never mistaken for a seconds-long minute
+ * window. null when the message names no waiting time.
+ */
+export function parseProviderRetrySeconds(errMessage: string): number | null {
+  const match = errMessage.match(
+    /try again in\s*((?:\d+(?:\.\d+)?\s*h)?\s*(?:\d+(?:\.\d+)?\s*m(?!\s*\d))?[\s\S]*?\d+(?:\.\d+)?\s*s)/i,
+  )
+  if (!match) return null
+  const span = match[1]
+  let seconds = 0
+  const hours = span.match(/(\d+(?:\.\d+)?)\s*h/i)
+  const minutes = span.match(/(\d+(?:\.\d+)?)\s*m/i)
+  const secs = span.match(/(\d+(?:\.\d+)?)\s*s/i)
+  if (hours) seconds += Number(hours[1]) * 3600
+  if (minutes) seconds += Number(minutes[1]) * 60
+  if (secs) seconds += Number(secs[1])
+  return seconds > 0 ? seconds : null
+}
+
+/**
  * Turn a provider rejection into a message a person can act on. The provider
  * body is quoted only as a short excerpt (it never contains the key, and the
  * status + excerpt are enough to name the wrong variable).
