@@ -513,7 +513,12 @@ makes the same credited physics clear, linked and complete.
 - MCQ: a cross in the box (double locked, see 5.4) plus a 2 to 3 sentence
   note in the right-hand margin (`note_at`, 13 pt, 17 pt leading) linking
   the reason to the key and saying why the nearest wrong option fails.
-  Notes follow the same plain-language and comma rules.
+  Notes follow the same plain-language and comma rules. **Every MCQ note
+  carries a real explanation, always** (user rule, 2026-12-19): the
+  student writes nothing for that mark, so the note exists purely to
+  teach. Never leave a note bald ("X is the yield point so D is correct")
+  because space or a spacing gate is tight; find wording and placement
+  that fits.
 - **Drawing answers: when a question asks the candidate to draw or complete
   a diagram, do not hand-draw it from scratch if the mark scheme contains
   that drawing. Crop the drawing out of the official mark scheme PDF, clean
@@ -532,7 +537,69 @@ makes the same credited physics clear, linked and complete.
   every drawn rectangle is registered in `INKRECTS` so later text cannot
   collide with it.
 
-#### 5.3.8 Rubric checklist (run before QA)
+#### 5.3.8 Pupil route and mark-scheme conventions (June 2021 lessons)
+
+June 2021 passed every mechanical gate twice while still containing
+faults a pupil would trip on. The gates check form; they do not check
+whether a student can follow the route. Correct is the floor, not the
+standard: the product is an answer a pupil can learn the route from.
+Most of the faults below are one class wearing different clothes:
+**result stated, route missing.** User rules, 2026-12-19.
+
+- **Symbolic equation before values.** State the relation in symbols
+  first, then substitute, then result. A calculation that starts
+  abruptly with numbers leaves the student unable to see what structure
+  to copy. Example, June 2021 Q11(b): write total momentum before equals
+  total momentum after in symbols (`m1 u1 + m2 u2 = (m1 + m2) v`) before
+  the carriage masses and speeds appear.
+- **Substitution behind every derived value.** Formula plus result is not
+  enough. If a total is a sum, show the sum; if two objects contribute
+  separately, show both terms; if a quantity is dropped or set to zero,
+  say so before it disappears; if a division or rearrangement produces
+  the number, show it. June 2021 Q11(c) stated initial and final kinetic
+  energy with no substitutions; the same class hid in Q11(a)/(b), Q12,
+  Q13(b)(ii) and Q16. Ordinary calculator arithmetic after a shown
+  substitution needs no further bridging.
+- **Printed substitution reproduces the printed result.** A pupil typing
+  the substitution in must land on the result written. If a rounded
+  intermediate would not reproduce the mark-scheme value, carry guard
+  digits in the substitution and assert the rounding in code. Never fudge
+  a substitution to match an answer (June 2021 Q14(a), Q11(c)).
+- **One coherent route.** Never calculate a quantity and then abandon it
+  for a shortcut; the pupil cannot tell which route earns the marks.
+  Choose the route that makes the mark scheme points recognisable and
+  follow it through (June 2021 Q13(b)(ii)).
+- **Definitions complete, symbols introduced.** Carry every mark-scheme
+  qualifier in a definition (terminal velocity is the constant maximum
+  velocity *through liquid*; dropping the qualifier risks the mark).
+  Introduce every symbol and derived quantity before use: radius from
+  diameter, resultant force with drag zero stated, and so on.
+- **Graph and diagram ink exact.** Gradient triangles and guide lines sit
+  exactly on the printed line and a data point, never floating above the
+  line they claim to measure (June 2021 Q18(c)(ii)).
+- **Labels and pronouns unambiguous.** Stage labels must not collide with
+  the question's own terminology (never "Stage 1/2/3" in a question about
+  spacecraft stages). Conclusions name their referent; no ambiguous "it"
+  where two readings are possible.
+- **Signs follow the mark scheme. Never put a minus sign on an answer
+  when the mark scheme gives a magnitude; it is a big risk.** State the
+  size and say the direction or decrease in words, exactly as the mark
+  scheme does. Audit every signed answer against the mark scheme sign
+  convention before delivery.
+- **Tails follow the mark scheme exactly: value, rounding and sign.**
+  The mark scheme rounding is deliberate and a known mark-losing trap.
+  Never align a tail to the working's extra digits, even when working
+  and tail then look inconsistent; matching the examiner is the lesson.
+- **Hostile whole-paper audit before delivery, as standard.** Not when
+  the user catches something. Read the finished paper question by
+  question as a pupil and as an examiner: symbolic equation present,
+  substitution behind every value, printed arithmetic reproduces, one
+  route, definitions complete, symbols introduced, graph ink on the
+  line, labels and pronouns clear, signs and tails as the mark scheme,
+  MCQ notes all explained, conclusions explicit. Read changed pages at
+  full size after any fix, because row shifts strand conclusions.
+
+#### 5.3.9 Rubric checklist (run before QA)
 
 | Check | Pass condition |
 | --- | --- |
@@ -546,6 +613,13 @@ makes the same credited physics clear, linked and complete.
 | Fractions | All stacked; zero inline division in main ink |
 | Layout | Clause per row, surplus spread, right breathing room, one relation per line |
 | Numbers | Every value asserted in code with printed rounding; MCQ double lock |
+| Route | Symbolic equation before values; substitution behind every derived value; no result stated with route missing |
+| Arithmetic | Every printed substitution reproduces its printed result when typed in; guard digits where needed |
+| Coherence | One route per answer; nothing calculated then abandoned; definitions carry all MS qualifiers; every symbol introduced |
+| Ink on graphs | Triangles and guides exactly on the line and a data point; labels do not collide with question terms; no ambiguous pronouns |
+| Signs and tails | No minus where MS gives magnitude; direction in words; tails match MS value, rounding and sign exactly |
+| MCQ notes | Every note explains the reasoning; none left bald for space |
+| Hostile audit | Whole paper read question by question as pupil and examiner before delivery; changed pages read full size |
 
 ### 5.4 MCQ double lock
 

@@ -118,6 +118,31 @@ Deliverable PDFs (gitignored working files, not in any commit):
   covering branch tips, PDF checksums, restore instructions and the push
   checklist. It is a download/backup copy for the user, not a push; the
   branches in it are still unpushed and unpromoted until the user says so.
+- **2026-12-19, June 2021 lessons (pupil route).** June 2021 passed all
+  gates while containing faults a pupil would trip on; gates check form,
+  not whether a student can follow the route. Most faults were one class:
+  result stated, route missing. Standing rules: symbolic equation before
+  substituting values (June 2021 Q11(b) momentum); substitution behind
+  every derived value, whole paper audited for that class; printed
+  substitution must reproduce the printed result, guard digits carried;
+  one coherent route, never abandon a calculated quantity for a
+  shortcut; definitions complete with mark-scheme qualifiers; every
+  symbol and quantity introduced; graph guides exactly on the line and
+  data; stage labels must not collide with the question's terminology;
+  no ambiguous pronouns. Playbook section 5.3.8.
+- **2026-12-19, signs and tails.** Never put a minus sign on an answer
+  when the mark scheme gives a magnitude; it is a big risk. State size
+  and direction or decrease in words. Tail answers follow the mark
+  scheme exactly (value, rounding, sign); its rounding is deliberate
+  and a known mark-losing trap, so never align a tail to the working.
+- **2026-12-19, MCQ notes.** Every margin note carries a real
+  explanation, always. The student writes nothing for that mark, so the
+  note is pure teaching; never leave it bald for space or a gate.
+- **2026-12-19, hostile audit.** A hostile whole-paper audit before
+  delivery is standard, not a response to being caught: read question by
+  question as pupil and examiner against playbook 5.3.8, then read
+  changed pages full size. Correct is the floor; the product is a route
+  a pupil can learn from.
 - **Standing.** One benchmark-grade paper per session comfortably. Never
   push `main` without asking. Site footer Unit 02 label stays as is. Do not
   push IAL planner or exam-series questions; the user brings topics.
