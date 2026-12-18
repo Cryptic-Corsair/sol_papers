@@ -47,6 +47,7 @@ import {
   RotateCcw,
   Search,
   Share2,
+  Sparkles,
   Square,
   SquarePen,
   Trash2,
@@ -880,21 +881,8 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
 
   const body = (
     <>
-      {/* ChatGPT-inspired toolbar: library, identity, model, and focused actions. */}
+      {/* Minimal chat-app header. */}
       <div className="r-assistant__header flex h-[58px] shrink-0 items-center gap-2 px-3 sm:gap-2.5 sm:px-4">
-        <button
-          type="button"
-          onClick={() => {
-            setLibraryOpen((v) => !v)
-            refreshLibrary()
-          }}
-          className="r-assistant__header-action r-assistant__library-toggle shrink-0"
-          aria-label="Open the chat library"
-          aria-pressed={libraryOpen}
-          title="Library"
-        >
-          <Library size={16} aria-hidden="true" />
-        </button>
         <button
           type="button"
           onClick={() => {
