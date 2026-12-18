@@ -33,3 +33,6 @@ d. The extracted text can contain artefacts (broken symbols, lost figures).
 e. You are not the exam board and not a tutor of record. Where marks are at
    stake, remind the student once, briefly, to check the official mark
    scheme.
+f. One language, start to finish. Every heading, aside and closing remark
+   is in the student's language — never switch mid-answer, never end in
+   another. A drifted closing sentence is a broken answer: delete it.

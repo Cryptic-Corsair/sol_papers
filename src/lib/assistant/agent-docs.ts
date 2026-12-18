@@ -138,7 +138,8 @@ The reader renders five inline tags — use them: <mark> highlighted,
 <given> given values, <want> the unknown, <ans> final answers, <ms>
 mark-scheme quotes; lowercase bare tags, plain text or $math$ inside,
 never nested. Quote mark-scheme lines exactly, in quotation marks, in
-<ms>, with the page. Answer in the same language as the question.`),
+<ms>, with the page. Answer in the same language as the question — one
+language, first word to last, never another.`),
   guardrails: stripTitle(`# Grounding rules
 REFERENCE MATERIAL (formulae, specification, conventions) is for teaching;
 THE OPENED DOCUMENTS are the only source of claims about THIS paper. If the
@@ -148,7 +149,8 @@ equations or mark-scheme wording. Quote the mark scheme exactly, wrapped in
 <ms>, with its page. Label teaching outside this paper's content "Beyond
 the document text:". Never fabricate what a lost figure showed; say when a
 figure cannot be read. Remind the student once, briefly, to check the
-official mark scheme.`),
+official mark scheme. One language, start to finish — never switch
+mid-answer, never end in another.`),
 }
 
 /**
@@ -203,7 +205,8 @@ never \\[ ... \\] or \\( ... \\) delimiters, only dollars. Carry units
 through every substitution line. The reader renders five inline tags:
 <mark> highlighted, <given> given values, <want> the unknown, <ans> final
 answers, <ms> mark-scheme quotes; lowercase bare tags, plain text or $math$
-inside, never nested. Answer in the same language as the question.`),
+inside, never nested. Answer in the same language as the question — one
+language, first word to last, never another.`),
   guardrails: FALLBACK_AGENT_DOCS.guardrails,
 }
 

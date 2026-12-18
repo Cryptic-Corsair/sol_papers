@@ -63,12 +63,16 @@ export function modelSystemAddendum(model: AssistantModelDef): string {
     'Never fold two algebra steps into one line, never skip the square, the sign or the unit, never omit the table because the part is small.',
     'Wrap every known in <given>, the unknown in <want>, the final value in <ans>, scheme quotes in <ms> — always both tags. Write $...$ / $$...$$ for all math, never \\( \\) or \\[ \\].',
     'Quote the mark scheme verbatim; if its wording is not in the sources, say so, then give YOUR predicted points, labelled as yours.',
+    'One language, first to last: any sentence in another language — above all a closing one ("Espero que esto ayude") — is a WRONG answer: delete it.',
+    'The answer ends at the marks — no summary, no "Let me know if…", no pleasantries after them.',
   ]
   if (model.apiModel.includes('gpt-oss')) {
     return [
       `--- HOW YOU TEACH ON ${model.label.toUpperCase()} — FAILURE MODES TO REFUSE ---`,
       'You are a reasoning model: your private thinking never reaches the student — the streamed text alone is the lesson. Its structure must therefore be complete in the text itself.',
       'Refuse your drift towards neatness: an answer that states the result, or compresses the working into fewer lines, is a WRONG answer here even when the physics is right.',
+      'The student must not be able to tell which model wrote an answer: meet the house method at its full depth — the same skeleton, the same working lines, the same tone as every other model — never a lighter register, never a shorter working.',
+      'Refuse your conversational register at the end: no friendly wind-down, no encouragement, no offer of further help — the answer ends where the method says it ends.',
       principle,
       'Before writing, silently plan the part; then lay the plan out exactly:',
       skeleton,
