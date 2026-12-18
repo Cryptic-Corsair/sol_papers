@@ -6,7 +6,17 @@ bbox. Catches the partial text-loss class (PDFium parses a page but refuses
 to paint specific text runs) that an ink-fraction ratio cannot see on pages
 that also carry ink annotations.
 
-A word is flagged when mupdf_ink >= 0.04 and pdfium_ink < 0.35 * mupdf_ink.
+A word is flagged when mupdf_ink >= 0.04 and pdfium_ink < 0.10 * mupdf_ink,
+i.e. PDFium paints essentially NOTHING of a run MuPDF paints.  The earlier
+ratio of 0.35 was too tight for renderer anti-aliasing noise and produced
+two false-positive classes that both renderers paint perfectly:
+  * printed mid-gray diagram shades (gray ~169-201) straddle the 200 ink
+    threshold, so a hair of AA shifts the whole shade across it (WPH11 Jan
+    2020 trolley-figure 'Y', pdf/mu = 0.34),
+  * thin printed formula-sheet symbols ('+', 'x') rasterise ~0.3x thinner
+    in PDFium than in MuPDF (pdf/mu = 0.24-0.31).
+A run PDFium actually refuses to paint comes in at pdf/mu near zero, far
+below 0.10, so every real failure is still caught.
 
 Usage: python3 scripts/pdfium_word_gate.py DIR [DIR ...]
 """
@@ -56,7 +66,7 @@ def check(path):
             if mi < 0.04:
                 continue
             pi = crop_ink(p_img, w[:4], S)
-            if pi < 0.35 * mi:
+            if pi < 0.10 * mi:
                 bad.append((pno + 1, w[4], round(mi, 3), round(pi, 3)))
     mdoc.close()
     pdoc.close()
