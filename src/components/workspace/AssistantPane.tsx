@@ -1018,17 +1018,46 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       </div>
 
       {/* conversation */}
-      <div ref={scrollRef} onScroll={onScroll} className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+      <div ref={scrollRef} onScroll={onScroll} className="r-assistant__conversation scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5">
         {messages.length === 0 ? (
-          <div className="r-assistant__empty flex min-h-full flex-col items-center justify-center gap-4 px-3 py-8 text-center">
-            <span className="r-assistant__empty-mark grid h-[48px] w-[48px] place-items-center rounded-[15px]" aria-hidden="true">
-              <SolMark size={25} />
+          <div className="r-assistant__empty flex min-h-full flex-col items-center justify-center gap-5 px-3 py-8 text-center">
+            <span className="r-assistant__empty-mark grid h-[42px] w-[42px] place-items-center rounded-[13px]" aria-hidden="true">
+              <SolMark size={22} />
             </span>
-            <div className="space-y-2">
-              <p className="font-display text-[15px] font-semibold tracking-[-0.025em]">Ask about this paper</p>
-              <p className="mx-auto max-w-[248px] text-[11.5px] leading-[1.75] text-[var(--r-faint)]">
-                {paper.code} · {paper.session}, the official mark scheme and this unit&rsquo;s formulae sheet are in context.
+            <div className="r-assistant__empty-copy space-y-2">
+              <p className="r-assistant__eyebrow">CURRENT PAPER · {paper.code}</p>
+              <p className="r-assistant__empty-title">What would you like to work through?</p>
+              <p className="mx-auto max-w-[270px] text-[12px] leading-[1.75] text-[var(--r-muted)]">
+                Ask about the question, unpack the official mark scheme or clarify the physics behind a step.
               </p>
+            </div>
+            <div className="r-assistant__suggestions">
+              <p className="r-assistant__suggestions-label">TRY ASKING</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {[
+                  'Explain this page step by step',
+                  'How does the mark scheme award marks?',
+                  'Which physics concept should I revise here?',
+                ].map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    className="r-assistant__suggestion"
+                    onClick={() => {
+                      setInput(prompt)
+                      requestAnimationFrame(() => {
+                        const field = inputRef.current
+                        if (!field) return
+                        field.style.height = 'auto'
+                        field.style.height = `${Math.min(field.scrollHeight, 148)}px`
+                        field.focus({ preventScroll: true })
+                      })
+                    }}
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         ) : (
@@ -1106,6 +1135,10 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             )}
           </div>
         )}
+        <p className="r-assistant__context-line">
+          <span className="r-assistant__context-dot" aria-hidden="true" />
+          <span>{paper.code} <span aria-hidden="true">·</span> {MODE_LABEL[mode]} <span aria-hidden="true">·</span> page {currentPage}</span>
+        </p>
         <div className="r-assistant__composer">
           <textarea
             ref={inputRef}
@@ -1283,7 +1316,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   if (isMobile) {
     return (
       <div
-        className="fixed inset-x-0 bottom-0 z-[160] flex h-[78dvh] flex-col overflow-hidden rounded-t-2xl border-t border-[var(--r-border-hi)] bg-[var(--r-chrome)] text-[var(--r-text)] shadow-[0_-18px_60px_rgba(0,0,0,.35)]"
+        className="fixed inset-x-0 bottom-0 z-[160] flex h-[78dvh] flex-col overflow-hidden rounded-t-[20px] border-t border-[var(--r-border-hi)] bg-[var(--r-chrome)] pb-[env(safe-area-inset-bottom)] text-[var(--r-text)] shadow-[0_-18px_48px_rgba(0,0,0,.28)]"
         role="complementary"
         aria-label="Ask about this paper"
       >
