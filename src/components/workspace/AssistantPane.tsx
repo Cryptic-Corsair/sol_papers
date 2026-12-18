@@ -41,13 +41,12 @@ import {
   Check,
   ChevronDown,
   Copy,
-  Cpu,
-  Library,
   LoaderCircle,
   MessageSquareDashed,
   PanelRightClose,
   RotateCcw,
   Search,
+  Share2,
   Square,
   SquarePen,
   Trash2,
@@ -98,18 +97,6 @@ interface AssistantPaneProps {
    *  switching the reader to it. Comes from the reader's own paper
    *  switcher, so the pane follows the paper it is reading. */
   onSwitchPaper?: (paper: Paper) => void
-}
-
-/** A compact, ownable Sol mark: three orbiting points around a cut-out core. */
-function SolMark({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 2.8c2.5 0 4.6 2.1 4.6 4.6S14.5 12 12 12 7.4 9.9 7.4 7.4 9.5 2.8 12 2.8Z" fill="currentColor" />
-      <path d="M21.2 14.3c-1.2 2.2-4 3-6.2 1.8s-3-4-1.8-6.2 4-3 6.2-1.8 3 4 1.8 6.2Z" fill="currentColor" opacity=".78" />
-      <path d="M9 21.1c-2.5 0-4.5-2-4.5-4.5S6.5 12 9 12s4.5 2 4.5 4.6S11.5 21.1 9 21.1Z" fill="currentColor" opacity=".58" />
-      <circle cx="12" cy="12" r="2.35" fill="var(--r-accent-ink)" />
-    </svg>
-  )
 }
 
 const MODE_LABEL: Record<ViewerMode, string> = {
@@ -276,9 +263,6 @@ const AssistantMessage = memo(function AssistantMessage({
   return (
     <div className={`r-assistant__msg group relative mb-6 ${animate ? 'r-assistant__enter' : ''}`}>
       <div className="flex items-start gap-2.5">
-        <span className="r-assistant__reply-mark mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px]" aria-hidden="true">
-          <SolMark size={13} />
-        </span>
         <div className="min-w-0 flex-1 pt-px">
           {streaming ? <LiveMarkdown text={content} /> : <MarkdownBody content={content} />}
         </div>
@@ -911,23 +895,30 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
         >
           <Library size={16} aria-hidden="true" />
         </button>
-        <span className="r-assistant__header-mark grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[11px]" aria-hidden="true">
-          <SolMark size={25} />
-        </span>
-        <span className="r-assistant__wordmark shrink-0">Sol<span>STUDY</span></span>
-        <span className="r-assistant__header-divider hidden sm:block" aria-hidden="true" />
+        <button
+          type="button"
+          onClick={() => {
+            setLibraryOpen((v) => !v)
+            refreshLibrary()
+          }}
+          className="r-assistant__workspace-title flex min-w-0 items-center gap-2"
+          aria-label="Open Sol Papers chat library"
+          aria-expanded={libraryOpen}
+        >
+          <span className="truncate">Sol Papers</span>
+          <ChevronDown size={16} className={`shrink-0 transition-transform ${libraryOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
         <div ref={modelWrapRef} className="relative min-w-0 shrink">
           <button
             type="button"
             onClick={() => setModelOpen((v) => !v)}
             aria-haspopup="listbox"
             aria-expanded={modelOpen}
-            className="r-assistant__model-trigger flex !h-8 !max-w-[176px] items-center gap-1.5"
-            aria-label="Choose the answering model"
-            title="Answering model"
+            className="r-assistant__model-trigger flex !h-8 !max-w-[140px] items-center gap-1.5"
+            aria-label="Choose assistant mode"
+            title="Assistant mode"
           >
-            <span className="r-assistant__dot shrink-0" aria-hidden="true" />
-            <span className="min-w-0 truncate">{getModel(modelId).label}</span>
+            <span className="min-w-0 truncate">{modelId === 'qwen-3.8-27b' ? 'Study' : 'Focus'}</span>
             <ChevronDown size={12} className={`shrink-0 opacity-60 transition-transform ${modelOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {modelOpen && (
@@ -936,13 +927,10 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
               aria-label="Answering model"
               className="r-assistant__model-popover absolute left-0 top-[calc(100%+8px)] z-40 w-[284px] overflow-hidden rounded-2xl border border-[var(--r-border-hi)] shadow-[0_18px_50px_rgba(0,0,0,.24),0_2px_8px_rgba(0,0,0,.1)]"
             >
-              <p className="border-b border-[var(--r-border)] px-3.5 pb-2.5 pt-3 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--r-faint)]">
-                Answering model
-              </p>
-              <div className="flex flex-col p-1.5">
+              <div className="flex flex-col gap-0.5 p-1.5">
                 {ASSISTANT_MODELS.map((m) => {
                   const active = m.id === modelId
-                  const configured = groqReady === null || groqReady || localFallback
+                  const alias = m.id === 'qwen-3.8-27b' ? 'Study' : 'Focus'
                   return (
                     <button
                       key={m.id}
@@ -953,37 +941,14 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
                         changeModel(m.id)
                         setModelOpen(false)
                       }}
-                      className={`group/model flex w-full flex-col gap-1 rounded-xl px-2.5 py-2.5 text-left transition-colors ${active ? 'bg-[var(--r-panel-hi)]' : 'hover:bg-[var(--r-panel-hi)]'}`}
+                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] font-medium transition-colors ${active ? 'bg-[var(--r-panel-hi)] text-[var(--r-text)]' : 'text-[var(--r-muted)] hover:bg-[var(--r-panel-hi)] hover:text-[var(--r-text)]'}`}
                     >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className={`min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-tight ${active ? 'text-[var(--r-accent)]' : 'text-[var(--r-text)]'}`}>
-                          {m.label}
-                        </span>
-                        {m.default && (
-                          <span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--r-accent)_16%,transparent)] px-1.5 py-px text-[8.5px] font-bold uppercase tracking-[0.06em] text-[var(--r-accent)]">
-                            default
-                          </span>
-                        )}
-                        <span className="shrink-0 rounded-full border border-[var(--r-border)] px-1.5 py-px text-[8.5px] font-semibold uppercase tracking-[0.06em] text-[var(--r-faint)]">
-                          {m.providerLabel}
-                        </span>
-                        {active && <Check size={13} className="shrink-0 text-[var(--r-accent)]" aria-hidden="true" />}
-                      </span>
-                      <span className="text-[10.5px] leading-snug text-[var(--r-muted)]">{m.description}</span>
-                      {!configured && (
-                        <span className="text-[9.5px] leading-snug text-[var(--r-faint)]">
-                          Needs the Groq credentials (ZAI_API_KEY) on this deployment — errors until they are set
-                        </span>
-                      )}
+                      <span className="flex-1">{alias}</span>
+                      {active && <Check size={13} className="text-[var(--r-accent)]" aria-hidden="true" />}
                     </button>
                   )
                 })}
               </div>
-              <p className="border-t border-[var(--r-border)] px-3.5 py-2.5 text-[9.5px] leading-snug text-[var(--r-faint)]">
-                {localFallback
-                  ? 'Local preview — the sandbox’s GLM gateway answers; your model choice applies on the deployment.'
-                  : 'Your choice is remembered and stays put — a failing model is never swapped silently.'}
-              </p>
             </div>
           )}
         </div>
@@ -998,8 +963,22 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
           aria-label="Start a new conversation"
           title="New chat"
         >
-          <SquarePen size={15} aria-hidden="true" />
+          <Sparkles size={16} aria-hidden="true" />
           <span className="hidden sm:inline">New chat</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const transcript = messages.map((m) => `${m.role === 'user' ? 'You' : 'Sol'}: ${m.content}`).join('\\n\\n')
+            if (!transcript) return
+            void navigator.clipboard?.writeText(transcript)
+          }}
+          className="r-assistant__header-action shrink-0"
+          aria-label="Copy conversation"
+          title="Copy conversation"
+          disabled={messages.length === 0}
+        >
+          <Share2 size={16} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -1016,9 +995,6 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
       <div ref={scrollRef} onScroll={onScroll} className="r-assistant__conversation scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5">
         {messages.length === 0 ? (
           <div className="r-assistant__empty flex min-h-full flex-col items-center justify-center gap-4 px-3 py-8 text-center">
-            <span className="r-assistant__empty-mark grid h-[54px] w-[54px] place-items-center rounded-[17px]" aria-hidden="true">
-              <SolMark size={37} />
-            </span>
             <div className="space-y-2">
               <p className="r-assistant__empty-title">Ask about this paper</p>
               <p className="mx-auto max-w-[270px] text-[12px] leading-[1.75] text-[var(--r-muted)]">
