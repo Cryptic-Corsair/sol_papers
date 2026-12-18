@@ -3439,43 +3439,24 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--r-border);
   background: var(--r-chrome);
   box-shadow: none;
+  border: 0 !important;
 }
 
-.r-assistant__header-mark {
-  color: var(--r-accent);
-  border: 1px solid color-mix(in srgb, var(--r-accent) 18%, var(--r-border));
-  background: color-mix(in srgb, var(--r-accent) 7%, var(--r-panel));
-  box-shadow: none;
-}
-
-.r-assistant__wordmark {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
+.r-assistant__workspace-title {
+  min-width: 0;
   color: var(--r-text);
-  font-family: var(--font-display, inherit);
-  font-size: 13px;
-  font-weight: 730;
-  letter-spacing: -.035em;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+  outline-offset: 4px;
 }
 
-.r-assistant__wordmark span {
-  color: var(--r-faint);
-  font-family: var(--font-sans, inherit);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: .13em;
-}
-
-.r-assistant__header-divider {
-  width: 1px;
-  height: 22px;
-  flex: 0 0 1px;
-  margin-inline: 2px;
-  background: var(--r-border);
+.r-assistant__workspace-title svg {
+  color: var(--r-muted);
+  transition: transform .16s ease;
 }
 
 /* Keep the familiar, comfortable paper-chat composer. */
