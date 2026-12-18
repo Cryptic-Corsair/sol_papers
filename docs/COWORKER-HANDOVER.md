@@ -93,6 +93,18 @@ Deliverable PDFs (gitignored working files, not in any commit):
   QP, mark scheme or specification ("the two graphs are the same line",
   never "coincide"). A solved paper makes the same credited physics clearer
   than the mark scheme. Full rubric: playbook section 5.3.
+- **2026-12-19, bridge big jumps.** Mark schemes skip steps; most of the
+  time Edexcel skips one or two crucial steps and sometimes the jump is
+  big. Do not break down every question, but where the jump is big add a
+  line or two of bridging working so students can grasp the route.
+  Example: January 2020 Q16(a)(i), where the mark scheme jumps to
+  `h = ½ a t²`; the bridge runs `v = 0` at maximum height, so
+  `u = -a t` from `v = u + a t`, then `s = u t + ½ a t²` gives
+  `s = -½ a t²`, and `a = -g` gives `s = ½ g t²`. Bridging adds route,
+  never new credited physics. Flagged: the January 2020 linked revision
+  states `h = half g t²` in its Q16(a)(i) check note unexplained, so it
+  is a candidate for a bridging fix next time that paper is touched; it
+  has not been changed under this rule. Playbook section 5.3.2.
 - **2026-12-19, sentence rhythm.** Do not repeatedly write in identical
   short sentences; it looks awkward. Vary sentence length and join up or
   link two points or sentences with conjunctions (and, so, but, because,

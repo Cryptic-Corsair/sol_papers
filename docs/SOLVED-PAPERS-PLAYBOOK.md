@@ -397,6 +397,24 @@ makes the same credited physics clear, linked and complete.
   "Weight creates a clockwise moment" and "the book falls" are not printed
   in the mark scheme. They sit inside its points and the question, so the
   answer states them.
+- **Bridge big jumps (user teaching, 2026-12-19).** Mark schemes skip
+  steps and move on. Most of the time Edexcel skips one or two crucial
+  steps, and sometimes the jump is big. We cannot break down every
+  question, but where the jump is big, add a line or two of bridging
+  working so students can grasp how the mark scheme got there. Bridging
+  shows the route between credited points; it does not add new physics,
+  new values or conclusions the mark scheme does not credit, and it must
+  still fit the rows without squeezing out marking points. Worked
+  example, January 2020 Q16(a)(i): the mark scheme jumps straight to
+  `h = ½ a t²` (in ink, a stacked fraction) without showing where it came
+  from. The bridge is short: at maximum height `v = 0`, so from
+  `v = u + a t` we get `u = -a t`; putting that into
+  `s = u t + ½ a t²` gives `s = -½ a t²`, and with `a = -g` this is
+  `s = ½ g t²`. One or two of those lines in the answer turn a leap into
+  a route a student can follow. Flagged: the current January 2020 linked
+  revision states `h = half g t²` in its Q16(a)(i) check note with no
+  derivation, so it is a candidate for a bridging fix when that paper is
+  next touched. Do not silently rewrite it under this rule alone.
 - End with the explicit conclusion wherever the question asks to assess,
   explain, show or compare. Compare the result with the condition in words.
 - Keep distinct properties or stages separate so each mark can be seen to
@@ -520,6 +538,7 @@ makes the same credited physics clear, linked and complete.
 | --- | --- |
 | Fresh | Every sentence traces to a mark scheme point; nothing copied from an existing solved paper |
 | Linked | Points structured with conjunctions; implied steps stated; explicit conclusion present |
+| Bridging | Big mark-scheme jumps bridged with a line or two of route working; no new physics added; small steps not broken down everywhere |
 | Plain | No fancy word outside QP/MS/spec vocabulary; audit list written |
 | Commas | Count audited; zero before "so"; every survivor justified |
 | Rhythm | Sentence length varied; no run of identical short sentences; linked points joined carefully without blurring marks |
