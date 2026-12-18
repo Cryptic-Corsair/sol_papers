@@ -93,6 +93,19 @@ Deliverable PDFs (gitignored working files, not in any commit):
   QP, mark scheme or specification ("the two graphs are the same line",
   never "coincide"). A solved paper makes the same credited physics clearer
   than the mark scheme. Full rubric: playbook section 5.3.
+- **2026-12-19, sentence rhythm.** Do not repeatedly write in identical
+  short sentences; it looks awkward. Vary sentence length and join up or
+  link two points or sentences with conjunctions (and, so, but, because,
+  then, therefore) carefully and sensibly where the physics links them.
+  Linkage must not blur which marking point is which or introduce fancy
+  words or a comma before "so". Playbook section 5.3.4.
+- **2026-12-19, export bundle.** An export bundle of all local branches
+  plus the two current final PDFs exists at
+  `~/workspace/sol-papers-work/export/sol-papers-export-2026-12-19.zip`
+  in Muse's workspace (folder alongside it), with a `MANIFEST.md` inside
+  covering branch tips, PDF checksums, restore instructions and the push
+  checklist. It is a download/backup copy for the user, not a push; the
+  branches in it are still unpushed and unpromoted until the user says so.
 - **Standing.** One benchmark-grade paper per session comfortably. Never
   push `main` without asking. Site footer Unit 02 label stays as is. Do not
   push IAL planner or exam-series questions; the user brings topics.

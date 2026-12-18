@@ -426,6 +426,15 @@ makes the same credited physics clear, linked and complete.
 - Prefer short declarative sentences and conjunctions for linkage. Restructure
   a sentence to not need a comma rather than deleting the comma and leaving
   broken grammar.
+- **Sentence rhythm (user tip, 2026-12-19).** Short sentences are the base,
+  but do not write repeatedly in identical short sentences; a run of them
+  looks awkward and stilted. Vary the length. Join up or link two points or
+  sentences with a conjunction (and, so, but, because, then, therefore)
+  where the physics genuinely links them, carefully and sensibly. Joining
+  must never blur which marking point is which, and must not smuggle in
+  fancy words or a comma before "so". When in doubt, keep the points
+  separate; when the link is the reasoning, write it as one flowing
+  sentence.
 - Audit the comma count across all ink in QA (generator assert plus content
   QA). Report the total and justify every surviving comma. Reference point:
   the January 2020 linked revision carries 2 commas in the whole paper.
@@ -513,6 +522,7 @@ makes the same credited physics clear, linked and complete.
 | Linked | Points structured with conjunctions; implied steps stated; explicit conclusion present |
 | Plain | No fancy word outside QP/MS/spec vocabulary; audit list written |
 | Commas | Count audited; zero before "so"; every survivor justified |
+| Rhythm | Sentence length varied; no run of identical short sentences; linked points joined carefully without blurring marks |
 | Six-mark | Staged paragraphs, blank row between stages, properties separate, examiner-report emphasis covered |
 | Fractions | All stacked; zero inline division in main ink |
 | Layout | Clause per row, surplus spread, right breathing room, one relation per line |
