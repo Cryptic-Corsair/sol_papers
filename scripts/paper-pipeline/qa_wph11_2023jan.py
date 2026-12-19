@@ -1,4 +1,8 @@
-"""Content QA for WPH11 January 2023 linked solved paper (Patrick Hand ink)."""
+"""Content QA for WPH11 January 2023 linked solved paper (Patrick Hand ink).
+
+Checks on the SAVED pdf include exactly 70 margin mark ticks at
+x 541.5 to 548.5, Section B only, none on MCQ pages (Jan 2014 standard).
+"""
 import sys
 
 import fitz
@@ -73,6 +77,27 @@ for pno in range(1, 8):
             blue_crosses += 1
 if blue_crosses < 20:
     problems.append('only %d blue MCQ strokes found' % blue_crosses)
+# margin mark ticks (Jan 2014 standard): blue tick polylines in the
+# right margin at x 541.5 to 548.5, Section B only, no MCQ ticks
+ticks = 0
+mcq_ticks = 0
+tick_pages = {}
+for pno in range(28):
+    for dr in doc[pno].get_drawings():
+        r = dr['rect']
+        if (dr['color'] and abs(dr['color'][0] - 0.078) < 0.02
+                and abs(dr['color'][2] - 0.522) < 0.02
+                and 540 < r.x0 < 550 and r.width < 10 and r.height < 12):
+            ticks += 1
+            tick_pages[pno + 1] = tick_pages.get(pno + 1, 0) + 1
+            if pno < 8:
+                mcq_ticks += 1
+print('margin mark ticks found', ticks, 'by page', tick_pages)
+if ticks != 70:
+    problems.append('margin ticks %d != 70 Section B, no MCQ ticks' % ticks)
+if mcq_ticks:
+    problems.append('%d margin ticks on MCQ pages, expected none' % mcq_ticks)
+
 mcq_notes = sum(len(ink_spans(p)) for p in range(1, 8))
 if mcq_notes < 20:
     problems.append('only %d ink spans on MCQ pages' % mcq_notes)
@@ -106,4 +131,5 @@ if problems:
         print('  ', p)
     sys.exit(1)
 print('PASS content QA - 28 pages, %d ink pages, %d phrases, colour, '
-      'crosses + notes OK' % (len(EXPECT_ROWS), len(MUST_HAVE)))
+      '70 Section B ticks, no MCQ ticks, crosses + notes OK'
+      % (len(EXPECT_ROWS), len(MUST_HAVE)))
