@@ -2,7 +2,11 @@
 
 Raster checks on the saved PDF: blue ink at all 10 crossed MCQ box
 centres, above sampled dotted rows, on every tail row, and in the
-two diagram areas (Q14 cable, Q15 flow, Q16 sledge, Q18 graph and centre of gravity).
+two diagram areas (Q14 cable, Q15 flow, Q16 sledge, Q18 graph and centre of gravity),
+blue tick strip at x 541 to 549 on every Section B answer page,
+and no blue tick strip on the cover, blank or formulae pages
+(MCQ margin notes reach into that strip, so no MCQ ticks is proven
+by the QA vector check).
 Writes a montage to work/6ph01-2011jan/montage/montage_linked.png.
 """
 import fitz
@@ -37,6 +41,7 @@ def has_blue_in(mask, rect, pad=2.0):
     return int(sub.sum())
 
 problems = []
+EXPECT_TICK_PAGES = [5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 
 MCQ_CENTRES = [
     (1, 64.8, 283.3), (1, 64.8, 547.4), (2, 69.1, 91.4),
@@ -81,6 +86,20 @@ for pno, rect in SKETCH:
     if n < 60:
         problems.append('sketch area on page %d %s has only %d blue px' % (pno + 1, rect, n))
 
+# ---- tick strip: blue pixels in right margin on Section B pages ----
+for pno in sorted(EXPECT_TICK_PAGES):
+    mask, _ = blue_mask(pno)
+    n = has_blue_in(mask, (541, 60, 549, 790), pad=0)
+    if n < 10:
+        problems.append('page %d tick strip only %d blue px'
+                        % (pno + 1, n))
+for pno in (0, 8, 20, 21, 22, 23):
+    mask, _ = blue_mask(pno)
+    n = has_blue_in(mask, (541, 60, 549, 790), pad=0)
+    if n:
+        problems.append('cover/blank/formulae page %d tick strip has %d blue px'
+                        % (pno + 1, n))
+
 shots = [0, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 23]
 tiles = []
 for pno in shots:
@@ -101,5 +120,6 @@ if problems:
     for p in problems:
         print('  ', p)
     sys.exit(1)
-print('PASS pixel audit linked - 10 crosses, %d row samples, %d tails, %d sketches'
-      % (len(ROWS), len(TAILS), len(SKETCH)))
+print('PASS pixel audit linked - 10 crosses, %d row samples, %d tails, %d sketches, '
+      'tick strip on %d Section B pages, none on cover/blank/formulae pages'
+      % (len(ROWS), len(TAILS), len(SKETCH), len(EXPECT_TICK_PAGES)))

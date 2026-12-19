@@ -20,6 +20,13 @@ bridge big jumps, plain linked language, commas near-zero, stacked
 fractions, one relation per line, signs and tails exactly as the MS,
 MCQ notes all explained, gap rows contextual (short text in tight
 space on consecutive rows, equations and stages breathe).
+
+Tick retrofit (Jan 2014 standard, commit 39fa47f, as applied to
+Jan 2020 in 04fb38b).  Small blue ticks in the right margin at
+x 541.5 to 548.5, clear of the printed border, Section B only and
+no MCQ ticks.  One tick where each of the 70 Section B marks
+lands, at the line or diagram feature that completes the mark.
+Answer wording and layout are unchanged.
 """
 import math
 import re
@@ -392,6 +399,29 @@ def live_boxes(pno):
         if 7.5 <= r.width <= 10.5 and 7.5 <= r.height <= 10.5:
             out.append((round(r.x0, 1), round(r.y0, 1)))
     return out
+
+# =====================================================================
+# margin mark ticks (Jan 2014 standard)
+# small tick in the right margin clear of the border where each mark
+# lands, Section B only, no MCQ ticks.  The tick plan after Section B
+# asserts total 70 and the per-question totals in MARKS.
+# =====================================================================
+TICKS = []
+
+def tick(pno, y, tag=''):
+    x = 541.5
+    assert 541.5 <= x and x + 7.0 <= 548.5, 'tick outside x 541.5 to 548.5'
+    page = doc[pno]
+    sh = page.new_shape()
+    sh.draw_polyline([fitz.Point(x, y), fitz.Point(x + 2.5, y + 3.5),
+                      fitz.Point(x + 7.0, y - 4.5)])
+    sh.finish(color=INK, width=1.2, lineCap=1, lineJoin=1,
+              closePath=False)
+    sh.commit()
+    TICKS.append((pno + 1, round(y, 1), tag))
+
+def row_tick(pno, row_y, tag=''):
+    tick(pno, row_y - 6.0, tag)
 
 MCQ = [
     # page, x0, tops, answer idx, note x, note y, note text (fresh from MS/ER)
@@ -780,6 +810,120 @@ ink_line(p, R[7], [t_('force acting upwards and the forces stay balanced.')],
          tag='Q18biii22')
 ink_line(p, R[8], [t_('Resultant force is zero so they stay in position.')],
          tag='Q18biii23')
+
+# =====================================================================
+# margin mark ticks: one per Section B mark, mapped from the MS.
+# Row entries tick the dotted row whose line completes the mark;
+# direct entries tick beside a diagram feature or a printed tail, or
+# stagger a grouped mark where two marks complete on the same line
+# (Q14(a)(i) Ep to Ek and mgh = half mv squared).  Use marks are
+# ticked at the substitution that demonstrates the use where formula
+# and substitution are on separate rows.  Either/or points follow
+# the printed route and are ticked once where the route completes
+# them.  Q12 is capped: two measurement points plus max 4 from six
+# wire points, max 5 in total, and the printed answer gives all
+# eight points, so the five ticks are spread over the whole answer
+# with grouped points ticked once where the group completes (small
+# area with stress = force/area, strain with greater extension from
+# the longer wire, easier accurate measurement with smaller
+# percentage uncertainty).  Q16(a) gives 2 marks for three correct
+# forces, so the friction and normal contact arrows carry one
+# grouped tick between them and the weight arrow the other.  There
+# is no six-marker in this paper; Q11 and Q12 are 5-mark QWC
+# answers and Q18(b)(iii)(1) is 3-mark QWC, ticked point by point
+# as above with no separate QWC tick.
+# =====================================================================
+def _rt(pno, row_i, tag):
+    row_tick(pno, HARD_ROWS[pno][row_i], tag)
+
+# Q11 (5): first law, second law, second includes first
+_rt(5, 0, 'Q11 no acceleration')
+_rt(5, 1, 'Q11 constant velocity unless resultant force')
+_rt(5, 4, 'Q11 acceleration proportional to resultant force')
+_rt(5, 5, 'Q11 sum F equals m a qualifier')
+_rt(5, 7, 'Q11 resultant force zero gives a zero')
+# Q12 (5): capped, grouped as explained above
+_rt(6, 1, 'Q12 small area with stress equals force over area')
+_rt(6, 2, 'Q12 larger stress for a given force')
+_rt(6, 3, 'Q12 greater extension from thinner wire')
+_rt(6, 7, 'Q12 strain with greater extension from longer wire')
+_rt(6, 10, 'Q12 easier accurate measurement smaller percentage uncertainty')
+# Q13 (4): brittle, ductile, porcelain brittle and undeformed
+_rt(7, 1, 'Q13a brittle little plastic deformation')
+_rt(7, 3, 'Q13a ductile large plastic deformation')
+_rt(7, 4, 'Q13b porcelain is brittle')
+_rt(7, 5, 'Q13b vases did not permanently deform')
+# Q14 (10): energy route, assumption, cable arrows, tension
+_rt(9, 2, 'Q14ai potential energy becomes kinetic energy')
+tick(9, HARD_ROWS[9][2] + 4.0, 'Q14ai m g dh equals half m v squared')
+_rt(9, 3, 'Q14ai use of energy equation substitution')
+_rt(9, 4, 'Q14ai speed value about 3')
+_rt(9, 6, 'Q14aii no friction all potential becomes kinetic')
+tick(10, 122, 'Q14bi tension arrows along cable away from P')
+tick(10, 204, 'Q14bi weight arrow vertically down')
+_rt(10, 1, 'Q14bii use of W equals m g substitution')
+_rt(10, 2, 'Q14bii two T sin 2 equals W')
+_rt(10, 4, 'Q14bii tension about 6000 as required')
+# Q15 (9): particle arrows, balance, path, turbulent flow
+tick(11, 162, 'Q15ai upthrust arrow up')
+tick(11, 178, 'Q15ai viscous drag arrow up')
+tick(11, 240, 'Q15ai weight arrow down')
+_rt(11, 0, 'Q15aii upthrust plus drag equals weight')
+_rt(11, 1, 'Q15aii forces balanced no resultant force')
+tick(11, 565, 'Q15bi path down and along')
+tick(11, 695, 'Q15bii eddies and crossing flow lines')
+_rt(12, 3, 'Q15biii laminar against turbulent comparison')
+_rt(12, 6, 'Q15biv particle does not keep moving downwards')
+# Q16 (11): sledge arrows grouped, acceleration, forces, power
+tick(13, 278, 'Q16a friction and normal contact arrows grouped')
+tick(13, 360, 'Q16a weight arrow vertical')
+_rt(13, 2, 'Q16bi use of equations of motion substitution')
+_rt(13, 3, 'Q16bi acceleration value about 1')
+_rt(13, 6, 'Q16bii use of resultant force equals m a substitution')
+row_tick(13, 776.71, 'Q16bii resultant force value')
+_rt(14, 0, 'Q16ci resolve force with cos 20')
+row_tick(14, 334.6, 'Q16ci resistive force value')
+_rt(14, 8, 'Q16cii use of work equals force times distance')
+_rt(14, 10, 'Q16cii use of power equals work over time')
+row_tick(14, 541.62, 'Q16cii power value')
+# Q17 (11): components, flight, kinetic energy, losses
+_rt(15, 1, 'Q17ai horizontal component value about 5')
+_rt(15, 3, 'Q17aii vertical component value about 6')
+_rt(15, 5, 'Q17aiii use of v equals u plus a t substitution')
+_rt(15, 7, 'Q17aiii time of flight doubled')
+_rt(15, 9, 'Q17aiii use of distance equals speed times time')
+row_tick(15, 780.15, 'Q17aiii horizontal distance value')
+_rt(16, 2, 'Q17bi use of kinetic energy equals half m v squared')
+row_tick(16, 235.91, 'Q17bi kinetic energy value')
+_rt(16, 5, 'Q17bii maximum speed not all fluid at that speed')
+_rt(16, 6, 'Q17biii air resistance loses energy')
+_rt(16, 8, 'Q17biii true initial speed greater')
+# Q18 (15): Hooke law, stiffness, strain energy, Slinky fall
+_rt(17, 0, 'Q18ai straight line constant gradient')
+_rt(17, 1, 'Q18ai extension proportional to force')
+_rt(17, 4, 'Q18aii stiffness equals force over extension')
+_rt(17, 7, 'Q18aii substitution of force over extension')
+_rt(17, 8, 'Q18aii stiffness value about 0.7 as required')
+_rt(18, 0, 'Q18aiii use of strain energy equals half F dx')
+_rt(18, 2, 'Q18aiii correct extension identified')
+row_tick(18, 296.45, 'Q18aiii strain energy value')
+_rt(18, 6, 'Q18bi top coils support coils below')
+_rt(18, 7, 'Q18bi greater force on top coils')
+tick(18, 500, 'Q18bii centre of gravity below centre above bottom')
+_rt(19, 0, 'Q18biiiA ball acted on by weight alone')
+_rt(19, 2, 'Q18biiiA top coils weight and elastic force')
+_rt(19, 4, 'Q18biiiA resultant force and acceleration greater')
+_rt(19, 7, 'Q18biiiB bottom coils forces stay balanced')
+
+print('margin mark ticks', len(TICKS))
+assert len(TICKS) == 70, 'Section B ticks must mark all 70 marks, no MCQ ticks'
+assert all(_pg >= 6 for _pg, _y, _tag in TICKS), 'tick on an MCQ page'
+_tick_counts = {}
+for _pg, _y, _tag in TICKS:
+    _q = int(''.join(_c for _c in _tag.split()[0][1:] if _c.isdigit()))
+    _tick_counts[_q] = _tick_counts.get(_q, 0) + 1
+assert _tick_counts == MARKS, ('tick counts by question', _tick_counts, MARKS)
+print('tick counts by question', _tick_counts)
 
 # =====================================================================
 # collision gate - no ink span may overlap printed question text
