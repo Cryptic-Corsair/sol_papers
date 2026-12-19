@@ -38,7 +38,7 @@ export type Unit = {
   variants: Variant[]
 }
 
-// Frozen archive. 33 solved papers, checksums pinned in papers.lock.json.
+// Frozen archive. 39 solved papers, checksums pinned in papers.lock.json.
 // Page counts and total marks extracted from the papers themselves (cover page).
 export const UNITS: Unit[] = [
   {
@@ -55,7 +55,12 @@ export const UNITS: Unit[] = [
         papers: [
           { code: 'WPH11/01', session: 'October 2023', href: '/papers/wph11-2023-oct-solved.pdf', qp: '/qp/wph11-2023-oct-qp.pdf', ms: '/ms/wph11-2023-oct-ms.pdf', pages: 24, marks: 80 },
           { code: 'WPH11/01', session: 'June 2023', href: '/papers/wph11-2023-june-solved.pdf', qp: '/qp/wph11-2023-june-qp.pdf', ms: '/ms/wph11-2023-june-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'January 2023', href: '/papers/wph11-2023-jan-solved.pdf', qp: '/qp/wph11-2023-jan-qp.pdf', ms: '/ms/wph11-2023-jan-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'October 2022', href: '/papers/wph11-2022-oct-solved.pdf', qp: '/qp/wph11-2022-oct-qp.pdf', ms: '/ms/wph11-2022-oct-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'June 2022', href: '/papers/wph11-2022-june-solved.pdf', qp: '/qp/wph11-2022-june-qp.pdf', ms: '/ms/wph11-2022-june-ms.pdf', pages: 28, marks: 80 },
           { code: 'WPH11/01', session: 'January 2022', href: '/papers/wph11-2022-jan-solved.pdf', qp: '/qp/wph11-2022-jan-qp.pdf', ms: '/ms/wph11-2022-jan-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'June 2021', href: '/papers/wph11-2021-june-solved.pdf', qp: '/qp/wph11-2021-june-qp.pdf', ms: '/ms/wph11-2021-june-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH11/01', session: 'January 2021', href: '/papers/wph11-2021-jan-solved.pdf', qp: '/qp/wph11-2021-jan-qp.pdf', ms: '/ms/wph11-2021-jan-ms.pdf', pages: 28, marks: 80 },
           { code: 'WPH11/01', session: 'June 2020', href: '/papers/wph11-2020-june-solved.pdf', qp: '/qp/wph11-2020-june-qp.pdf', ms: '/ms/wph11-2020-june-ms.pdf', pages: 28, marks: 80 },
           { code: 'WPH11/01', session: 'January 2020', href: '/papers/wph11-2020-jan-solved.pdf', qp: '/qp/wph11-2020-jan-qp.pdf', ms: '/ms/wph11-2020-jan-ms.pdf', pages: 24, marks: 80 },
         ],
@@ -80,8 +85,8 @@ export const UNITS: Unit[] = [
           { code: 'WPH01/01', session: 'January 2016', href: '/papers/wph01-2016-jan-solved.pdf', qp: '/qp/wph01-2016-jan-qp.pdf', ms: '/ms/wph01-2016-jan-ms.pdf', pages: 24, marks: 80 },
           { code: 'WPH01/01', session: 'June 2015', href: '/papers/wph01-2015-june-solved.pdf', qp: '/qp/wph01-2015-june-qp.pdf', ms: '/ms/wph01-2015-june-ms.pdf', pages: 28, marks: 80 },
           { code: 'WPH01/01', session: 'January 2015', href: '/papers/wph01-2015-jan-solved.pdf', qp: '/qp/wph01-2015-jan-qp.pdf', ms: '/ms/wph01-2015-jan-ms.pdf', pages: 24, marks: 80 },
-          { code: 'WPH01/01', session: 'January 2014', href: '/papers/wph01-2014-jan-solved.pdf', qp: '/qp/wph01-2014-jan-qp.pdf', ms: '/ms/wph01-2014-jan-ms.pdf', pages: 32, marks: 80 },
           { code: 'WPH01/01', session: 'June 2014', href: '/papers/wph01-2014-june-solved.pdf', qp: '/qp/wph01-2014-june-qp.pdf', ms: '/ms/wph01-2014-june-ms.pdf', pages: 28, marks: 80 },
+          { code: 'WPH01/01', session: 'January 2014', href: '/papers/wph01-2014-jan-solved.pdf', qp: '/qp/wph01-2014-jan-qp.pdf', ms: '/ms/wph01-2014-jan-ms.pdf', pages: 27, marks: 80 },
         ],
       },
       {
@@ -93,6 +98,7 @@ export const UNITS: Unit[] = [
         color: 'violet',
         papers: [
           { code: '6PH01/01', session: 'June 2016', href: '/papers/6ph01-2016-june-solved.pdf', qp: '/qp/6ph01-2016-june-qp.pdf', ms: '/ms/6ph01-2016-june-ms.pdf', pages: 24, marks: 80 },
+          { code: '6PH01/01', session: 'January 2011', href: '/papers/6ph01-2011-jan-solved.pdf', qp: '/qp/6ph01-2011-jan-qp.pdf', ms: '/ms/6ph01-2011-jan-ms.pdf', pages: 24, marks: 80 },
         ],
       },
     ],

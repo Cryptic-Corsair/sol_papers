@@ -10,8 +10,62 @@ Read this first in a new session. Then read
 `docs/agent/*.md` are the site assistant's tutor prompts, not developer
 documentation. Do not repurpose them.
 
-Last updated: 2026-12-19, by Muse, on local branch
-`docs/methodology-rubric-2026-12`. Nothing in this update has been pushed.
+Last updated: 2026-12-19, by Muse, promoted to `main` on the user's
+explicit instruction (see GLM notice below).
+
+## GLM: read this first — 2026-12-19 promotion to main
+
+On the user's explicit instruction, Muse integrated eleven ticked solved
+papers onto `main` (on top of the user's `308e731`), replacing previous
+versions and deleting superseded ones. The site now ships **39 papers**.
+
+Replaced in `public/papers/` (old ink gone, same URLs, cache-busted by lock
+checksum): WPH11 Jan 2020, June 2020, Jan 2022; WPH01 Jan 2014 (now 27
+pages, matching its cleaned QP) and June 2014. Their QP/MS in
+`public/qp/` and `public/ms/` were replaced with watermark-cleaned sources
+where they differed (2014 pair, Jan 2022 MS).
+
+New papers added with QP/MS and registry entries: 6PH01 Jan 2011; WPH11
+Jan 2021, June 2021, June 2022, Oct 2022, Jan 2023.
+
+Deleted as superseded previous versions: the Jan 2020 `final` and `rewrite`
+generator/QA/pixel/verify scripts and the June 2020 `v2` script set. Do not
+resurrect them; the `linked`/`final` generators named in the branch map
+below are the only current ones. Unrelated papers (Unit 2, other WPH01/6PH01)
+were not touched.
+
+All eleven carry the margin-tick standard the user approved ("game
+changer"): small blue ticks at x 541.5-548.5 pt in the right margin where
+each Section B mark lands, exactly 70 per paper, no MCQ ticks, clear of
+the border. Trap flags appear only occasionally, in white space below a
+question, never on answer lines.
+
+### The recipe (full detail in the playbook)
+
+`docs/SOLVED-PAPERS-PLAYBOOK.md` sections 5.3.8 and 5.3.9 are canonical.
+In short: write fresh from the mark scheme, never copy an existing solved
+paper; examiner report for emphasis only; plain linked candidate language,
+no fancy terminology; commas near-zero and never before "so"; symbolic
+equation before substitution, every derived value with its substitution,
+printed substitution must reproduce printed result; bridge big MS jumps
+with route-only working; never a minus sign where the MS gives a magnitude;
+side tail follows the MS exactly in value, rounding and sign; every MCQ
+margin note carries a real explanation; stacked fractions only; staged
+six-mark explains; contextual gap rows. Examiner-evidence checks: annotation
+audit (underlined words, bold **and**, dependent marks, do-not-accept,
+ranges, ecf), exact-question anchor (object, stage, direction — extremely
+important), command-word terminal act with extra caution, show-that
+anti-fudge, discriminating qualifier present, graph/diagram method audit,
+final-line audit. Sources: official Pearson first; PMT only with every
+watermark visually checked and removed with word-diff/pixel proof. Before
+delivery: nine gates, hostile whole-paper audit, then a personal final
+read-through as a pupil. Tick retrofits must prove answers verbatim
+span-for-span.
+
+Known flag carried over: June 2020 still has 46 commas outside Q14 from
+before the comma rule; a comma pass awaits the user's word. June 2021 used
+the provisional MS (teacher-assessed series, no examiner report).
+
 
 ## The one rule about pushing
 
@@ -27,7 +81,7 @@ requests all wait for the user's explicit word.
   invented answers, no slips. They set the sequence and name the next task.
 - **GLM** built the site and the original solved-paper pipeline with the user
   in the `/home/z/my-project` sandbox: Next.js reader, annotation tools,
-  paper assistant, 33 shipped solved papers, the playbook, the house style,
+  paper assistant, 39 shipped solved papers (33 before the 2026-12-19 promotion), the playbook, the house style,
   and the January 2020 benchmark paper. GLM is also the local-development
   fallback model for the site assistant (`z-ai-web-dev-sdk`); production
   uses Groq via environment variables. See `README.md`.

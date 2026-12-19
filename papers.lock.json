@@ -4,19 +4,24 @@
   "algorithm": "sha256",
   "papers": [
     {
+      "file": "6ph01-2011-jan-solved.pdf",
+      "sha256": "4e183541e8e11861ed4efa01f270f143702a317a5230b4429cb7989dab7d6efb",
+      "bytes": 2383804
+    },
+    {
       "file": "6ph01-2016-june-solved.pdf",
       "sha256": "6c615251491792bc5ec4bb006f2931e3215f48114cf091156880bab6926c4f0f",
       "bytes": 1071241
     },
     {
       "file": "wph01-2014-jan-solved.pdf",
-      "sha256": "d3c6bdc1b249853ad8193c945a67a68542281a59c9fa5ef25393efd67d21015a",
-      "bytes": 515782
+      "sha256": "cc8237cb3003a3b11e2350977124be160f5bbea0240ac1963fe31397cac255b6",
+      "bytes": 1368138
     },
     {
       "file": "wph01-2014-june-solved.pdf",
-      "sha256": "95bc427c1fb5de9d539e99610140a3f4d5f1c1a93ba322ddc62c143c3fae0ed6",
-      "bytes": 404604
+      "sha256": "e8c8647a51a277be8fa7a09d4e98250f34d0c75634810494bb8c2c48c1cc5efb",
+      "bytes": 1410904
     },
     {
       "file": "wph01-2015-jan-solved.pdf",
@@ -125,18 +130,43 @@
     },
     {
       "file": "wph11-2020-jan-solved.pdf",
-      "sha256": "898b24b8b2738d5a84cceb2e66418cf548fb1964011216f32790d8efd95aa1f8",
-      "bytes": 1690158
+      "sha256": "80c4fd102c71bf0075fa29a7e08a0f00f5e834ae0bd6d81ee8f35351edefa393",
+      "bytes": 1564477
     },
     {
       "file": "wph11-2020-june-solved.pdf",
-      "sha256": "57b9d1a8a1b28d7337f91bea092daf15c3d3b07d685cb8d714ea556ed91aa3fc",
-      "bytes": 3440693
+      "sha256": "924320525cef5eb6ea33a2521fdb79c902634b55cb75db73b979ffd8c841c455",
+      "bytes": 3439536
+    },
+    {
+      "file": "wph11-2021-jan-solved.pdf",
+      "sha256": "d8c7d179c82ccaf783dc39dfa6e1ab0a76e79397ebf3e089cffb8200b64b2ff7",
+      "bytes": 2916769
+    },
+    {
+      "file": "wph11-2021-june-solved.pdf",
+      "sha256": "17942311cb46ceaaf4456639a7485327c88e952067856becf7f26bc009f757b3",
+      "bytes": 2663887
     },
     {
       "file": "wph11-2022-jan-solved.pdf",
-      "sha256": "097d04077b0afee8da302b311992be7f4390da557433e62b6b7766b5916bdd3e",
-      "bytes": 2372919
+      "sha256": "72c0cbeec29d4607305391e636048109c6d55f349fe43ec18b0fd9ed23d3ffd8",
+      "bytes": 3090955
+    },
+    {
+      "file": "wph11-2022-june-solved.pdf",
+      "sha256": "c56dc6715f14673db7a180ceeaa62604c2ad61eb896e84e64f850e40d35b2663",
+      "bytes": 2826321
+    },
+    {
+      "file": "wph11-2022-oct-solved.pdf",
+      "sha256": "d818321b7b66b3bd5ec3c7406c37f78f8853bae60e9ba3e484e208212a12a9d3",
+      "bytes": 3034015
+    },
+    {
+      "file": "wph11-2023-jan-solved.pdf",
+      "sha256": "e021a56bd3da7b8be4c91d0a4457e58c715b8812cb2cdb9f7b0d37fe2c89e4e2",
+      "bytes": 2753420
     },
     {
       "file": "wph11-2023-june-solved.pdf",

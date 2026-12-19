@@ -4,19 +4,24 @@
   "algorithm": "sha256",
   "papers": [
     {
+      "file": "6ph01-2011-jan-qp.pdf",
+      "sha256": "2ceb184f9cec53e49869c5ad31a5a448722ce1b729e589a34a3acd224a089be0",
+      "bytes": 1321874
+    },
+    {
       "file": "6ph01-2016-june-qp.pdf",
       "sha256": "b74662c74b263a0e63f4cae9b98440153464fb3166f2bdfb7402d5698196990a",
       "bytes": 874730
     },
     {
       "file": "wph01-2014-jan-qp.pdf",
-      "sha256": "fe3b02310737930ffd03ff009db1cf40107856e09c83f111c6b3d36bb0615166",
-      "bytes": 299772
+      "sha256": "069b520a71139e9911ff820593920cecf4f1ed5db2525f266a24b1f428fe6034",
+      "bytes": 377197
     },
     {
       "file": "wph01-2014-june-qp.pdf",
-      "sha256": "4f8e4a8730bb565bfdc5cb61d937bc03c6f1fa3e425df1fb729b38d91627cf45",
-      "bytes": 293726
+      "sha256": "f366726f2e8b90acb9d0e71ffc54e65e8647a512869645646a6aa73af8863e4c",
+      "bytes": 293530
     },
     {
       "file": "wph01-2015-jan-qp.pdf",
@@ -134,9 +139,34 @@
       "bytes": 2293339
     },
     {
+      "file": "wph11-2021-jan-qp.pdf",
+      "sha256": "e2d5604438e650d2ed0086b1562230b7f4ffc87f56f809a530a15a2a1efab71f",
+      "bytes": 2004707
+    },
+    {
+      "file": "wph11-2021-june-qp.pdf",
+      "sha256": "dd6a300f8b5c05d6e140ca0df70728cb2160b4d68b761e0f10f9770c3071c48f",
+      "bytes": 2798326
+    },
+    {
       "file": "wph11-2022-jan-qp.pdf",
       "sha256": "e1bb9daf6f74536ce1f25dc1e98f7cd40bc51a4c29112c59c9ad809672037e94",
       "bytes": 2170463
+    },
+    {
+      "file": "wph11-2022-june-qp.pdf",
+      "sha256": "93488a2e7960a9d62d1fb3f913940cdb7b0efb4883fc378890d95733528a1e66",
+      "bytes": 1845020
+    },
+    {
+      "file": "wph11-2022-oct-qp.pdf",
+      "sha256": "4ceab1a342e4b16df852dc0de4337bf4507e87fbe2be23684e1300ae48dc80e0",
+      "bytes": 2018180
+    },
+    {
+      "file": "wph11-2023-jan-qp.pdf",
+      "sha256": "20889c0507de8ea98c26a589a2dfd4eecd0ea4baf56abdeb3f19c061d32a2f74",
+      "bytes": 1715564
     },
     {
       "file": "wph11-2023-june-qp.pdf",

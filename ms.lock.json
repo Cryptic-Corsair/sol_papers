@@ -4,19 +4,24 @@
   "algorithm": "sha256",
   "papers": [
     {
+      "file": "6ph01-2011-jan-ms.pdf",
+      "sha256": "5deb93ac159a20db702d702d57cbe4806c9e31f02bc6c6b346e470dc8cfd147d",
+      "bytes": 178763
+    },
+    {
       "file": "6ph01-2016-june-ms.pdf",
       "sha256": "0e13b42ebb33fa082205d10cb25a1f3bedf8c349baad1784afe62bdc57f53ea1",
       "bytes": 273245
     },
     {
       "file": "wph01-2014-jan-ms.pdf",
-      "sha256": "3b1ec27789b27941b93be50366290e3c5bd1ba6a0e47a4a694bcf1a4641a22e0",
-      "bytes": 268875
+      "sha256": "086cd155f2a8d115a9a9570e0dcb44e14d2cf25c693e90c111e3c1ae3e3eff27",
+      "bytes": 127839
     },
     {
       "file": "wph01-2014-june-ms.pdf",
-      "sha256": "21c704a3348631d7e5c62f1a93444862cffc879df62df9b2460a8162abf4d8bc",
-      "bytes": 263350
+      "sha256": "d6864947ef1e184349e50079513abc0cdb721a1fc911778ae35522a7e6cd9b42",
+      "bytes": 143715
     },
     {
       "file": "wph01-2015-jan-ms.pdf",
@@ -134,9 +139,34 @@
       "bytes": 431832
     },
     {
+      "file": "wph11-2021-jan-ms.pdf",
+      "sha256": "9c4c8d2e333b9c52e3594766bfc7a84a964798d4f6bc9705369739f7fe6fb1ab",
+      "bytes": 635979
+    },
+    {
+      "file": "wph11-2021-june-ms.pdf",
+      "sha256": "eb4a49e677ee8402694186266cfb0df679e0ef3351e515a4d8b3bc811d51a084",
+      "bytes": 486144
+    },
+    {
       "file": "wph11-2022-jan-ms.pdf",
-      "sha256": "95db393b623d658252cce49baa18aa3ae2124a0af177a84ca8379b5620704e7e",
-      "bytes": 257289
+      "sha256": "8b61c7c10795a98bba21453aa5df2a56ccad609842c14f295b8976ae0de3af1c",
+      "bytes": 605692
+    },
+    {
+      "file": "wph11-2022-june-ms.pdf",
+      "sha256": "86f39d50a5af22c0c5f2e203105527a01ca46ea7c7dd275938b32d6ed01565c8",
+      "bytes": 666398
+    },
+    {
+      "file": "wph11-2022-oct-ms.pdf",
+      "sha256": "c2fde90f07c42c7375d8a9bb00a42cac48ce7d8b9d0bd3e1846f4860722300b2",
+      "bytes": 385880
+    },
+    {
+      "file": "wph11-2023-jan-ms.pdf",
+      "sha256": "a8c82a968aa84915309eebd868d3dc7a82112b5af3cba83210c5418a44d0e313",
+      "bytes": 746876
     },
     {
       "file": "wph11-2023-june-ms.pdf",
