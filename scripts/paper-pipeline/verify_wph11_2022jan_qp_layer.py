@@ -1,41 +1,41 @@
-"""Word-level diff: printed QP layer in the solved PDF must be identical
-to the original January 2022 question paper (P67154A), word for word, page
-by page. Ink spans (LXGW WenKai) are excluded before comparing.
+"""Word-for-word proof that the printed QP layer is untouched (fresh MS linked).
+
+Compares the words of every page of the solved PDF against the official Pearson QP.  Handwriting ink spans (Patrick Hand or WenKai fallback) are excluded.
 """
 import fitz
+import sys
 
-QP = 'work/sources/wph11-2022-jan-qp.pdf'
-SOLVED = 'download/wph11-2022-jan-solved.pdf'
+SOLVED = '/home/z/my-project/download/wph11-2022-jan-solved-linked.pdf'
+QP = '/home/z/my-project/work/sources/wph11-2022-jan-qp.pdf'
 
-
-def words(page, drop_ink):
-    out = []
-    for blk in page.get_text('dict')['blocks']:
-        for ln in blk.get('lines', []):
-            for sp in ln['spans']:
-                if drop_ink and ('wk' in sp['font'] or 'LXGW' in sp['font']):
-                    continue
-                out.extend(sp['text'].split())
-    return out
-
-
+sol = fitz.open(SOLVED)
 qp = fitz.open(QP)
-sv = fitz.open(SOLVED)
-assert len(qp) == len(sv) == 28
-diffs = []
-for i in range(len(qp)):
-    wq = words(qp[i], False)
-    ws = words(sv[i], True)
-    if wq != ws:
+assert sol.page_count == qp.page_count == 28
+
+def printed_words(page):
+    words = []
+    for b in page.get_text('dict')['blocks']:
+        for l in b.get('lines', []):
+            for s in l['spans']:
+                n = s['font'].lower()
+                if 'pat' in n or 'cav' in n or 'wk' in n or 'wenkai' in n:
+                    continue
+                words.extend(s['text'].split())
+    return words
+
+problems = []
+for i in range(28):
+    a = printed_words(sol[i])
+    b = printed_words(qp[i])
+    if a != b:
         k = 0
-        while k < min(len(wq), len(ws)) and wq[k] == ws[k]:
+        while k < min(len(a), len(b)) and a[k] == b[k]:
             k += 1
-        diffs.append((i + 1, len(wq), len(ws), wq[k:k + 6], ws[k:k + 6]))
-print('pages compared:', len(qp))
-print('pages with word differences:', len(diffs))
-for d in diffs:
-    print('  p%d qp %d words vs solved %d words, first diff qp=%s solved=%s' % d)
-assert not diffs, 'QP layer was modified'
-print('QP printed layer identical word for word on all 28 pages')
-qp.close()
-sv.close()
+        problems.append('qp page %d differs at word %d: %r vs %r'
+                        % (i + 1, k, b[k:k + 6], a[k:k + 6]))
+if problems:
+    print('FAIL printed layer changed')
+    for p in problems:
+        print('  ', p)
+    sys.exit(1)
+print('PASS linked - all 28 printed pages identical to the official QP word for word')

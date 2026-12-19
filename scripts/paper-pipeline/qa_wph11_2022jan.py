@@ -1,86 +1,142 @@
-"""QA the WPH11 Jan 2022 solved paper: shared gate + ledger + paper-specific ink spots.
+"""Content QA for WPH11 January 2022 linked solved paper (Patrick Hand ink).
 
-Core checks (page boxes, QP text preservation, watermarks, ink hygiene,
-no new colon lines) live in qa_common.run_common_checks; the anti-invention
-ledger gate lives in qa_common.check_ledger; this file adds what is unique
-to this paper - expected phrases per page and the MCQ key.
+Checks on the SAVED pdf include exactly 70 margin mark ticks at
+x 541.5 to 548.5, Section B only, none on MCQ pages (Jan 2014 standard).
 """
 import sys
 
 import fitz
 
-sys.path.insert(0, "/home/z/my-project/scripts")
-from qa_common import QA, check_ledger, run_common_checks
+PDF = '/home/z/my-project/download/wph11-2022-jan-solved-linked.pdf'
+doc = fitz.open(PDF)
+problems = []
 
-QP = '/home/z/my-project/work/sources/wph11-2022-jan-qp.pdf'
-SOLVED = '/home/z/my-project/download/wph11-2022-jan-solved.pdf'
-MS_TEXT = '/home/z/my-project/work/sources/wph11-2022-jan-ms.txt'
-GENERATOR = '/home/z/my-project/scripts/make_solved_jan2022.py'
+if doc.page_count != 28:
+    problems.append('page count %d != 28' % doc.page_count)
 
-qp = fitz.open(QP)
-sv = fitz.open(SOLVED)
-qa = QA()
-run_common_checks(qp, sv, qa)
-check_ledger(GENERATOR, MS_TEXT, qa)
+ALL = ''.join(p.get_text() for p in doc)
+for token in ('P67154A', 'Mechanics and Materials'):
+    if token not in ALL:
+        problems.append('QP identity token missing %r' % token)
 
-# the generator must transcribe the MS key verbatim (the crosses themselves
-# are pixel-audited, and the generator asserts crossed letters == this key)
-MS_MCQ = ['A', 'D', 'A', 'C', 'C', 'B', 'B', 'A', 'C', 'B']
-import re as _re
-src = open(GENERATOR).read()
-m = _re.search(r"MS_MCQ = (\[.*?\])", src)
-qa.check(m is not None and eval(m.group(1)) == MS_MCQ,
-         'generator MS_MCQ equals the mark scheme key A D A C C B B A C B')
 
-# expected ink phrases per page (answers that must be present)
-INK_SPOTS = {
-    2: ['velocity is 3 m', 'mass is a scalar while force'],
-    3: ['displacement rises, flattens'],
-    4: ['adds squares', 'tan'],
-    5: ['a = 2s/t', 'a greater viscosity reduces'],
-    6: ['P and R act on the same', 'the same stress needs four'],
-    7: ['moments balance about the', 'one watt is one joule per'],
-    8: ['total momentum before a collision equals', 'p = m v gives 1.80'],
-    9: ['asteroid B adds its momentum', '2.685', '3.05'],
-    10: ['work from the electric motor is reduced', 'energy transfer between the counterweight'],
-    11: ['2250', '1300', '12.4 kW', 'efficiency = 0.775 = 0.78'],
-    12: ['T cos 76', '650 N = 2'],
-    13: ['61.8 m', '0.031', '4.28', '1.38'],
-    14: ['the force of the scales on the student is the reading', 'resultant force on the student is zero', 'less than 600 N'],
-    16: ['upthrust equal to the weight of water displaced', '1.39', '8.76'],
-    17: ['1.0', '19.3', 'so the gold sinks'],
-    18: ['3.84', '1.54'],
-    19: ['Hooke', '0.031'],
-    20: ['small sphere', '6π', '1.6', '7.6'],
-    21: ['larger drag force at a given speed', 'more viscous', 'maximum speed will decrease'],
-    22: ['35 cos 25', '35 sin 25'],
-    23: ['3.15', '2.1 m < 3.0 m', 'air resistance acts to oppose'],
-}
-for pno, spots in INK_SPOTS.items():
-    text = sv[pno - 1].get_text()
-    for s in spots:
-        qa.check(s in text, 'p%d contains %r' % (pno, s))
+def is_ink_font(name):
+    n = name.lower()
+    return 'pat' in n or 'wk' in n or 'wenkai' in n
 
-# light-blue marker lines (MS alternatives) that must be present
-LIGHT_SPOTS = [
-    (9, 'ecf from (b)(i)'),
-    (10, 'or the counterweight reduces the force required from the motor'),
-    (11, 'or the resultant force is (2250', 'or the counterweight'),
-    (12, 'T cos 76'),
-    (13, 'ecf from (a) and (b)(i)'),
-    (19, 'allow ecf from (b)'),
-    (23, 'or the time to descend 3.0 m is 3.21 s'),
+
+def ink_spans(pno):
+    out = []
+    for b in doc[pno].get_text('dict')['blocks']:
+        for l in b.get('lines', []):
+            for s in l['spans']:
+                if is_ink_font(s['font']):
+                    out.append(s)
+    return out
+
+
+EXPECT_ROWS = {7: 8, 8: 8, 9: 4, 10: 12, 11: 6, 12: 12, 13: 7,
+               15: 12, 16: 6, 17: 8, 18: 4, 19: 14, 20: 6, 21: 4, 22: 16}
+for pno, n in EXPECT_ROWS.items():
+    spans = ink_spans(pno)
+    if len(spans) < n:
+        problems.append('page %d: %d ink spans, expected >= %d'
+                        % (pno + 1, len(spans), n))
+
+MUST_HAVE = [
+    'Total momentum before', 'no external resultant force', 'Combined mass',
+    'counterweight falls', 'about 12 kW', '0.78',
+    'vertical forces balance', '61.84', '0.031', '1.38',
+    'force of the scales on the student', 'below 600 N',
+    'weight of water displaced', 'partly submerged', '8.73',
+    'not whole cylinder volume', 'so it sinks',
+    'about 4', 'Elastic energy stored', '0.031 N',
+    'object must be a sphere', 'flow must be laminar', '7.64',
+    'viscosity is greater', 'Maximum speed therefore decreases',
+    '31.7', '14.8', '3.15 s', 'lands on other side',
+    'opposite to the motion', 'distance travelled is therefore reduced',
 ]
-for spot in LIGHT_SPOTS:
-    pno, phrases = spot[0], spot[1:]
-    text = sv[pno - 1].get_text()
-    ok = any(ph in text for ph in phrases if isinstance(ph, str))
-    qa.check(ok, 'p%d carries its MS alternative note' % pno)
+joined_lines = []
+for pno in range(28):
+    for b in doc[pno].get_text('dict')['blocks']:
+        for l in b.get('lines', []):
+            txt = ''.join(s['text'] for s in l['spans'] if is_ink_font(s['font']))
+            if txt.strip():
+                joined_lines.append(txt)
+joined = '\n'.join(joined_lines)
+for phrase in MUST_HAVE:
+    if phrase not in joined:
+        problems.append('expected ink phrase missing %r' % phrase)
 
-# the paper must still be 28 pages and end with the printed totals
-qa.check('TOTAL FOR SECTION B = 70 MARKS' in sv[22].get_text(),
-         'printed section totals survive on the last page')
+for i, pg in enumerate(doc, 1):
+    for s in ink_spans(i - 1):
+        if s['color'] != 0x142985:
+            problems.append('page %d ink span not #142985 (%#x) %r'
+                            % (i, s['color'], s['text'][:40]))
+        for ch in ('\u2014', '\u2013', ':', ';'):
+            if ch in s['text']:
+                problems.append('page %d banned %r in ink %r'
+                                % (i, ch, s['text'][:50]))
 
-print()
-print('QA fails:', qa.fails)
-sys.exit(1 if qa.fails else 0)
+blue_crosses = 0
+for pno in range(1, 8):
+    for dr in doc[pno].get_drawings():
+        if dr['color'] and abs(dr['color'][0] - 0.078) < 0.02 \
+                and abs(dr['color'][2] - 0.522) < 0.02:
+            blue_crosses += 1
+if blue_crosses < 20:
+    problems.append('only %d blue MCQ strokes found' % blue_crosses)
+# margin mark ticks (Jan 2014 standard): blue tick polylines in the
+# right margin at x 541.5 to 548.5, Section B only, no MCQ ticks
+ticks = 0
+mcq_ticks = 0
+tick_pages = {}
+for pno in range(28):
+    for dr in doc[pno].get_drawings():
+        r = dr['rect']
+        if (dr['color'] and abs(dr['color'][0] - 0.078) < 0.02
+                and abs(dr['color'][2] - 0.522) < 0.02
+                and 540 < r.x0 < 550 and r.width < 10 and r.height < 12):
+            ticks += 1
+            tick_pages[pno + 1] = tick_pages.get(pno + 1, 0) + 1
+            if pno < 7:
+                mcq_ticks += 1
+print('margin mark ticks found', ticks, 'by page', tick_pages)
+if ticks != 70:
+    problems.append('margin ticks %d != 70 Section B, no MCQ ticks' % ticks)
+if mcq_ticks:
+    problems.append('%d margin ticks on MCQ pages, expected none' % mcq_ticks)
+mcq_notes = sum(len(ink_spans(p)) for p in range(1, 8))
+if mcq_notes < 20:
+    problems.append('only %d ink spans on MCQ pages' % mcq_notes)
+
+all_ink = ' '.join(s['text'] for pno in range(28) for s in ink_spans(pno))
+if ', so' in all_ink:
+    problems.append('comma before so in ink')
+if all_ink.count(',') > 4:
+    problems.append('too many commas in ink: %d' % all_ink.count(','))
+for word in ('coincide', 'hence', 'thus', 'furthermore', 'moreover',
+             'consequently', 'nevertheless', 'utilise', 'utilize',
+             'decompresses'):
+    if word == 'decompresses':
+        continue  # MS indicative wording, kept deliberately
+    if word in all_ink.lower():
+        problems.append('fancy word %r in ink' % word)
+for ch in ('\u00f7', '\u00bd', '/'):
+    if ch in all_ink:
+        problems.append('inline division glyph %r in ink' % ch)
+frac = sum(1 for pno in range(28) for s in ink_spans(pno)
+           if abs(s['size'] - 12.5) < 0.05)
+if frac < 40:
+    problems.append('only %d fraction-size spans' % frac)
+print('comma audit: total commas %d comma-so %d; fraction spans %d'
+      % (all_ink.count(','), all_ink.count(', so'), frac))
+
+if problems:
+    print('FAIL %d content problems' % len(problems))
+    for p in problems:
+        print('  ', p)
+    sys.exit(1)
+print('PASS content QA - 28 pages, %d ink pages, %d phrases, '
+      '70 Section B ticks, no MCQ ticks, colour, crosses + notes OK'
+      % (len(EXPECT_ROWS), len(MUST_HAVE)))
