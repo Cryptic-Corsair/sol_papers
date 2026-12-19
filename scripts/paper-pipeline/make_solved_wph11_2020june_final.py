@@ -57,6 +57,14 @@ Methodology (house standard):
     angle follow the mark scheme wording.
   * one ink colour (dark blue #142985) for everything
   * no em dashes, no en dashes, no colons, no semicolons in the ink
+
+Tick retrofit (Jan 2014 standard, commit 39fa47f on
+feat/wph01-2014jan-linked, as applied to Jan 2020 in 04fb38b).  Small
+blue ticks in the right margin at x 541.5 to 548.5, clear of the
+printed border, Section B only and no MCQ ticks.  One tick where each
+of the 70 Section B marks lands, at the line or diagram feature that
+completes the mark.  Answer wording and layout are unchanged by the
+retrofit, including the commas outside Q14, which stay as they are.
 """
 import math
 import os
@@ -431,6 +439,28 @@ def live_boxes(pno):
             out.append((round(r.x0, 1), round(r.y0, 1)))
     return out
 
+# =====================================================================
+# margin mark ticks (Jan 2014 standard)
+# small tick in the right margin clear of the border where each mark
+# lands, Section B only, no MCQ ticks.  TICKS asserts total 70 and
+# the per-question totals in MARKS.
+# =====================================================================
+TICKS = []
+
+def tick(pno, y, tag=''):
+    x = 541.5
+    page = doc[pno]
+    sh = page.new_shape()
+    sh.draw_polyline([fitz.Point(x, y), fitz.Point(x + 2.5, y + 3.5),
+                      fitz.Point(x + 7.0, y - 4.5)])
+    sh.finish(color=INK, width=1.2, lineCap=1, lineJoin=1,
+              closePath=False)
+    sh.commit()
+    TICKS.append((pno + 1, round(y, 1), tag))
+
+def row_tick(pno, row_y, tag=''):
+    tick(pno, row_y - 6.0, tag)
+
 MCQ = [
     # page, x0, tops, answer idx, note
     (1, 60.5, [194.4, 218.4, 242.4, 266.4], 2,
@@ -496,26 +526,33 @@ print('mcq boxes verified, letters', {c[0]: c[2] for c in CROSSES})
 p = 6
 ink_line(p, 198.6, [t_('Power is energy divided by time, so')], tag='Q11a1')
 ink_line(p, 226.77, [t_('P = '), fr([t_('energy')], [t_('time')])], tag='Q11a2')
+row_tick(p, 226.77, 'Q11a power equation')
 ink_line(p, 254.95, [t_('P = '),
                      fr([t_('32 × 10'), sup('6'), t_(' J × 65')],
                         [t_('8 × 3600 s')]),
                      t_(' = 72.2 kW')], tag='Q11a3')
+row_tick(p, 254.95, 'Q11a power value')
 ink_line(p, 283.12, [t_('about 70 kW, as the question states.')], tag='Q11a4')
 ink_line(p, 397.22, [t_('ΔW = FΔs')], tag='Q11b1')
+row_tick(p, 397.22, 'Q11b work equation')
 ink_line(p, 425.4, [t_('ΔW = 2.1 × 10'), sup('3'), t_(' N × 730 × 10'), sup('3'),
                     t_(' m')], tag='Q11b2')
 ink_line(p, 453.57, [t_('ΔW = 1.53 × 10'), sup('9'), t_(' J')], tag='Q11b3')
 ink_line(p, 481.75, [t_('P = '), fr([t_('ΔW')], [t_('t')])], tag='Q11b4')
+row_tick(p, 481.75, 'Q11b power equation')
 ink_line(p, 509.93, [t_('P = '),
                      fr([t_('1.53 × 10'), sup('9'), t_(' J')],
                         [t_('8 × 3600 s')])], tag='Q11b5')
 ink_line(p, 538.1, [t_('P = 53.2 kW, about 50 kW as stated.')], tag='Q11b6')
+row_tick(p, 538.1, 'Q11b power value')
 ink_line(p, 604.24, [t_('efficiency = '),
                      fr([t_('useful power output')],
                         [t_('total power input')])], tag='Q11c1')
+row_tick(p, 604.24, 'Q11c efficiency equation')
 ink_line(p, 632.42, [t_('efficiency = '),
                      fr([t_('53.2 kW')], [t_('72.2 kW')])], tag='Q11c2')
 ink_line(p, 660.59, [t_('efficiency = 0.74')], tag='Q11c3')
+row_tick(p, 660.59, 'Q11c efficiency value')
 ink_line(p, 688.77, [t_('so the efficiency of the engine is 74 %.')], tag='Q11c4')
 tail_write(p, 716.93, [t_('0.74 (74 %)')], x=386, tag='Q11c-tail')
 
@@ -523,35 +560,46 @@ tail_write(p, 716.93, [t_('0.74 (74 %)')], x=386, tag='Q11c-tail')
 p = 7
 ink_line(p, 451.27, [t_('W is the weight of the rider and unicycle, and R is')], tag='Q12a1')
 ink_line(p, 479.44, [t_('the push of the ground on the unicycle.')], tag='Q12a2')
+row_tick(p, 479.44, 'Q12a W and R identified')
 ink_line(p, 507.62, [t_('R and W are different types of force, and they both')], tag='Q12a3')
 ink_line(p, 535.8, [t_('act on the same object.')], tag='Q12a4')
+row_tick(p, 535.8, 'Q12a different type same object')
 ink_line(p, 563.97, [t_('So R and W are not a Newton’s third law pair.')], tag='Q12a5')
+row_tick(p, 563.97, 'Q12a not third law pair')
 ink_line(p, 672.29, [t_('The resultant force in the vertical direction is zero,')], tag='Q12b1')
 ink_line(p, 700.46, [t_('so the unicycle stays at the same height.')], tag='Q12b2')
+row_tick(p, 700.46, 'Q12b vertical resultant zero')
 ink_line(p, 728.64, [t_('The resultant horizontal force is also zero, because the')], tag='Q12b3')
 ink_line(p, 756.81, [t_('forward friction balances the drag, so speed is constant.')],
          tag='Q12b4')
+row_tick(p, 756.81, 'Q12b horizontal balanced constant speed')
 
 # ---- p10 / Q13(a) (3): identify X, Y and Z ----
 p = 9
 ink_line(p, 603.72, [t_('the force of the wire on the flagpole, its tension')], x=55,
          tag='Q13aX')
+row_tick(p, 603.72, 'Q13a X wire tension')
 ink_line(p, 631.89, [t_('the force of the hinge on the flagpole')], x=55, tag='Q13aY')
+row_tick(p, 631.89, 'Q13a Y hinge force')
 ink_line(p, 660.07, [t_('the weight of the flagpole')], x=55, tag='Q13aZ')
+row_tick(p, 660.07, 'Q13a Z weight')
 
 # ---- p11 / Q13(b) (3): will the wire break ----
 p = 10
 ink_line(p, 246.75, [t_('moment of a force = Fx')], tag='Q13b1')
+row_tick(p, 246.75, 'Q13b moment equation')
 ink_line(p, 274.92, [t_('The uniform pole has its weight acting 0.6 m from O,')], tag='Q13b2')
 ink_line(p, 303.1, [t_('so the moment of the weight about O is')], tag='Q13b3')
 ink_line(p, 331.27, [t_('moment = 15 × 9.81 × 0.6 = 88.3 N m')], tag='Q13b4')
 ink_line(p, 359.45, [t_('By the principle of moments about O, the moment of')], tag='Q13b5')
 ink_line(p, 387.63, [t_('the wire tension balances the moment of the weight.')],
          tag='Q13b6')
+row_tick(p, 387.63, 'Q13b principle of moments')
 ink_line(p, 415.8, [t_('T sin 20° × 0.8 = 88.3')], tag='Q13b7')
 ink_line(p, 443.98, [t_('T = '),
                      fr([t_('88.3')], [t_('0.8 × sin 20°')]),
                      t_(' = 323 N < 350 N, so it will not break.')], tag='Q13b8')
+row_tick(p, 443.98, 'Q13b tension below limit conclusion')
 
 # ---- p12 / Q14 (6, starred): skydiver acceleration graph ----
 # FINAL: the only change from v2.  Staged paragraphs, four chronological
@@ -589,34 +637,56 @@ for _stage in stages14:
         else:
             ink_line(p, HARD_ROWS[11][_i], [t_(txt)], tag='Q14-%d' % _i)
 
+# Six indicative-content points ticked where each completes.  The
+# MS caps the final mark at 4 indicative marks plus 2 linkage
+# marks, so these six ticks show the points that secure full
+# marks rather than six separate indicative marks.
+row_tick(p, HARD_ROWS[11][0], 'Q14 acceleration maximum g')
+row_tick(p, HARD_ROWS[11][2], 'Q14 air resistance increases')
+row_tick(p, HARD_ROWS[11][5], 'Q14 terminal velocity reached')
+row_tick(p, HARD_ROWS[11][8], 'Q14 air resistance greater than weight')
+row_tick(p, HARD_ROWS[11][9], 'Q14 decelerates resultant upwards')
+row_tick(p, HARD_ROWS[11][12], 'Q14 second terminal velocity lower')
+
+# Q15(a)(ii) is either/or in the MS and the answer covers both
+# routes, so its two ticks follow the first route (more than one
+# distance timed, then an average speed).
 # ---- p14 / Q15(a) (4): falling sphere timing ----
 p = 13
 ink_line(p, 435.67, [t_('The sphere is accelerating when it first enters the oil,')],
          tag='Q15ai1')
 ink_line(p, 463.85, [t_('so it needs time and distance to reach constant velocity.')],
          tag='Q15ai2')
+row_tick(p, 463.85, 'Q15ai accelerating at first')
 ink_line(p, 492.02, [t_('The top band is below the surface so that the sphere has')],
          tag='Q15ai3')
 ink_line(p, 520.2, [t_('reached terminal velocity before the timing begins.')],
          tag='Q15ai4')
+row_tick(p, 520.2, 'Q15ai terminal before timing')
 ink_line(p, 624.32, [t_('The extra band allows more than one distance to be timed')],
          tag='Q15aii1')
 ink_line(p, 652.5, [t_('as the sphere falls through the oil.')], tag='Q15aii2')
+row_tick(p, 652.5, 'Q15aii more than one distance')
 ink_line(p, 680.67, [t_('The times for the two distances can then be compared,')],
          tag='Q15aii3')
 ink_line(p, 708.85, [t_('to determine whether terminal velocity has been achieved.')],
          tag='Q15aii4')
 ink_line(p, 737.02, [t_('An average speed can also be calculated from the timings.')],
          tag='Q15aii5')
+row_tick(p, 737.02, 'Q15aii average speed')
 
 # ---- p15 / Q15(b) (4): the three quantities and the low viscosity ----
 p = 14
 ink_line(p, 287.74, [t_('the weight of the solid sphere')], tag='Q15bi')
+row_tick(p, 287.74, 'Q15bi weight of sphere')
 ink_line(p, 353.89, [t_('the weight of the oil displaced by the sphere, the upthrust')],
          tag='Q15bii')
+row_tick(p, 353.89, 'Q15bii upthrust')
 ink_line(p, 420.05, [t_('the viscous drag force')], tag='Q15biii')
+row_tick(p, 420.05, 'Q15biii viscous drag')
 ink_line(p, 562.15, [t_('The temperature of the oil was greater than 24 °C,')],
          tag='Q15biv1')
+row_tick(p, 562.15, 'Q15biv oil temperature greater')
 ink_line(p, 590.33, [t_('so the viscosity was lower than the accepted value.')],
          tag='Q15biv2')
 
@@ -625,18 +695,22 @@ p = 15
 ink_line(p, 641.96, [t_('K is the limit of proportionality, beyond which force')],
          tag='Q16ai1')
 ink_line(p, 670.14, [t_('is no longer proportional to the extension.')], tag='Q16ai2')
+row_tick(p, 670.14, 'Q16ai limit of proportionality')
 
 # ---- p17 / Q16(a)(ii), (iii) and (b) sketch ----
 p = 16
 ink_line(p, 112.86, [t_('Beyond L the spring behaves plastically, so it will')],
          tag='Q16aii1')
+row_tick(p, 112.86, 'Q16aii plastic beyond L')
 ink_line(p, 141.03, [t_('no longer return to its original length when the')],
          tag='Q16aii2')
 ink_line(p, 169.21, [t_('deforming force is removed, and it stays permanently')],
          tag='Q16aii3')
 ink_line(p, 197.38, [t_('deformed.')], tag='Q16aii4')
+row_tick(p, 197.38, 'Q16aii permanently deformed')
 ink_line(p, 287.5, [t_('The spring constant, its stiffness, is now smaller,')],
          tag='Q16aiii1')
+row_tick(p, 287.5, 'Q16aiii stiffness smaller')
 ink_line(p, 315.68, [t_('so the unloading graph has a different gradient.')],
          tag='Q16aiii2')
 # sketch on the printed axes (origin about (232, 564), force axis up to
@@ -657,20 +731,25 @@ _sk.finish(color=INK, width=1.4, closePath=False)
 _sk.commit()
 INKRECTS.append((p, fitz.Rect(274, 486, 380, 563)))
 note_at(p, 402, 500, '(same shape, starting at an extension above zero)')
+tick(p, 535, 'Q16b sketch shape from extension above zero')
 
 # ---- p18 / Q16(c) (4): two springs in series ----
 p = 17
 ink_line(p, 320.64, [t_('The same force acts through both springs in series.')],
          tag='Q16c1')
+row_tick(p, 320.64, 'Q16c same force both springs')
 ink_line(p, 348.82, [t_('The springs are identical, so both springs have the')],
          tag='Q16c2')
 ink_line(p, 376.99, [t_('same extension for that force.')], tag='Q16c3')
+row_tick(p, 376.99, 'Q16c same extension')
 ink_line(p, 405.17, [t_('The total extension of the combination is therefore')],
          tag='Q16c4')
 ink_line(p, 433.34, [t_('doubled for the same force.')], tag='Q16c5')
+row_tick(p, 433.34, 'Q16c total extension doubled')
 ink_line(p, 461.52, [t_('From F = kΔx, k is proportional to '),
                      fr([t_('1')], [t_('Δx')]),
                      t_(', so k is halved.')], tag='Q16c6')
+row_tick(p, 461.52, 'Q16c k halved')
 
 # ---- p20 / Q17(a)(i) sketch and (a)(ii) (3): launch speed ----
 p = 19
@@ -690,11 +769,14 @@ _sk.draw_polyline(_pts)
 _sk.finish(color=INK, width=1.4, closePath=False)
 _sk.commit()
 INKRECTS.append((p, fitz.Rect(_x0, 222, _x0 + _land, 270.2)))
+tick(p, 240, 'Q17ai parabolic path at 30 degrees')
 ink_line(p, 395.34, [t_('v'), sup('2'), t_(' = u'), sup('2'),
                      t_(' + 2as for the vertical motion, with v = 0 at the top.')],
          tag='Q17aii1')
+row_tick(p, 395.34, 'Q17aii motion equation')
 ink_line(p, 423.52, [t_('The initial vertical component is u sin 30°.')],
          tag='Q17aii2')
+row_tick(p, 423.52, 'Q17aii vertical component')
 ink_line(p, 451.7, [t_('0 = (u sin 30°)'), sup('2'),
                     t_(' + 2 × (−9.81) × 42')], tag='Q17aii3')
 ink_line(p, 479.87, [t_('(u sin 30°)'), sup('2'), t_(' = 824')], tag='Q17aii4')
@@ -704,10 +786,12 @@ ink_line(p, 536.22, [t_('u = '),
                      t_(' = 57 m s'), sup('−1'),
                      t_(', about 60 m s'), sup('−1'), t_(' as stated.')],
          tag='Q17aii6')
+row_tick(p, 536.22, 'Q17aii launch speed')
 
 # ---- p21 / Q17(a)(iii) (4) and (b) (1): can the flare be seen ----
 p = 20
 ink_line(p, 178.83, [t_('horizontal component = u cos 30°')], tag='Q17aiii1')
+row_tick(p, 178.83, 'Q17aiii horizontal component trig')
 ink_line(p, 207.01, [t_('horizontal component = 57.4 × cos 30° = 49.7 m s'), sup('−1')],
          tag='Q17aiii2')
 ink_line(p, 235.19, [t_('For the vertical motion, s = ut + '),
@@ -718,8 +802,10 @@ ink_line(p, 263.36, [t_('0 = (57.4 sin 30°)t − '),
                      t_(' × 9.81 × t'), sup('2')], tag='Q17aiii4')
 ink_line(p, 291.54, [t_('t = 5.85 s for the flare to fall back to the sea.')],
          tag='Q17aiii5')
+row_tick(p, 291.54, 'Q17aiii time of flight')
 ink_line(p, 319.71, [t_('horizontal distance = velocity × time')], tag='Q17aiii6')
 ink_line(p, 347.89, [t_('s = 49.7 × 5.85 = 291 m')], tag='Q17aiii7')
+row_tick(p, 347.89, 'Q17aiii horizontal distance')
 ink_line(p, 376.07, [t_('The flare lands 291 m closer to the rescue boat, so its')],
          tag='Q17aiii8')
 ink_line(p, 404.24, [t_('distance from the rescue boat is 8.2 km − 0.291 km.')],
@@ -728,42 +814,53 @@ ink_line(p, 432.42, [t_('This is 7.9 km, less than the 8.0 km maximum visible')]
          tag='Q17aiii10')
 ink_line(p, 460.59, [t_('distance, so the flare can be seen from the rescue boat.')],
          tag='Q17aiii11')
+row_tick(p, 460.59, 'Q17aiii visible conclusion')
 ink_line(p, 526.72, [t_('Air resistance, or drag, on the flare is ignored and is')],
          tag='Q17b1')
 ink_line(p, 554.89, [t_('taken to be negligible.')], tag='Q17b2')
+row_tick(p, 554.89, 'Q17b drag negligible')
 
 # ---- p22 / Q18(a) (3): velocity of the disc ----
 p = 21
 ink_line(p, 372.83, [t_('p = mv for the mallet and for the disc.')], tag='Q18a1')
+row_tick(p, 372.83, 'Q18a momentum equation')
 ink_line(p, 401.0, [t_('Momentum is conserved, because frictional forces are')],
          tag='Q18a2')
 ink_line(p, 429.18, [t_('negligible, so 0.17 × 1.6 = 0.17 × 0.3 + 0.035 × v')],
          tag='Q18a3')
+row_tick(p, 429.18, 'Q18a momentum conserved')
 ink_line(p, 457.35, [t_('0.272 = 0.051 + 0.035v')], tag='Q18a4')
 ink_line(p, 485.53, [t_('v = '),
                      fr([t_('0.272 − 0.051')], [t_('0.035')]),
                      t_(' = 6.3 m s'), sup('−1')], tag='Q18a5')
+row_tick(p, 485.53, 'Q18a disc velocity')
 tail_write(p, 513.69, [t_('6.3 m s'), sup('−1')], x=413, tag='Q18a-tail')
 
 # ---- p23 / Q18(b) (6): frictional force on the ramp ----
 p = 22
 ink_line(p, 164.83, [t_('E'), sub('k'), t_(' = '),
                      fr([t_('1')], [t_('2')]), t_('mv'), sup('2')], tag='Q18b1')
+row_tick(p, 164.83, 'Q18b kinetic energy equation')
 ink_line(p, 193.01, [t_('E'), sub('k'), t_(' = '),
                      fr([t_('1')], [t_('2')]),
                      t_(' × 0.035 × 5.0'), sup('2'), t_(' = 0.44 J')], tag='Q18b2')
 ink_line(p, 221.19, [t_('height gained = 0.065 × sin 30° = 0.0325 m')], tag='Q18b3')
+row_tick(p, 221.19, 'Q18b height from sin 30')
 ink_line(p, 249.36, [t_('E'), sub('grav'), t_(' = mgh')], tag='Q18b4')
+row_tick(p, 249.36, 'Q18b gravitational energy equation')
 ink_line(p, 277.54, [t_('E'), sub('grav'),
                      t_(' = 0.035 × 9.81 × 0.0325 = 0.011 J')], tag='Q18b5')
 ink_line(p, 305.71, [t_('By conservation of energy, E'), sub('k'),
                      t_(' = E'), sub('grav'), t_(' + W')], tag='Q18b6')
+row_tick(p, 305.71, 'Q18b energy conserved')
 ink_line(p, 333.89, [t_('W = 0.44 − 0.011 = 0.43 J')], tag='Q18b7')
 ink_line(p, 362.07, [t_('W = Fd for the work done against friction.')], tag='Q18b8')
+row_tick(p, 362.07, 'Q18b work equation')
 ink_line(p, 390.24, [t_('F = '), fr([t_('W')], [t_('d')])], tag='Q18b9')
 ink_line(p, 418.42, [t_('F = '),
                      fr([t_('0.43')], [t_('0.065')]),
                      t_(' = 6.6 N')], tag='Q18b10')
+row_tick(p, 418.42, 'Q18b frictional force')
 note_line(p, 446.59, '(the same force follows from ΣF = ma along the ramp)')
 tail_write(p, 502.91, [t_('6.6 N')], x=417, tag='Q18b-tail')
 
@@ -773,15 +870,19 @@ ink_line(p, 365.27, [t_('A greater distance between the pylons, so a longer')],
          tag='Q19ai1')
 ink_line(p, 393.44, [t_('length of cable between them, may increase the sag.')],
          tag='Q19ai2')
+row_tick(p, 393.44, 'Q19ai pylon distance cable length')
 ink_line(p, 483.97, [t_('Mg = 2T sin θ for the cable in equilibrium.')], tag='Q19aii1')
+row_tick(p, 483.97, 'Q19aii equilibrium equation')
 ink_line(p, 512.15, [t_('The weight Mg is constant, so T sin θ is constant.')],
          tag='Q19aii2')
 ink_line(p, 540.32, [t_('As the sag increases, the angle θ increases.')], tag='Q19aii3')
 ink_line(p, 568.5, [t_('So sin θ increases as the sag increases.')], tag='Q19aii4')
+row_tick(p, 568.5, 'Q19aii sin theta increases with sag')
 ink_line(p, 596.67, [t_('T = '), fr([t_('Mg')], [t_('2 sin θ')])], tag='Q19aii5')
 ink_line(p, 624.85, [t_('With Mg fixed and sin θ larger, the tension T')],
          tag='Q19aii6')
 ink_line(p, 653.03, [t_('therefore decreases as the sag increases.')], tag='Q19aii7')
+row_tick(p, 653.03, 'Q19aii tension decreases')
 
 # ---- p25 / Q19(b)(i) (2): Young modulus of steel from the graph ----
 p = 24
@@ -800,25 +901,31 @@ ink_line(p, 506.99, [t_('E is the gradient of the steel graph, using the tangent
          tag='Q19bi1')
 ink_line(p, 535.17, [t_('from the origin in the region up to about 300 MPa.')],
          tag='Q19bi2')
+row_tick(p, 535.17, 'Q19bi gradient tangent region')
 ink_line(p, 563.34, [t_('At 300 MPa the strain is about 0.0020, so')], tag='Q19bi3')
 ink_line(p, 591.52, [t_('E = '),
                      fr([t_('300 × 10'), sup('6'), t_(' Pa')], [t_('0.0020')]),
                      t_(' = 1.5 × 10'), sup('11'), t_(' Pa')], tag='Q19bi4')
+row_tick(p, 591.52, 'Q19bi Young modulus steel')
 
 # ---- p26 / Q19(b)(ii) (2) and (b)(iii) (3): stress and ACSR ----
 p = 25
 ink_line(p, 170.45, [t_('F = 0.62 × 270 = 167.4 N')], tag='Q19bii1')
 ink_line(p, 197.2, [t_('σ = '), fr([t_('F')], [t_('A')])], tag='Q19bii2')
+row_tick(p, 197.2, 'Q19bii stress equation')
 ink_line(p, 223.95, [t_('σ = '),
                      fr([t_('167.4')], [t_('2.3')]),
                      t_(' × 10'), sup('6'), t_(' Pa')], tag='Q19bii3')
 ink_line(p, 252.13, [t_('σ = 72.8 MPa, about 70 MPa as stated.')], tag='Q19bii4')
+row_tick(p, 252.13, 'Q19bii stress value')
 ink_line(p, 375.87, [t_('At a stress of about 70 MPa, the steel graph gives')],
          tag='Q19biii1')
 ink_line(p, 402.63, [t_('a strain of about 0.0005.')], tag='Q19biii2')
+row_tick(p, 402.63, 'Q19biii steel strain from graph')
 ink_line(p, 429.38, [t_('ε = '), fr([t_('Δe')], [t_('l')])], tag='Q19biii3')
 ink_line(p, 456.14, [t_('Δe = 0.0005 × 270 m = 0.14 m for the steel.')],
          tag='Q19biii4')
+row_tick(p, 456.14, 'Q19biii steel extension')
 ink_line(p, 482.89, [t_('The extension of each aluminium strand is 0.95 m,')],
          tag='Q19biii5')
 ink_line(p, 509.64, [t_('which is much larger than the 0.14 m for steel.')],
@@ -830,6 +937,17 @@ ink_line(p, 589.91, [t_('So the steel core increases the stiffness of the cable'
          tag='Q19biii9')
 ink_line(p, 616.66, [t_('and reduces the total extension and the sag.')],
          tag='Q19biii10')
+row_tick(p, 616.66, 'Q19biii steel reduces extension sag')
+
+print('margin mark ticks', len(TICKS))
+assert len(TICKS) == 70, 'Section B ticks must mark all 70 marks, no MCQ ticks'
+assert all(_pg >= 7 for _pg, _y, _tag in TICKS), 'tick on an MCQ page'
+_tick_counts = {}
+for _pg, _y, _tag in TICKS:
+    _q = int(''.join(_c for _c in _tag.split()[0][1:] if _c.isdigit()))
+    _tick_counts[_q] = _tick_counts.get(_q, 0) + 1
+assert _tick_counts == MARKS, ('tick counts by question', _tick_counts, MARKS)
+print('tick counts by question', _tick_counts)
 
 # =====================================================================
 # collision gate - no ink span may overlap printed question text

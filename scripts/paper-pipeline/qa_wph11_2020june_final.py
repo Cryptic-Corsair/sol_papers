@@ -9,6 +9,7 @@ Checks on the SAVED pdf:
     a/b fraction or division sign survives in the main ink
   * 10 MCQ crosses AND margin notes present on the MCQ pages
   * no banned punctuation in any ink span
+  * exactly 70 margin mark ticks at x 541.5, Section B only, none on MCQ pages
 """
 import fitz
 import sys
@@ -111,6 +112,27 @@ for pno in range(1, 6):
             blue_crosses += 1
 if blue_crosses < 10:
     problems.append('only %d blue MCQ strokes found, expected >= 10' % blue_crosses)
+# margin mark ticks (Jan 2014 standard): blue tick polylines in the
+# right margin at x 541.5 to 548.5, Section B only, no MCQ ticks
+ticks = 0
+mcq_ticks = 0
+tick_pages = {}
+for pno in range(28):
+    for dr in doc[pno].get_drawings():
+        r = dr['rect']
+        if (dr['color'] and abs(dr['color'][0] - 0.078) < 0.02
+                and abs(dr['color'][2] - 0.522) < 0.02
+                and 540 < r.x0 < 550 and r.width < 10 and r.height < 12):
+            ticks += 1
+            tick_pages[pno + 1] = tick_pages.get(pno + 1, 0) + 1
+            if pno < 6:
+                mcq_ticks += 1
+print('margin mark ticks found', ticks, 'by page', tick_pages)
+if ticks != 70:
+    problems.append('margin ticks %d != 70 Section B, no MCQ ticks' % ticks)
+if mcq_ticks:
+    problems.append('%d margin ticks on MCQ pages, expected none' % mcq_ticks)
+
 mcq_notes = sum(len(ink_spans(p)) for p in range(1, 6))
 if mcq_notes < 30:
     problems.append('only %d ink spans on the MCQ pages, margin notes missing?' % mcq_notes)
@@ -121,5 +143,5 @@ if problems:
         print('  ', p)
     sys.exit(1)
 print('PASS content QA final - 28 pages, %d ink pages, %d phrases, %d fraction '
-      'spans, colour, crosses + notes OK'
+      'spans, 70 Section B ticks, no MCQ ticks, colour, crosses + notes OK'
       % (len(EXPECT_ROWS), len(MUST_HAVE), frac_spans))
