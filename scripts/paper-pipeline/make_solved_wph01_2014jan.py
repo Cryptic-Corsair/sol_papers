@@ -24,8 +24,8 @@ linked language, commas near-zero, stacked fractions, signs and
 tails exactly as the MS, MCQ notes all explained.
 
 EXPERIMENT this paper only: small margin mark ticks in the right
-margin (x 551.5 to 558.5, inside the printed border) where each of
-the 80 marks lands, plus three trap flags in white space below
+margin (x 541.5 to 548.5, clear of the printed border) where each
+of the 70 Section B marks lands, no ticks for MCQs, plus three trap flags in white space below
 Q11, Q14 and Q16.  User verdict before either becomes standard.
 """
 import math
@@ -407,12 +407,12 @@ def live_boxes(pno):
 # =====================================================================
 # EXPERIMENT: margin mark ticks, this paper only
 # small tick in the right margin inside the border where each mark
-# lands.  TICKS counts them and the build asserts the total is 80.
+# lands, Section B only, no MCQ ticks.  TICKS asserts total 70.
 # =====================================================================
 TICKS = []
 
 def tick(pno, y, tag=''):
-    x = 551.5
+    x = 541.5
     page = doc[pno]
     sh = page.new_shape()
     sh.draw_polyline([fitz.Point(x, y), fitz.Point(x + 2.5, y + 3.5),
@@ -501,7 +501,6 @@ for _i, (pno, bx, tops, idx, nx, ny, note) in enumerate(MCQ, start=1):
     CROSSES.append((_i, pno + 1, 'ABCD'[idx], round(cx, 1),
                     round(cy, 1)))
     note_at(pno, nx + 0.37, clear_baseline(pno, nx, ny, NOTE), note)
-    tick(pno, cy, 'Q%d' % _i)
 assert ''.join(c[2] for c in CROSSES) == ''.join(MS_MCQ[q]
                                                  for q in range(1, 11))
 print('mcq boxes verified, letters', {c[0]: c[2] for c in CROSSES})
@@ -976,7 +975,7 @@ tick(p, 220, 'Q18d first')
 tick(p, 315, 'Q18d second')
 
 print('margin mark ticks', len(TICKS))
-assert len(TICKS) == 80, 'tick experiment must mark all 80 marks'
+assert len(TICKS) == 70, 'Section B ticks must mark all 70 marks, no MCQ ticks'
 
 # =====================================================================
 # collision gate - no ink span may overlap printed question text

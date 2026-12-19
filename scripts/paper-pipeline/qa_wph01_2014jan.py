@@ -95,11 +95,11 @@ for pno in range(27):
         r = dr['rect']
         if (dr['color'] and abs(dr['color'][0] - 0.078) < 0.02
                 and abs(dr['color'][2] - 0.522) < 0.02
-                and r.x0 > 550 and r.width < 10 and r.height < 12):
+                and 540 < r.x0 < 550 and r.width < 10 and r.height < 12):
             ticks += 1
 print('margin mark ticks found', ticks)
-if ticks != 80:
-    problems.append('margin ticks %d != 80' % ticks)
+if ticks != 70:
+    problems.append('margin ticks %d != 70 Section B, no MCQ ticks' % ticks)
 
 mcq_notes = sum(len(ink_spans(p)) for p in range(1, 8))
 if mcq_notes < 20:
@@ -135,4 +135,4 @@ if problems:
         print('  ', p)
     sys.exit(1)
 print('PASS content QA - 27 pages, %d ink pages, %d phrases, '
-      '80 ticks, 3 trap flags OK' % (len(EXPECT_ROWS), len(MUST_HAVE)))
+      '70 Section B ticks, 3 trap flags OK' % (len(EXPECT_ROWS), len(MUST_HAVE)))

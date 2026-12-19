@@ -102,7 +102,7 @@ for pno, rect, tag in SKETCH:
 # tick strip: blue pixels in right margin on section B pages
 for pno in [p for p in range(8, 26) if p != 19]:
     mask, _ = blue_mask(pno)
-    n = has_blue_in(mask, (551, 60, 560, 790), pad=0)
+    n = has_blue_in(mask, (541, 60, 549, 790), pad=0)
     if n < 10:
         problems.append('page %d tick strip only %d blue px'
                         % (pno + 1, n))
