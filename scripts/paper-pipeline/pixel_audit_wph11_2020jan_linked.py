@@ -6,6 +6,8 @@ Raster checks on the saved PDF:
   * blue ink on every printed tail row
   * blue ink in the four sketch/diagram areas (Q11 axes, Q13(b) graph,
     Q17 read-off guides, Q19(a) free-body diagram)
+  * blue tick strip at x 541 to 549 on every Section B answer page,
+    and no blue tick strip on the blank pages 12 and 24
 Writes a montage of key pages to work/jan2020linked/montage/montage_linked.png.
 """
 import fitz
@@ -40,6 +42,7 @@ def has_blue_in(mask, rect, pad=2.0):
     return int(sub.sum())
 
 problems = []
+EXPECT_TICK_PAGES = [7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
 
 # ---- MCQ crosses: (0-based page, cx, cy) in PDF points ----
 MCQ_CENTRES = [
@@ -94,6 +97,20 @@ for pno, rect in SKETCH:
     if n < 60:
         problems.append('sketch area on page %d %s has only %d blue px' % (pno + 1, rect, n))
 
+# ---- tick strip: blue pixels in right margin on Section B pages ----
+for pno in sorted(EXPECT_TICK_PAGES):
+    mask, _ = blue_mask(pno)
+    n = has_blue_in(mask, (541, 60, 549, 790), pad=0)
+    if n < 10:
+        problems.append('page %d tick strip only %d blue px'
+                        % (pno + 1, n))
+for pno in (11, 23):
+    mask, _ = blue_mask(pno)
+    n = has_blue_in(mask, (541, 60, 549, 790), pad=0)
+    if n:
+        problems.append('blank page %d tick strip has %d blue px'
+                        % (pno + 1, n))
+
 # ---- montage of key pages ----
 shots = [0, 3, 6, 8, 12, 13, 15, 17, 20, 22]
 tiles = []
@@ -115,5 +132,6 @@ if problems:
     for p in problems:
         print('  ', p)
     sys.exit(1)
-print('PASS pixel audit linked - 10 crosses, %d row samples, %d tails, 4 sketches'
-      % (len(ROWS), len(TAILS)))
+print('PASS pixel audit linked - 10 crosses, %d row samples, %d tails, 4 sketches, '
+      'tick strip on %d Section B pages'
+      % (len(ROWS), len(TAILS), len(EXPECT_TICK_PAGES)))
