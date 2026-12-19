@@ -14,6 +14,13 @@ equation before values, substitution behind every derived value,
 bridge big jumps, plain linked language, commas near-zero, staged
 Q14, stacked fractions, one relation per line, signs and tails exactly
 as the MS, MCQ notes all explained.
+
+Tick retrofit (Jan 2014 standard, commit 39fa47f, as applied to
+Jan 2020 in 04fb38b, Jan 2021 in e33067c and June 2021 in 9201fd9).
+Small blue ticks in the right margin at x 541.5 to 548.5, clear of the
+printed border, Section B only and no MCQ ticks.  One tick where each
+of the 70 Section B marks lands, at the line or diagram feature that
+completes the mark.  Answer wording and layout are unchanged.
 """
 import math
 import re
@@ -422,6 +429,29 @@ def live_boxes(pno):
             out.append((round(r.x0, 1), round(r.y0, 1)))
     return out
 
+# =====================================================================
+# margin mark ticks (Jan 2014 standard)
+# small tick in the right margin clear of the border where each mark
+# lands, Section B only, no MCQ ticks.  The tick plan after Section B
+# asserts total 70 and the per-question totals in MARKS.
+# =====================================================================
+TICKS = []
+
+def tick(pno, y, tag=''):
+    x = 541.5
+    assert 541.5 <= x and x + 7.0 <= 548.5, 'tick outside x 541.5 to 548.5'
+    page = doc[pno]
+    sh = page.new_shape()
+    sh.draw_polyline([fitz.Point(x, y), fitz.Point(x + 2.5, y + 3.5),
+                      fitz.Point(x + 7.0, y - 4.5)])
+    sh.finish(color=INK, width=1.2, lineCap=1, lineJoin=1,
+              closePath=False)
+    sh.commit()
+    TICKS.append((pno + 1, round(y, 1), tag))
+
+def row_tick(pno, row_y, tag=''):
+    tick(pno, row_y - 6.0, tag)
+
 MCQ = [
     # page, x0, tops, answer idx, note x, note y, note text (fresh from MS/ER)
     (1, 60.6, [446.5, 470.5, 494.5, 518.5], 0, 330, 452,
@@ -793,6 +823,120 @@ ink_line(p, R[11], [t_('Horizontal speed is reduced during the jump.')],
 ink_line(p, R[12], [t_('Maximum height reached is also reduced.')], tag='Q18c3')
 ink_line(p, R[14], [t_('Horizontal distance travelled is therefore reduced.')],
          tag='Q18c4')
+
+# =====================================================================
+# margin mark ticks: one per Section B mark, mapped from the MS.
+# Row entries tick the dotted row whose line completes the mark;
+# direct entries tick beside a diagram feature, or stagger a grouped
+# mark where two marks complete on the same line (Q14 resultant
+# downwards and reaction less than weight, Q17(b)(i) subtraction and
+# resultant value).  Either/or and capped points follow the printed
+# route only and are ticked once: Q12(b) energy route not resultant
+# force, Q15(a) upthrust route not density, Q16(d) compressed length
+# marked as the alternative to final velocity marked (both printed),
+# Q17(a) max 2 so the sphere row and the low speed and laminar row
+# carry the two ticks between them, Q18(b) distance fallen route not
+# the distance or time alternatives, and Q18(c) horizontal speed and
+# maximum height both printed for one mark so the tick lands where
+# the second completes it.  Q14 is the starred six-marker: six
+# indicative-content points are ticked where each completes, as in
+# prior papers.  The MS caps the final mark at 4 indicative marks
+# plus 2 linkage marks, so these six ticks show the points that
+# secure full marks rather than six separate indicative marks.  The
+# at rest reading line is the MS alternative for IC3 and is not
+# ticked separately.
+# =====================================================================
+def _rt(pno, row_i, tag):
+    row_tick(pno, HARD_ROWS[pno][row_i], tag)
+
+# Q11 (7): conservation statement, mass, combined velocity
+_rt(7, 0, 'Q11a total momentum before equals after')
+_rt(7, 1, 'Q11a no external resultant force')
+_rt(7, 3, 'Q11bi p mv')
+_rt(7, 5, 'Q11bi mass value')
+_rt(8, 0, 'Q11bii momentum conservation')
+_rt(8, 1, 'Q11bii combined final mass')
+_rt(8, 7, 'Q11bii velocity value')
+# Q12 (8): counterweight transfer, motor power, efficiency
+_rt(9, 2, 'Q12a energy transferred to lift')
+_rt(9, 3, 'Q12a motor work reduced')
+_rt(10, 0, 'Q12b grav energy equation')
+_rt(10, 3, 'Q12b conservation of energy')
+_rt(10, 5, 'Q12b power work time')
+_rt(10, 7, 'Q12b power value')
+_rt(10, 8, 'Q12c efficiency equation')
+_rt(10, 11, 'Q12c efficiency value')
+# Q13 (9): tension, strain, Young modulus
+_rt(11, 2, 'Q13a vertical component T cos')
+_rt(11, 3, 'Q13a 650 two vertical components')
+_rt(11, 5, 'Q13a tension value')
+_rt(12, 1, 'Q13bi sin finds stretched half length')
+_rt(12, 4, 'Q13bi strain equation')
+_rt(12, 5, 'Q13bi strain value')
+_rt(12, 6, 'Q13bii stress equation tension')
+_rt(12, 8, 'Q13bii Young modulus equation')
+_rt(12, 10, 'Q13bii Young modulus value')
+# Q14 (6): starred explain, indicative points by stage
+_rt(13, 0, 'Q14 IC1 scales force is reading')
+_rt(13, 4, 'Q14 IC2 resultant force zero')
+_rt(13, 5, 'Q14 IC3 reading 600')
+_rt(13, 9, 'Q14 IC5 resultant force downwards')
+tick(13, HARD_ROWS[13][9] + 4.0, 'Q14 IC4 reaction less than weight')
+_rt(13, 10, 'Q14 IC6 reading below 600')
+# Q15 (10): floating, mass, gold conclusion
+_rt(15, 0, 'Q15a upthrust weight displaced')
+_rt(15, 2, 'Q15a upthrust equals cylinder weight')
+_rt(15, 5, 'Q15bi volume equation')
+_rt(15, 7, 'Q15bi submerged 63 percent')
+_rt(15, 9, 'Q15bi density equation')
+_rt(15, 11, 'Q15bi mass value')
+_rt(16, 1, 'Q15bii brass volume from density')
+_rt(16, 3, 'Q15bii gold mass same volume')
+_rt(16, 4, 'Q15bii water volume needed')
+_rt(16, 5, 'Q15bii comparison sinks')
+# Q16 (10): kinetic energy, force, stiffness, graph
+_rt(17, 0, 'Q16a kinetic energy equation')
+_rt(17, 3, 'Q16a kinetic energy value')
+_rt(17, 5, 'Q16b elastic energy equation')
+_rt(17, 7, 'Q16b force value')
+_rt(18, 0, 'Q16c Hooke law')
+_rt(18, 2, 'Q16c stiffness value')
+tick(18, 395.0, 'Q16d decreasing positive gradient')
+tick(18, 441.0, 'Q16d starts zero nonzero length')
+tick(18, 356.0, 'Q16d levels horizontal at L')
+tick(18, 464.0, 'Q16d compressed length marked')
+# Q17 (11): Stokes conditions, resultant, maximum speed, changes
+_rt(19, 0, 'Q17a sphere')
+_rt(19, 1, 'Q17a low speed laminar max two')
+_rt(19, 3, 'Q17bi Stokes equation')
+_rt(19, 7, 'Q17bi subtraction of forces')
+tick(19, HARD_ROWS[19][7] + 4.0, 'Q17bi resultant force value')
+_rt(19, 10, 'Q17bii Stokes constant force')
+_rt(19, 12, 'Q17bii maximum speed value')
+_rt(20, 1, 'Q17c larger diameter larger drag')
+_rt(20, 3, 'Q17c lower temperature viscosity greater')
+_rt(20, 4, 'Q17c greater viscosity larger drag')
+_rt(20, 7, 'Q17c maximum speed decreases')
+# Q18 (9): components, landing, air resistance
+_rt(21, 0, 'Q18a trigonometry components')
+_rt(21, 1, 'Q18a both component values')
+_rt(22, 1, 'Q18b horizontal s u t')
+_rt(22, 5, 'Q18b vertical suvat minus g')
+_rt(22, 7, 'Q18b distance fallen value')
+_rt(22, 8, 'Q18b comparison conclusion')
+_rt(22, 10, 'Q18c air resistance opposes motion')
+_rt(22, 12, 'Q18c height reduced')
+_rt(22, 14, 'Q18c horizontal distance reduced')
+
+print('margin mark ticks', len(TICKS))
+assert len(TICKS) == 70, 'Section B ticks must mark all 70 marks, no MCQ ticks'
+assert all(_pg >= 8 for _pg, _y, _tag in TICKS), 'tick on an MCQ page'
+_tick_counts = {}
+for _pg, _y, _tag in TICKS:
+    _q = int(''.join(_c for _c in _tag.split()[0][1:] if _c.isdigit()))
+    _tick_counts[_q] = _tick_counts.get(_q, 0) + 1
+assert _tick_counts == MARKS, ('tick counts by question', _tick_counts, MARKS)
+print('tick counts by question', _tick_counts)
 
 # =====================================================================
 # collision gate - no ink span may overlap printed question text
