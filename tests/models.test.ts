@@ -3,7 +3,7 @@
  * (bun test).
  *
  * These pin the mechanics the multi-model system stands on: exactly the
- * five supported models with Qwen 3.8 27B as the default, the model →
+ * six supported models with Qwen 3.8 27B as the default, the model →
  * provider → API-model mapping (verified against the providers' current
  * documentation), the codenames the selector shows, the server-side
  * allowlist refusing anything the browser is not allowed to send, the
@@ -49,13 +49,14 @@ function validBody(extra: Record<string, unknown> = {}): Record<string, unknown>
 }
 
 describe('assistant model registry', () => {
-  test('exposes exactly the five supported models in priority order', () => {
+  test('exposes exactly the six supported models in priority order', () => {
     expect(ASSISTANT_MODELS.map((m) => m.id)).toEqual([
       'qwen-3.8-27b',
       'gpt-oss-120b',
       'gemma-4-31b',
       'nemotron-3-ultra',
       'glm-5.3',
+      'intellect-4',
     ])
   })
 
@@ -86,6 +87,7 @@ describe('assistant model registry', () => {
     expect(getModel('gemma-4-31b').provider).toBe('openrouter')
     expect(getModel('nemotron-3-ultra').provider).toBe('openrouter')
     expect(getModel('glm-5.3').provider).toBe('openrouter')
+    expect(getModel('intellect-4').provider).toBe('openrouter')
   })
 
   test('uses the API model ids the providers currently document', () => {
@@ -95,6 +97,7 @@ describe('assistant model registry', () => {
     expect(getModel('gemma-4-31b').apiModel).toBe('google/gemma-4-31b-it:free')
     expect(getModel('nemotron-3-ultra').apiModel).toBe('nvidia/nemotron-3-ultra-550b-a55b:free')
     expect(getModel('glm-5.3').apiModel).toBe('z-ai/glm-5.3:free')
+    expect(getModel('intellect-4').apiModel).toBe('prime-intellect/intellect-4:free')
     // Groq's org-prefixed names never leak into the client contract.
     expect(ASSISTANT_MODELS.every((m) => !m.id.includes('/'))).toBe(true)
   })
@@ -107,10 +110,10 @@ describe('assistant model registry', () => {
       expect(m.providerLabel).toBe(m.provider === 'openrouter' ? 'OpenRouter' : 'Groq')
     }
     // The selector presents coworkers, never model strings.
-    expect(ASSISTANT_MODELS.map((m) => m.codename)).toEqual(['Study', 'Focus', 'Drill', 'Probe', 'Mentor'])
-    // Exactly one default; all five remain independently selectable.
+    expect(ASSISTANT_MODELS.map((m) => m.codename)).toEqual(['Study', 'Focus', 'Drill', 'Probe', 'Mentor', 'Sage'])
+    // Exactly one default; all six remain independently selectable.
     expect(ASSISTANT_MODELS.filter((m) => m.default)).toHaveLength(1)
-    expect(new Set(ASSISTANT_MODELS.map((m) => m.id)).size).toBe(5)
+    expect(new Set(ASSISTANT_MODELS.map((m) => m.id)).size).toBe(6)
   })
 
   test('unknown or retired ids are refused, never guessed or substituted', () => {
@@ -421,6 +424,13 @@ describe('per-model tuning (the finetune layer)', () => {
       temperature: 0.6,
       top_p: 0.95,
     })
+    // INTELLECT-4: a reasoning model too — the same discipline as
+    // Nemotron, effort bounded for the first-byte watchdog.
+    expect(modelRequestFields(getModel('intellect-4'))).toEqual({
+      reasoning: { effort: 'medium' },
+      temperature: 0.6,
+      top_p: 0.95,
+    })
     // Gemma 4's optional thinking phase is switched OFF explicitly.
     expect(modelRequestFields(getModel('gemma-4-31b'))).toEqual({
       reasoning: { enabled: false },
@@ -459,6 +469,7 @@ describe('per-model tuning (the finetune layer)', () => {
     expect(completionBudgetFields(getModel('glm-5.3'), true)).toEqual({ max_tokens: MAX_COMPLETION_TOKENS })
     expect(completionBudgetFields(getModel('gemma-4-31b'), true, 60_000)).toEqual({ max_tokens: MAX_COMPLETION_TOKENS })
     expect(completionBudgetFields(getModel('nemotron-3-ultra'), false)).toEqual({})
+    expect(completionBudgetFields(getModel('intellect-4'), true)).toEqual({ max_tokens: MAX_COMPLETION_TOKENS })
   })
 
   test('every model carries a checklist addendum that names its failure mode', () => {
@@ -492,10 +503,12 @@ describe('per-model tuning (the finetune layer)', () => {
     expect(qwen).toMatch(/compress/i)
     // GPT-OSS's is neatness plus the hidden reasoning register.
     expect(oss).toMatch(/reasoning model/i)
-    // GLM 5.3 and Nemotron 3 Ultra reason too — the same register, so
-    // their private thinking never reaches the student either.
+    // GLM 5.3, Nemotron 3 Ultra and INTELLECT-4 reason too — the same
+    // register, so their private thinking never reaches the student
+    // either.
     expect(modelSystemAddendum(getModel('glm-5.3'))).toMatch(/reasoning model/i)
     expect(modelSystemAddendum(getModel('nemotron-3-ultra'))).toMatch(/reasoning model/i)
+    expect(modelSystemAddendum(getModel('intellect-4'))).toMatch(/reasoning model/i)
     // Gemma 4 is a plain instruct model: the compression register.
     expect(modelSystemAddendum(getModel('gemma-4-31b'))).toMatch(/compress/i)
   })

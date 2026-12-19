@@ -27,16 +27,23 @@
  * thinking phase and returned answers that ignored the house method, and
  * a model a reader cannot rely on is worse than no model. The ids below
  * were verified against the providers' live documentation
- * (console.groq.com/docs/models, openrouter.ai — the three OpenRouter
+ * (console.groq.com/docs/models, openrouter.ai — the four OpenRouter
  * slugs: google/gemma-4-31b-it:free, nvidia/nemotron-3-ultra-550b-a55b:free,
- * z-ai/glm-5.3:free, all zero-cost free-tier endpoints). A reader whose
+ * z-ai/glm-5.3:free, prime-intellect/intellect-4:free, all zero-cost
+ * free-tier endpoints). A reader whose
  * saved preference points at a retired id falls back to the default (see
  * prefs.ts) — the selector simply stops offering it.
  */
 
 export type ProviderId = 'groq' | 'openrouter'
 
-export type AssistantModelId = 'qwen-3.8-27b' | 'gpt-oss-120b' | 'gemma-4-31b' | 'nemotron-3-ultra' | 'glm-5.3'
+export type AssistantModelId =
+  | 'qwen-3.8-27b'
+  | 'gpt-oss-120b'
+  | 'gemma-4-31b'
+  | 'nemotron-3-ultra'
+  | 'glm-5.3'
+  | 'intellect-4'
 
 export interface AssistantModelDef {
   /** User-facing identifier the browser sends (allowlisted). */
@@ -103,6 +110,15 @@ export const ASSISTANT_MODELS: readonly AssistantModelDef[] = [
     providerLabel: 'OpenRouter',
     apiModel: 'z-ai/glm-5.3:free',
     description: 'Z.ai’s large-scale reasoner with a 1M-token context — patient, deep teaching on OpenRouter.',
+  },
+  {
+    id: 'intellect-4',
+    label: 'INTELLECT-4',
+    codename: 'Sage',
+    provider: 'openrouter',
+    providerLabel: 'OpenRouter',
+    apiModel: 'prime-intellect/intellect-4:free',
+    description: 'Prime Intellect’s 284B long-horizon reasoner — a one-million-token workspace for whole-paper sessions.',
   },
 ]
 

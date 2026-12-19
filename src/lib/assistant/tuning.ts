@@ -8,11 +8,11 @@
  * substitutions), GPT-OSS oversummarises (its fast conversational register
  * wants to hand over a neat result instead of the working) and — being a
  * reasoning model — spends part of its budget thinking, so its effort
- * needs bounding or the first byte arrives late. The OpenRouter trio
- * splits the same way: GLM 5.3 and Nemotron 3 Ultra are reasoning models
- * (thinking always on), Gemma 4 is a plain instruct model whose optional
- * thinking phase must be switched OFF or it hides the working the same
- * way GPT-OSS hides it behind its private reasoning.
+ * needs bounding or the first byte arrives late. The OpenRouter quartet
+ * splits the same way: GLM 5.3, Nemotron 3 Ultra and INTELLECT-4 are
+ * reasoning models (thinking always on), Gemma 4 is a plain instruct
+ * model whose optional thinking phase must be switched OFF or it hides
+ * the working the same way GPT-OSS hides it behind its private reasoning.
  *
  * Two levers live here, both per model:
  *
@@ -50,7 +50,7 @@ export interface ModelRequestFields {
  * keeps the house temperature, and only a top_p nudge keeps its sampling
  * disciplined for technical writing.
  *
- * The OpenRouter trio (verified against openrouter.ai's model pages):
+ * The OpenRouter bench (verified against openrouter.ai's model pages):
  *   GLM 5.3           reasoning is ALWAYS on and cannot be disabled; its
  *                     effort knob takes low/high/max with max as default —
  *                     pinned to 'high' (max risks the first-byte watchdog
@@ -59,6 +59,11 @@ export interface ModelRequestFields {
  *   Nemotron 3 Ultra  a frontier reasoning model like GPT-OSS: effort
  *                     bounded via OpenRouter's unified reasoning field,
  *                     same reasoning-safe sampling discipline.
+ *   INTELLECT-4       a reasoning model trained for long-horizon agentic
+ *                     runs: the same OpenRouter unified reasoning field
+ *                     and the same sampling discipline as Nemotron —
+ *                     bounded effort keeps the first byte inside the
+ *                     60-second serverless window.
  *   Gemma 4 31B       a plain instruct model with a CONFIGURABLE thinking
  *                     mode: disabled explicitly (reasoning.enabled false)
  *                     so the working lands in the visible text, top_p
@@ -72,6 +77,7 @@ export function modelRequestFields(model: AssistantModelDef): ModelRequestFields
   if (model.apiModel.includes('gpt-oss')) return { reasoning_effort: 'medium', top_p: 1.0, temperature: 1.0 }
   if (model.apiModel.includes('glm')) return { reasoning: { effort: 'high' }, temperature: 0.6, top_p: 0.95 }
   if (model.apiModel.includes('nemotron')) return { reasoning: { effort: 'medium' }, temperature: 0.6, top_p: 0.95 }
+  if (model.apiModel.includes('intellect')) return { reasoning: { effort: 'medium' }, temperature: 0.6, top_p: 0.95 }
   if (model.apiModel.includes('gemma')) return { reasoning: { enabled: false }, top_p: 0.95 }
   return { top_p: 0.95 }
 }
@@ -80,10 +86,11 @@ export function modelRequestFields(model: AssistantModelDef): ModelRequestFields
  * Reasoning models share one register: their private thinking never
  * reaches the student, so the streamed text alone must carry the whole
  * lesson, and their neatness/conversational drift must be refused
- * explicitly. GLM 5.3 and Nemotron 3 Ultra sit beside GPT-OSS here.
+ * explicitly. GLM 5.3, Nemotron 3 Ultra and INTELLECT-4 sit beside
+ * GPT-OSS here.
  */
 function isReasoningModel(model: AssistantModelDef): boolean {
-  return /gpt-oss|glm|nemotron/i.test(model.apiModel)
+  return /gpt-oss|glm|nemotron|intellect/i.test(model.apiModel)
 }
 
 /**
