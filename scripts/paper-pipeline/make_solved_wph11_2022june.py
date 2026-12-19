@@ -13,6 +13,14 @@ equation before values, substitution behind every derived value,
 bridge big jumps, plain linked language, commas near-zero, staged
 Q15, stacked fractions, one relation per line, signs and tails exactly
 as the MS, MCQ notes all explained.
+
+Tick retrofit (Jan 2014 standard, commit 39fa47f, as applied to
+Jan 2020 in 04fb38b, Jan 2021 in e33067c, June 2021 in 9201fd9 and
+Jan 2022 in c58fbfd).  Small blue ticks in the right margin at
+x 541.5 to 548.5, clear of the printed border, Section B only and
+no MCQ ticks.  One tick where each of the 70 Section B marks lands,
+at the line or diagram feature that completes the mark.  Answer
+wording and layout are unchanged.
 """
 import math
 import re
@@ -401,6 +409,29 @@ def live_boxes(pno):
         if 7.5 <= r.width <= 10.5 and 7.5 <= r.height <= 10.5:
             out.append((round(r.x0, 1), round(r.y0, 1)))
     return out
+
+# =====================================================================
+# margin mark ticks (Jan 2014 standard)
+# small tick in the right margin clear of the border where each mark
+# lands, Section B only, no MCQ ticks.  The tick plan after Section B
+# asserts total 70 and the per-question totals in MARKS.
+# =====================================================================
+TICKS = []
+
+def tick(pno, y, tag=''):
+    x = 541.5
+    assert 541.5 <= x and x + 7.0 <= 548.5, 'tick outside x 541.5 to 548.5'
+    page = doc[pno]
+    sh = page.new_shape()
+    sh.draw_polyline([fitz.Point(x, y), fitz.Point(x + 2.5, y + 3.5),
+                      fitz.Point(x + 7.0, y - 4.5)])
+    sh.finish(color=INK, width=1.2, lineCap=1, lineJoin=1,
+              closePath=False)
+    sh.commit()
+    TICKS.append((pno + 1, round(y, 1), tag))
+
+def row_tick(pno, row_y, tag=''):
+    tick(pno, row_y - 6.0, tag)
 
 MCQ = [
     # page, x0, tops, answer idx, note x, note y, note text (fresh from MS/ER)
@@ -792,6 +823,116 @@ ink_line(p, R[8], [t_('A smaller sphere reaches force balance at a lower speed.'
          tag='Q19c7')
 ink_line(p, R[9], [t_('Terminal velocity stays low enough for Stokes law to apply.')],
          tag='Q19c8')
+
+
+# =====================================================================
+# margin mark ticks: one per Section B mark, mapped from the MS.
+# Row entries tick the dotted row whose line completes the mark;
+# direct entries tick beside a diagram feature, or stagger a grouped
+# mark where two marks complete on the same feature (Q13(a) arrow
+# direction and label, then its position below the screw).  Either/or
+# and alternative points follow the printed route only and are ticked
+# once: Q18(b) quadratic route not the two-stage suvat route, and
+# Q19(c) the printed viscosity, drag, terminal velocity, radius and
+# force balance points, with the laminar low speed line as support
+# and not ticked separately.  Q15 is the starred six-marker: six
+# indicative-content points are ticked where each completes, as in
+# prior papers.  The MS caps the final mark at 4 indicative marks
+# plus 2 linkage marks, so these six ticks show the points that
+# secure full marks rather than six separate indicative marks.
+# =====================================================================
+def _rt(pno, row_i, tag):
+    row_tick(pno, HARD_ROWS[pno][row_i], tag)
+
+# Q11 (4): same object, different types, diagram arrows
+_rt(7, 0, 'Q11a forces on same object')
+_rt(7, 2, 'Q11a different types of force')
+tick(8, 240.0, 'Q11b downward magnetic force F arrow')
+tick(8, 165.0, 'Q11b upward reaction R arrow length F plus W')
+# Q12 (5): elastic limit, strain, stress
+_rt(9, 1, 'Q12a elastic limit definition complete')
+_rt(9, 2, 'Q12bi strain equation')
+_rt(9, 3, 'Q12bi strain value')
+_rt(9, 5, 'Q12bii stress equation')
+_rt(9, 7, 'Q12bii stress value')
+# Q13 (6): reaction arrow, moments, coats conclusion
+tick(11, 382.0, 'Q13a reaction arrow left and labelled')
+tick(11, 392.0, 'Q13a arrow below screw above last contact')
+_rt(12, 0, 'Q13b principle of moments')
+_rt(12, 2, 'Q13b moment force distance')
+_rt(12, 5, 'Q13b W equals mg')
+_rt(12, 7, 'Q13b two coats conclusion')
+# Q14 (8): kinetic energy, efficiency, drag at higher speed
+_rt(13, 0, 'Q14a kinetic energy equation')
+_rt(13, 3, 'Q14a efficiency equation')
+_rt(13, 5, 'Q14a efficiency value')
+_rt(14, 0, 'Q14bi drag increases with velocity')
+_rt(14, 4, 'Q14bii more work against air resistance')
+_rt(14, 6, 'Q14bii more energy dissipated')
+_rt(14, 8, 'Q14bii smaller proportion charges battery')
+_rt(14, 10, 'Q14bii efficiency lower')
+# Q15 (6): starred explain, indicative points by stage
+_rt(16, 0, 'Q15 IC1 upthrust equals displaced weight')
+_rt(16, 2, 'Q15 IC2 bulb floats')
+_rt(16, 4, 'Q15 IC3 weight constant')
+_rt(16, 6, 'Q15 IC4 upthrust decreases with temperature')
+_rt(16, 8, 'Q15 IC5 weight exceeds upthrust')
+_rt(16, 10, 'Q15 IC6 resultant force bulb sinks')
+# Q16 (9): scaled triangle, then tension from angle
+tick(17, 655.0, 'Q16a wind and weight arrows correct orientation')
+tick(17, 612.0, 'Q16a lines labelled name force length')
+tick(17, 598.0, 'Q16a tension drawn correctly')
+tick(17, 682.0, 'Q16a tension 55 N')
+_rt(18, 0, 'Q16b measure angle to vertical')
+_rt(18, 1, 'Q16b protractor')
+_rt(18, 4, 'Q16b calculate weight W mg')
+_rt(18, 5, 'Q16b vertical component equals W')
+_rt(18, 8, 'Q16b T W over cos theta')
+# Q17 (10): momentum, no external force, force, deceleration
+_rt(19, 0, 'Q17ai conservation of momentum')
+_rt(19, 3, 'Q17ai p mv substitution')
+_rt(19, 5, 'Q17ai mass of Q value')
+_rt(19, 6, 'Q17aii no external horizontal forces')
+_rt(19, 9, 'Q17aiii acceleration equation')
+_rt(19, 11, 'Q17aiii resultant force ma')
+_rt(19, 12, 'Q17aiii resultant force value')
+_rt(20, 0, 'Q17b P exerts force on Q')
+_rt(20, 1, 'Q17b equal opposite Newton third law')
+_rt(20, 4, 'Q17b resultant opposite motion decelerates')
+# Q18 (8): vertical component, flight time, horizontal distance
+_rt(21, 0, 'Q18a trigonometry vertical component')
+_rt(21, 2, 'Q18a about 30 value')
+_rt(21, 7, 'Q18b suvat s 11 a minus g substitution')
+_rt(21, 9, 'Q18b quadratic formula')
+_rt(21, 10, 'Q18b time 6.62 value')
+_rt(22, 0, 'Q18c resolves horizontal component')
+_rt(22, 3, 'Q18c s equals v t')
+_rt(22, 7, 'Q18c 260 m conclusion no')
+# Q19 (14): viscosity, weight, Stokes comparison, smaller sphere
+_rt(23, 0, 'Q19a viscosity decreases with temperature')
+_rt(23, 3, 'Q19bi sphere volume equation')
+_rt(23, 5, 'Q19bi density equation')
+_rt(23, 8, 'Q19bi W equals mg')
+_rt(23, 9, 'Q19bi weight value')
+_rt(24, 0, 'Q19bii Stokes law equation')
+_rt(24, 2, 'Q19bii upthrust weight displaced')
+_rt(24, 7, 'Q19bii comparison Stokes conclusion')
+_rt(24, 8, 'Q19biii laminar flow')
+_rt(25, 0, 'Q19c blood viscosity much lower')
+_rt(25, 1, 'Q19c drag much lower same speed')
+_rt(25, 2, 'Q19c terminal velocity too large')
+_rt(25, 6, 'Q19c weight r cubed drag r')
+_rt(25, 9, 'Q19c balance low speed Stokes applies')
+
+print('margin mark ticks', len(TICKS))
+assert len(TICKS) == 70, 'Section B ticks must mark all 70 marks, no MCQ ticks'
+assert all(_pg >= 8 for _pg, _y, _tag in TICKS), 'tick on an MCQ page'
+_tick_counts = {}
+for _pg, _y, _tag in TICKS:
+    _q = int(''.join(_c for _c in _tag.split()[0][1:] if _c.isdigit()))
+    _tick_counts[_q] = _tick_counts.get(_q, 0) + 1
+assert _tick_counts == MARKS, ('tick counts by question', _tick_counts, MARKS)
+print('tick counts by question', _tick_counts)
 
 # =====================================================================
 # collision gate - no ink span may overlap printed question text

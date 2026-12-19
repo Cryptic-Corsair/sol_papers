@@ -2,7 +2,11 @@
 
 Raster checks on the saved PDF: blue ink at all 10 crossed MCQ box
 centres, above sampled dotted rows, on every tail row, and in the
-three diagram areas (Q11b arrows, Q13a reaction, Q16a triangle).
+three diagram areas (Q11b arrows, Q13a reaction, Q16a triangle),
+blue tick strip at x 541 to 549 on every Section B answer page,
+and no blue tick strip on the blank, Q15 stem or formulae pages
+(MCQ margin notes reach into that strip, so no MCQ ticks is proven
+by the QA vector check).
 Writes a montage to work/wph11-2022june/montage/montage_linked.png.
 """
 import fitz
@@ -37,6 +41,7 @@ def has_blue_in(mask, rect, pad=2.0):
     return int(sub.sum())
 
 problems = []
+EXPECT_TICK_PAGES = [7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
 
 MCQ_CENTRES = [
     (1, 65.0, 318.9), (1, 65.0, 690.9), (2, 69.5, 162.9),
@@ -80,6 +85,20 @@ for pno, rect in SKETCH:
     if n < 60:
         problems.append('sketch area on page %d %s has only %d blue px' % (pno + 1, rect, n))
 
+# ---- tick strip: blue pixels in right margin on Section B pages ----
+for pno in sorted(EXPECT_TICK_PAGES):
+    mask, _ = blue_mask(pno)
+    n = has_blue_in(mask, (541, 60, 549, 790), pad=0)
+    if n < 10:
+        problems.append('page %d tick strip only %d blue px'
+                        % (pno + 1, n))
+for pno in (6, 10, 15, 26, 27):
+    mask, _ = blue_mask(pno)
+    n = has_blue_in(mask, (541, 60, 549, 790), pad=0)
+    if n:
+        problems.append('blank/stem/formulae page %d tick strip has %d blue px'
+                        % (pno + 1, n))
+
 shots = [0, 1, 4, 7, 9, 12, 16, 17, 19, 25]
 tiles = []
 for pno in shots:
@@ -100,5 +119,6 @@ if problems:
     for p in problems:
         print('  ', p)
     sys.exit(1)
-print('PASS pixel audit linked - 10 crosses, %d row samples, %d tails, %d sketches'
-      % (len(ROWS), len(TAILS), len(SKETCH)))
+print('PASS pixel audit linked - 10 crosses, %d row samples, %d tails, %d sketches, '
+      'tick strip on %d Section B pages, none on blank/stem/formulae pages'
+      % (len(ROWS), len(TAILS), len(SKETCH), len(EXPECT_TICK_PAGES)))
