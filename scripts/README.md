@@ -29,9 +29,14 @@ replaces a shipped file after a full QA pass, then run the verifiers.
 
 ## How to build a new solved paper
 
-`docs/SOLVED-PAPERS-PLAYBOOK.md` is the operating manual — it walks the full
-pipeline (survey, fetch MS, generate ink, the nine verification gates) and
-references the exact scripts to run. The standard of record is the WPH11
-January 2020 solved paper; every new paper must pass
+`docs/COWORKER-HANDOVER.md` is the current-state and branch map for anyone
+(GLM, Muse, human) picking up work. `docs/SOLVED-PAPERS-PLAYBOOK.md` is the
+operating manual and answer-writing rubric — it walks the full pipeline
+(survey, fetch MS and examiner report, write answers fresh from the mark
+scheme, the nine verification gates) and references the exact scripts to
+run. The layout standard of record is the WPH11 January 2020 solved paper;
+every new paper must also meet the playbook section 5.3 rubric (linked plain
+language, minimal commas, stacked fractions, staged six-markers) and pass
 `python3 scripts/audit/check_house_style.py --pdf <file>` and
-`--generator <make_solved_*.py>` before it ships.
+`--generator <make_solved_*.py>` before it ships. Nothing is promoted or
+pushed without the owner's word.

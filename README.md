@@ -24,7 +24,9 @@ public/papers/            frozen solved papers (the product)
 public/qp/                frozen original question papers
 public/pdfjs/             pdf.js viewer assets
 scripts/                  see scripts/README.md for the tooling layout
-docs/SOLVED-PAPERS-PLAYBOOK.md  operating manual for producing solved papers
+docs/SOLVED-PAPERS-PLAYBOOK.md  operating manual and answer-writing rubric
+docs/COWORKER-HANDOVER.md       who did what, branch state, decisions log
+docs/agent/                     site assistant tutor prompts (not dev docs)
 ```
 
 ## Frozen artifacts — the one rule that matters
@@ -141,6 +143,9 @@ bun test tests/annotate.test.ts   # annotation engine unit tests
 
 ## Producing a new solved paper
 
-`docs/SOLVED-PAPERS-PLAYBOOK.md` is the step-by-step manual: survey the QP,
-fetch the official MS, generate the ink (mark-scheme wording only), then pass
-all seven verification gates before the paper joins the frozen archive.
+Read `docs/COWORKER-HANDOVER.md` first for current state and branch map,
+then `docs/SOLVED-PAPERS-PLAYBOOK.md`, the step-by-step manual and
+answer-writing rubric: survey the QP, fetch the official MS and examiner
+report, write answers fresh from the mark scheme (never copy an existing
+solved paper), then pass all nine verification gates. Papers join the frozen
+archive only on the owner's word; never push to `main` without asking.
