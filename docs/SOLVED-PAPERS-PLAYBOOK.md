@@ -599,7 +599,49 @@ Most of the faults below are one class wearing different clothes:
   MCQ notes all explained, conclusions explicit. Read changed pages at
   full size after any fix, because row shifts strand conclusions.
 
-#### 5.3.9 Rubric checklist (run before QA)
+#### 5.3.9 Examiner-evidence checks (cross-year research, 2026-12-19)
+
+Research across 6PH01, WPH01 and WPH11 QP/MS/ER eras: the mark scheme
+is not a model answer, and candidates lose marks most often by answering
+a neighbouring question or disobeying silent MS annotations. Adopted
+checks, in user-ranked order:
+
+- **Annotation audit, per question.** List and obey every MS annotation:
+  underlined essential words present in ink, bold **and** meaning both
+  parts required, dependent marks, ignore and do-not-accept wording,
+  acceptable ranges, error-carried-forward item by item.
+- **Exact-question anchor (extremely important).** The answer names the
+  exact object, stage and direction asked about, and applies the law to
+  these forces in this situation, never merely restating it. Wrong
+  object, stage or direction is the commonest candidate fault across
+  eras; we must be careful too.
+- **Command word, light check.** Final line performs the act asked:
+  describe is observations without reasons, explain is reasoning,
+  deduce/evaluate/assess ends in a judgement, suggest is a plausible
+  proposal. Do not pad describe/state answers with explanation.
+- **Show-that anti-fudge.** Delete the target value: an extra
+  significant figure must emerge forwards (4.53 for a 4.5 target).
+  Working that only works because the answer was known gets rewritten.
+  Tails still follow the MS exactly.
+- **Discriminating qualifier.** The one word carrying a definition mark
+  (*appears* to act, *after removal*, *total*, laminar *flow*) is present
+  and not buried.
+- **Graph and diagram method.** Gradient is a tangent triangle, not a
+  point ratio; area is the exact bounded region; axes in the order
+  asked; labels specific; construction shown; no extra forces drawn,
+  since examiners penalise them.
+- **Final-line audit.** Formalising existing practice: last line checked
+  separately from arithmetic for quantity, unit, sign, comparison and
+  direction.
+- **Margin mark ticks: experimental, next paper only.** Trial where
+  each mark lands; user verdict before it becomes standard. Watch
+  clutter and any implication our wording is the only credited wording.
+- **Trap flags: occasionally.** Evidence-based warning in the white
+  space below the question, never on answer lines, visually separate
+  from ink so pupils do not copy flag language into answers.
+- **Recovery map: rejected.** No ecf rescue map in ink or report.
+
+#### 5.3.10 Rubric checklist (run before QA)
 
 | Check | Pass condition |
 | --- | --- |
@@ -620,6 +662,14 @@ Most of the faults below are one class wearing different clothes:
 | Signs and tails | No minus where MS gives magnitude; direction in words; tails match MS value, rounding and sign exactly |
 | MCQ notes | Every note explains the reasoning; none left bald for space |
 | Hostile audit | Whole paper read question by question as pupil and examiner before delivery; changed pages read full size |
+| Annotations | Every MS annotation listed and obeyed: underlined words in ink, bold and, dependent marks, do-not-accept, ranges, ecf |
+| Exact question | Object, stage and direction as asked; law applied to this situation, not merely restated |
+| Command word | Final line performs the act asked; describe/state unpadded (light check) |
+| Show-that | Target deleted, extra sig fig emerges forwards; tail still MS |
+| Qualifier | Discriminating definition word present and visible |
+| Graph method | Tangent gradient, exact area region, axis order, specific labels, no extra forces |
+| Final line | Quantity, unit, sign, comparison and direction checked separately from arithmetic |
+| Ticks and traps | Mark ticks experimental next paper only; trap flags occasionally, white space below question, never on lines |
 
 ### 5.4 MCQ double lock
 

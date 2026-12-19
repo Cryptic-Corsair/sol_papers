@@ -143,6 +143,16 @@ Deliverable PDFs (gitignored working files, not in any commit):
   question as pupil and examiner against playbook 5.3.8, then read
   changed pages full size. Correct is the floor; the product is a route
   a pupil can learn from.
+- **2026-12-19, examiner-evidence checks.** Cross-year QP/MS/ER
+  research adopted, playbook 5.3.9: annotation audit per question;
+  exact-question anchor (object, stage, direction, law applied to this
+  situation) marked extremely important; command-word final act as a
+  light check only; show-that anti-fudge test, tails still MS;
+  discriminating qualifier visible; graph/diagram method audit;
+  final-line audit formalised. Margin mark ticks experimental on the
+  next paper only, user verdict before standard. Trap flags
+  occasionally, in white space below the question, never on answer
+  lines. Recovery map rejected.
 - **Standing.** One benchmark-grade paper per session comfortably. Never
   push `main` without asking. Site footer Unit 02 label stays as is. Do not
   push IAL planner or exam-series questions; the user brings topics.
