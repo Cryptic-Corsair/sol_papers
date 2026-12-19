@@ -13,6 +13,15 @@ equation before values, substitution behind every derived value,
 bridge big jumps, plain linked language, commas near-zero, staged
 Q14(b), stacked fractions, one relation per line, signs and tails
 exactly as the MS, MCQ notes all explained.
+
+Tick retrofit (Jan 2014 standard, commit 39fa47f, as applied to
+Jan 2020 in 04fb38b, June 2020 in 8b7c365, Jan 2021 in e33067c,
+June 2021 in 9201fd9, Jan 2022 in c58fbfd and June 2022 in
+d88b70b).  Small blue ticks in the right margin at x 541.5 to
+548.5, clear of the printed border, Section B only and no MCQ
+ticks.  One tick where each of the 70 Section B marks lands, at
+the line or diagram feature that completes the mark.  Answer
+wording and layout are unchanged.
 """
 import math
 import re
@@ -395,6 +404,30 @@ def live_boxes(pno):
             out.append((round(r.x0, 1), round(r.y0, 1)))
     return out
 
+
+# =====================================================================
+# margin mark ticks (Jan 2014 standard)
+# small tick in the right margin clear of the border where each mark
+# lands, Section B only, no MCQ ticks.  The tick plan after Section B
+# asserts total 70 and the per-question totals in MARKS.
+# =====================================================================
+TICKS = []
+
+def tick(pno, y, tag=''):
+    x = 541.5
+    assert 541.5 <= x and x + 7.0 <= 548.5, 'tick outside x 541.5 to 548.5'
+    page = doc[pno]
+    sh = page.new_shape()
+    sh.draw_polyline([fitz.Point(x, y), fitz.Point(x + 2.5, y + 3.5),
+                      fitz.Point(x + 7.0, y - 4.5)])
+    sh.finish(color=INK, width=1.2, lineCap=1, lineJoin=1,
+              closePath=False)
+    sh.commit()
+    TICKS.append((pno + 1, round(y, 1), tag))
+
+def row_tick(pno, row_y, tag=''):
+    tick(pno, row_y - 6.0, tag)
+
 MCQ = [
     # page, x0, tops, answer idx, note x, note y, note text (fresh from MS/ER)
     (1, 60.6, [182.5, 206.5, 230.5, 254.5], 1, 220, 198,
@@ -739,6 +772,116 @@ ink_line(p, R[3], [t_('No backward force from gravity acts along the road.')],
 ink_line(p, R[4], [t_('Air resistance is unchanged at first at the same speed.')],
          tag='Q19c3')
 ink_line(p, R[5], [t_('Resultant force acts forwards so speed increases.')], tag='Q19c4')
+
+
+# =====================================================================
+# margin mark ticks: one per Section B mark, mapped from the MS.
+# Row entries tick the dotted row whose line completes the mark;
+# direct entries tick beside a diagram feature (Q18(a) arrows, with
+# the equal total arrow length mark ticked beside the balance line
+# below the diagram).  Either/or and alternative points follow the
+# printed route only and are ticked once: Q12(a) stress route not
+# breaking force or minimum area, Q15(b) timed suvat route not
+# maximum height, Q16(c) work not recovered, Q19(b)(ii) only
+# significant forces, and Q19(c) no work against gravity.  Q14(b)
+# is the starred six-marker: six indicative-content points are
+# ticked where each completes, as in prior papers.  The MS caps
+# the final mark at 4 indicative marks plus 2 linkage marks, so
+# these six ticks show the points that secure full marks rather
+# than six separate indicative marks.
+# =====================================================================
+def _rt(pno, row_i, tag):
+    row_tick(pno, HARD_ROWS[pno][row_i], tag)
+
+# Q11 (5): resultant definition, acceleration, power
+_rt(7, 1, 'Q11a vector sum of all forces')
+_rt(7, 3, 'Q11b use F equals m a')
+_rt(7, 5, 'Q11b acceleration value')
+_rt(7, 7, 'Q11c use P equals F v')
+_rt(7, 9, 'Q11c power value')
+# Q12 (7): stress comparison, gradient stiffness, Young modulus
+_rt(9, 0, 'Q12a use stress equals F over A')
+_rt(9, 1, 'Q12a stress value')
+_rt(9, 5, 'Q12a comparison and conclusion wire supports weight')
+_rt(10, 2, 'Q12bi gradient of straight line section')
+_rt(10, 3, 'Q12bi stiffness value')
+_rt(10, 4, 'Q12bii use k equals E A over x')
+_rt(10, 6, 'Q12bii Young modulus value')
+# Q13 (7): equal moments, handle further, moments about wheel
+_rt(11, 1, 'Q13a moments due to P and R equal')
+_rt(11, 2, 'Q13a moment force perpendicular distance')
+_rt(11, 5, 'Q13a handle further so P less than R')
+_rt(12, 0, 'Q13b weight 400 N')
+_rt(12, 3, 'Q13b moment equals F x about wheel')
+_rt(12, 4, 'Q13b principle of moments substitution')
+_rt(12, 5, 'Q13b distance x value')
+# Q14 (10): upthrust resultant, then starred explain indicative points
+_rt(13, 0, 'Q14a upthrust equals weight of air displaced')
+_rt(13, 2, 'Q14a use density volume upthrust value')
+_rt(13, 4, 'Q14a use W equals m g weight value')
+_rt(13, 6, 'Q14a resultant force value')
+_rt(14, 1, 'Q14b IC1 upthrust greater than weight no air resistance')
+_rt(14, 2, 'Q14b IC2 balloon accelerates upwards')
+_rt(14, 5, 'Q14b IC3 air resistance increases upthrust weight constant')
+_rt(14, 6, 'Q14b IC4 resultant force and acceleration decrease')
+_rt(14, 8, 'Q14b IC5 forces balance resultant zero')
+_rt(14, 11, 'Q14b IC6 constant terminal velocity')
+# Q15 (7): horizontal time, vertical height and conclusion
+_rt(15, 1, 'Q15a horizontal component trigonometry')
+_rt(15, 3, 'Q15a use s equals v t')
+_rt(15, 4, 'Q15a time value')
+_rt(16, 1, 'Q15b vertical component trigonometry')
+_rt(16, 4, 'Q15b use suvat substitution')
+_rt(16, 5, 'Q15b height value')
+_rt(16, 7, 'Q15b conclusion ball does not go over wall')
+# Q16 (7): momentum principle, comparison, work not recovered
+_rt(17, 1, 'Q16a total momentum before equals after')
+_rt(17, 2, 'Q16a provided no resultant external force')
+_rt(17, 4, 'Q16b use p equals m v')
+_rt(17, 8, 'Q16b momentum before and after values')
+_rt(17, 10, 'Q16b conclusion momentum not conserved')
+_rt(18, 0, 'Q16c forces act between skaters')
+_rt(18, 2, 'Q16c work not recovered as kinetic energy')
+# Q17 (9): drag balance, Stokes velocity, sinking deeper
+_rt(19, 1, 'Q17ai Newton first law drag upthrust balance weight')
+_rt(19, 3, 'Q17ai use W equals m g')
+_rt(19, 5, 'Q17ai drag value')
+_rt(20, 2, 'Q17aii use Stokes law substitution')
+_rt(20, 3, 'Q17aii terminal velocity value')
+_rt(20, 5, 'Q17b viscosity increases drag larger same speed')
+_rt(20, 6, 'Q17b weight stays constant')
+_rt(20, 8, 'Q17b density increases upthrust increases')
+_rt(20, 13, 'Q17b terminal velocity decreases')
+# Q18 (9): three horizontal arrows and equal lengths, third law pair
+tick(21, 391.8, 'Q18a force from truck to left arrow')
+tick(21, 415.8, 'Q18a air resistance to left arrow')
+tick(21, 403.8, 'Q18a force from rails to right arrow')
+tick(21, 569.0, 'Q18a total left arrow length equals right')
+_rt(22, 1, 'Q18b equal magnitude opposite directions')
+_rt(22, 2, 'Q18b same type of force')
+_rt(22, 3, 'Q18b act on different bodies')
+_rt(22, 4, 'Q18b both forces act on engine')
+_rt(22, 7, 'Q18b gravitational force and contact force')
+# Q19 (9): work up slope, air resistance work, horizontal road
+_rt(23, 2, 'Q19a use work equals F x substitution')
+_rt(23, 3, 'Q19a work value')
+_rt(23, 4, 'Q19bi trigonometry height gain')
+_rt(23, 6, 'Q19bi use gravitational energy m g h')
+_rt(23, 7, 'Q19bi total work gravity plus air resistance')
+_rt(23, 9, 'Q19bi work against air resistance value')
+_rt(24, 1, 'Q19bii gravity and air resistance only significant forces')
+_rt(24, 2, 'Q19c no work against gravity')
+_rt(24, 4, 'Q19c speed increases')
+
+print('margin mark ticks', len(TICKS))
+assert len(TICKS) == 70, 'Section B ticks must mark all 70 marks, no MCQ ticks'
+assert all(_pg >= 8 for _pg, _y, _tag in TICKS), 'tick on an MCQ page'
+_tick_counts = {}
+for _pg, _y, _tag in TICKS:
+    _q = int(''.join(_c for _c in _tag.split()[0][1:] if _c.isdigit()))
+    _tick_counts[_q] = _tick_counts.get(_q, 0) + 1
+assert _tick_counts == MARKS, ('tick counts by question', _tick_counts, MARKS)
+print('tick counts by question', _tick_counts)
 
 # =====================================================================
 # collision gate - no ink span may overlap printed question text
