@@ -13,6 +13,15 @@ documentation. Do not repurpose them.
 Last updated: 2026-12-19, by Muse, promoted to `main` on the user's
 explicit instruction (see GLM notice below).
 
+## Vercel Analytics — 2026-12-19
+
+`@vercel/analytics` is installed and `<Analytics />` (from
+`@vercel/analytics/next`) renders in the root layout
+(`src/app/layout.tsx`). Code alone does not switch it on: **enable Web
+Analytics in the Vercel dashboard** for this project (Project → Analytics
+→ Enable), then deploy. Data appears in the dashboard after the first
+visits to the deployed site.
+
 ## GLM: read this first — 2026-12-19 promotion to main
 
 On the user's explicit instruction, Muse integrated eleven ticked solved
