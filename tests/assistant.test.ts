@@ -677,7 +677,7 @@ describe('provider failure diagnostics', () => {
 })
 
 describe('assistant config status (health check)', () => {
-  const saved = ['ZAI_MODEL', 'ZAI_BASE_URL', 'ZAI_API_KEY', 'ZAI_CONFIG'].map(
+  const saved = ['ZAI_MODEL', 'ZAI_BASE_URL', 'ZAI_API_KEY', 'ZAI_CONFIG', 'OPENROUTER_API_KEY', 'OPENROUTER_BASE_URL'].map(
     (name) => [name, process.env[name]] as const,
   )
   beforeEach(() => {
@@ -696,7 +696,7 @@ describe('assistant config status (health check)', () => {
     expect(status.source).toBe('none')
     expect(status.host).toBeNull()
     expect(status.model).toBeNull()
-    expect(status.providers).toEqual({ groq: false })
+    expect(status.providers).toEqual({ groq: false, openrouter: false })
     expect(status.defaultModel).toBe('qwen-3.8-27b')
     // No environment credential means the SDK file fallback serves the
     // preview (the GLM gateway) — worth naming in the health check.
@@ -712,10 +712,18 @@ describe('assistant config status (health check)', () => {
     expect(status.host).toBe('api.groq.com')
     // A reader with no saved preference hits the registry default: Qwen 3.8 27B.
     expect(status.model).toBe('qwen/qwen3.8-27b')
-    expect(status.providers).toEqual({ groq: true })
+    expect(status.providers).toEqual({ groq: true, openrouter: false })
     expect(status.defaultModel).toBe('qwen-3.8-27b')
     expect(status.localFallback).toBe(false)
     expect(JSON.stringify(status)).not.toContain('gsk_secret')
+  })
+
+  test('with OpenRouter credentials: the openrouter flag flips on, Groq stays truthful', () => {
+    process.env.OPENROUTER_API_KEY = 'sk-or-secret'
+    const status = assistantConfigStatus()
+    expect(status.providers).toEqual({ groq: false, openrouter: true })
+    // The key never rides the health check.
+    expect(JSON.stringify(status)).not.toContain('sk-or-secret')
   })
 })
 

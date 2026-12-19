@@ -9,8 +9,11 @@
  *              model identifier a client may ever supply, and it is
  *              allowlisted: anything outside this table is refused.
  *   provider   which credential set serves the model (groq → the existing
- *              ZAI_* environment).
+ *              ZAI_* environment; openrouter → OPENROUTER_API_KEY).
  *   apiModel   the model identifier the provider's API actually receives.
+ *   codename   the agent name the reader sees ("Study", "Focus", …) —
+ *              models are presented as coworkers, never as raw model
+ *              strings; the wire name never leaks into the selector.
  *
  * The route resolves `id` through this registry and injects `apiModel`
  * itself — an arbitrary model string from the browser is never trusted,
@@ -24,20 +27,24 @@
  * thinking phase and returned answers that ignored the house method, and
  * a model a reader cannot rely on is worse than no model. The ids below
  * were verified against the providers' live documentation
- * (console.groq.com/docs/models). A reader whose saved preference points
- * at a retired id falls back to the default (see prefs.ts) — the
- * selector simply stops offering it.
+ * (console.groq.com/docs/models, openrouter.ai — the three OpenRouter
+ * slugs: google/gemma-4-31b-it:free, nvidia/nemotron-3-ultra-550b-a55b:free,
+ * z-ai/glm-5.3:free, all zero-cost free-tier endpoints). A reader whose
+ * saved preference points at a retired id falls back to the default (see
+ * prefs.ts) — the selector simply stops offering it.
  */
 
-export type ProviderId = 'groq'
+export type ProviderId = 'groq' | 'openrouter'
 
-export type AssistantModelId = 'qwen-3.8-27b' | 'gpt-oss-120b'
+export type AssistantModelId = 'qwen-3.8-27b' | 'gpt-oss-120b' | 'gemma-4-31b' | 'nemotron-3-ultra' | 'glm-5.3'
 
 export interface AssistantModelDef {
   /** User-facing identifier the browser sends (allowlisted). */
   id: AssistantModelId
   /** Display name shown in the selector. */
   label: string
+  /** The agent name the reader sees — the selector never shows model strings. */
+  codename: string
   /** Which credential set serves the model. */
   provider: ProviderId
   /** Human name of the provider, shown in the selector. */
@@ -54,6 +61,7 @@ export const ASSISTANT_MODELS: readonly AssistantModelDef[] = [
   {
     id: 'qwen-3.8-27b',
     label: 'Qwen 3.8 27B',
+    codename: 'Study',
     provider: 'groq',
     providerLabel: 'Groq',
     apiModel: 'qwen/qwen3.8-27b',
@@ -63,10 +71,38 @@ export const ASSISTANT_MODELS: readonly AssistantModelDef[] = [
   {
     id: 'gpt-oss-120b',
     label: 'GPT-OSS 120B',
+    codename: 'Focus',
     provider: 'groq',
     providerLabel: 'Groq',
     apiModel: 'openai/gpt-oss-120b',
     description: 'OpenAI’s open-weight 120B model on Groq — a deeper thinker for heavy derivations.',
+  },
+  {
+    id: 'gemma-4-31b',
+    label: 'Gemma 4 31B',
+    codename: 'Drill',
+    provider: 'openrouter',
+    providerLabel: 'OpenRouter',
+    apiModel: 'google/gemma-4-31b-it:free',
+    description: 'Google’s open Gemma 4 on OpenRouter — quick, focused practice runs with a 256K context.',
+  },
+  {
+    id: 'nemotron-3-ultra',
+    label: 'Nemotron 3 Ultra',
+    codename: 'Probe',
+    provider: 'openrouter',
+    providerLabel: 'OpenRouter',
+    apiModel: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    description: 'NVIDIA’s largest free reasoner on OpenRouter — a slow, thorough 550B thinker for hard derivations.',
+  },
+  {
+    id: 'glm-5.3',
+    label: 'GLM 5.3',
+    codename: 'Mentor',
+    provider: 'openrouter',
+    providerLabel: 'OpenRouter',
+    apiModel: 'z-ai/glm-5.3:free',
+    description: 'Z.ai’s large-scale reasoner with a 1M-token context — patient, deep teaching on OpenRouter.',
   },
 ]
 

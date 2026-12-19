@@ -31,6 +31,7 @@ import {
   isModelUnavailable,
   isParamRejection,
   isPayloadTooLarge,
+  missingCredentialMessage,
   parseProviderRetrySeconds,
 } from '@/lib/assistant/zai'
 import { modelRequestFields, completionBudgetFields } from '@/lib/assistant/tuning'
@@ -47,18 +48,22 @@ const FIRST_BYTE_TIMEOUT_MS = 45_000
 const MAX_ANSWER_CHARS = 20_000
 
 /**
- * The ladder rung this server instance starts from. A provider tier that
- * refuses big contexts (a free tier's per-request token cap answers HTTP
- * 413 before generation starts) teaches the instance where its ceiling
- * is: after one question has walked the ladder, later questions start
- * where the last one succeeded — the rich-context rungs stay available to
- * tiers that can carry them, and a capped tier stops re-paying a round
- * trip per oversized rung on every question. Instance-lifetime memory
- * with a TTL: serverless instances are ephemeral anyway, and a redeploy
- * (the only way the tier changes) starts fresh instances.
+ * The ladder rung each provider's instance starts from, keyed by provider:
+ * a Groq tier that refuses big contexts and an OpenRouter tier that
+ * carries 1M-token contexts must never share one memory, or a cheap
+ * OpenRouter answer would drag the next Groq question back up to a rung
+ * its 8K-token minute window cannot carry (and pay a refusal per question).
+ * A provider tier that refuses big contexts (a free tier's per-request
+ * token cap answers HTTP 413 before generation starts) teaches the
+ * instance where its ceiling is: after one question has walked the ladder,
+ * later questions start where the last one succeeded — the rich-context
+ * rungs stay available to tiers that can carry them, and a capped tier
+ * stops re-paying a round trip per oversized rung on every question.
+ * Instance-lifetime memory with a TTL: serverless instances are ephemeral
+ * anyway, and a redeploy (the only way the tier changes) starts fresh
+ * instances.
  */
-let startRung = 0
-let startRungAt = 0
+const startRungs = new Map<string, { rung: number; at: number }>()
 const START_RUNG_TTL_MS = 10 * 60_000
 
 /* ------------------------------------------------------------ same-origin */
@@ -292,7 +297,8 @@ export async function POST(request: Request) {
     // protocol, so the ladder and the SSE pipeline below are shared
     // verbatim — no second assistant implementation.
     const { client, wantsExplicitModel } = await getProviderClient(model.provider)
-    const startAt = Date.now() - startRungAt < START_RUNG_TTL_MS ? Math.min(startRung, DOC_BUDGETS.length - 1) : 0
+    const remembered = startRungs.get(model.provider)
+    const startAt = remembered && Date.now() - remembered.at < START_RUNG_TTL_MS ? Math.min(remembered.rung, DOC_BUDGETS.length - 1) : 0
     for (let index = startAt; index < DOC_BUDGETS.length; index++) {
       const budget = DOC_BUDGETS[index]
       // This rung's slice of the conversation: the provider's per-minute
@@ -316,13 +322,14 @@ export async function POST(request: Request) {
       }
       // The exact prompt size this request sends; the completion budget is
       // clamped so prompt + answer stay inside the provider's per-minute
-      // token window (see tuning.ts). The cap rides separately from the
-      // tuning knobs so a knob rejection cannot silently strip it: without
-      // the cap the provider's ~1,024-token default cuts every long answer
-      // short. A provider that rejects the CAP itself gets one retry
+      // token window (see tuning.ts — Groq's 8K TPM window; OpenRouter's
+      // request-count limits need no such clamp). The cap rides separately
+      // from the tuning knobs so a knob rejection cannot silently strip it:
+      // without the cap the provider's ~1,024-token default cuts every long
+      // answer short. A provider that rejects the CAP itself gets one retry
       // without it (an honest degraded answer beats a failed question).
       const promptChars = system.length + rungMessages.reduce((sum, m) => sum + m.content.length, 0)
-      const capFields = completionBudgetFields(wantsExplicitModel, promptChars)
+      const capFields = completionBudgetFields(model, wantsExplicitModel, promptChars)
       const sendCompletion = (withTuning: boolean, withCap: boolean) =>
         client.chat.completions.create(
           {
@@ -358,7 +365,7 @@ export async function POST(request: Request) {
             completion = (await sendCompletion(false, true)) as ReadableStream<Uint8Array> | Record<string, unknown>
           } catch (err2) {
             const message2 = err2 instanceof Error ? err2.message : String(err2)
-            if (!isParamRejection(message2) || !/max_completion_tokens/i.test(message2)) throw err2
+            if (!isParamRejection(message2) || !/max_(completion_)?tokens/i.test(message2)) throw err2
             console.warn('[assistant] provider rejected the completion budget — retrying without it', message2)
             completion = (await sendCompletion(false, false)) as ReadableStream<Uint8Array> | Record<string, unknown>
           }
@@ -375,9 +382,8 @@ export async function POST(request: Request) {
             headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
           })
         }
-        // This rung was carried: the instance starts here next question.
-        startRung = index
-        startRungAt = Date.now()
+        // This rung was carried: the provider's instance starts here next question.
+        startRungs.set(model.provider, { rung: index, at: Date.now() })
         break
       } catch (err) {
         lastError = err
@@ -400,8 +406,7 @@ export async function POST(request: Request) {
         if (isPayloadTooLarge(providerMessage)) {
           // This rung (and every larger one) cannot fit the tier: next
           // question starts below it.
-          startRung = index + 1
-          startRungAt = Date.now()
+          startRungs.set(model.provider, { rung: index + 1, at: Date.now() })
           if (index === DOC_BUDGETS.length - 1) {
             // Even the smallest rung was refused for size — reported below,
             // with the model's name; the model is not swapped.
@@ -422,18 +427,20 @@ export async function POST(request: Request) {
       return jsonError(504, model.label + ' took too long to start answering — its provider is thinking slowly or under load right now. Try again, or pick a faster model in the selector.')
     }
     if (err instanceof AssistantNotConfiguredError) {
-      console.error('[assistant] no AI credentials: set ZAI_BASE_URL and ZAI_API_KEY (or ZAI_CONFIG) in the environment')
-      return jsonError(502, 'The assistant is not configured on this deployment — add ZAI_BASE_URL and ZAI_API_KEY to the environment settings (a free Groq key from console.groq.com works), or pick another model in the selector.')
+      const hint = missingCredentialMessage(err.provider ?? model.provider)
+      console.error('[assistant] no AI credentials:', hint)
+      return jsonError(502, hint)
     }
     const providerMessage = err instanceof Error ? err.message : String(err)
     console.error('[assistant] model request failed', err)
     if (/status 429|insufficient balance|no resource package/i.test(providerMessage)) {
       // The provider names its own reset time ("try again in 8.2s" — or in
-      // hours, when the FREE TIER's daily request allowance is spent). A
+      // hours, when the FREE TIER's daily request allowance is spent —
+      // OpenRouter phrases its daily pool as "free-models-per-day"). A
       // "wait a few seconds" message for a quota that resets tomorrow is a
       // lie; tell the reader honestly which one it is.
       const retrySeconds = parseProviderRetrySeconds(providerMessage)
-      const daily = /requests per day|\bRPD\b|daily/i.test(providerMessage) || (retrySeconds !== null && retrySeconds > 600)
+      const daily = /requests per day|per-day|\bRPD\b|daily/i.test(providerMessage) || (retrySeconds !== null && retrySeconds > 600)
       if (daily) {
         const reset = retrySeconds
           ? retrySeconds >= 3600
@@ -447,10 +454,10 @@ export async function POST(request: Request) {
     // A provider rejection must say WHICH variable is wrong — a bare "try
     // again" turns every mis-set environment variable into silent breakage.
     if (isModelUnavailable(providerMessage)) {
-      const failure = describeProviderFailure(providerMessage)
+      const failure = describeProviderFailure(providerMessage, model.provider)
       return jsonError(502, failure ?? 'The selected model is not available right now — pick another model in the selector.')
     }
-    const failure = describeProviderFailure(providerMessage)
+    const failure = describeProviderFailure(providerMessage, model.provider)
     if (failure) return jsonError(502, failure)
     return jsonError(502, 'The assistant could not be reached — try again')
   }

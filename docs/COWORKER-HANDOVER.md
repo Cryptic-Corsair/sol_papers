@@ -216,6 +216,23 @@ Deliverable PDFs (gitignored working files, not in any commit):
   next paper only, user verdict before standard. Trap flags
   occasionally, in white space below the question, never on answer
   lines. Recovery map rejected.
+- **2026-12-19, OpenRouter bench.** Three free OpenRouter models joined the
+  assistant beside the Groq pair, under codenames (models are coworkers, not
+  model strings): Gemma 4 31B `google/gemma-4-31b-it:free` = **Drill**,
+  Nemotron 3 Ultra `nvidia/nemotron-3-ultra-550b-a55b:free` = **Probe**,
+  GLM 5.3 `z-ai/glm-5.3:free` = **Mentor**. Credential is one variable,
+  `OPENROUTER_API_KEY` (base URL fixed in code, `OPENROUTER_BASE_URL`
+  overrides for testing); absent key → the three options stay out of the
+  selector (health check `providers.openrouter`) and any direct request
+  fails with the honest action line. Free tier is request-counted
+  (≈20/min, 50/day per model), so OpenRouter gets a plain `max_tokens`
+  ceiling — never Groq's 8K TPM clamp — and the ladder rung cache is
+  per-provider so a cheap OpenRouter answer cannot drag Groq up past its
+  minute window. GLM 5.3 reasons always-on (effort pinned `high`), Nemotron
+  `medium`, Gemma 4's optional thinking is switched OFF; both reasoners get
+  the same "private thinking never reaches the student" addendum register
+  as GPT-OSS. Slugs verified on openrouter.ai on 2026-12-19. Registry:
+  `src/lib/assistant/models.ts`; tests pin all of it.
 - **Standing.** One benchmark-grade paper per session comfortably. Never
   push `main` without asking. Site footer Unit 02 label stays as is. Do not
   push IAL planner or exam-series questions; the user brings topics.

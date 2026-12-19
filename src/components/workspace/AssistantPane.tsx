@@ -359,6 +359,11 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
   // `null` (fetch failed or pending) means "assume ready": the server
   // still validates, and a missing key surfaces in the answer's error.
   const [groqReady, setGroqReady] = useState<boolean | null>(null)
+  // Same readiness check for OpenRouter: when its key is absent the three
+  // OpenRouter codenames stay out of the selector entirely (null — the
+  // health check failed or has not landed — keeps every model visible;
+  // the server still validates whatever the browser sends).
+  const [openrouterReady, setOpenrouterReady] = useState<boolean | null>(null)
   // True when this deployment runs on the sandbox's SDK file fallback (the
   // local GLM preview): no environment credentials, the gateway picks its
   // own model. The selector then says so instead of showing provider
@@ -377,10 +382,13 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
     let alive = true
     fetch('/api/assistant')
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { assistant?: { providers?: { groq?: boolean }; localFallback?: boolean } } | null) => {
+      .then((data: { assistant?: { providers?: { groq?: boolean; openrouter?: boolean }; localFallback?: boolean } } | null) => {
         if (!alive) return
         if (data?.assistant) {
           setGroqReady(!!data.assistant.providers?.groq)
+          setOpenrouterReady(
+            typeof data.assistant.providers?.openrouter === 'boolean' ? data.assistant.providers.openrouter : null,
+          )
           setLocalFallback(!!data.assistant.localFallback)
         }
       })
@@ -933,7 +941,7 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
             aria-label="Choose assistant mode"
             title="Assistant mode"
           >
-            <span className="min-w-0 truncate">{modelId === 'qwen-3.8-27b' ? 'Study' : 'Focus'}</span>
+            <span className="min-w-0 truncate">{getModel(modelId).codename}</span>
             <ChevronDown size={12} className={`shrink-0 opacity-60 transition-transform ${modelOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {modelOpen && (
@@ -943,9 +951,9 @@ export function AssistantPane({ open, onClose, paper, mode, currentPage, onDragC
               className="r-assistant__model-popover absolute left-0 top-[calc(100%+8px)] z-40 w-[284px] overflow-hidden rounded-2xl border border-[var(--r-border-hi)] shadow-[0_18px_50px_rgba(0,0,0,.24),0_2px_8px_rgba(0,0,0,.1)]"
             >
               <div className="flex flex-col gap-0.5 p-1.5">
-                {ASSISTANT_MODELS.map((m) => {
+                {ASSISTANT_MODELS.filter((m) => m.provider === 'groq' || openrouterReady !== false).map((m) => {
                   const active = m.id === modelId
-                  const alias = m.id === 'qwen-3.8-27b' ? 'Study' : 'Focus'
+                  const alias = m.codename
                   return (
                     <button
                       key={m.id}

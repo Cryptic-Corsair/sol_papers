@@ -8,7 +8,11 @@
  * substitutions), GPT-OSS oversummarises (its fast conversational register
  * wants to hand over a neat result instead of the working) and — being a
  * reasoning model — spends part of its budget thinking, so its effort
- * needs bounding or the first byte arrives late.
+ * needs bounding or the first byte arrives late. The OpenRouter trio
+ * splits the same way: GLM 5.3 and Nemotron 3 Ultra are reasoning models
+ * (thinking always on), Gemma 4 is a plain instruct model whose optional
+ * thinking phase must be switched OFF or it hides the working the same
+ * way GPT-OSS hides it behind its private reasoning.
  *
  * Two levers live here, both per model:
  *
@@ -45,10 +49,41 @@ export interface ModelRequestFields {
  * a student sees. Qwen is a plain instruct model: it streams immediately,
  * keeps the house temperature, and only a top_p nudge keeps its sampling
  * disciplined for technical writing.
+ *
+ * The OpenRouter trio (verified against openrouter.ai's model pages):
+ *   GLM 5.3           reasoning is ALWAYS on and cannot be disabled; its
+ *                     effort knob takes low/high/max with max as default —
+ *                     pinned to 'high' (max risks the first-byte watchdog
+ *                     on a 1M-context reasoner) with reasoning-safe
+ *                     sampling (temperature 0.6, top_p 0.95).
+ *   Nemotron 3 Ultra  a frontier reasoning model like GPT-OSS: effort
+ *                     bounded via OpenRouter's unified reasoning field,
+ *                     same reasoning-safe sampling discipline.
+ *   Gemma 4 31B       a plain instruct model with a CONFIGURABLE thinking
+ *                     mode: disabled explicitly (reasoning.enabled false)
+ *                     so the working lands in the visible text, top_p
+ *                     nudged like Qwen's.
+ *
+ * Every knob here is optional in the truest sense: a provider that refuses
+ * one of them trips the route's param-rejection ladder, which retries the
+ * same request without the tuning knobs — tuning never breaks a question.
  */
 export function modelRequestFields(model: AssistantModelDef): ModelRequestFields {
   if (model.apiModel.includes('gpt-oss')) return { reasoning_effort: 'medium', top_p: 1.0, temperature: 1.0 }
+  if (model.apiModel.includes('glm')) return { reasoning: { effort: 'high' }, temperature: 0.6, top_p: 0.95 }
+  if (model.apiModel.includes('nemotron')) return { reasoning: { effort: 'medium' }, temperature: 0.6, top_p: 0.95 }
+  if (model.apiModel.includes('gemma')) return { reasoning: { enabled: false }, top_p: 0.95 }
   return { top_p: 0.95 }
+}
+
+/**
+ * Reasoning models share one register: their private thinking never
+ * reaches the student, so the streamed text alone must carry the whole
+ * lesson, and their neatness/conversational drift must be refused
+ * explicitly. GLM 5.3 and Nemotron 3 Ultra sit beside GPT-OSS here.
+ */
+function isReasoningModel(model: AssistantModelDef): boolean {
+  return /gpt-oss|glm|nemotron/i.test(model.apiModel)
 }
 
 /**
@@ -89,9 +124,19 @@ const MIN_COMPLETION_TOKENS = 1_024
  * contexts (small windows left) still get at least MIN_COMPLETION_TOKENS,
  * because an answer that cannot finish is worse than one that stops early
  * with an honest continuation note.
+ *
+ * OpenRouter's free tier is limited by REQUEST count (per model: roughly
+ * 20/minute, 50/day), not by a per-minute token window, and its models
+ * carry 256K–1M contexts — the ladder above handles size, so the budget
+ * there is a plain ceiling in OpenRouter's native `max_tokens` spelling.
  */
-export function completionBudgetFields(wantsExplicitModel: boolean, promptChars?: number): ModelRequestFields {
+export function completionBudgetFields(
+  model: AssistantModelDef,
+  wantsExplicitModel: boolean,
+  promptChars?: number,
+): ModelRequestFields {
   if (!wantsExplicitModel) return {}
+  if (model.provider === 'openrouter') return { max_tokens: MAX_COMPLETION_TOKENS }
   if (typeof promptChars !== 'number') return { max_completion_tokens: MAX_COMPLETION_TOKENS }
   const promptTokens = Math.ceil(promptChars / 3.9)
   const budget = Math.min(MAX_COMPLETION_TOKENS, TPM_TOKEN_WINDOW - promptTokens - TPM_SAFETY_MARGIN)
@@ -116,7 +161,7 @@ export function modelSystemAddendum(model: AssistantModelDef): string {
     'One language, first to last: any sentence in another language — above all a closing one ("Espero que esto ayude") — is a WRONG answer: delete it.',
     'The answer ends at the marks — no summary, no "Let me know if…", no pleasantries after them.',
   ]
-  if (model.apiModel.includes('gpt-oss')) {
+  if (isReasoningModel(model)) {
     return [
       `--- HOW YOU TEACH ON ${model.label.toUpperCase()} — FAILURE MODES TO REFUSE ---`,
       'You are a reasoning model: your private thinking never reaches the student — the streamed text alone is the lesson. Its structure must therefore be complete in the text itself.',

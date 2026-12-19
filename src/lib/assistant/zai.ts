@@ -6,13 +6,21 @@
  * connection. The provider speaks the OpenAI protocol, so one client shape
  * serves it and the route's streaming pipeline never branches:
  *
- *   groq    the existing credentials — ZAI_BASE_URL + ZAI_API_KEY (the
- *           recommended pair on Vercel), or ZAI_CONFIG as a single JSON
- *           variable {"baseUrl": "...", "apiKey": "..."}. Locally, with
- *           no environment credentials, the z-ai-web-dev-sdk's own
- *           .z-ai-config file lookup stays as the sandbox fallback — the
- *           gateway this file names serves the GLM model, so the local
- *           preview teaches with GLM while Vercel teaches with Groq.
+ *   groq        the existing credentials — ZAI_BASE_URL + ZAI_API_KEY (the
+ *               recommended pair on Vercel), or ZAI_CONFIG as a single JSON
+ *               variable {"baseUrl": "...", "apiKey": "..."}. Locally, with
+ *               no environment credentials, the z-ai-web-dev-sdk's own
+ *               .z-ai-config file lookup stays as the sandbox fallback — the
+ *               gateway this file names serves the GLM model, so the local
+ *               preview teaches with GLM while Vercel teaches with Groq.
+ *
+ *   openrouter  OPENROUTER_API_KEY alone (one variable, no base URL to
+ *               type — the endpoint is fixed in code and can be overridden
+ *               with OPENROUTER_BASE_URL for testing). Serves the three
+ *               OpenRouter free-tier models in the registry; no local SDK
+ *               fallback exists for it, so an unconfigured deployment
+ *               simply reports those models unavailable — the Groq models
+ *               keep working untouched.
  *
  * The model id itself comes from the registry, resolved server-side from
  * the browser's allowlisted slug — the browser never supplies a provider
@@ -39,14 +47,51 @@ export interface AssistantClient {
 interface ClientConfig {
   baseUrl: string
   apiKey: string
+  /** Extra static headers merged into every request (OpenRouter app headers). */
+  headers?: Record<string, string>
 }
 
-/** Thrown (only) when neither the environment nor a config file provides credentials. */
+/** Thrown (only) when a provider has no credentials in the environment. */
 export class AssistantNotConfiguredError extends Error {
-  constructor() {
-    super('assistant credentials not configured')
+  /** The provider whose credentials were missing, for an honest message. */
+  readonly provider: ProviderId | null
+  constructor(provider?: ProviderId) {
+    super(provider ? `${provider} credentials not configured` : 'assistant credentials not configured')
     this.name = 'AssistantNotConfiguredError'
+    this.provider = provider ?? null
   }
+}
+
+/** The OpenRouter API base — fixed, so a deployment cannot mistype it. */
+const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
+
+function groqConfig(): ClientConfig | null {
+  return envConfig() ?? jsonConfig()
+}
+
+function openRouterConfig(): ClientConfig | null {
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim()
+  if (!apiKey) return null
+  const rawBase = process.env.OPENROUTER_BASE_URL?.trim() || OPENROUTER_BASE_URL
+  return {
+    baseUrl: normalizeBaseUrl(rawBase),
+    apiKey,
+    // OpenRouter's recommended app attribution — rankings only, no auth role.
+    headers: { 'HTTP-Referer': 'https://solved-papers.vercel.app', 'X-Title': 'Solved Papers' },
+  }
+}
+
+/** Per-provider credentials, or null when that provider is not wired. */
+function configFor(provider: ProviderId): ClientConfig | null {
+  return provider === 'openrouter' ? openRouterConfig() : groqConfig()
+}
+
+/** The action-line text for a provider with no credentials in the environment. */
+export function missingCredentialMessage(provider: ProviderId): string {
+  if (provider === 'openrouter') {
+    return 'OpenRouter models are not configured on this deployment — add OPENROUTER_API_KEY (a free key from openrouter.ai/keys) to Vercel → Settings → Environment Variables, then redeploy. The Groq models keep working meanwhile.'
+  }
+  return 'The assistant is not configured on this deployment — add ZAI_BASE_URL and ZAI_API_KEY to the environment settings (a free Groq key from console.groq.com works), or pick another model in the selector.'
 }
 
 /**
@@ -147,7 +192,7 @@ export function parseProviderRetrySeconds(errMessage: string): number | null {
  * the phrase "does not exist or you do not have access", which would
  * otherwise masquerade as a wrong base URL.
  */
-export function describeProviderFailure(errMessage: string): string | null {
+export function describeProviderFailure(errMessage: string, provider: ProviderId = 'groq'): string | null {
   if (isModelUnavailable(errMessage)) {
     const quoted = errMessage.match(/"message"\s*:\s*"([^"]{1,400})"/)
     return 'The selected model is not available on its provider account' + (quoted ? ` (“${quoted[1].trim()}”)` : '') + '. Pick another model in the assistant’s model selector — the choice is never switched automatically.'
@@ -163,9 +208,15 @@ export function describeProviderFailure(errMessage: string): string | null {
     return 'The AI provider refused the context as too large (HTTP 413) even at the smallest setting. This is a provider limit — the paper context this assistant sends cannot fit.' + providerSaid
   }
   if (status === 401 || status === 403) {
+    if (provider === 'openrouter') {
+      return 'OpenRouter rejected the credentials (HTTP ' + status + '). Check OPENROUTER_API_KEY in Vercel → Settings → Environment Variables — a key starts with sk-or- — then redeploy.' + providerSaid
+    }
     return 'The AI provider rejected the credentials (HTTP ' + status + '). Check ZAI_API_KEY in Vercel → Settings → Environment Variables — a Groq key starts with gsk_ — then redeploy.' + providerSaid
   }
   if (status === 404) {
+    if (provider === 'openrouter') {
+      return 'The OpenRouter endpoint was not found (HTTP 404). The base URL is set in code — this is an OpenRouter-side change or outage.' + providerSaid
+    }
     return 'The AI endpoint was not found (HTTP 404). Check ZAI_BASE_URL — for Groq it is exactly https://api.groq.com/openai/v1 — then redeploy.' + providerSaid
   }
   if (status === 400) {
@@ -186,6 +237,7 @@ export function describeProviderFailure(errMessage: string): string | null {
 export function openAICompatibleClient(config: ClientConfig): AssistantClient {
   const zaiHost = isZaiHost(config.baseUrl)
   const base = normalizeBaseUrl(config.baseUrl)
+  const extraHeaders = config.headers ?? {}
   return {
     chat: {
       completions: {
@@ -197,6 +249,7 @@ export function openAICompatibleClient(config: ClientConfig): AssistantClient {
             headers: {
               'Content-Type': 'application/json',
               Authorization: `Bearer ${config.apiKey}`,
+              ...extraHeaders,
             },
             body: JSON.stringify(payload),
             // Armed by the route's first-byte watchdog: a provider that
@@ -248,7 +301,7 @@ export interface AssistantConfigStatus {
   /** The API model id a reader with no preference will hit, when runnable. */
   model: string | null
   /** Which providers this deployment can currently serve. */
-  providers: { groq: boolean }
+  providers: { groq: boolean; openrouter: boolean }
   /** The user-facing default model id (the registry's default: Qwen 3.8 27B). */
   defaultModel: string
   /** True when no environment credential is set and the local SDK file
@@ -261,7 +314,7 @@ export interface AssistantConfigStatus {
  * key itself — so a mis-set variable is diagnosable without leaking anything.
  */
 export function providerConfigured(provider: ProviderId): boolean {
-  return (envConfig() ?? jsonConfig()) !== null
+  return configFor(provider) !== null
 }
 
 /**
@@ -272,7 +325,8 @@ export function providerConfigured(provider: ProviderId): boolean {
  */
 export function assistantConfigStatus(): AssistantConfigStatus {
   const groqReady = providerConfigured('groq')
-  const config = envConfig() ?? jsonConfig()
+  const openRouterReady = providerConfigured('openrouter')
+  const config = groqConfig()
   let host: string | null = null
   if (config) {
     try {
@@ -290,7 +344,7 @@ export function assistantConfigStatus(): AssistantConfigStatus {
     source: config ? 'environment' : 'none',
     host,
     model: defaultRunnable ? getModel(DEFAULT_MODEL_ID).apiModel : null,
-    providers: { groq: groqReady },
+    providers: { groq: groqReady, openrouter: openRouterReady },
     defaultModel: DEFAULT_MODEL_ID,
     localFallback: !config,
   }
@@ -306,13 +360,19 @@ export function clearProviderClientsForTests(): void {
 /**
  * The client for the selected model's provider: environment credentials
  * first (as an OpenAI-compatible client usable with any OpenAI-protocol
- * host), the SDK's own `.z-ai-config` file lookup second for local
- * development. Throws AssistantNotConfiguredError when neither is
+ * host), and — Groq only — the SDK's own `.z-ai-config` file lookup second
+ * for local development (its gateway picks its own model). Throws
+ * AssistantNotConfiguredError naming the provider when neither is
  * available, so the route can answer honestly instead of surfacing an
  * SDK-internal message.
  */
-export async function getProviderClient(_provider?: ProviderId): Promise<ProviderClient> {
-  const config = envConfig() ?? jsonConfig()
+export async function getProviderClient(provider?: ProviderId): Promise<ProviderClient> {
+  if (provider === 'openrouter') {
+    const config = openRouterConfig()
+    if (!config) throw new AssistantNotConfiguredError('openrouter')
+    return { client: openAICompatibleClient(config), wantsExplicitModel: true }
+  }
+  const config = groqConfig()
   if (config) return { client: openAICompatibleClient(config), wantsExplicitModel: true }
   if (!cached) {
     try {
