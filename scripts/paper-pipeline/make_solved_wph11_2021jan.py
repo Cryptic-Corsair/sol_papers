@@ -17,6 +17,13 @@ starred six-mark explain answer and is staged by stage of the fall.
 Examiner-report emphasis: both Newton third law forces named in Q14(b),
 resultant force in Q14(c), work done by what in Q15, and explicit final
 comparisons in Q13(b) and Q18(c)(ii).
+
+Tick retrofit (Jan 2014 standard, commit 39fa47f on
+feat/wph01-2014jan-linked, as applied to Jan 2020 in 04fb38b).  Small
+blue ticks in the right margin at x 541.5 to 548.5, clear of the printed
+border, Section B only and no MCQ ticks.  One tick where each of the 70
+Section B marks lands, at the line or diagram feature that completes the
+mark.  Answer wording and layout are unchanged by the retrofit.
 """
 import math
 import sys
@@ -412,6 +419,29 @@ def live_boxes(pno):
             out.append((round(r.x0, 1), round(r.y0, 1)))
     return out
 
+# =====================================================================
+# margin mark ticks (Jan 2014 standard)
+# small tick in the right margin clear of the border where each mark
+# lands, Section B only, no MCQ ticks.  The tick plan after Section B
+# asserts total 70 and the per-question totals in MARKS.
+# =====================================================================
+TICKS = []
+
+def tick(pno, y, tag=''):
+    x = 541.5
+    assert 541.5 <= x and x + 7.0 <= 548.5, 'tick outside x 541.5 to 548.5'
+    page = doc[pno]
+    sh = page.new_shape()
+    sh.draw_polyline([fitz.Point(x, y), fitz.Point(x + 2.5, y + 3.5),
+                      fitz.Point(x + 7.0, y - 4.5)])
+    sh.finish(color=INK, width=1.2, lineCap=1, lineJoin=1,
+              closePath=False)
+    sh.commit()
+    TICKS.append((pno + 1, round(y, 1), tag))
+
+def row_tick(pno, row_y, tag=''):
+    tick(pno, row_y - 6.0, tag)
+
 MCQ = [
     # page, x0, tops, answer idx, note (fresh from MS key and wrong-option reasons)
     (1, 60.6, [230.5, 278.5, 326.5, 374.5], 2,
@@ -752,6 +782,112 @@ ink_line(p, R[8], [t_('v is greater than v'), sub('R'),
                    t_(' so the bead moves too fast.')], tag='Q18cii9')
 ink_line(p, R[9], [t_('Therefore, Stokes’ law cannot be applied to this bead.')],
          tag='Q18cii10')
+
+# =====================================================================
+# margin mark ticks: one per Section B mark, mapped from the MS.
+# Row entries tick the dotted row whose line completes the mark;
+# direct entries tick beside a diagram feature, or stagger a grouped
+# mark (Q15 stage 1, where kinetic energy increasing and work done by
+# weight complete on the same line).  Q15 is the starred six-marker:
+# six indicative-content points are ticked where each completes, as in
+# Jan 2020 Q14.  The MS caps the final mark at 4 indicative marks plus
+# 2 linkage marks, so these six ticks show the points that secure full
+# marks rather than six separate indicative marks.  The overall
+# work equality line is the MS alternative to the stage 3 greater-rate
+# point and is not ticked separately.  Q12 follows the first MS route
+# (gravitational energy), not the alternative work route.
+# =====================================================================
+def _rt(pno, row_i, tag):
+    row_tick(pno, HARD_ROWS[pno][row_i], tag)
+
+# Q11 (5): diagram forces, then moments
+tick(7, 265, 'Q11a three downward forces')
+tick(7, 322, 'Q11a reaction up')
+_rt(7, 0, 'Q11b moment F x')
+_rt(7, 2, 'Q11b principle of moments')
+_rt(7, 4, 'Q11b x value')
+# Q12 (6): power, then efficiency
+_rt(8, 1, 'Q12a trig height gained')
+_rt(8, 2, 'Q12a grav energy equation')
+_rt(8, 4, 'Q12a power 180 about 200')
+_rt(8, 5, 'Q12b useful power output')
+_rt(8, 6, 'Q12b efficiency equation')
+_rt(8, 9, 'Q12b power input')
+# Q13 (8): projectile speed, then height at the goal
+_rt(9, 1, 'Q13a v squared equation')
+_rt(9, 4, 'Q13a vertical component')
+_rt(9, 5, 'Q13a speed value')
+_rt(10, 1, 'Q13b horizontal component')
+_rt(10, 3, 'Q13b time value')
+_rt(10, 8, 'Q13b vertical displacement use')
+_rt(10, 10, 'Q13b height value')
+_rt(10, 12, 'Q13b comparison conclusion')
+# Q14 (11): jet speed, momentum rate, third law, boat motion
+_rt(11, 1, 'Q14ai volume from density')
+_rt(11, 4, 'Q14ai area value')
+_rt(11, 5, 'Q14ai volume area speed')
+_rt(11, 6, 'Q14ai speed value')
+_rt(12, 0, 'Q14aii p mv')
+_rt(12, 2, 'Q14aii momentum rate')
+_rt(12, 4, 'Q14b pump force on water')
+_rt(12, 6, 'Q14b water force backwards')
+_rt(12, 8, 'Q14c drag balances forward force')
+_rt(12, 10, 'Q14c resultant backwards slows')
+_rt(12, 12, 'Q14c drag falls to balance again')
+# Q15 (6): starred explain, indicative points by stage
+_rt(14, 1, 'Q15 stage 1 kinetic energy increasing')
+tick(14, HARD_ROWS[14][1] + 4.0, 'Q15 stage 1 work done by weight')
+_rt(14, 5, 'Q15 stage 2 kinetic energy increasing slower')
+_rt(14, 6, 'Q15 stage 2 work done on cord')
+_rt(14, 10, 'Q15 stage 3 work on cord greater rate')
+_rt(14, 11, 'Q15 stage 3 kinetic energy decreasing')
+# Q16 (15): micrometer, Young modulus, breaking force, area meaning, energy
+_rt(15, 0, 'Q16a micrometer')
+_rt(16, 1, 'Q16bi linear section reading')
+_rt(16, 3, 'Q16bi gradient attempt')
+_rt(16, 4, 'Q16bi Young modulus value')
+_rt(16, 5, 'Q16bii breaking stress')
+_rt(16, 7, 'Q16bii area value')
+_rt(16, 9, 'Q16bii force stress area')
+_rt(16, 10, 'Q16bii force value')
+_rt(17, 0, 'Q16biii area half stress strain')
+_rt(17, 2, 'Q16biii force extension substitution')
+_rt(17, 5, 'Q16biii work per unit volume')
+_rt(17, 7, 'Q16biv squares counted')
+_rt(17, 8, 'Q16biv area value')
+_rt(17, 10, 'Q16biv volume value')
+_rt(17, 12, 'Q16biv work value')
+# Q17 (8): stiffness, then force triangle and extension
+_rt(19, 0, 'Q17a force stiffness extension')
+_rt(19, 1, 'Q17a stiffness value')
+_rt(20, 1, 'Q17b weight value')
+_rt(20, 5, 'Q17b trig angle')
+_rt(20, 6, 'Q17b angle value')
+_rt(20, 8, 'Q17b Pythagoras force value')
+_rt(20, 9, 'Q17b extension equation')
+_rt(20, 11, 'Q17b extension value')
+# Q18 (11): bead forces, upthrust, laminar, Stokes comparison
+tick(21, 255, 'Q18a weight down')
+tick(21, 275, 'Q18a drag down')
+_rt(21, 1, 'Q18b volume value')
+_rt(21, 4, 'Q18b displaced weight substitution')
+_rt(21, 5, 'Q18b upthrust value')
+_rt(21, 7, 'Q18ci laminar flow')
+_rt(22, 1, 'Q18cii drag upthrust weight')
+_rt(22, 3, 'Q18cii Stokes equation')
+_rt(22, 5, 'Q18cii velocity value')
+_rt(22, 7, 'Q18cii limiting velocity value')
+_rt(22, 9, 'Q18cii comparison conclusion')
+
+print('margin mark ticks', len(TICKS))
+assert len(TICKS) == 70, 'Section B ticks must mark all 70 marks, no MCQ ticks'
+assert all(_pg >= 8 for _pg, _y, _tag in TICKS), 'tick on an MCQ page'
+_tick_counts = {}
+for _pg, _y, _tag in TICKS:
+    _q = int(''.join(_c for _c in _tag.split()[0][1:] if _c.isdigit()))
+    _tick_counts[_q] = _tick_counts.get(_q, 0) + 1
+assert _tick_counts == MARKS, ('tick counts by question', _tick_counts, MARKS)
+print('tick counts by question', _tick_counts)
 
 # =====================================================================
 # collision gate - no ink span may overlap printed question text
